@@ -12,6 +12,9 @@ import {
 } from "./types";
 
 let current: Engine | undefined;
+export function readerCache(clear = false) {
+  return current?.cacheBytes(clear) ?? 0;
+}
 export class Engine {
   readonly controller = new AbortController();
   private session?: Source;
@@ -37,6 +40,14 @@ export class Engine {
   }
   get cached() {
     return this.cache.size;
+  }
+  cacheBytes(clear: boolean) {
+    if (clear) this.cache.clear();
+    let bytes = 0;
+    const encoder = new TextEncoder();
+    for (const list of this.cache.values())
+      for (const block of list) bytes += encoder.encode(block.text).byteLength;
+    return bytes;
   }
   async open() {
     if (current) await current.close();
@@ -72,7 +83,8 @@ export class Engine {
     const list = await this.active.text?.(index, signal);
     check(signal);
     if (!list || list.length > 12000) throw Error("limit");
-    if (this.cache.size >= 3) this.cache.delete(this.cache.keys().next().value as number);
+    if (this.cache.size >= (this.source.info.cacheSections ?? 3))
+      this.cache.delete(this.cache.keys().next().value as number);
     this.cache.set(index, list);
     return list;
   }

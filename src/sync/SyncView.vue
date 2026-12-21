@@ -23,6 +23,10 @@ const config = ref<Profile>();
 const confirm = ref("");
 const secret = ref({ user: "", password: "", passphrase: "" });
 const saving = ref(false);
+const needsLogin = computed(
+  () =>
+    !config.value?.id || cloud.accounts.find((a) => a.config.id === config.value?.id)?.needsLogin,
+);
 const busy = computed(() => !!cloud.running || saving.value);
 const selected = ref<Record<string, string>>({});
 const top = ref<HTMLElement>();
@@ -189,9 +193,9 @@ onMounted(async () => {
             >
           </div>
           <p>{{ t(config.provider === "nextcloud" ? "cloud.nextHint" : "cloud.webHint") }}</p>
-          <p v-if="config.id">{{ t("cloud.unchanged") }}</p>
+          <p v-if="config.id && !needsLogin">{{ t("cloud.unchanged") }}</p>
           <div class="fields">
-            <label v-if="!config.id"
+            <label v-if="needsLogin"
               >{{ t("cloud.user")
               }}<input
                 required
@@ -204,7 +208,7 @@ onMounted(async () => {
               >{{ t("cloud.password")
               }}<input
                 type="password"
-                :required="!config.id"
+                :required="needsLogin"
                 maxlength="1024"
                 v-model="secret.password"
                 autocomplete="new-password"
@@ -224,7 +228,7 @@ onMounted(async () => {
                 autocomplete="new-password"
                 minlength="12"
                 maxlength="1024"
-                :required="!config.id"
+                :required="needsLogin"
                 v-model="secret.passphrase"
               ></label
             >
@@ -325,6 +329,7 @@ onMounted(async () => {
             <strong v-if="a.requested">{{ t("cloud.queued") }}</strong>
           </div>
           <p>{{ t("cloud.success") }} {{ stamp(a.success) }}</p>
+          <p v-if="a.needsLogin">{{ t("recovery.login") }}</p>
           <p v-if="a.scheduleError" role="alert">{{ message("schedule") }}</p>
           <p v-if="a.report.result" role="status">{{ message(a.report.result) }}</p>
           <div class="actions">

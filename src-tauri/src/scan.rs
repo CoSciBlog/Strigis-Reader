@@ -153,6 +153,13 @@ impl Scan<'_> {
             }
         }
         for root in roots {
+            if let Some(path) = self.state.downloaded(&root.uri) {
+                self.db.execute(
+                    "UPDATE file_references SET missing=? WHERE source=?",
+                    params![!path.is_file(), root.key],
+                )?;
+                continue;
+            }
             match self.walk(&root) {
                 Err(Failure("cancelled")) => {
                     self.report.cancelled = true;
@@ -192,7 +199,14 @@ impl Scan<'_> {
             for entry in entries {
                 self.check()?;
                 // Never re-import our own temporary files or managed copies.
-                if std::path::Path::new(&entry.locator).starts_with(self.state.copies()) {
+                if [
+                    self.state.copies(),
+                    self.state.downloads(true),
+                    self.state.downloads(false),
+                ]
+                .iter()
+                .any(|d| std::path::Path::new(&entry.locator).starts_with(d))
+                {
                     continue;
                 }
                 if entry.directory {
@@ -346,69 +360,15 @@ impl Scan<'_> {
             self.register(root)?;
         }
         let tx = self.db.transaction()?;
-        let key = if let Some(publication) = publication {
-            let data = &publication.data;
-            let (group, work) = identity(data);
-            // Prefer a shared identifier. Different editions may have distinct ISBNs.
-            let book: Option<String> = tx
-                .query_row(
-                    "SELECT e.book FROM files f JOIN editions e ON e.id=f.edition
-                 WHERE f.library=?1 AND (f.grouping_key=?2 OR (?3<>'' AND f.work_key=?3))
-                 AND NOT EXISTS(SELECT 1 FROM editions other JOIN files x ON x.edition=other.id
-                                WHERE other.book=e.book AND x.format=?4)
-                 ORDER BY f.grouping_key=?2 DESC, f.rowid LIMIT 1",
-                    params![self.lib, group, work, publication.format],
-                    |r| r.get(0),
-                )
-                .optional()?;
-            let new = book.is_none();
-            let book = book.unwrap_or_else(id);
-            if new {
-                tx.execute(
-                    "INSERT INTO books(id,library) VALUES(?,?)",
-                    [&book, self.lib],
-                )?;
-            }
-            let edition = id();
-            let key = id();
-            tx.execute(
-                "INSERT INTO editions VALUES(?,?,?)",
-                params![edition, book, data.identifier],
-            )?;
-            tx.execute(
-                "INSERT INTO files VALUES(?,?,?,?,?,?,?,?,?)",
-                params![
-                    key,
-                    self.lib,
-                    edition,
-                    fp,
-                    publication.format,
-                    size,
-                    group,
-                    work,
-                    json!(data).to_string()
-                ],
-            )?;
-            if new {
-                tx.execute("UPDATE books SET preferred=? WHERE id=?", [&key, &book])?;
-                catalog::index(&tx, &book)?;
-            }
-            if let Some(bytes) = publication.cover {
-                match catalog::artwork(&tx, &book, &bytes, false) {
-                    Err(Failure("image")) => {
-                        self.report.artwork += 1;
-                        log("warn", "cover.failed")
-                    }
-                    result => result?,
-                }
-            }
-            self.report.added += 1;
-            key
-        } else {
-            self.report.duplicates += 1;
-            log("info", "scan.duplicate");
-            existing.unwrap()
-        };
+        let key = index_file(
+            &tx,
+            self.lib,
+            &fp,
+            size,
+            publication,
+            existing,
+            &mut self.report,
+        )?;
         let reference = |uri: &str| {
             tx.execute(
                 "INSERT OR REPLACE INTO file_references VALUES(?,?,?,?,?,?,?,0,?)",
@@ -453,4 +413,179 @@ fn identity(data: &Metadata) -> (String, String) {
         format!("work:{}", json!([title, author]))
     };
     (group, work)
+}
+
+fn index_file(
+    tx: &Connection,
+    lib: &str,
+    fp: &str,
+    size: i64,
+    publication: Option<crate::formats::Publication>,
+    existing: Option<String>,
+    report: &mut Progress,
+) -> Result<String> {
+    let key = if let Some(publication) = publication {
+        let data = &publication.data;
+        let (group, work) = identity(data);
+        // Prefer a shared identifier. Different editions may have distinct ISBNs.
+        let book: Option<String> = tx
+            .query_row(
+                "SELECT e.book FROM files f JOIN editions e ON e.id=f.edition
+                 WHERE f.library=?1 AND (f.grouping_key=?2 OR (?3<>'' AND f.work_key=?3))
+                 AND NOT EXISTS(SELECT 1 FROM editions other JOIN files x ON x.edition=other.id
+                                WHERE other.book=e.book AND x.format=?4)
+                 ORDER BY f.grouping_key=?2 DESC, f.rowid LIMIT 1",
+                params![lib, group, work, publication.format],
+                |r| r.get(0),
+            )
+            .optional()?;
+        let new = book.is_none();
+        let book = book.unwrap_or_else(id);
+        if new {
+            tx.execute("INSERT INTO books(id,library) VALUES(?,?)", [&book, lib])?;
+        }
+        let edition = id();
+        let key = id();
+        tx.execute(
+            "INSERT INTO editions VALUES(?,?,?)",
+            params![edition, book, data.identifier],
+        )?;
+        tx.execute(
+            "INSERT INTO files VALUES(?,?,?,?,?,?,?,?,?)",
+            params![
+                key,
+                lib,
+                edition,
+                fp,
+                publication.format,
+                size,
+                group,
+                work,
+                json!(data).to_string()
+            ],
+        )?;
+        if new {
+            tx.execute("UPDATE books SET preferred=? WHERE id=?", [&key, &book])?;
+            catalog::index(tx, &book)?;
+        }
+        if let Some(bytes) = publication.cover {
+            match catalog::artwork(tx, &book, &bytes, false) {
+                Err(Failure("image")) => {
+                    report.artwork += 1;
+                    log("warn", "cover.failed")
+                }
+                result => result?,
+            }
+        }
+        report.added += 1;
+        key
+    } else {
+        report.duplicates += 1;
+        log("info", "scan.duplicate");
+        existing.unwrap()
+    };
+
+    Ok(key)
+}
+
+pub fn downloaded(
+    state: &Catalog,
+    db: &mut Connection,
+    lib: &str,
+    mut temp: NamedTempFile,
+    (format, title): (&str, &str),
+    fp: &str,
+    cancelled: &std::sync::atomic::AtomicBool,
+) -> Result<String> {
+    let _guard = state.writer.try_lock().map_err(|_| Failure("busy"))?;
+    let size = temp.as_file().metadata()?.len();
+    let name = format!(
+        "{}.{}",
+        title
+            .chars()
+            .filter(|c| c.is_alphanumeric() || *c == ' ')
+            .take(120)
+            .collect::<String>()
+            .trim(),
+        format.to_lowercase()
+    );
+    let publication = Embedded
+        .inspect(temp.as_file_mut(), &name)
+        .map_err(Failure)?;
+    if publication.format != format {
+        return Err(Failure("invalid"));
+    }
+    temp.rewind()?;
+    crate::reader::validate_download(temp.reopen()?, format, size).map_err(Failure)?;
+    if cancelled.load(Ordering::Acquire) {
+        return Err(Failure("cancelled"));
+    }
+    let tx = db.transaction()?;
+    let local: bool = tx.query_row(
+        "SELECT location='local' FROM storage_policy,libraries WHERE libraries.id=?",
+        [lib],
+        |r| r.get(0),
+    )?;
+    let prefix = if local { "local-download" } else { "download" };
+    let uri = format!("{prefix}:{fp}");
+    let dest = state.downloaded(&uri).ok_or(Failure("invalid"))?;
+    let existing: Option<String> = tx
+        .query_row(
+            "SELECT id FROM files WHERE library=? AND fingerprint=?",
+            params![lib, fp],
+            |r| r.get(0),
+        )
+        .optional()?;
+    let publication = existing.is_none().then_some(publication);
+    let key = index_file(
+        &tx,
+        lib,
+        fp,
+        size as i64,
+        publication,
+        existing,
+        &mut Progress::default(),
+    )?;
+    tx.execute(
+        "INSERT OR IGNORE INTO sources VALUES(?,?,?,'',0,1)",
+        params![id(), lib, uri],
+    )?;
+    tx.execute("INSERT OR REPLACE INTO file_references SELECT id,locator,?,'',?,0,?,0,? FROM sources WHERE library=? AND locator=?",params![key,name,size as i64,id(),lib,uri])?;
+    let book: String = tx.query_row(
+        "SELECT book FROM editions e JOIN files f ON f.edition=e.id WHERE f.id=?",
+        [key],
+        |r| r.get(0),
+    )?;
+    if !dest.exists() {
+        temp.as_file().sync_all()?;
+        if cancelled.load(Ordering::Acquire) {
+            return Err(Failure("cancelled"));
+        }
+        temp.persist_noclobber(dest).map_err(|e| e.error)?;
+    } else {
+        let mut source = std::fs::File::open(dest)?;
+        let mut digest = Sha256::new();
+        let mut buf = [0; 65536];
+        loop {
+            if cancelled.load(Ordering::Acquire) {
+                return Err(Failure("cancelled"));
+            }
+            let n = source.read(&mut buf)?;
+            if n == 0 {
+                break;
+            }
+            digest.update(&buf[..n]);
+        }
+        if digest
+            .finalize()
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect::<String>()
+            != fp
+        {
+            return Err(Failure("invalid"));
+        }
+    }
+    tx.commit()?;
+    Ok(book)
 }

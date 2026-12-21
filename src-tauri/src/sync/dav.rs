@@ -73,22 +73,8 @@ pub struct WebDav {
 impl WebDav {
     pub fn new(p: &Profile, s: &Secret) -> Result<Self> {
         let (folder, url) = target(p)?;
-        // The shared Android and Windows provider supports classical TLS only.
-        #[expect(
-            deprecated,
-            reason = "ring is the selected provider for the Android NDK and MSVC targets"
-        )]
-        let _ = rustls::crypto::ring::default_provider().install_default();
-        let config = Agent::config_builder()
-            .https_only(true)
-            .allow_non_standard_methods(true)
-            .max_redirects(0)
-            .proxy(None)
-            .http_status_as_error(false)
-            .timeout_global(Some(Duration::from_secs(p.timeout as u64)))
-            .build();
         Ok(Self {
-            agent: Agent::new_with_config(config),
+            agent: agent(p.timeout),
             folder,
             url,
             auth: format!(
@@ -98,6 +84,11 @@ impl WebDav {
             code: None,
             retries: 0,
         })
+    }
+    pub(super) fn backup(mut self, p: &Profile, encrypted: bool) -> Self {
+        let mode = if encrypted { "vault" } else { "plain" };
+        self.url = format!("{}strigis-backup-v1-{}-{mode}.json", self.folder, p.profile);
+        self
     }
     fn request(&mut self, method: &str, tag: Option<&str>, bytes: &[u8]) -> Result<Option<Object>> {
         for attempt in 0..3 {
@@ -212,6 +203,24 @@ impl Provider for WebDav {
     }
 }
 
+pub(super) fn agent(timeout: u32) -> Agent {
+    // The shared Android and Windows provider supports classical TLS only.
+    #[expect(
+        deprecated,
+        reason = "ring is the selected provider for the Android NDK and MSVC targets"
+    )]
+    let _ = rustls::crypto::ring::default_provider().install_default();
+    let config = Agent::config_builder()
+        .https_only(true)
+        .allow_non_standard_methods(true)
+        .max_redirects(0)
+        .proxy(None)
+        .http_status_as_error(false)
+        .timeout_global(Some(Duration::from_secs(timeout as u64)))
+        .build();
+    Agent::new_with_config(config)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -277,6 +286,11 @@ mod tests {
         dav.replace(Some(&received.tag), b"two").unwrap();
         assert_eq!(dav.replace(Some(&received.tag), b"three"), Err("changed"));
         assert_eq!(dav.fetch().unwrap().unwrap().data, b"two");
+        super::super::opds::exercise_fixture(dav.agent.clone(), &p.server, &secret).unwrap();
+        let mut backup = dav.backup(&p, true);
+        assert!(backup.fetch().unwrap().is_none());
+        backup.replace(None, b"example envelope").unwrap();
+        assert_eq!(backup.fetch().unwrap().unwrap().data, b"example envelope");
         drop(server.stdin.take());
         assert!(server.wait().unwrap().success());
     }

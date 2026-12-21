@@ -203,7 +203,9 @@ fn snapshot(
     let mut error = "access";
     for item in refs {
         let locator = item.map_err(|_| "database")?;
-        let input = if locator == format!("managed:{fp}") {
+        let input = if let Some(path) = catalog.downloaded(&locator) {
+            File::open(path)
+        } else if locator == format!("managed:{fp}") {
             File::open(catalog.copies().join(fp))
         } else {
             storage.open(&locator)
@@ -268,6 +270,9 @@ fn palm(file: &mut File, size: u64) -> Result<()> {
     Ok(())
 }
 
+pub fn validate_download(f: File, format: &str, size: u64) -> Result<()> {
+    prepare(f, format, size).map(|_| ())
+}
 fn prepare(mut f: File, format: &str, size: u64) -> Result<(Source, Vec<Section>)> {
     let mut parts = Vec::new();
     let source = match format {
@@ -417,7 +422,10 @@ impl Reader {
             Source::Archive(a) => a.images.as_slice(),
             _ => &[],
         };
-        let info = json!({"token":token,"format":format,"sections":sections,"images":images,"anchor":anchor,"size":size});
+        let cache: u32 = db
+            .query_row("SELECT sections FROM storage_policy", [], |r| r.get(0))
+            .map_err(|_| "database")?;
+        let info = json!({"token":token,"format":format,"sections":sections,"images":images,"anchor":anchor,"size":size,"cacheSections":cache});
         *active = Some(Session {
             token,
             book,

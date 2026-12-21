@@ -20,6 +20,18 @@ class StoragePlugin(private val activity: Activity) : Plugin(activity) {
     private val resolver get() = activity.contentResolver
 
     @Command
+    fun projectLink(invoke: Invoke) {
+        try {
+            val url = invoke.getArgs().getString("url")
+            require(url.startsWith("https://github.com/CoSciBlog/Strigis-Reader"))
+            activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+            invoke.resolveObject(true)
+        } catch (_: Exception) {
+            invoke.reject("access")
+        }
+    }
+
+    @Command
     fun vault(invoke: Invoke) {
         worker.execute {
             try {
@@ -53,6 +65,7 @@ class StoragePlugin(private val activity: Activity) : Plugin(activity) {
         val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
             type = when (args.getString("extension")) {
+                "strigis" -> "application/octet-stream"
                 "csv" -> "text/csv"
                 "json" -> "application/json"
                 else -> "text/markdown"
@@ -111,7 +124,7 @@ class StoragePlugin(private val activity: Activity) : Plugin(activity) {
             }
             for (uri in uris) {
                 require(uri.scheme == "content")
-                if (invoke.getArgs().getString("mode") != "cover") {
+                if (invoke.getArgs().getString("mode") !in listOf("cover","backup")) {
                     resolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
             }

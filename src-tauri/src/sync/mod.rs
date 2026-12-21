@@ -1,5 +1,7 @@
+pub mod backup;
 mod dav;
 mod envelope;
+pub mod opds;
 mod platform;
 mod protocol;
 mod records;
@@ -76,7 +78,7 @@ const CATEGORIES: [&str; 14] = [
     "favorites",
     "history",
 ];
-#[derive(Serialize, Deserialize, Clone)]
+#[derive(Serialize, Deserialize, Clone, Default)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub struct Profile {
     id: String,
@@ -201,7 +203,7 @@ fn save(
             p.binding()? == old.binding()? && p.provider == old.provider,
             "config",
         )?;
-        {
+        if !sealed.is_empty() {
             let previous: Secret = parse(&protect(false, &sealed)?)?;
             require(previous.binding == p.binding()?, "vault")?;
             if secret.user.is_empty() {
@@ -230,6 +232,9 @@ fn save(
     }
     secret.binding = p.binding()?;
     let sealed = protect(true, &json!(secret).to_string())?;
+    store_binding(db, p, sealed)
+}
+fn store_binding(db: &Connection, p: Profile, sealed: String) -> Result<Profile> {
     for candidate in db
         .prepare("SELECT config FROM cloud_profiles WHERE id!=?")
         .db()?
@@ -486,11 +491,12 @@ fn list(db: &mut Connection, portable: &Value) -> Result<Value> {
         .db()?;
     let mut items = Vec::new();
     for id in ids {
-        let (p, state, _) = load(db, &id)?;
+        let (p, state, sealed) = load(db, &id)?;
         let n = pending(db, &p, portable, false)?;
         let info:String=db.query_row("SELECT json_object('success',success,'requested',requested,'report',json(report)) FROM cloud_profiles WHERE id=?",[&id],|r|r.get(0)).db()?;
         let mut item: Value = parse(&info)?;
         item["config"] = json!(p);
+        item["needsLogin"] = json!(sealed.is_empty());
         item["pending"] = json!(n);
         item["conflicts"] = json!(
             state

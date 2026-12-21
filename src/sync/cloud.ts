@@ -1,6 +1,6 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { defineStore } from "pinia";
-import { computed, ref } from "vue";
+import { computed, nextTick, ref } from "vue";
 import { type Preferences, settingsDocument, usePreferences } from "../preferences";
 import { clean, documentV1, type Patch, useReading } from "../reader/profiles";
 
@@ -76,6 +76,7 @@ interface Log {
 }
 export interface Account {
   scheduleError?: boolean;
+  needsLogin?: boolean;
   config: Profile;
   report: Partial<Log> & {
     duration?: number;
@@ -184,6 +185,18 @@ export const useCloud = defineStore("cloud", () => {
       else delete reader.data.layers[key];
     }
   }
+  async function recoverPreferences() {
+    const item = await invoke<{ ticket: string; data: Parameters<typeof apply>[0] } | null>(
+      "backup",
+      { request: { op: "pending" } },
+    );
+    if (!item?.ticket) return;
+    if (!portable()) throw Error("version");
+    apply(item.data);
+    await nextTick();
+    if (reader.issue || app.issue) throw Error("database");
+    await invoke("backup", { request: { op: "acknowledge", ticket: item.ticket } });
+  }
   async function sync(id: string, test = false) {
     if (running.value) return;
     running.value = id;
@@ -217,6 +230,7 @@ export const useCloud = defineStore("cloud", () => {
     if (!isTauri() || running.value || document.hidden || document.querySelector(".reader[open]"))
       return;
     try {
+      if (reason === "startup") await recoverPreferences();
       if (reason === "startup" || reason === "resume" || reason === "onClose") await load();
       for (const a of accounts.value) {
         if ((!library || library === a.config.library) && due(a, reason, Date.now()))
@@ -226,5 +240,17 @@ export const useCloud = defineStore("cloud", () => {
       error.value = code(e);
     }
   }
-  return { accounts, running, error, reviews, pending, load, sync, trigger, code };
+  return {
+    portable,
+    recoverPreferences,
+    accounts,
+    running,
+    error,
+    reviews,
+    pending,
+    load,
+    sync,
+    trigger,
+    code,
+  };
 });

@@ -4,6 +4,8 @@ import { computed, onMounted, onUnmounted, ref, watch, watchEffect } from "vue";
 import { useI18n } from "vue-i18n";
 import mark from "../src-tauri/icons/128x128.png";
 import About from "./AboutView.vue";
+import CatalogView from "./tools/CatalogView.vue";
+import "./tools/panels.css";
 import Dashboard from "./activity/ReadingDashboard.vue";
 import { dateLabel } from "./format";
 import Home from "./HomeView.vue";
@@ -105,6 +107,7 @@ watch(
       >
       <Home v-if="route.page === 'home'" />
       <SyncView v-else-if="route.page === 'sync'" />
+      <CatalogView v-else-if="route.page === 'catalogs'" />
       <Dashboard
         v-else-if="route.page === 'history' || route.page === 'statistics'"
         :key="route.page"

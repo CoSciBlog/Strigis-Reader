@@ -21,13 +21,18 @@ use tauri::Manager;
 
 pub struct Catalog {
     pub path: PathBuf,
+    pub local: PathBuf,
     pub progress: Mutex<Progress>,
     pub cancel: AtomicBool,
-    writer: Mutex<()>,
+    pub writer: Mutex<()>,
 }
 impl Catalog {
     pub fn new(path: PathBuf) -> Self {
         Self {
+            local: path
+                .parent()
+                .unwrap_or_else(|| std::path::Path::new("."))
+                .to_path_buf(),
             path,
             progress: Mutex::default(),
             cancel: AtomicBool::new(false),
@@ -36,6 +41,23 @@ impl Catalog {
     }
     pub fn copies(&self) -> PathBuf {
         self.path.with_file_name("books")
+    }
+    pub fn downloads(&self, local: bool) -> PathBuf {
+        if local {
+            self.local.join("downloads")
+        } else {
+            self.path.with_file_name("downloads")
+        }
+    }
+    pub fn downloaded(&self, uri: &str) -> Option<PathBuf> {
+        let (prefix, digest) = uri.split_once(':')?;
+        if !matches!(prefix, "download" | "local-download")
+            || digest.len() != 64
+            || !digest.bytes().all(|v| v.is_ascii_hexdigit())
+        {
+            return None;
+        }
+        Some(self.downloads(prefix == "local-download").join(digest))
     }
 }
 
@@ -239,7 +261,7 @@ pub fn artwork(db: &Connection, book: &str, bytes: &[u8], manual: bool) -> Resul
         params![id(), book, manual, jpeg],
     )?;
     if !manual {
-        db.execute("DELETE FROM covers WHERE id IN (SELECT id FROM (SELECT id,sum(length(jpeg)) OVER (ORDER BY rowid DESC) AS bytes FROM covers WHERE manual=0) WHERE bytes>33554432)",[])?;
+        crate::maintenance::trim_covers(db)?;
     }
     log("info", "cover.generated");
     Ok(())

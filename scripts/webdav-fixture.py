@@ -1,4 +1,4 @@
-"""Loopback-only HTTPS WebDAV fixture. The Rust test feeds a disposable secret on stdin."""
+"""Loopback-only HTTPS WebDAV and OPDS fixture. Disposable login supplied on stdin."""
 from base64 import b64encode
 from hashlib import sha256
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -45,6 +45,16 @@ class DAV(BaseHTTPRequestHandler):
     def do_GET(self):
         if not self.authorized():
             return
+        if self.path == "/opds":
+            return self.send(200, b'{"metadata":{"title":"Shelf"},"publications":['
+                b'{"metadata":{"title":"Shore"},"links":[{"href":"/book.txt",'
+                b'"rel":"http://opds-spec.org/acquisition","type":"text/plain"}]}]}')
+        if self.path == "/book.txt":
+            return self.send(200, b"The wind rose and the quiet shore disappeared.")
+        if self.path == "/redirect":
+            self.send_response(302)
+            self.send_header("Location", "/book.txt")
+            return self.end_headers()
         with self.lock:
             data = self.items.get(self.path)
             self.send(200, data) if data else self.send(404)

@@ -100,7 +100,8 @@ test("navigation, preview boundaries, diagnostics and back", async ({ page }) =>
       await expect(page.getByText("Reading data is available in the installed app.")).toBeVisible();
     else if (name === "Synchronization")
       await expect(page.getByText("Cloud accounts require the installed app.")).toBeVisible();
-    else if (name !== "About") await expect(page.getByText("Planned feature")).toBeVisible();
+    else if (name !== "About")
+      await expect(page.getByText("Available in the installed app.")).toBeVisible();
   }
   await expect(page.getByText(pkg.version, { exact: false }).first()).toBeVisible();
   await page.getByRole("link", { name: "Diagnostics" }).click();
@@ -190,7 +191,7 @@ test("all settings sections can be reached and deferred controls are labeled", a
     if (title === "Synchronization")
       await expect(page.getByText("Cloud accounts require the installed app.")).toBeVisible();
     if (title === "Backup and restore") {
-      await expect(page.getByText("Planned feature")).toBeVisible();
+      await expect(page.getByText("Available in the installed app.")).toBeVisible();
     }
   }
 });

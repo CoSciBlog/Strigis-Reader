@@ -1,7 +1,8 @@
 {
   "name": "strigis-reader",
   "private": true,
-  "version": "0.1.0-alpha.7",
+  "repository": "https://github.com/CoSciBlog/Strigis-Reader",
+  "version": "0.1.0-alpha.8",
   "type": "module",
   "packageManager": "pnpm@11.25.0",
   "scripts": {

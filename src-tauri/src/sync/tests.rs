@@ -20,7 +20,7 @@ pub(super) fn profile() -> Profile {
 }
 
 #[derive(Default)]
-struct Memory {
+pub(super) struct Memory {
     bytes: Vec<u8>,
     interrupt: bool,
     writes: usize,
@@ -45,14 +45,14 @@ impl Provider for Memory {
         require(!std::mem::take(&mut self.interrupt), "network")
     }
 }
-struct Device {
-    db: Connection,
+pub(super) struct Device {
+    pub(super) db: Connection,
     p: Profile,
     book: String,
     file: String,
 }
 impl Device {
-    fn new(locator: &str, content: &[u8]) -> Self {
+    pub(super) fn new(locator: &str, content: &[u8]) -> Self {
         let mut db = Connection::open_in_memory().unwrap();
         db.pragma_update(None, "foreign_keys", true).unwrap();
         database::migrate(&mut db).unwrap();
@@ -88,7 +88,7 @@ impl Device {
         let p = save(&db, profile(), secret(), &|_, _| Ok(id())).unwrap();
         Self { db, p, book, file }
     }
-    fn position(&mut self, x: f64) {
+    pub(super) fn position(&mut self, x: f64) {
         crate::activity::sample()
             .persist(
                 &mut self.db,
@@ -104,7 +104,7 @@ impl Device {
             .unwrap();
         crate::activity::recover(&self.db).unwrap();
     }
-    fn mark(&self, kind: &str) {
+    pub(super) fn mark(&self, kind: &str) {
         self.db.execute("INSERT INTO annotations (id,book,file,kind,locator,body,updated,title) VALUES(?,?,?,?,?,?,?,?)",params![id(),self.book,self.file,kind,json!({"key":"1","offset":1,"ratio":0.1}).to_string(),"PRIVATE-NOTE",now(),"Bookmark"]).unwrap();
     }
     fn state(&self) -> State {
@@ -115,7 +115,7 @@ impl Device {
         transfer(&mut self.db, &self.p, &Value::Null, "", server, &mut m)?;
         Ok(m)
     }
-    fn count(&self, table: &str) -> i64 {
+    pub(super) fn count(&self, table: &str) -> i64 {
         self.db
             .query_row(&format!("SELECT count(*) FROM {table}"), [], |r| r.get(0))
             .unwrap()

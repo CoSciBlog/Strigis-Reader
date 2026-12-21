@@ -86,7 +86,7 @@ impl Storage for Native {
 pub struct Native(pub tauri::plugin::PluginHandle<tauri::Wry>);
 #[cfg(target_os = "android")]
 impl Native {
-    fn invoke<T: serde::de::DeserializeOwned>(
+    pub fn invoke<T: serde::de::DeserializeOwned>(
         &self,
         cmd: &str,
         args: serde_json::Value,
@@ -132,50 +132,63 @@ pub async fn export_reading(
     if content.len() > 64 * 1024 * 1024 || !matches!(extension.as_str(), "json" | "csv" | "md") {
         return Err("limit");
     }
-    tauri::async_runtime::spawn_blocking(move || {
-        use std::io::Write;
-        let name = format!("strigis-reading.{extension}");
-        #[cfg(windows)]
-        let mut output = {
-            let _ = app;
-            let Some(path) = rfd::FileDialog::new()
-                .set_file_name(name)
-                .add_filter(&extension, [extension.as_str()].as_slice())
-                .save_file()
-            else {
-                return Ok(false);
-            };
-            if !path
-                .extension()
-                .is_some_and(|ext| ext.eq_ignore_ascii_case(&extension))
-            {
-                return Err("format");
-            }
+    tauri::async_runtime::spawn_blocking(move || save_data(&app, &extension, content.as_bytes()))
+        .await
+        .map_err(|_| "access")?
+}
+pub(crate) fn save_data(
+    app: &tauri::AppHandle,
+    extension: &str,
+    content: &[u8],
+) -> Result<bool, &'static str> {
+    use std::io::Write;
+    let name = if extension == "strigis" {
+        format!("strigis-{}.strigis", crate::catalog::id())
+    } else {
+        format!("strigis-reading.{extension}")
+    };
+    #[cfg(windows)]
+    let mut output = {
+        let _ = app;
+        let Some(path) = rfd::FileDialog::new()
+            .set_file_name(name)
+            .add_filter(extension, &[extension])
+            .save_file()
+        else {
+            return Ok(false);
+        };
+        if !path
+            .extension()
+            .is_some_and(|ext| ext.eq_ignore_ascii_case(extension))
+        {
+            return Err("format");
+        }
+        if extension == "strigis" {
+            File::create_new(path).map_err(|_| "access")?
+        } else {
             File::create(path).map_err(|_| "access")?
-        };
-        #[cfg(target_os = "android")]
-        let mut output = {
-            use std::os::fd::FromRawFd;
-            use tauri::Manager;
-            let fd: i32 = app
-                .state::<Native>()
-                .invoke(
-                    "create",
-                    serde_json::json!({"name":name,"extension":extension}),
-                )
-                .map_err(|_| "access")?;
-            if fd < 0 {
-                return Ok(false);
-            }
-            // create detaches exactly one descriptor owned by this file.
-            unsafe { File::from_raw_fd(fd) }
-        };
-        output
-            .write_all(content.as_bytes())
-            .and_then(|_| output.flush())
+        }
+    };
+    #[cfg(target_os = "android")]
+    let mut output = {
+        use std::os::fd::FromRawFd;
+        use tauri::Manager;
+        let fd: i32 = app
+            .state::<Native>()
+            .invoke(
+                "create",
+                serde_json::json!({"name":name,"extension":extension}),
+            )
             .map_err(|_| "access")?;
-        Ok(true)
-    })
-    .await
-    .map_err(|_| "access")?
+        if fd < 0 {
+            return Ok(false);
+        }
+        // create detaches exactly one descriptor owned by this file.
+        unsafe { File::from_raw_fd(fd) }
+    };
+    output
+        .write_all(content)
+        .and_then(|_| output.flush())
+        .map_err(|_| "access")?;
+    Ok(true)
 }

@@ -12,6 +12,8 @@ import Planned from "./PlannedFeature.vue";
 import { densities, startPages, themes, usePreferences } from "./preferences";
 import Studio from "./reader/ReaderStudio.vue";
 import SyncView from "./sync/SyncView.vue";
+import BackupView from "./tools/BackupView.vue";
+import StorageView from "./tools/StorageView.vue";
 
 const props = defineProps<{ category: Category | null }>();
 const selected = computed(() => props.category ?? "general");
@@ -88,7 +90,9 @@ const percentage = computed(() =>
           ></label
         >
       </div>
-      <div class="panel options" v-else-if="selected === 'privacy' || selected === 'storage'">
+      <BackupView v-else-if="selected === 'backup'" />
+      <StorageView v-else-if="selected === 'storage'" />
+      <div class="panel options" v-else-if="selected === 'privacy'">
         <p>{{ t(`${selected}Text`) }}</p>
         <a class="action" href="#settings/developer">{{ t("diagnostics") }}</a>
       </div>

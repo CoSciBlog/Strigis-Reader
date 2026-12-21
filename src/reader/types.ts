@@ -11,6 +11,7 @@ export interface Section {
 }
 export interface Publication {
   token: string;
+  cacheSections?: number;
   format: string;
   sections: Section[];
   images: string[];

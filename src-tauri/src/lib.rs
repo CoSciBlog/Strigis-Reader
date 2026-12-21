@@ -4,6 +4,7 @@ mod database;
 mod device;
 mod diagnostics;
 mod formats;
+mod maintenance;
 mod reader;
 mod scan;
 mod storage;
@@ -21,7 +22,10 @@ fn log(level: &str, event: &'static str) {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let builder = tauri::Builder::default().manage(reader::Reader::default());
+    let builder = tauri::Builder::default()
+        .manage(sync::opds::Client::default())
+        .manage(sync::backup::Preview::default())
+        .manage(reader::Reader::default());
     #[cfg(windows)]
     let builder = builder
         .on_window_event(reader::finish_before_close)
@@ -57,6 +61,10 @@ pub fn run() {
             diagnostics::diagnostics,
             activity::activity,
             sync::cloud,
+            sync::opds::opds,
+            sync::backup::backup,
+            maintenance::storage_info,
+            maintenance::project_link,
             storage::export_reading,
             device::reader_device,
             device::reader_event,
@@ -79,7 +87,9 @@ pub fn run() {
                 database::migrate(&mut db)
                     .inspect_err(|_| log("error", "database.migration_failed"))?;
                 activity::recover(&db)?;
-                app.manage(catalog::Catalog::new(file.clone()));
+                let mut catalog = catalog::Catalog::new(file.clone());
+                catalog.local = app.path().app_local_data_dir()?;
+                app.manage(catalog);
                 let schema = db.pragma_query_value(None, "user_version", |row| row.get(0))?;
                 app.manage(diagnostics::Diagnostics::new(
                     schema,

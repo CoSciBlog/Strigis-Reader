@@ -1,0 +1,212 @@
+.tools fieldset {
+  margin: 0;
+  min-inline-size: 0;
+}
+.tools,
+.tools .panel,
+.tools .fields,
+.tools label,
+.tools .grid,
+.tools .heading,
+.tools .line,
+.tools .records,
+.tools .stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--gap);
+  align-content: start;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.tools .panel,
+.tools .heading {
+  padding: clamp(0.85rem, 2vw, 1.35rem);
+}
+.tools .heading {
+  background: var(--selected);
+  border-radius: var(--large);
+  align-items: center;
+  grid-template-columns: auto minmax(0, 1fr);
+}
+.tools .heading > svg {
+  color: var(--primary);
+  width: 2.1rem;
+  height: 2.1rem;
+}
+.tools h3,
+.tools h4,
+.tools p {
+  margin: 0;
+}
+.tools p,
+.tools small {
+  color: var(--secondary);
+  line-height: 1.55;
+}
+.tools .fields,
+.tools .grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+}
+.tools .rowbar,
+.tools .check,
+.tools .quiet,
+.tools .control,
+.tools .tabs {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.tools .control,
+.tools .quiet,
+.tools .tabs button,
+.tools input:not([type="checkbox"]),
+.tools select {
+  font: inherit;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  min-height: var(--tap);
+  padding: 0.6rem 0.8rem;
+  min-width: 0;
+  max-width: 100%;
+}
+.tools .tabs button,
+.tools .quiet {
+  border-radius: 2rem;
+  padding-inline: 1rem;
+}
+.tools .tabs [aria-pressed="true"],
+.tools .quiet:hover,
+.tools .quiet:focus-visible {
+  background: var(--selected);
+  border-color: var(--primary);
+}
+.tools button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.tools .rowbar h2,
+.tools .rowbar h3,
+.tools .rowbar input {
+  flex: 1;
+}
+.tools .rowbar .action {
+  background: var(--primary);
+  color: var(--panel);
+}
+.tools label {
+  gap: 0.4rem;
+  font-weight: 600;
+}
+.tools .check {
+  min-height: var(--tap);
+  flex-wrap: nowrap;
+}
+.tools .check input {
+  width: 1.2rem;
+  height: 1.2rem;
+  accent-color: var(--primary);
+  flex: none;
+}
+.tools .line {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+.tools .records > * + * {
+  border-top: 1px solid var(--line);
+  padding-top: var(--gap);
+}
+.tools .tag {
+  font-size: 0.875rem;
+  font-weight: 600;
+  padding: 0.33rem 0.7rem;
+  border-radius: 1rem;
+  background: var(--selected);
+  width: fit-content;
+}
+.tools progress {
+  width: 100%;
+  accent-color: var(--primary);
+}
+.tools [role="status"] {
+  padding: 1rem;
+  background: var(--selected);
+  border-radius: var(--radius);
+}
+.tools .soft {
+  font-size: 0.92em;
+  color: var(--secondary);
+}
+.tools .danger {
+  color: var(--danger, var(--primary));
+}
+.tools .grow {
+  flex: 1;
+  min-width: 0;
+}
+.tools .explore {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr) auto;
+  text-align: start;
+  gap: 1rem;
+  align-items: center;
+  width: 100%;
+  min-height: var(--tap);
+  padding: 0.4rem;
+  border-radius: var(--radius);
+}
+.tools .explore:hover {
+  background: var(--selected);
+}
+.tools .spine {
+  border-radius: 0.23rem 0.55rem 0.55rem 0.23rem;
+  background: var(--selected);
+  color: var(--primary);
+  display: grid;
+  place-items: center;
+  aspect-ratio: 3 / 4;
+  border-left: 3px solid var(--primary);
+}
+.tools .explore strong,
+.tools .explore small {
+  display: block;
+}
+.tools img.preview-cover {
+  max-width: 10rem;
+  max-height: 14rem;
+  object-fit: contain;
+  justify-self: start;
+  border-radius: 0.35rem;
+}
+.tools .catalog-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+}
+.tools .heading .quiet {
+  justify-self: start;
+}
+.tools .actions-wide {
+  justify-content: space-between;
+}
+.tools .bar {
+  border-radius: 1rem;
+  height: 0.55rem;
+  background: var(--selected);
+  overflow: hidden;
+}
+.tools .bar span {
+  display: block;
+  height: 100%;
+  background: var(--primary);
+}
+.tools .warning {
+  margin: 0;
+}
+.tools .quiet svg,
+.tools .action svg {
+  width: 1.2rem;
+  height: 1.2rem;
+  flex: none;
+}
