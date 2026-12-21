@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0-beta.3 (local development)
+## 0.1.0-beta.3 (private prerelease)
 
 - Added manual GitHub update checks under General and About, optional pre-releases and private access, and cancellable platform downloads verified against the release asset size and SHA-256.
 - Added a floating book button with a progress ring. It resumes the most recently read available book in progress across all libraries, including when its preferred format has changed.
@@ -10,7 +10,7 @@
 - Upgraded the catalog to schema 8. Connections are protected on this device and excluded from backup v1 and sync. Older app versions cannot open upgraded catalogs.
 - Added German and English controls and a native directory provider interface for future cloud integrations.
 
-## 0.1.0-beta.2 (prepared locally)
+## 0.1.0-beta.2 (private prerelease)
 
 - Added a per-user Windows x64 NSIS installer and separate portable ZIP with an adjacent Data folder.
 - Prepared an ARM64 Android debug APK and unsigned production APK and AAB for Android 11 or later. No store upload.

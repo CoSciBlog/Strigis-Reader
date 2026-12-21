@@ -17,6 +17,8 @@ The default increase is one. Supply --code only to reserve a larger unused integ
 
 ## Rebuild and validate
 
+The default output is artifacts/{version}. To keep local test packages separate, set `$env:STRIGIS_RELEASE_ROOT = 'artifacts/releases'` in the same shell for packaging and verification. Each version directory must contain exactly the expected release files.
+
 Use a neutral checkout path outside a personal profile. Rust may embed source paths in compiled diagnostics and debug symbols. Put CARGO_HOME in a dedicated non-personal location before fetching dependencies. Do not copy user configuration or credentials into the workspace. Use a new empty target directory per clean run and remove other generated ABIs from the Android staging area by moving them to a private build directory. Use one packaging process at a time. The portable and installed Windows builds use the same Cargo binary path. The script captures each before building the next. The Android Gradle clean between variants removes intermediate outputs after the debug APK has been copied.
 
 ```powershell

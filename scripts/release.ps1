@@ -41,7 +41,8 @@ try {
         Invoke-StrigisBuild python scripts/distribute.py android
     }
     if ($Part -in 'all','windows','finish','verify') {
-        $installer = Get-Item "artifacts/$version/Strigis-Reader-$version-windows-x64-setup.exe"
+        $releaseRoot = $env:STRIGIS_RELEASE_ROOT ?? 'artifacts'
+        $installer = Get-Item -LiteralPath "$releaseRoot/$version/Strigis-Reader-$version-windows-x64-setup.exe"
         if ($installer.VersionInfo.ProductVersion -ne $version -or
             $installer.VersionInfo.FileVersion -ne $version -or
             $installer.VersionInfo.ProductName -ne 'Strigis Reader') { throw 'Installer identity mismatch' }

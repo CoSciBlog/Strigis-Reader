@@ -215,7 +215,7 @@ def main():
     record = check()
     version = record["version"]
     head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
-    out = ROOT / "artifacts" / version
+    out = ROOT / os.environ.get("STRIGIS_RELEASE_ROOT", "artifacts") / version
     out.mkdir(parents=True, exist_ok=True)
     target = Path(os.environ.get("CARGO_TARGET_DIR", ROOT / "src-tauri/target")) / "release"
     prefix = f"Strigis-Reader-{version}-"
