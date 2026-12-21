@@ -6,7 +6,7 @@ Introduced in 0.1.0-alpha.8. The backup version, SQLite user_version, preference
 
 1. Open **Settings → Backup and restore → Create backup**. Choose the destination and categories. Back up original files separately.
 2. Select encryption for private data. Use a unique passphrase of 12–1,024 characters. Keep it outside Strigis. Losing it means losing access to this backup. The sync passphrase does not automatically protect backups.
-3. Only enable **Include sync logins and sync encryption passphrases in this encrypted copy** when you trust the destination and need to transfer a login. This requires encryption and the sync category. The app never exports OPDS logins, platform keys, sealed blobs or the backup passphrase.
+3. Only enable **Include sync logins and sync encryption passphrases in this encrypted copy** when you trust the destination and need to transfer a login. This requires encryption and the sync category. The app never exports OPDS logins, platform keys, sealed blobs or the backup passphrase. [Network library folders](NETWORK_FOLDERS.md), their credentials and imported files are excluded even when sync login export is enabled. Reconnect these sources on a new device.
 4. Save the copy. The app validates the archive and checks its encoded contents before writing. To test the medium, choose **Restore**, select the saved source and choose **Verify and preview**. Cancel after inspecting the date, format and library list. No data changes at preview.
 
 An unencrypted backup is readable by anyone with access. Even without book files or credentials, it can disclose library names, reading patterns, excerpts, notes, account labels, server addresses and folder names. Never place tokens in server paths, names or user-authored text.

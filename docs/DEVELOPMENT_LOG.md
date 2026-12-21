@@ -1,5 +1,11 @@
 # Development log
 
+## 2026-12-21 · Network library folders · 0.1.0-beta.3 (local)
+
+Branched `codex/network-library-folders` from da554d1. Application commit 1ce8e830926e adds the [read-only directory provider](decisions/0009-network-folders.md), translated browsing and source management, incremental import, managed offline files, platform credential protection and schema 8. The [setup guide](NETWORK_FOLDERS.md) covers Nextcloud, HTTPS WebDAV, passive FTP and SMB. The provider interface leaves room for OAuth-backed directories. No new cloud service is contacted automatically.
+
+The [verification record](stages/network-folders.md) covers 56 Rust tests, 27 Vitest tests, 76 browser checks, six packaging tests, an isolated portable WebView2 launch and an Android emulator upgrade from beta.2. Both platforms imported and read a synthetic FTP book offline. The portable ZIP and ARM64 debug APK are local test builds. Independent server, physical device, third-party SMB provider and API 37 LAN permission checks remain open.
+
 ## 2026-12-21 · Stage 10 · 0.1.0-beta.2
 
 Created codex/release-0.1.0-beta.2 from c65b8b5 after reviewing all nine previous stages. Chose a prerelease while physical hardware, service interoperability, accessibility, rights review and production signing remain open. Centralized SemVer and Android code 10, prepared per-user NSIS and portable builds, added Android package validation, local notices, CycloneDX output, checksum generation and a pinned, read-only tag workflow. Fixed PowerShell argument forwarding and verification of optimized Windows revision strings. Used a neutral project-local Cargo directory for the final packages.

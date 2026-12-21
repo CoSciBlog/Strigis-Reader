@@ -193,3 +193,5 @@ Stages 1 through 10 use a single WebView, device-local preferences and an app-da
 Original code uses MIT. Third-party terms and artwork are separate. Use Semantic Versioning, Conventional Commits and consistent native and frontend versions starting at 0.1.0-alpha.1. No push or publication without authorization and verification.
 
 Strigis Reader is developed with the assistance of generative AI and AI-powered coding tools, including OpenAI Codex.
+
+Post-stage development adds [read-only network folders](NETWORK_FOLDERS.md) in beta.3. Network sources coexist with local library folders and remain separate from optional reading data synchronization.

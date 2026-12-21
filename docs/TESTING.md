@@ -31,6 +31,12 @@ Windows Rust tests generate all examples in temporary storage. They exercise sch
 
 For an Android device pass, use synthetic documents and a disposable folder. Pick multiple files and a tree, restart the app, refresh, then revoke access and verify that the permission warning preserves the index. Grant access again. Move a file, relink it and try a deliberately different file. Repeat with a provider that streams content. Confirm that a managed copy survives removal of the source and that library removal retains the originals. Check the installed package for broad storage permissions. A successful APK build and simulated provider test leave the device pass outstanding.
 
+### Network folders
+
+Run `pnpm e2e tests/network.spec.ts` after the frontend build. The desktop and phone scenarios use simulated IPC and synthetic directory names. Run `cargo test --locked --manifest-path src-tauri/Cargo.toml network::` for transfer limits, address and listing validation, loopback passive FTP and mapped SMB refresh and disconnect. Include the ignored `sync::dav::tests::loopback_https` test for Nextcloud and generic WebDAV. It uses the repository HTTPS fixture with a test-only trust root.
+
+On a disposable profile add a nested folder with a supported book and an unrelated file. Verify that manual refresh skips unchanged copies, cancellation permits a retry, an unavailable server leaves existing copies readable and disconnect removes the connection after restart. Check that the library list excludes server addresses and login details. On Android check grant and denial for LAN access on API 37+, open a share via a tree-capable document provider and repeat after revoking its access. See the [network folder report](stages/network-folders.md).
+
 ## Reader checks
 
 Run `pnpm build` then `pnpm e2e tests/reader.spec.ts` for the desktop and phone reader cases. The Playwright fixture supplies the same kind of parts as native IPC, including original compressed PDF, MOBI and AZW3 bytes. The browser runs the actual workers and renderer. TXT and FB2 use simulated native text sections. Rust tests separately exercise the native parsers, archive checks, session cancellation, changed sources and SQLite positions. Vitest checks hostile markup and depth limits.

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-beta.3 (local development)
+
+- Added [network folder selection](docs/NETWORK_FOLDERS.md) for Nextcloud, HTTPS WebDAV, passive FTP with explicit cleartext consent, Windows SMB and Android SMB document providers.
+- Added incremental refresh, cancellable transfers and offline copies. Disconnecting preserves imported books and reading progress.
+- Upgraded the catalog to schema 8. Connections are protected on this device and excluded from backup v1 and sync. Older app versions cannot open upgraded catalogs.
+- Added German and English controls and a native directory provider interface for future cloud integrations.
+
 ## 0.1.0-beta.2 (prepared locally)
 
 - Added a per-user Windows x64 NSIS installer and separate portable ZIP with an adjacent Data folder.

@@ -1,6 +1,6 @@
 # Feature matrix
 
-| Area | Stage 10 status | Boundary |
+| Area | Current status | Boundary |
 | --- | --- | --- |
 | Windows 11 | Built and launched | x64, WebView2, native diagnostics and isolated portable profile |
 | Android 11+ | ARM64 packages | API 36 x86_64 emulator exercised. Physical ARM64 validation pending |
@@ -20,8 +20,9 @@
 | Event log and crash signals | Local | Five levels, 13 subsystems, filter, search, copy, export, retention and deletion. Best-effort panic and error codes only. No native dumps or telemetry |
 | Support ZIP | Manual | Exact JSON preview, selected events, optional settings and recent events, version and schema summary. Unencrypted. No automatic upload |
 | Database and sync tools | Implemented | Read-only integrity and counts, slow query classes, confirmed optimization, provider diagnostics, local queue refresh, test, run and retry. No SQL console |
-| SQLite | Schema 7 | Transactional upgrades, separate works, editions, files, references, metadata, reading records, deletion markers, account bindings, queues, feeds, recovery, storage policy, generated cover bytes and probe status |
-| Library sources | Implemented | Multiple libraries, file and folder selection, recursive refresh, incremental scans, cancellation, optional private copies, missing files and relinking |
+| SQLite | Schema 8 | Transactional upgrades, separate works, editions, files, references, metadata, reading records, deletion markers, account bindings, queues, feeds, recovery, storage policy, generated cover bytes and probe status |
+| [Network folders](NETWORK_FOLDERS.md) | Read-only import | Multiple Nextcloud, HTTPS WebDAV, passive MLSD FTP and SMB folders per library. Offline copies, manual refresh and disconnect. FTP requires explicit cleartext consent. SMB uses Windows credentials or an installed Android document provider. Live server validation pending. |
+| Local library sources | Implemented | Multiple libraries, file and folder selection, recursive refresh, incremental scans, cancellation, optional private copies, missing files and relinking |
 | Native file access | Windows and Android | Windows paths and Android SAF. Emulator tree grant survived process restart. More providers and revocation tests pending |
 | Discovery | Implemented | Grid, gallery, compact, detailed and folder views. Search, filters, sorting, series groups, favorites, collections and batch membership |
 | Formats | Detection and indexing | EPUB, PDF, CBZ, MOBI, AZW3, FB2, TXT. Switch preferred files within grouped works. Indexed files can exceed reader limits |
@@ -43,13 +44,13 @@
 | Reader display | Implemented | Distraction-free mode, fullscreen, local brightness, dimming, simulated warmth and optional screen awake. Android orientation requests are subject to device policy |
 | Offline text-to-speech | Reflow only | Installed Windows or offline Android voices, sentence playback, rate, pitch, sleep timer, optional advance. Resume restarts the current segment. Android audio output awaits testing on a device with a voice |
 | Speed reading | Reflow only | One to five words, adjustable timing, recognition point, colors, size and original content offsets |
-| WebDAV and Nextcloud | Implemented, opt-in | One library per account. Existing HTTPS directory, Basic or app password and strong ETags. Tested against a loopback fixture. Live Nextcloud validation pending |
+| WebDAV and Nextcloud sync | Implemented, opt-in | One library per account. Existing HTTPS directory, Basic or app password and strong ETags. Tested against a loopback fixture. Live Nextcloud validation pending |
 | Categories and matching | Implemented | 14 categories. Exact file digest and format, manual edition links. Original files and covers excluded |
 | Scheduling | Platform dependent | Manual, startup, resume, close, intervals and queued retry. Windows while running, Android periodic jobs subject to OS constraints. WebView settings need the open app |
 | Conflict review and protection | Implemented | Revision checks, tombstones, compatible merges, DPAPI or Android Keystore and optional authenticated encryption. See [protocol limits](SYNC_PROTOCOL.md) |
 | OPDS | 1.x and 2.0 subset | Named HTTPS feeds, Basic login, navigation, search templates, pagination, details, covers and cancellable direct downloads. Same origin only. No DRM, lending, OAuth or external CDNs |
 | Backup and restore | Implemented | [v1 format](BACKUP_FORMAT.md), 12 groups, local files, 1–20 on-device copies, manual WebDAV slot per profile and protection mode, optional encryption and recovery before replacement. Match books by file contents and format |
-| Extensions | Documented | [Compiled provider interfaces](EXTENSIONS.md). No runtime plugins, extra clouds, AI calls, PIN or biometric unlock |
+| Extensions | Documented | [Compiled provider interfaces](EXTENSIONS.md). No runtime plugins, Dropbox, Google Drive, OneDrive, AI calls, PIN or biometric unlock |
 | Windows distribution | Local beta | Current-user NSIS installer and portable ZIP with adjacent Data folder. WebView2 required. Unsigned. No MSI or Windows ARM64 |
 | Android distribution | Local beta | ARM64 debug APK, unsigned production APK and AAB. API 30–37 baseline and target. No production key, store upload or physical ARM64 launch |
 | Release automation | Prepared | Central version tracker, tag guard, pinned CI, [release guide](RELEASING.md), SHA-256, CycloneDX inventory and third-party texts. Remote CI and publication pending |
