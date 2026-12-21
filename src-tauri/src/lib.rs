@@ -2,6 +2,7 @@ mod catalog;
 mod database;
 mod diagnostics;
 mod formats;
+mod reader;
 mod scan;
 mod storage;
 
@@ -17,7 +18,7 @@ fn log(level: &str, event: &'static str) {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let builder = tauri::Builder::default();
+    let builder = tauri::Builder::default().manage(reader::Reader::default());
     #[cfg(windows)]
     let builder = builder.manage(storage::Native);
     #[cfg(target_os = "android")]
@@ -36,7 +37,11 @@ pub fn run() {
     let result = builder
         .invoke_handler(tauri::generate_handler![
             diagnostics::diagnostics,
-            catalog::library
+            catalog::library,
+            reader::open_reader,
+            reader::reader_part,
+            reader::reader_save,
+            reader::close_reader
         ])
         .setup(|app| {
             let init = || -> Result<(), Box<dyn std::error::Error>> {

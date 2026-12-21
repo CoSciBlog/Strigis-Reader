@@ -9,7 +9,7 @@ import {
   SlidersHorizontal,
 } from "@lucide/vue";
 import { isTauri } from "@tauri-apps/api/core";
-import { onMounted, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { catalog } from "./catalog";
 
@@ -17,6 +17,7 @@ interface ShelfBook {
   id: string;
   library: string;
   title: string;
+  progress?: number;
 }
 const shelves = ref<Record<string, ShelfBook[]>>({});
 const failure = ref(false);
@@ -29,7 +30,8 @@ onMounted(async () => {
   }
 });
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
+const recent = computed(() => shelves.value.opened?.find((item) => (item.progress ?? 1) < 1));
 const sections = [
   { id: "opened", icon: BookOpen, empty: BookOpenText },
   { id: "added", icon: Library, empty: Library },
@@ -40,7 +42,13 @@ const sections = [
 <template>
   <section class="scenery">
     <h2>{{ t("continue") }}</h2>
-    <p>{{ t("nextRead") }}</p>
+    <p v-if="recent">
+      <a :href="`#libraries/${recent.library}/${recent.id}/read`"
+        ><strong>{{ recent.title }}</strong> ·
+        {{ recent.progress?.toLocaleString(locale, { style: "percent" }) }}</a
+      >
+    </p>
+    <p v-else>{{ t("nextRead") }}</p>
     <a class="action" href="#settings/appearance"
       ><SlidersHorizontal aria-hidden="true" />{{ t("personalize") }}</a
     >
@@ -55,9 +63,10 @@ const sections = [
           v-for="item in shelves[shelf.id]"
           :key="item.id"
           :href="`#libraries/${item.library}/${item.id}`"
-          >{{
-            item.title
-          }}</a
+          >{{ item.title }}
+          <small v-if="item.progress !== undefined">{{
+            item.progress.toLocaleString(locale, { style: "percent" })
+          }}</small></a
         >
       </div>
       <div v-else class="empty panel">

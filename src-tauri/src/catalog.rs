@@ -280,7 +280,16 @@ impl Catalog {
                         [favorites],
                     )
                 };
-                return Ok(json!({"favorites":shelf(true)?,"added":shelf(false)?}));
+                let opened = rows(
+                    &db,
+                    "SELECT json_object('id',b.id,'library',b.library,'progress',p.fraction,
+                         'title',json_extract(coalesce(m.overrides,f.metadata),'$.title'))
+                     FROM reading_progress p JOIN books b ON p.book=b.id JOIN files f ON f.id=p.file
+                     LEFT JOIN metadata m ON m.book=b.id
+                     WHERE b.preferred=p.file ORDER BY p.updated DESC,p.rowid DESC LIMIT 4",
+                    [],
+                )?;
+                return Ok(json!({"favorites":shelf(true)?,"added":shelf(false)?,"opened":opened}));
             }
             Books { library } => return books(&db, library),
             Details { book } => {

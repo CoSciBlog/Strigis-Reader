@@ -33,6 +33,7 @@ import {
   type Results,
   selectBooks,
 } from "./catalog";
+import ReaderView from "./reader/ReaderView.vue";
 import "./library.css";
 
 const props = defineProps<{ area: string }>();
@@ -47,6 +48,10 @@ const collections = ref<Named[]>([]);
 const books = shallowRef<Book[]>([]);
 const selected = ref<string[]>([]);
 const assign = ref("");
+const reading = ref(false);
+const preferred = computed(() =>
+  book.value?.files.find((file) => file.id === book.value?.preferred),
+);
 const details = ref<HTMLDialogElement>();
 const focused = ref("");
 const book = computed(() => books.value.find((b) => b.id === focused.value));
@@ -284,10 +289,16 @@ function favorite(item: Book) {
 onMounted(async () => {
   if (!native) return;
   try {
-    const [, lib, target] = location.hash.split("/");
+    const [, lib, target, action] = location.hash.split("/");
     await load(lib);
     const item = books.value.find((b) => b.id === target);
-    if (item) inspect(item);
+    if (item) {
+      inspect(item);
+      if (action === "read" && preferred.value && !missing(preferred.value)) {
+        details.value?.close();
+        reading.value = true;
+      }
+    }
     const status = await catalog<Progress>({ op: "status" });
     if (status.busy) {
       busy.value = true;
@@ -645,6 +656,16 @@ onUnmounted(stop);
           </div>
         </form>
       </dialog>
+      <ReaderView
+        v-if="reading && book"
+        :book="book.id"
+        :file="book.preferred"
+        :title="book.title"
+        @exit="
+          reading = false;
+          details?.showModal();
+        "
+      />
       <dialog ref="details" class="book-info" :aria-label="book?.title">
         <section v-if="book" class="stack">
           <div class="tools">
@@ -682,6 +703,18 @@ onUnmounted(stop);
               <BookCover :book="book" />
               <div class="grow stack">
                 <strong>{{ book.author }}</strong>
+                <button
+                  type="button"
+                  class="action"
+                  v-if="preferred"
+                  :disabled="busy || missing(preferred)"
+                  @click="
+                    details?.close();
+                    reading = true;
+                  "
+                >
+                  {{ t("read.open", { format: preferred.format }) }}
+                </button>
                 <span>{{ book.series }} {{ book.number }}</span>
                 <span>{{ book.tags.join(" · ") }}</span>
                 <button type="button" class="action" :disabled="busy || !facts" @click="editBook">

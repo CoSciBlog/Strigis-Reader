@@ -1,6 +1,6 @@
 [package]
 name = "strigis-reader"
-version = "0.1.0-alpha.3"
+version = "0.1.0-alpha.4"
 description = "Offline-first book and comic reader"
 edition = "2024"
 license = "MIT"

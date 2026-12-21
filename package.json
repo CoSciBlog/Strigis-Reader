@@ -1,7 +1,7 @@
 {
   "name": "strigis-reader",
   "private": true,
-  "version": "0.1.0-alpha.3",
+  "version": "0.1.0-alpha.4",
   "type": "module",
   "packageManager": "pnpm@11.25.0",
   "scripts": {
@@ -17,8 +17,11 @@
     "android": "tauri android build --debug --apk --target aarch64"
   },
   "dependencies": {
+    "@lingo-reader/mobi-parser": "0.4.7",
     "@lucide/vue": "1.94.0",
     "@tauri-apps/api": "2.13.0",
+    "parse5": "8.1.1",
+    "pdfjs-dist": "6.5.438",
     "pinia": "4.1.1",
     "vue": "3.5.48",
     "vue-i18n": "11.5.2"

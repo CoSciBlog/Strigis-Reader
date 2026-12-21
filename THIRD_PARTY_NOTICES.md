@@ -1,6 +1,10 @@
 # Third-party notices
 
-[The component inventory](docs/dependencies.csv) records version, source, upstream author or project, SPDX expression and redistribution notes for all 140 npm lock entries, 412 external Cargo packages and 80 resolved Maven runtime modules or constraints. This includes platform variants and build-only dependencies. Where metadata omits individual authors, project contributors are credited collectively. Upstream files govern copyright and licensing.
+[The component inventory](docs/dependencies.csv) records version, source, upstream author or project, SPDX expression and redistribution notes for all 160 npm lock entries, 412 external Cargo packages and 80 resolved Maven runtime modules or constraints. This includes platform variants and build-only dependencies. Where metadata omits individual authors, project contributors are credited collectively. Upstream files govern copyright and licensing.
+
+Stage 4 uses [Mozilla PDF.js](docs/licenses/pdfjs-dist.txt) 6.5.438 with its local worker under Apache-2.0, [parse5](docs/licenses/parse5.txt) 8.1.1 and [Lingo Reader mobi-parser](docs/licenses/lingo-reader+mobi-parser.txt) 0.4.7 under MIT. Keep the Apache license, copyright and applicable notices with the PDF.js code and identify any changes to upstream files. The adapters are separate project code.
+
+The reader dependency notices include [Lingo shared](docs/licenses/lingo-reader+shared.txt), [fflate](docs/licenses/fflate.txt), [events](docs/licenses/events.txt) and [path-browserify](docs/licenses/path-browserify.txt) under MIT, [entities](docs/licenses/entities.txt) under BSD-2-Clause and [sax](docs/licenses/sax.txt) under BlueOak-1.0.0. Include the Blue Oak license text or its published URL with copies. [Kindling](https://github.com/open-greek/kindling) 0.46.4 (MIT) is an optional tool for regenerating test inputs. Its executable is excluded from the app.
 
 Stage 3 adds serde, uuid, sha2, zip, roxmltree, image, base64, tempfile and Windows-only rfd as direct Cargo dependencies. The inventory includes their exact versions and license terms. The test corpus is generated locally by the project from original strings and pixel data.
 
