@@ -55,7 +55,7 @@ jobs:
       # Tauri generates the machine-local Gradle includes during its first Android build.
       # The release step rebuilds the APK after assembling the offline notices.
       - name: Generate Android build inputs for Gradle
-        run: pnpm android
+        run: pnpm tauri android build --apk --target aarch64
       - name: Resolve release dependencies and query OSV
         run: |
           ./src-tauri/gen/android/gradlew.bat -p src-tauri/gen/android :app:dependencies --configuration universalReleaseRuntimeClasspath --console=plain *> .tools/gradle-deps.log
@@ -76,16 +76,18 @@ jobs:
       - run: cargo clippy --locked --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
       - name: Native tests, scale workloads and loopback HTTPS integration
         run: cargo test --locked --manifest-path src-tauri/Cargo.toml -- --include-ignored --test-threads=1
-      - name: Package Windows x64, Android debug APK and unsigned ARM64 APK and AAB
-        run: ./scripts/release.ps1
-      - run: ./scripts/release.ps1 -Part verify
+      - name: Validate Windows and unsigned release builds without signing credentials
+        run: ./scripts/release.ps1 -UnsignedCI
+      - run: ./scripts/release.ps1 -UnsignedCI -Part verify
       - run: git diff --exit-code -- pnpm-lock.yaml src-tauri/Cargo.lock
       - name: Retain verified tag artifacts for private review
         if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: Strigis-Reader-${{ github.ref_name }}
-          path: artifacts/*/*
+          path: |
+            artifacts/ci/*/*
+            !artifacts/ci/*/*.apk
           if-no-files-found: error
           retention-days: 7
           compression-level: 0

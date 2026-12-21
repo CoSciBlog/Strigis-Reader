@@ -2,7 +2,7 @@
   "name": "strigis-reader",
   "private": true,
   "repository": "https://github.com/CoSciBlog/Strigis-Reader",
-  "version": "0.1.0-beta.3",
+  "version": "0.1.0-beta.4",
   "type": "module",
   "packageManager": "pnpm@11.25.0",
   "scripts": {
@@ -15,7 +15,7 @@
     "lint": "biome check .",
     "format": "biome check --write .",
     "windows": "tauri build --debug --no-bundle",
-    "android": "tauri android build --debug --apk --target aarch64"
+    "android": "pwsh -NoProfile -File scripts/release.ps1 -Part android"
   },
   "dependencies": {
     "@lingo-reader/mobi-parser": "0.4.7",

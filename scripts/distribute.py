@@ -154,7 +154,20 @@ def verify_elf(lib):
             "ELF load segment below 16 KiB alignment")
 
 
-def verify_mobile(path, record, revision, debug=False):
+def certificate_pin():
+    pin = Path(__file__).with_name("android-cert.sha256").read_text(encoding="ascii").strip()
+    require(re.fullmatch("[0-9a-f]{64}", pin), "Invalid certificate fingerprint")
+    return pin
+
+
+def verify_signer(report):
+    require(re.search(r"^Number of signers: 1$", report, re.M) and
+            re.search(r"Verified using v[23] scheme .*: true", report), "Expected one modern APK signer")
+    digests = re.findall(r"certificate SHA-256 digest: ([0-9a-fA-F]+)", report)
+    require({d.lower() for d in digests} == {certificate_pin()}, "Unexpected APK signing certificate")
+
+
+def verify_mobile(path, record, revision, signed=False):
     aab = path.suffix == ".aab"
     tools = Path(os.environ["ANDROID_HOME"]) / "build-tools/37.0.0"
     version, code = record["version"], str(record["androidCode"])
@@ -169,7 +182,7 @@ def verify_mobile(path, record, revision, debug=False):
         dex = b"".join(z.read(f) for f in z.namelist() if f.endswith(".dex"))
         for name in (b"StoragePlugin", b"ReadingPlugin", b"CloudJob"):
             require(name in dex, f"Missing {name!r}")
-        if not debug:
+        if not signed:
             require(not any(re.match(r"META-INF/.*\.(RSA|DSA|EC|SF)$", s, re.I)
                             for s in z.namelist()), "Unexpected signing material")
     if aab:
@@ -191,13 +204,13 @@ def verify_mobile(path, record, revision, debug=False):
                       "minSdkVersion:'30'", "targetSdkVersion:'37'", "native-code: 'arm64-v8a'"):
             require(value in info, f"APK missing {value}")
         permissions = set(re.findall(r"uses-permission: name='([^']+)'", info))
-        require(("application-debuggable" in info) == debug, "Unexpected APK debug flag")
+        require("application-debuggable" not in info, "Debuggable release APK")
         subprocess.run([tools / "zipalign.exe", "-c", "-P", "16", "4", path], check=True)
         signature = subprocess.run(["java", "-jar", tools / "lib/apksigner.jar", "verify",
-                                    "--verbose", path], capture_output=True, text=True)
-        if debug:
-            require(signature.returncode == 0 and "v2 scheme (APK Signature Scheme v2): true" in signature.stdout,
-                    "Debug APK signature verification failed")
+                                    "--verbose", "--print-certs", path], capture_output=True, text=True)
+        if signed:
+            require(signature.returncode == 0, "Invalid APK signature")
+            verify_signer(signature.stdout)
         else:
             require(signature.returncode != 0 and b"APK Sig Block 42" not in path.read_bytes(),
                     "Expected unsigned APK")
@@ -210,8 +223,10 @@ def verify_mobile(path, record, revision, debug=False):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("task", choices=["portable", "windows", "debug", "android", "finish", "verify"])
-    task = parser.parse_args().task
+    parser.add_argument("task", choices=["portable", "windows", "android", "finish", "verify"])
+    parser.add_argument("--unsigned-ci", action="store_true")
+    args = parser.parse_args()
+    task, signed = args.task, not args.unsigned_ci
     record = check()
     version = record["version"]
     head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
@@ -221,17 +236,17 @@ def main():
     prefix = f"Strigis-Reader-{version}-"
     setup = out / (prefix + "windows-x64-setup.exe")
     portable = out / (prefix + "windows-x64-portable.zip")
-    debug = out / (prefix + "android-arm64-debug.apk")
-    apk = out / (prefix + "android-arm64-unsigned.apk")
-    bundle = out / (prefix + "android-arm64-unsigned.aab")
+    apk = out / (prefix + ("android-arm64-signed.apk" if signed else "android-arm64-unsigned.apk"))
     notices = out / (prefix + "notices.zip")
     bom = out / (prefix + "sbom.cdx.json")
     notes = out / "RELEASE_NOTES.md"
     checksums = out / "SHA256SUMS.txt"
     metadata = out / "build.json"
-    assets = [setup, portable, debug, apk, bundle, notices, bom, notes, metadata]
+    assets = [setup, portable, apk, notices, bom, notes, metadata]
+    identity = {"androidReleaseSigned": signed, "androidCertificateSha256": certificate_pin() if signed else None}
     if task == "verify":
         build = json.loads(metadata.read_text(encoding="utf-8"))
+        require(identity.items() <= build.items(), "Signing metadata mismatch")
         require(build["version"] == version and build["androidCode"] == record["androidCode"],
                 "Wrong build metadata")
         head = build["commit"]
@@ -245,11 +260,16 @@ def main():
             add_notices(z)
     elif task == "windows":
         shutil.copyfile(single(target / "bundle/nsis", f"*_{version}_x64-setup.exe"), setup)
-    elif task == "debug":
-        shutil.copyfile(single(OUTPUTS / "apk/universal/debug", "*.apk"), debug)
     elif task == "android":
-        shutil.copyfile(single(OUTPUTS / "apk/universal/release", "*.apk"), apk)
-        shutil.copyfile(single(OUTPUTS / "bundle/universalRelease", "*.aab"), bundle)
+        source = single(OUTPUTS / "apk/universal/release", "*.apk")
+        verify_mobile(source, record, revision)
+        verify_mobile(single(OUTPUTS / "bundle/universalRelease", "*.aab"), record, revision)
+        if signed:
+            subprocess.run(["pwsh", "-NoProfile", "-File", ROOT / "scripts/sign-android.ps1",
+                            "-InputApk", source, "-OutputApk", apk], check=True)
+            verify_mobile(apk, record, revision, signed=True)
+        else:
+            shutil.copyfile(source, apk)
     else:
         if task == "finish":
             with ZipFile(notices, "w", ZIP_DEFLATED) as z:
@@ -259,7 +279,7 @@ def main():
             bom.write_text(json.dumps(sbom(version), indent=2) + "\n", encoding="utf-8", newline="\n")
             shutil.copyfile(ROOT / "RELEASE_NOTES.md", notes)
             metadata.write_text(json.dumps({**record, "commit": head, "windows": "x86_64",
-                                           "android": "arm64-v8a", "androidReleaseSigned": False},
+                                           "android": "arm64-v8a", **identity},
                                           indent=2) + "\n", encoding="utf-8", newline="\n")
         require(set(out.iterdir()) - {checksums} == set(assets), "Missing or unexpected release files")
         require(notes.read_bytes() == (ROOT / "RELEASE_NOTES.md").read_bytes(), "Stale notes")
@@ -272,8 +292,7 @@ def main():
                     require(z.read(name) == notice_bytes(name, files), f"Stale notice {name}")
                 if path == portable:
                     verify_windows_revision(z.read("Strigis-Reader.exe"), revision)
-        for path in (apk, bundle, debug):
-            verify_mobile(path, record, revision, path == debug)
+        verify_mobile(apk, record, revision, signed=signed)
         data = "".join(f"{sha(path)}  {path.name}\n" for path in sorted(assets))
         if task == "finish":
             checksums.write_text(data, encoding="utf-8", newline="\n")

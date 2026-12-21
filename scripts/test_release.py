@@ -1,11 +1,22 @@
 import json
 import unittest
 import struct
+from distribute import certificate_pin, verify_signer
 from distribute import notice_bytes, notice_files, purl, verify_elf, verify_windows_revision, sbom
 from version import advance, check, order, ROOT
 
 
 class ReleaseTests(unittest.TestCase):
+    def test_release_identity(self):
+        pin = certificate_pin()
+        report = ("Verified using v3 scheme (APK Signature Scheme v3): true\n"
+                  f"Number of signers: 1\nV3 Signer: certificate SHA-256 digest: {pin}")
+        verify_signer(report)
+        for bad in ["", report.replace(pin, "0" * 64), report.replace("true", "false"),
+                    report.replace("signers: 1", "signers: 2"), report + "\ncertificate SHA-256 digest: 123"]:
+            with self.assertRaises(ValueError):
+                verify_signer(bad)
+
     def test_versions_increase(self):
         old = {"version": "0.1.0-beta.9", "androidCode": 9}
         self.assertEqual(advance(old, "0.1.0-beta.10")["androidCode"], 10)

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-beta.4 (private prerelease)
+
+- Sign the ARM64 release APK with a persistent, pinned Android certificate. Keep debug and unsigned inputs out of the installation downloads.
+- Export selected diagnostic events to a chronological UTF-8 log file in the normal app. Select all filtered entries across pages and record sanitized update failures when monitoring is enabled.
+- Switching from an installed debug build requires a verified backup before removing it. The app ID and database schema remain unchanged.
+
 ## 0.1.0-beta.3 (private prerelease)
 
 - Added manual GitHub update checks under General and About, optional pre-releases and private access, and cancellable platform downloads verified against the release asset size and SHA-256.
