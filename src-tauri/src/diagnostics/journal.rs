@@ -1,0 +1,306 @@
+use rusqlite::{Connection, params};
+use serde::{Deserialize, Serialize};
+use std::sync::{
+    Mutex, OnceLock,
+    atomic::{AtomicBool, Ordering},
+};
+use std::time::{SystemTime, UNIX_EPOCH};
+
+pub(super) fn now() -> i64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_millis() as i64
+}
+
+#[derive(Clone, Copy, Serialize, Deserialize, PartialEq, PartialOrd, Debug)]
+#[serde(rename_all = "lowercase")]
+pub enum Level {
+    Trace,
+    Debug,
+    Info,
+    Warn,
+    Error,
+}
+impl Level {
+    fn code(self) -> &'static str {
+        match self {
+            Self::Trace => "trace",
+            Self::Debug => "debug",
+            Self::Info => "info",
+            Self::Warn => "warn",
+            Self::Error => "error",
+        }
+    }
+    fn parse(level: &str) -> Option<Self> {
+        match level {
+            "trace" => Some(Self::Trace),
+            "debug" => Some(Self::Debug),
+            "info" => Some(Self::Info),
+            "warn" => Some(Self::Warn),
+            "error" => Some(Self::Error),
+            _ => None,
+        }
+    }
+}
+
+// The same allowlist is applied on write AND read, including after an upgrade.
+// No free-form payloads, panic text, identifiers, native paths or SQL.
+fn subsystem(event: &str) -> Option<&'static str> {
+    Some(match event {
+        "startup.failed"
+        | "application.panic"
+        | "application.ready"
+        | "application.monitor_started" => "application",
+        "ui.exception" | "ui.rejection" | "ui.mounted" | "ui.route" => "ui",
+        "reader.speech_failed" => "tts",
+        "reader.control_failed"
+        | "reader.opened"
+        | "reader.failed"
+        | "reader.part_failed"
+        | "reader.render_failed"
+        | "reader.reloaded"
+        | "reader.rebuilt"
+        | "progress.save_failed"
+        | "session.shutdown_failed"
+        | "session.shutdown_timeout"
+        | "session.closed"
+        | "session.started"
+        | "session.background"
+        | "session.sleep"
+        | "session.idle"
+        | "sessions.recovered"
+        | "bookmark.restored"
+        | "annotation.anchor_unavailable"
+        | "activity.failed"
+        | "statistics.calculated"
+        | "statistics.loaded" => "reader",
+        "library.operation_failed"
+        | "cover.generated"
+        | "cover.failed"
+        | "metadata.invalid"
+        | "metadata.read"
+        | "import.failed"
+        | "scan.started"
+        | "scan.failed"
+        | "scan.duplicate"
+        | "scan.cancelled"
+        | "scan.finished"
+        | "scan.unsupported"
+        | "scan.depth_limit" => "library",
+        "database.migration_failed"
+        | "database.failed"
+        | "database.inconsistent"
+        | "database.checked"
+        | "database.optimized"
+        | "database.slow" => "database",
+        "sync.failed" | "sync.completed" | "sync.started" => "synchronization",
+        "network.started" | "network.failed" => "network",
+        "catalog.operation_failed" | "catalog.request" => "opds",
+        "backup.operation_failed" | "backup.started" => "backup",
+        "storage.failed" | "storage.ready" | "permission.missing" | "storage.maintenance" => {
+            "storage"
+        }
+        "android.ready" | "android.job_failed" | "android.job_finished" => "android",
+        "windows.ready" => "windows",
+        _ => return None,
+    })
+}
+
+#[derive(Serialize, Deserialize, Clone, Copy)]
+#[serde(deny_unknown_fields)]
+pub struct Config {
+    pub enabled: bool,
+    pub level: Level,
+    pub keep: u32,
+}
+#[derive(Serialize)]
+pub(super) struct Entry {
+    pub id: i64,
+    pub at: i64,
+    level: Level,
+    subsystem: &'static str,
+    event: String,
+}
+pub(super) struct Journal {
+    db: Connection,
+    pub config: Config,
+    pub preview: Option<(String, String)>,
+    pub failed: bool,
+}
+impl Journal {
+    pub fn new(db: Connection) -> rusqlite::Result<Self> {
+        db.execute_batch("PRAGMA journal_mode=WAL;
+        PRAGMA synchronous=NORMAL;
+        PRAGMA trusted_schema=OFF;
+        PRAGMA secure_delete=ON;
+        CREATE TABLE IF NOT EXISTS policy(id INTEGER PRIMARY KEY CHECK(id=1),enabled INTEGER NOT NULL,level TEXT NOT NULL,keep INTEGER NOT NULL CHECK(keep BETWEEN 100 AND 5000)) STRICT;
+        INSERT OR IGNORE INTO policy VALUES(1,0,'info',500);
+        CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY AUTOINCREMENT,stamp INTEGER NOT NULL,level TEXT NOT NULL,event TEXT NOT NULL) STRICT;")?;
+        let config = db.query_row(
+            "SELECT enabled,level,keep FROM policy WHERE id=1",
+            [],
+            |r| {
+                Ok(Config {
+                    enabled: r.get(0)?,
+                    level: Level::parse(&r.get::<_, String>(1)?)
+                        .ok_or(rusqlite::Error::InvalidQuery)?,
+                    keep: r.get(2)?,
+                })
+            },
+        )?;
+        Ok(Self {
+            db,
+            config,
+            preview: None,
+            failed: false,
+        })
+    }
+    pub fn configure(&mut self, c: Config) -> rusqlite::Result<()> {
+        let tx = self.db.transaction()?;
+        tx.execute(
+            "UPDATE policy SET enabled=?,level=?,keep=?",
+            params![c.enabled, c.level.code(), c.keep],
+        )?;
+        tx.execute(
+            "DELETE FROM events WHERE id <= (SELECT max(id) FROM events)-?",
+            [c.keep],
+        )?;
+        tx.commit()?;
+        self.config = c;
+        self.preview = None;
+        Ok(())
+    }
+    fn push(&mut self, level: Level, event: &str) -> rusqlite::Result<()> {
+        if !self.config.enabled || level < self.config.level || subsystem(event).is_none() {
+            return Ok(());
+        }
+        let tx = self.db.transaction()?;
+        tx.prepare_cached("INSERT INTO events(stamp,level,event) VALUES(?,?,?)")?
+            .execute(params![now(), level.code(), event])?;
+        tx.prepare_cached("DELETE FROM events WHERE id<=?")?
+            .execute([tx.last_insert_rowid() - i64::from(self.config.keep)])?;
+        tx.commit()
+    }
+    pub fn entries(&self, after: i64) -> rusqlite::Result<Vec<Entry>> {
+        let mut stmt = self.db.prepare_cached(
+            "SELECT id,stamp,level,event FROM events WHERE id>? ORDER BY id DESC LIMIT ?",
+        )?;
+        let mut rows = stmt.query(params![after, self.config.keep])?;
+        let mut out = vec![];
+        while let Some(row) = rows.next()? {
+            let event: String = row.get(3)?;
+            if let (Some(subsystem), Some(level)) =
+                (subsystem(&event), Level::parse(&row.get::<_, String>(2)?))
+            {
+                out.push(Entry {
+                    id: row.get(0)?,
+                    at: row.get(1)?,
+                    level,
+                    subsystem,
+                    event,
+                })
+            }
+        }
+        Ok(out)
+    }
+    pub fn clear(&mut self) -> rusqlite::Result<()> {
+        self.db.execute("DELETE FROM events", [])?;
+        self.preview = None;
+        self.failed = false;
+        Ok(())
+    }
+}
+
+static ACTIVE: AtomicBool = AtomicBool::new(false);
+static STORE: OnceLock<Mutex<Journal>> = OnceLock::new();
+pub fn enabled() -> bool {
+    ACTIVE.load(Ordering::Acquire)
+}
+pub(super) fn store() -> Result<std::sync::MutexGuard<'static, Journal>, &'static str> {
+    STORE
+        .get()
+        .ok_or("database")?
+        .lock()
+        .map_err(|_| "database")
+}
+pub(super) fn activate(on: bool) {
+    ACTIVE.store(on, Ordering::Release);
+    if !on {
+        super::performance::clear()
+    }
+}
+pub fn initialize(dir: &std::path::Path) {
+    if STORE.get().is_some() {
+        return;
+    }
+    let path = dir.join("strigis-diagnostics.sqlite3");
+    if path.is_symlink() {
+        return;
+    }
+    if let Ok(j) = Connection::open(path).and_then(Journal::new) {
+        let enabled = j.config.enabled;
+        if STORE.set(Mutex::new(j)).is_ok() {
+            activate(enabled);
+        }
+    }
+}
+pub fn capture(level: &str, event: &'static str) {
+    if !enabled() {
+        return;
+    }
+    if let (Ok(mut j), Some(level)) = (store(), Level::parse(level))
+        && j.push(level, event).is_err()
+    {
+        j.failed = true
+    }
+}
+pub fn hook() {
+    std::panic::set_hook(Box::new(|_| {
+        // Never format the panic payload. Avoid locking recursively while unwinding.
+        if enabled()
+            && let Some(s) = STORE.get()
+            && let Ok(mut j) = s.try_lock()
+        {
+            let _ = j.push(Level::Error, "application.panic");
+        }
+        eprintln!("application.panic");
+    }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn disabled_rotation_filter_restart_and_purge() {
+        let dir = tempfile::tempdir().unwrap();
+        let open = || Journal::new(Connection::open(dir.path().join("test.db")).unwrap()).unwrap();
+        let mut j = open();
+        j.push(Level::Error, "ui.exception").unwrap();
+        assert!(j.entries(0).unwrap().is_empty());
+        j.configure(Config {
+            enabled: true,
+            level: Level::Warn,
+            keep: 100,
+        })
+        .unwrap();
+        for _ in 0..110 {
+            j.push(Level::Warn, "sync.failed").unwrap()
+        }
+        j.push(Level::Info, "ui.route").unwrap();
+        j.push(Level::Error, "sensitive message").unwrap();
+        j.push(Level::Error, "application.panic").unwrap();
+        drop(j);
+        let mut j = open();
+        assert_eq!(j.entries(0).unwrap().len(), 100);
+        assert_eq!(j.entries(110).unwrap()[0].event, "application.panic");
+        j.db.execute(
+            "INSERT INTO events(stamp,level,event) VALUES(1,'error','https://private.invalid')",
+            [],
+        )
+        .unwrap();
+        assert!(j.entries(111).unwrap().is_empty());
+        j.clear().unwrap();
+        assert!(open().entries(0).unwrap().is_empty());
+    }
+}

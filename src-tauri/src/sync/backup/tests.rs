@@ -42,6 +42,8 @@ fn round_trip_merge_replace_and_selective_restore() -> Result<()> {
     a.mark("note");
     a.position(0.7);
     a.db.execute_batch("INSERT INTO favorites SELECT id FROM books;INSERT INTO metadata SELECT id,'{\"title\":\"New\"}' FROM books;").db()?;
+    a.db.execute_batch("INSERT INTO feeds VALUES('secret','PRIVATE-OPDS','https://private.invalid','PRIVATE-LOGIN');
+    INSERT INTO cloud_events SELECT id,0,'PRIVATE-PROBE',NULL,0,1 FROM cloud_profiles;").db()?;
     let archive = snapshot(&a.db, groups(), &portable(), false, &no_secrets)?;
     let bytes = encode(&archive, "")?;
     let body = String::from_utf8(envelope::decode("backup/v1", "", &bytes)?).unwrap();
@@ -50,6 +52,10 @@ fn round_trip_merge_replace_and_selective_restore() -> Result<()> {
         "PRIVATE-BOOK",
         "PRIVATE-COVER",
         "PRIVATE-FOLDER",
+        "PRIVATE-OPDS",
+        "private.invalid",
+        "PRIVATE-LOGIN",
+        "PRIVATE-PROBE",
         "password",
         "passphrase",
         "sealed",

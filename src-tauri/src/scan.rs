@@ -79,6 +79,7 @@ pub fn start(
     };
     scan.publish();
     log("info", "scan.started");
+    let _timer = crate::diagnostics::performance::time("scan");
     let result = scan.run(mode, copy);
     scan.report.busy = false;
     scan.publish();

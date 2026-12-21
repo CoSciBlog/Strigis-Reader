@@ -13,6 +13,7 @@ mod sync;
 use tauri::Manager;
 
 fn log(level: &str, event: &'static str) {
+    diagnostics::journal::capture(level, event);
     // Deliberately omit error strings, paths, identifiers and content.
     eprintln!(
         "{}",
@@ -22,6 +23,8 @@ fn log(level: &str, event: &'static str) {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    diagnostics::performance::start();
+    diagnostics::journal::hook();
     let builder = tauri::Builder::default()
         .manage(sync::opds::Client::default())
         .manage(sync::backup::Preview::default())
@@ -59,6 +62,7 @@ pub fn run() {
     let result = builder
         .invoke_handler(tauri::generate_handler![
             diagnostics::diagnostics,
+            diagnostics::developer,
             activity::activity,
             sync::cloud,
             sync::opds::opds,
@@ -81,6 +85,7 @@ pub fn run() {
             let init = || -> Result<(), Box<dyn std::error::Error>> {
                 let dir = app.path().app_data_dir()?;
                 std::fs::create_dir_all(&dir)?;
+                diagnostics::journal::initialize(&dir);
                 let file = dir.join("strigis.sqlite3");
                 let mut db = database::open(&file)?;
                 db.pragma_update(None, "journal_mode", "WAL")?;
@@ -104,6 +109,11 @@ pub fn run() {
                 return Err("Local storage initialization failed".into());
             }
             log("info", "storage.ready");
+            #[cfg(windows)]
+            diagnostics::journal::capture("debug", "windows.ready");
+            #[cfg(target_os = "android")]
+            diagnostics::journal::capture("debug", "android.ready");
+            diagnostics::journal::capture("info", "application.ready");
             Ok(())
         })
         .run(tauri::generate_context!());

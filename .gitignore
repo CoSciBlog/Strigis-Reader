@@ -24,3 +24,6 @@ playwright-report/
 *.fb2
 .idea/
 .vscode/
+
+
+/src-tauri/gen/android/.kotlin/

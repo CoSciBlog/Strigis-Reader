@@ -69,6 +69,7 @@ interface Conflict {
   remote_summary: unknown;
 }
 interface Log {
+  probe?: number | null;
   at: number;
   result: string;
   http: number | null;

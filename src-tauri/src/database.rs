@@ -1,16 +1,18 @@
 use rusqlite::{Connection, TransactionBehavior};
 
-const MIGRATIONS: &[&str] = &[
+pub const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/001_initial.sql"),
     include_str!("../migrations/002_catalog.sql"),
     include_str!("../migrations/003_reading.sql"),
     include_str!("../migrations/004_activity.sql"),
     include_str!("../migrations/005_cloud.sql"),
     include_str!("../migrations/006_recovery.sql"),
+    include_str!("../migrations/007_cover_usage.sql"),
 ];
 
 pub fn open(path: &std::path::Path) -> rusqlite::Result<Connection> {
-    let db = Connection::open(path)?;
+    let mut db = Connection::open(path)?;
+    crate::diagnostics::performance::attach(&mut db);
     db.busy_timeout(std::time::Duration::from_secs(5))?;
     db.pragma_update(None, "foreign_keys", true)?;
     Ok(db)
@@ -46,7 +48,7 @@ mod tests {
         migrate(&mut db)?;
         migrate(&mut db)?;
         let version: u32 = db.pragma_query_value(None, "user_version", |row| row.get(0))?;
-        assert_eq!(version, 6);
+        assert_eq!(version, 7);
         let value: String = db.query_row("SELECT value FROM settings", [], |row| row.get(0))?;
         assert_eq!(value, "de");
         Ok(())
@@ -87,6 +89,24 @@ mod tests {
             db.query_row("SELECT count(*) FROM books", [], |row| row.get::<_, i64>(0))?,
             1
         );
+        Ok(())
+    }
+
+    #[test]
+    fn upgrade_counts_only_generated_covers_and_tracks_cascades() -> rusqlite::Result<()> {
+        let mut db = Connection::open_in_memory()?;
+        db.pragma_update(None, "foreign_keys", true)?;
+        apply(&mut db, &MIGRATIONS[..6])?;
+        db.execute_batch("INSERT INTO libraries(id,name) VALUES('l','Test');
+        INSERT INTO books(id,library) VALUES('b','l');
+        INSERT INTO covers(id,book,manual,jpeg) VALUES('a','b',0,zeroblob(20)),('m','b',1,zeroblob(45))")?;
+        migrate(&mut db)?;
+        let usage = || db.query_row("SELECT bytes FROM cover_usage", [], |r| r.get::<_, u32>(0));
+        assert_eq!(usage()?, 20);
+        db.execute("UPDATE covers SET manual=0 WHERE id='m'", [])?;
+        assert_eq!(usage()?, 65);
+        db.execute("DELETE FROM libraries", [])?;
+        assert_eq!(usage()?, 0);
         Ok(())
     }
 

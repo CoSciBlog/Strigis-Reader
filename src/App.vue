@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { CalendarDays, Menu, X } from "@lucide/vue";
-import { computed, onMounted, onUnmounted, ref, watch, watchEffect } from "vue";
+import { computed, onErrorCaptured, onMounted, onUnmounted, ref, watch, watchEffect } from "vue";
 import { useI18n } from "vue-i18n";
 import mark from "../src-tauri/icons/128x128.png";
 import About from "./AboutView.vue";
+import { initialize, signal } from "./diagnostics/monitor";
 import CatalogView from "./tools/CatalogView.vue";
 import "./tools/panels.css";
 import Dashboard from "./activity/ReadingDashboard.vue";
@@ -27,7 +28,15 @@ const resume = () => {
 };
 const online = () => void cloud.trigger("online");
 let schedule: number;
+const exception = () => signal("exception");
+const rejection = () => signal("rejection");
+onErrorCaptured(() => {
+  exception();
+});
 onMounted(() => {
+  void initialize();
+  window.addEventListener("error", exception);
+  window.addEventListener("unhandledrejection", rejection);
   void cloud.trigger("startup");
   document.addEventListener("visibilitychange", resume);
   window.addEventListener("online", online);
@@ -35,6 +44,8 @@ onMounted(() => {
 });
 onUnmounted(() => {
   clearInterval(schedule);
+  window.removeEventListener("error", exception);
+  window.removeEventListener("unhandledrejection", rejection);
   document.removeEventListener("visibilitychange", resume);
   window.removeEventListener("online", online);
 });
@@ -66,6 +77,7 @@ watch(
   route,
   () => {
     menu.value?.close();
+    signal("route");
     main.value?.focus({ preventScroll: true });
     window.scrollTo(0, 0);
   },

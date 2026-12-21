@@ -2,7 +2,13 @@ import { gunzipSync } from "node:zlib";
 import { expect, type Page, test } from "@playwright/test";
 import fixtures from "./reader-books.json" with { type: "json" };
 
-async function launch(page: Page, format: string, legacy = false) {
+async function launch(
+  page: Page,
+  format: string,
+  legacy = false,
+  developer = false,
+  large = false,
+) {
   const sample = Object.fromEntries(
     Object.entries(fixtures).map(([k, v]) => [
       k,
@@ -10,16 +16,51 @@ async function launch(page: Page, format: string, legacy = false) {
     ]),
   );
   await page.addInitScript(
-    ({ format, sample, legacy }) => {
+    ({ format, sample, legacy, developer, large }) => {
       const bytes = (key: string) =>
         Uint8Array.from(atob(sample[key] ?? ""), (c) => c.charCodeAt(0));
+      // ASCII only so string offsets are byte offsets in the cross-reference table.
+      function largePdf() {
+        const count = 1000;
+        let pdf = "%PDF-1.4\n";
+        const offsets = [0];
+        function obj(body: string) {
+          offsets.push(pdf.length);
+          pdf += `${offsets.length - 1} 0 obj\n${body}\nendobj\n`;
+        }
+        obj("<< /Type /Catalog /Pages 2 0 R >>");
+        obj(
+          `<< /Type /Pages /Kids [${Array.from({ length: count }, (_, i) => `${3 + i * 2} 0 R`).join(" ")}] /Count ${count} >>`,
+        );
+        for (let n = 0; n < count; n++) {
+          obj(
+            `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 400] /Resources << >> /Contents ${4 + n * 2} 0 R >>`,
+          );
+          const stream = "0.1 0.3 0.7 rg 24 30 180 140 re f\n".repeat(480);
+          obj(`<< /Length ${stream.length} >>\nstream\n${stream}endstream`);
+        }
+        const start = pdf.length;
+        pdf +=
+          `xref\n0 ${offsets.length}\n0000000000 65535 f \n` +
+          offsets
+            .slice(1)
+            .map((offset) => `${String(offset).padStart(10, "0")} 00000 n \n`)
+            .join("") +
+          `trailer\n<< /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${start}\n%%EOF`;
+        const bytes = new TextEncoder().encode(pdf);
+        return Array.from({ length: Math.ceil(bytes.length / 1048576) }, (_, i) =>
+          bytes.slice(i * 1048576, (i + 1) * 1048576),
+        );
+      }
       const content =
         format === "EPUB"
           ? [bytes("a"), bytes("b")]
           : format === "CBZ"
             ? [bytes("1"), bytes("10"), bytes("2")]
             : format === "PDF"
-              ? [bytes("Stones.pdf")]
+              ? large
+                ? largePdf()
+                : [bytes("Stones.pdf")]
               : format === "MOBI"
                 ? [bytes(legacy ? "North.mobi" : "Legacy.mobi")]
                 : format === "AZW3"
@@ -77,6 +118,12 @@ async function launch(page: Page, format: string, legacy = false) {
             },
           ) {
             switch (cmd === "library" ? args.request?.op : cmd) {
+              case "developer":
+                if (args.request?.op === "policy")
+                  return { enabled: developer, level: "info", keep: 500 };
+                if (args.request?.op === "signal")
+                  document.body.dataset.lastSignal = JSON.stringify(args.request);
+                return;
               case "activity": {
                 const r = args.request;
                 if (r?.op === "marks") {
@@ -139,12 +186,13 @@ async function launch(page: Page, format: string, legacy = false) {
               case "details":
                 return { title: "Islands" };
               case "open_reader":
+                document.body.dataset.opens = String(Number(document.body.dataset.opens ?? 0) + 1);
                 return {
                   token: "test",
                   format,
                   sections,
                   images: format === "CBZ" ? ["1.png", "10.png", "2.png"] : [],
-                  size: content[0]?.length,
+                  size: content.reduce((n, x) => n + x.length, 0),
                   anchor,
                 };
               case "reader_part":
@@ -162,7 +210,7 @@ async function launch(page: Page, format: string, legacy = false) {
         },
       });
     },
-    { format, sample, legacy },
+    { format, sample, legacy, developer, large },
   );
   await page.goto("/#libraries/lib/id");
   await page.getByRole("button", { name: `Read ${format}`, exact: true }).click();
@@ -177,6 +225,20 @@ async function capture(page: Page, name: string) {
       path: `${process.env.STRIGIS_SCREENSHOTS}/read-${test.info().project.name}-${name}.png`,
     });
 }
+test("developer cache rebuild and serialized reload retain the reading anchor", async ({
+  page,
+}) => {
+  await launch(page, "EPUB", false, true);
+  await page.keyboard.press("ArrowRight");
+  await expect(page.locator("[data-widget=page]")).toHaveText("Page 2");
+  await button(page, "Reader diagnostics").click();
+  await button(page, "Rebuild current page cache").click();
+  await expect(page.locator("body")).toHaveAttribute("data-last-signal", /rebuilt/);
+  await button(page, "Save position and reload").click();
+  await expect(page.locator("body")).toHaveAttribute("data-opens", "2");
+  await expect(page.locator("[data-widget=page]")).toHaveText("Page 2");
+  await expect(page.locator(".reader[open]")).toHaveCount(1);
+});
 test("reflow, stable reopening, keyboard, search and rotation", async ({ page }) => {
   await launch(page, "EPUB");
   await expect(page.locator(".leaf h2")).toHaveText("Departure");
@@ -551,4 +613,22 @@ test("background and desktop shutdown drain the latest revision", async ({ page 
   await expect(page.locator(".reader")).toHaveCount(0);
   expect(await saved()).toMatchObject({ state: "closed", section: 1 });
   expect((await saved()).id).not.toBe(first.id);
+});
+
+test("large synthetic PDF keeps the visible canvas count bounded across 20 page turns", async ({
+  page,
+}) => {
+  test.setTimeout(60000);
+  const started = Date.now();
+  await launch(page, "PDF", false, false, true);
+  await expect(page.locator("canvas[data-page='1']")).toBeVisible();
+  const opened = Date.now();
+  for (let i = 2; i <= 21; i++) {
+    await page.keyboard.press("ArrowRight");
+    await expect(page.locator(`canvas[data-page='${i}']`)).toBeVisible();
+    expect(await page.locator(".reader-stage canvas").count()).toBeLessThanOrEqual(3);
+  }
+  console.log(
+    `PROFILE PDF 1000 pages, launch ${opened - started}ms, 20 turns ${Date.now() - opened}ms`,
+  );
 });

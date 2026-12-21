@@ -6,6 +6,7 @@ import About from "./AboutView.vue";
 import AccentPicker from "./AccentPicker.vue";
 import Choice from "./ChoiceGroup.vue";
 import Diagnostics from "./DiagnosticsView.vue";
+import DeveloperSwitch from "./diagnostics/DeveloperSwitch.vue";
 import { languageNames } from "./messages";
 import { type Category, categories } from "./navigation";
 import Planned from "./PlannedFeature.vue";
@@ -97,6 +98,7 @@ const percentage = computed(() =>
         <a class="action" href="#settings/developer">{{ t("diagnostics") }}</a>
       </div>
       <div class="panel options" v-else-if="selected === 'advanced'">
+        <DeveloperSwitch />
         <button type="button" class="action" @click="confirm?.showModal()">{{ t("reset") }}</button>
         <dialog ref="confirm" aria-labelledby="confirmation">
           <h3 id="confirmation">{{ t("resetQuestion") }}</h3>

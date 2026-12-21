@@ -147,6 +147,10 @@ mod android {
             if !Path::new(&path).is_file() {
                 return Ok(());
             }
+            if let Some(dir) = Path::new(&path).parent() {
+                crate::diagnostics::journal::initialize(dir);
+            }
+            let _task = crate::diagnostics::performance::time("background");
             let mut db = database::open(Path::new(&path)).db()?;
             let Ok((p, _, blob)) = load(&db, &id) else {
                 return Ok(());
@@ -173,6 +177,11 @@ mod android {
             })
             .map(|_| ())
         }));
+        if matches!(result, Ok(Ok(()))) {
+            crate::diagnostics::journal::capture("debug", "android.job_finished");
+        } else {
+            crate::diagnostics::journal::capture("error", "android.job_failed");
+        }
         u8::from(matches!(
             result,
             Ok(Err("busy"

@@ -52,6 +52,7 @@ const books = shallowRef<Book[]>([]);
 const selected = ref<string[]>([]);
 const assign = ref("");
 const reading = ref(false);
+const readerRevision = ref(0);
 const preferred = computed(() =>
   book.value?.files.find((file) => file.id === book.value?.preferred),
 );
@@ -661,6 +662,8 @@ onUnmounted(stop);
       </dialog>
       <ReaderView
         v-if="reading && book"
+        :key="readerRevision"
+        @reload="readerRevision++"
         :book="book.id"
         :file="book.preferred"
         :title="book.title"

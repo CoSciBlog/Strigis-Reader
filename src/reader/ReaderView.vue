@@ -41,7 +41,10 @@ import Studio from "./ReaderStudio.vue";
 import Widgets from "./ReaderWidgets.vue";
 
 const props = defineProps<{ book: string; file: string; title: string }>();
-const emit = defineEmits<{ exit: [] }>();
+
+import { lastReader, policy, signal } from "../diagnostics/monitor";
+
+const emit = defineEmits<{ exit: []; reload: [] }>();
 const { t, te, locale } = useI18n();
 const engine = new Engine(props.book, props.file);
 const root = ref<HTMLElement>();
@@ -222,7 +225,10 @@ async function show(n: number, anchor?: Anchor, end = false) {
     redraw();
     record();
   } catch (e) {
-    if (id === renderId) error(e);
+    if (id === renderId) {
+      signal("renderFailed");
+      error(e);
+    }
   } finally {
     if (id === renderId) {
       loading.value = false;
@@ -648,10 +654,11 @@ function wheel(e: WheelEvent) {
     act(e.deltaY > 0 ? "wheelDown" : "wheelUp");
   }
 }
-async function exit() {
+async function exit(reload?: Event | boolean) {
   if (closing) return;
   record();
   tracker.flush("closed");
+  snapshot();
   closing = true;
   try {
     await engine.drain();
@@ -672,7 +679,17 @@ async function exit() {
     return;
   }
   dialog.value?.close();
-  emit("exit");
+  if (reload === true) {
+    signal("reloaded");
+    emit("reload");
+  } else emit("exit");
+}
+async function rebuild() {
+  if (loading.value || closing) return;
+  engine.stopSearch();
+  engine.cacheBytes(true);
+  await show(index.value, position);
+  if (!issue.value) signal("rebuilt");
 }
 const metrics = computed(() => {
   void revision.value;
@@ -689,6 +706,11 @@ const metrics = computed(() => {
     open: Math.round(engine.openTime),
     render: Math.round(engine.renderTime),
     position: [index.value + 1, total.value, percent(fraction.value)].join(" / "),
+    page: fixed.value
+      ? `${index.value + 1} / ${total.value}`
+      : options.layout === "paged"
+        ? `${page.value} / ${pages.value}`
+        : t("read.scroll"),
     cache: engine.cached,
     bytes: bytes.toLocaleString(locale.value),
     failures: engine.failures,
@@ -701,6 +723,26 @@ const metrics = computed(() => {
       .join(", "),
   };
 });
+function snapshot() {
+  if (!policy.value.enabled || !adapter.value) return;
+  const m = metrics.value;
+  lastReader.value = {
+    format: engine.source.info.format,
+    adapter: engine.active.name,
+    open: engine.openTime,
+    render: engine.renderTime,
+    position: m.position ?? "",
+    page: m.page ?? "",
+    cache: engine.cached,
+    bytes: engine.cacheBytes(false),
+    failures: engine.failures,
+    capabilities: [
+      ...engine.active.layouts,
+      ...(engine.active.search ? ["find"] : []),
+      ...(engine.active.selection ? ["select"] : []),
+    ],
+  };
+}
 onMounted(async () => {
   dialog.value?.showModal();
   window.addEventListener("pagehide", background);
@@ -753,11 +795,13 @@ onMounted(async () => {
     observer.observe(root.value);
     root.value.focus();
   } catch (e) {
+    signal("renderFailed");
     error(e);
     loading.value = false;
   }
 });
 onUnmounted(() => {
+  if (!closing) snapshot();
   observer?.disconnect();
   viewport?.dispose();
   clearTimeout(resizeTimer);
@@ -960,6 +1004,14 @@ onUnmounted(() => {
               <dd>{{ v }}</dd></template
             >
           </dl>
+          <div class="row" v-if="panel === 'metrics' && policy.enabled">
+            <button type="button" :disabled="loading" @click="rebuild">
+              {{ t("dev.rebuild") }}
+            </button>
+            <button type="button" :disabled="loading" @click="exit(true)">
+              {{ t("dev.reload") }}
+            </button>
+          </div>
         </aside>
       </div>
       <div class="reader-footer" v-if="adapter">

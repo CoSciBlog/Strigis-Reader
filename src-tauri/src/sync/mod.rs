@@ -2,7 +2,7 @@ pub mod backup;
 mod dav;
 mod envelope;
 pub mod opds;
-mod platform;
+pub(crate) mod platform;
 mod protocol;
 mod records;
 #[cfg(test)]
@@ -271,18 +271,29 @@ fn update(db: &Connection, p: &Profile, s: &State) -> Result<()> {
 }
 fn queue(db: &Connection, p: &Profile, local: &Local, state: &State) -> Result<usize> {
     let changes = local.changes(state);
-    for category in &local.enabled {
-        db.execute(
-            "DELETE FROM cloud_queue WHERE profile=? AND record LIKE ?",
-            params![p.id, format!("{category}:%")],
-        )
+    let mut current = db
+        .prepare_cached("SELECT record,digest FROM cloud_queue WHERE profile=?")
+        .db()?
+        .query_map([&p.id], |r| {
+            Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
+        })
+        .db()?
+        .collect::<rusqlite::Result<std::collections::BTreeMap<_, _>>>()
         .db()?;
-    }
-    let mut add = db
-        .prepare_cached("INSERT INTO cloud_queue(profile,record,digest) VALUES(?,?,?)")
-        .db()?;
+    let mut add = db.prepare_cached("INSERT INTO cloud_queue(profile,record,digest) VALUES(?,?,?) ON CONFLICT(profile,record) DO UPDATE SET digest=excluded.digest").db()?;
     for (key, value) in &changes {
-        add.execute(params![p.id, key, value]).db()?;
+        if current.remove(key).as_ref() != Some(value) {
+            add.execute(params![p.id, key, value]).db()?;
+        }
+    }
+    let mut delete = db
+        .prepare_cached("DELETE FROM cloud_queue WHERE profile=? AND record=?")
+        .db()?;
+    for key in current
+        .keys()
+        .filter(|k| local.enabled.contains(protocol::category(k)))
+    {
+        delete.execute(params![p.id, key]).db()?;
     }
     Ok(changes.len())
 }
@@ -407,6 +418,8 @@ fn run(
     p.validate()?;
     require(test || p.enabled, "disabled")?;
     let started = Instant::now();
+    let _task = crate::diagnostics::performance::time(if test { "probe" } else { "sync" });
+    crate::diagnostics::journal::capture("debug", "sync.started");
     if !test {
         pending(db, &p, &portable, true)?;
     }
@@ -463,8 +476,8 @@ fn run(
     )
     .db()?;
     tx.execute(
-        "INSERT INTO cloud_events VALUES(?,?,?,?,?)",
-        params![id, stamp, code, status.0, status.1],
+        "INSERT INTO cloud_events VALUES(?,?,?,?,?,?)",
+        params![id, stamp, code, status.0, status.1, test],
     )
     .db()?;
     tx.execute(
@@ -475,6 +488,12 @@ fn run(
     .db()?;
     tx.commit().db()?;
     if operation.is_err() {
+        if matches!(
+            code,
+            "network" | "timeout" | "offline" | "temporary" | "tls"
+        ) {
+            crate::diagnostics::journal::capture("warn", "network.failed")
+        }
         log("warn", "sync.failed")
     } else {
         log("info", "sync.completed")
@@ -509,7 +528,7 @@ fn list(db: &mut Connection, portable: &Value) -> Result<Value> {
         if !state.missing.is_empty() || !state.conflicts.is_empty() {
             item["files"] = json!(records::files(db, &p)?.into_values().collect::<Vec<_>>());
         }
-        let logs:String=db.query_row("SELECT json_group_array(json_object('at',stamp,'result',result,'http',http,'retries',retries) ORDER BY rowid DESC) FROM cloud_events WHERE profile=?",[&id],|r|r.get(0)).db()?;
+        let logs:String=db.query_row("SELECT json_group_array(json_object('at',stamp,'result',result,'http',http,'retries',retries,'probe',probe) ORDER BY rowid DESC) FROM cloud_events WHERE profile=?",[&id],|r|r.get(0)).db()?;
         item["events"] = parse(&logs)?;
         items.push(item);
     }

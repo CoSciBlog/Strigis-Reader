@@ -20,10 +20,21 @@ class StoragePlugin(private val activity: Activity) : Plugin(activity) {
     private val resolver get() = activity.contentResolver
 
     @Command
+    fun systemVersion(invoke: Invoke) {
+        invoke.resolveObject(android.os.Build.VERSION.RELEASE)
+    }
+
+    @Command
+    fun webviewVersion(invoke: Invoke) {
+        invoke.resolveObject(android.webkit.WebView.getCurrentWebViewPackage()?.versionName ?: "")
+    }
+
+    @Command
     fun projectLink(invoke: Invoke) {
         try {
             val url = invoke.getArgs().getString("url")
-            require(url.startsWith("https://github.com/CoSciBlog/Strigis-Reader"))
+            val base = "https://github.com/CoSciBlog/Strigis-Reader"
+            require(url in listOf(base, "$base/tree/HEAD/docs", "$base/issues"))
             activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
             invoke.resolveObject(true)
         } catch (_: Exception) {
@@ -66,6 +77,7 @@ class StoragePlugin(private val activity: Activity) : Plugin(activity) {
             addCategory(Intent.CATEGORY_OPENABLE)
             type = when (args.getString("extension")) {
                 "strigis" -> "application/octet-stream"
+                  "zip" -> "application/zip"
                 "csv" -> "text/csv"
                 "json" -> "application/json"
                 else -> "text/markdown"

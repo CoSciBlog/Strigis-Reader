@@ -186,6 +186,7 @@ struct ConnectionInfo {
 }
 impl ConnectionInfo {
     fn get(&self, url: &Url) -> Result<ureq::http::Response<ureq::Body>> {
+        crate::diagnostics::journal::capture("trace", "network.started");
         require(
             url.origin() == self.root.origin() && url.scheme() == "https",
             "url",
@@ -345,6 +346,8 @@ impl Client {
             return list(&db);
         }
         let _lock = self.guard.try_lock().map_err(|_| "busy")?;
+        let _task = crate::diagnostics::performance::time("opds");
+        crate::diagnostics::journal::capture("debug", "catalog.request");
         self.cancel.store(false, Ordering::Release);
         self.received.store(0, Ordering::Relaxed);
         self.total.store(0, Ordering::Relaxed);

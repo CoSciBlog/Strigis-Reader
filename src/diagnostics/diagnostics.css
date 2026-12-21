@@ -1,0 +1,108 @@
+.diagnostics .tabs button {
+  display: inline-flex;
+  align-items: center;
+  text-align: start;
+  gap: 0.45rem;
+  line-height: 1.35;
+  max-width: 100%;
+}
+.diagnostics .tabs svg {
+  width: 1.15rem;
+  flex: none;
+}
+.diagnostics .heading a {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+.diagnostics .facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 1px;
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--line);
+  overflow: hidden;
+}
+.diagnostics .facts div {
+  background: var(--surface);
+  padding: 0.8rem 1rem;
+}
+.diagnostics dt {
+  font-size: 0.875rem;
+  color: var(--secondary);
+}
+.diagnostics dd {
+  margin: 0.25rem 0 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.diagnostics .event {
+  padding: 0.75rem 0.25rem;
+  border-top: 1px solid var(--line);
+}
+.diagnostics .event span {
+  display: grid;
+  gap: 0.25rem;
+}
+.diagnostics .event small {
+  font-weight: 400;
+}
+.diagnostics .event code {
+  color: var(--ink);
+  font-size: 0.92em;
+  white-space: pre-wrap;
+}
+.diagnostics .event:has(:checked) {
+  background: var(--selected);
+}
+.diagnostics fieldset.tabs {
+  border: 0;
+  padding: 0;
+}
+.diagnostics textarea {
+  color: var(--ink);
+  background: var(--surface);
+  max-width: 100%;
+  min-width: 0;
+  resize: vertical;
+  white-space: pre-wrap;
+  overflow: auto;
+  max-height: 55vh;
+  border: 1px solid var(--line);
+  padding: 0.8rem;
+  border-radius: var(--radius);
+  font-size: 0.85rem;
+}
+.diagnostics summary {
+  cursor: pointer;
+  min-height: var(--tap);
+  padding: 0.75rem 0;
+}
+.diagnostics .rowbar > * {
+  max-width: 100%;
+}
+@container content (width > 62rem) {
+  .diagnostics .heading {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .diagnostics .heading a {
+    grid-column: 3;
+  }
+}
+
+.diagnostics .section-select {
+  display: none;
+}
+@container content (width < 36rem) {
+  .diagnostics fieldset.tabs {
+    display: none;
+  }
+  .diagnostics .section-select {
+    display: grid;
+  }
+  .diagnostics .heading {
+    gap: 0.4rem;
+    padding: 0.7rem;
+  }
+}

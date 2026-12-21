@@ -22,7 +22,26 @@ pub enum Request {
     },
 }
 pub fn trim_covers(db: &Connection) -> rusqlite::Result<usize> {
-    db.execute("DELETE FROM covers WHERE id IN (SELECT id FROM (SELECT id,sum(length(jpeg)) OVER (ORDER BY rowid DESC) AS bytes FROM covers WHERE manual=0) WHERE bytes>(SELECT covers*1048576 FROM storage_policy))",[])
+    let excess: i64 = db
+        .prepare_cached("SELECT bytes-covers*1048576 FROM cover_usage,storage_policy")?
+        .query_row([], |r| r.get(0))?;
+    if excess <= 0 {
+        return Ok(0);
+    }
+    let mut remaining = excess;
+    let mut last = 0;
+    let mut stmt =
+        db.prepare("SELECT rowid,length(jpeg) FROM covers WHERE manual=0 ORDER BY rowid")?;
+    let mut rows = stmt.query([])?;
+    while let Some(row) = rows.next()? {
+        last = row.get::<_, i64>(0)?;
+        remaining -= row.get::<_, i64>(1)?;
+        if remaining <= 0 {
+            break;
+        }
+    }
+    drop(rows);
+    db.execute("DELETE FROM covers WHERE manual=0 AND rowid<=?", [last])
 }
 fn safe(meta: &std::fs::Metadata) -> bool {
     #[cfg(windows)]
@@ -77,6 +96,7 @@ fn disk_usage(dir: &Path, db: &Connection, clear: bool) -> Result<(u64, u64)> {
     Ok((downloads, temporary))
 }
 fn manage(c: &Catalog, db: &mut Connection, request: Request) -> Result<Value> {
+    crate::diagnostics::journal::capture("debug", "storage.maintenance");
     use Request::*;
     let _guard = c.writer.try_lock().map_err(|_| Failure("busy"))?;
     let alternate = c.downloads(true) != c.downloads(false);
@@ -211,6 +231,34 @@ pub fn project_link(app: tauri::AppHandle, page: String) -> std::result::Result<
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn trim_retains_manual_and_newest_generated_art() -> Result<()> {
+        let mut db = Connection::open_in_memory()?;
+        database::migrate(&mut db)?;
+        db.execute_batch(
+            "UPDATE storage_policy SET covers=1;
+          INSERT INTO libraries(id,name) VALUES('l','Shelf');
+          INSERT INTO books(id,library) VALUES('b','l');
+          INSERT INTO covers(id,book,manual,jpeg) VALUES('manual','b',1,zeroblob(262144));",
+        )?;
+        for n in 0..5 {
+            db.execute(
+                "INSERT INTO covers(id,book,manual,jpeg) VALUES(?,'b',0,zeroblob(262144))",
+                [n.to_string()],
+            )?;
+        }
+        assert_eq!(trim_covers(&db)?, 1);
+        assert_eq!(trim_covers(&db)?, 0);
+        let kept: String = db.query_row(
+            "SELECT group_concat(id ORDER BY rowid) FROM covers",
+            [],
+            |r| r.get(0),
+        )?;
+        assert_eq!(kept, "manual,1,2,3,4");
+        let bytes: i64 = db.query_row("SELECT bytes FROM cover_usage", [], |r| r.get(0))?;
+        assert_eq!(bytes, 1048576);
+        Ok(())
+    }
     #[test]
     fn purge_preserves_originals_manual_art_and_downloads() -> Result<()> {
         let temp = tempfile::tempdir()?;

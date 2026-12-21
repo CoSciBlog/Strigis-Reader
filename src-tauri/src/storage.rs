@@ -142,7 +142,15 @@ pub(crate) fn save_data(
     content: &[u8],
 ) -> Result<bool, &'static str> {
     use std::io::Write;
-    let name = if extension == "strigis" {
+    let diagnostic = matches!(extension, "logs" | "zip");
+    let extension = if extension == "logs" {
+        "json"
+    } else {
+        extension
+    };
+    let name = if diagnostic {
+        format!("strigis-diagnostics-{}.{extension}", crate::catalog::id())
+    } else if extension == "strigis" {
         format!("strigis-{}.strigis", crate::catalog::id())
     } else {
         format!("strigis-reading.{extension}")
@@ -163,7 +171,7 @@ pub(crate) fn save_data(
         {
             return Err("format");
         }
-        if extension == "strigis" {
+        if diagnostic || extension == "strigis" {
             File::create_new(path).map_err(|_| "access")?
         } else {
             File::create(path).map_err(|_| "access")?

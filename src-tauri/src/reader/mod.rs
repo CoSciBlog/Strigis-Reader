@@ -1,4 +1,6 @@
 mod archive;
+#[cfg(test)]
+mod profile;
 
 use crate::activity::Checkpoint;
 use crate::{
@@ -404,7 +406,9 @@ impl Reader {
         }
         *active = None;
         let snapshot = snapshot(catalog, storage, &db, &file, &fp, size as u64, &cancelled)?;
+        let parsing = crate::diagnostics::performance::time("parse");
         let (source, sections) = prepare(snapshot, &format, size as u64)?;
+        drop(parsing);
         if cancelled() {
             return Err("cancelled");
         }

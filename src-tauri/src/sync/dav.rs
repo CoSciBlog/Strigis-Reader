@@ -91,6 +91,7 @@ impl WebDav {
         self
     }
     fn request(&mut self, method: &str, tag: Option<&str>, bytes: &[u8]) -> Result<Option<Object>> {
+        crate::diagnostics::journal::capture("trace", "network.started");
         for attempt in 0..3 {
             check_cancel()?;
             if attempt > 0 {

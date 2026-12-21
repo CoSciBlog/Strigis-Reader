@@ -162,6 +162,8 @@ fn execute(app: &tauri::AppHandle, request: Request) -> Result<Value> {
         _ => (),
     }
     let _guard = RUN.try_lock().map_err(|_| "busy")?;
+    let _task = crate::diagnostics::performance::time("backup");
+    crate::diagnostics::journal::capture("debug", "backup.started");
     CANCEL.store(false, Ordering::Release);
     let auth = |seal, data: &str| platform::vault(app, seal, data);
     let state = app.state::<Preview>();

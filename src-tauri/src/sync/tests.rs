@@ -148,9 +148,24 @@ fn offline_two_devices_interruption_deletions_and_no_file_uploads() -> Result<()
         ),
         Err("offline")
     );
-    assert!(a.count("cloud_queue") >= 10);
+    let pending = a.count("cloud_queue");
+    assert!(pending >= 10);
+    assert_eq!(
+        run(
+            &mut a.db,
+            &a.p.id,
+            Value::Null,
+            true,
+            "offline",
+            &|_| panic!()
+        ),
+        Err("offline")
+    );
+    assert_eq!(a.count("cloud_queue"), pending);
     let status = list(&mut a.db, &Value::Null)?;
     assert_eq!(status[0]["requested"], 1);
+    assert_eq!(status[0]["events"][0]["probe"], 1);
+    assert_eq!(status[0]["events"][1]["probe"], 0);
     assert!(!status.to_string().contains("PRIVATE-"));
     server.interrupt = true;
     assert!(matches!(a.sync(&mut server), Err("network")));
@@ -448,5 +463,57 @@ fn only_allowlisted_records_leave_the_catalog() -> Result<()> {
         assert!(!body.contains(&forbidden));
     }
     assert_eq!(std::fs::read_to_string(path).unwrap(), payload);
+    Ok(())
+}
+
+#[test]
+#[ignore = "synthetic scale profile, run separately with --nocapture"]
+fn profile_library_and_queue() -> Result<()> {
+    let mut d = Device::new("synthetic", b"fixture");
+    let tx = d.db.transaction().db()?;
+    tx.execute_batch("INSERT INTO libraries(id,name) VALUES('other','Second');
+    WITH RECURSIVE seq(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM seq WHERE i<6000)
+    INSERT INTO books(id,library) SELECT printf('b%d',i),iif(i<=3000,'lib','other') FROM seq;
+    INSERT INTO editions SELECT 'e'||id,id,'' FROM books WHERE preferred IS NULL;
+    INSERT INTO files SELECT 'f'||id,library,'e'||id,printf('%064x',rowid),'TXT',100,'','',json_object('title','Book '||id) FROM books WHERE preferred IS NULL;
+    UPDATE books SET preferred='f'||id WHERE preferred IS NULL;
+    INSERT INTO favorites SELECT id FROM books;").db()?;
+    let t = Instant::now();
+    for i in 1..=3000 {
+        tx.execute(
+            "INSERT INTO covers(id,book,manual,jpeg) VALUES(?1,?1,0,zeroblob(4096))",
+            [format!("b{i}")],
+        )
+        .db()?;
+        crate::maintenance::trim_covers(&tx).db()?;
+    }
+    eprintln!("PROFILE 3000 thumbnails {:?}", t.elapsed());
+    for name in ["lib", "other"] {
+        let t = Instant::now();
+        let mut stmt = tx.prepare(include_str!("../books.sql")).db()?;
+        let count = stmt
+            .query_map([name], |r| r.get::<_, String>(0))
+            .db()?
+            .map(|r| serde_json::from_str::<Value>(&r.unwrap()).unwrap())
+            .collect::<Vec<_>>()
+            .len();
+        assert!(count >= 3000);
+        eprintln!("PROFILE {count} book summaries {:?}", t.elapsed());
+    }
+    let state = State::default();
+    let local = Local::read(&tx, &d.p, &state, &Value::Null)?;
+    let n = queue(&tx, &d.p, &local, &state)?;
+    assert!(n >= 3000);
+    let writes = tx.total_changes();
+    let t = Instant::now();
+    for _ in 0..5 {
+        assert_eq!(queue(&tx, &d.p, &local, &state)?, n)
+    }
+    eprintln!(
+        "PROFILE 5 refreshes of {n} pending {:?}, {} writes",
+        t.elapsed(),
+        tx.total_changes() - writes
+    );
+    assert_eq!(tx.total_changes(), writes);
     Ok(())
 }
