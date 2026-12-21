@@ -14,7 +14,7 @@ export default defineConfig({
     channel: process.platform === "win32" ? "msedge" : undefined,
   },
   projects: [
-    { name: "desktop", use: { viewport: { width: 920, height: 720 } } },
+    { name: "desktop", use: { viewport: { width: 1440, height: 960 } } },
     {
       name: "phone",
       use: { viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true },

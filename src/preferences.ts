@@ -1,51 +1,117 @@
 import { defineStore } from "pinia";
 import { ref, watch } from "vue";
-import type { messages } from "./messages";
+import { languageNames } from "./messages";
 
-export const languages = { en: "English", de: "Deutsch" } satisfies Record<
-  keyof typeof messages,
-  string
->;
 export const themes = ["system", "light", "dark"] as const;
-type Language = keyof typeof languages;
-type Theme = (typeof themes)[number];
-
-export function parsePreferences(
-  raw: string | null,
-  locale: string,
-): { language: Language; theme: Theme } {
-  const data: unknown = raw && JSON.parse(raw);
-  const values = (data && typeof data === "object" ? data : {}) as Record<string, unknown>;
-  const fallback = locale.toLowerCase().split("-")[0];
-  const language =
-    Object.keys(languages).find((code) => code === values.language) ??
-    Object.keys(languages).find((code) => code === fallback) ??
-    "en";
+export const densities = ["comfortable", "compact"] as const;
+export const accents = [
+  "#8057B3",
+  "#4669C6",
+  "#157F9B",
+  "#118577",
+  "#508641",
+  "#C97C22",
+  "#CA5254",
+  "#BB4B8F",
+];
+export const startPages = ["home", "settings", "about"] as const;
+const languages = ["auto", ...Object.keys(languageNames)] as const;
+export type Language = keyof typeof languageNames;
+export interface Preferences {
+  language: Language | "auto";
+  theme: (typeof themes)[number];
+  density: (typeof densities)[number];
+  start: (typeof startPages)[number];
+  accent: string;
+  fontSize: number;
+  reducedMotion: boolean;
+  highContrast: boolean;
+}
+export const defaults: Readonly<Preferences> = {
+  language: "auto",
+  theme: "system",
+  density: "comfortable",
+  start: "home",
+  accent: "#8057B3",
+  fontSize: 100,
+  reducedMotion: false,
+  highContrast: false,
+};
+export function resolveLanguage(choice: Preferences["language"], locale: string): Language {
+  if (choice !== "auto") return choice;
+  const code = locale.toLowerCase().split("-")[0] ?? "";
+  return Object.hasOwn(languageNames, code) ? (code as Language) : "en";
+}
+export function validAccent(value: unknown): value is string {
+  return typeof value === "string" && /^#[a-f0-9]{6}$/i.test(value);
+}
+function validate(raw: Record<string, unknown>): Preferences {
+  const size = raw.fontSize;
   return {
-    language: language as Language,
-    theme: themes.find((theme) => theme === values.theme) ?? "system",
+    language: (languages.find((v) => v === raw.language) ??
+      defaults.language) as Preferences["language"],
+    theme: themes.find((v) => v === raw.theme) ?? defaults.theme,
+    density: densities.find((v) => v === raw.density) ?? defaults.density,
+    start: startPages.find((v) => v === raw.start) ?? defaults.start,
+    accent: validAccent(raw.accent) ? raw.accent.toUpperCase() : defaults.accent,
+    fontSize:
+      typeof size === "number" && size % 5 === 0 && size >= 85 && size <= 150
+        ? size
+        : defaults.fontSize,
+    reducedMotion: raw.reducedMotion === true,
+    highContrast: raw.highContrast === true,
   };
 }
 
-const key = "strigis.preferences.v1";
-export const usePreferences = defineStore("preferences", () => {
-  const storageError = ref(false);
-  let initial: ReturnType<typeof parsePreferences>;
-  try {
-    initial = parsePreferences(localStorage.getItem(key), navigator.language);
-  } catch {
-    initial = parsePreferences(null, navigator.language);
-    storageError.value = true;
+// This is the portable allowlist. Runtime details, paths and diagnostics stay out.
+export function settingsDocument(settings: Preferences) {
+  return { version: 2, settings: validate({ ...settings }) };
+}
+const key = "strigis.preferences";
+const legacy = "strigis.preferences.v1";
+function object(value: unknown): Record<string, unknown> {
+  if (!value || typeof value !== "object" || Array.isArray(value))
+    throw new Error("invalid settings");
+  return value as Record<string, unknown>;
+}
+export function loadSettings(storage: Pick<Storage, "getItem">) {
+  const current = storage.getItem(key);
+  if (current !== null) {
+    const doc = object(JSON.parse(current));
+    if (typeof doc.version === "number" && doc.version > 2)
+      return { settings: { ...defaults }, future: true };
+    if (doc.version !== 2) throw new Error("invalid version");
+    return { settings: validate(object(doc.settings)), future: false };
   }
-  const language = ref(initial.language);
-  const theme = ref(initial.theme);
-  watch([language, theme], () => {
+  const old = storage.getItem(legacy);
+  if (old === null) return { settings: { ...defaults }, future: false };
+  const { language, theme } = object(JSON.parse(old));
+  const settings = validate({ language, theme });
+  return { settings, future: false, migrated: true };
+}
+export const usePreferences = defineStore("preferences", () => {
+  const issue = ref<"storageError" | "futureVersion" | null>(null);
+  const settings = ref<Preferences>({ ...defaults });
+  function save() {
+    if (issue.value === "futureVersion") return;
     try {
-      localStorage.setItem(key, JSON.stringify({ language: language.value, theme: theme.value }));
-      storageError.value = false;
+      localStorage.setItem(key, JSON.stringify(settingsDocument(settings.value)));
+      issue.value = null;
     } catch {
-      storageError.value = true;
+      issue.value = "storageError";
     }
-  });
-  return { language, theme, storageError };
+  }
+  try {
+    const state = loadSettings(localStorage);
+    settings.value = state.settings;
+    if (state.future) issue.value = "futureVersion";
+    if (state.migrated) save();
+  } catch {
+    issue.value = "storageError";
+  }
+  watch(settings, save, { deep: true, flush: "sync" });
+  function reset() {
+    settings.value = { ...defaults };
+  }
+  return { settings, issue, reset };
 });

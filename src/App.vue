@@ -1,56 +1,126 @@
 <script setup lang="ts">
-import { watchEffect } from "vue";
+import { CalendarDays, Menu, X } from "@lucide/vue";
+import { computed, onUnmounted, ref, watch, watchEffect } from "vue";
 import { useI18n } from "vue-i18n";
-import logo from "../assets/design/logo-01.png";
-import { version } from "../package.json";
-import { languages, themes, usePreferences } from "./preferences";
+import mark from "../src-tauri/icons/128x128.png";
+import About from "./AboutView.vue";
+import { dateLabel } from "./format";
+import Home from "./HomeView.vue";
+import { pageOrder, pages, tabs, useRoute } from "./navigation";
+import Planned from "./PlannedFeature.vue";
+import { resolveLanguage, usePreferences } from "./preferences";
+import Settings from "./SettingsView.vue";
+import { useTheme } from "./theme";
 
-const preferences = usePreferences();
-const { locale, t } = useI18n();
-watchEffect(() => {
-  locale.value = preferences.language;
-  document.documentElement.lang = preferences.language;
-  document.documentElement.dataset.theme = preferences.theme;
+const { t, locale } = useI18n();
+const prefs = usePreferences();
+const route = useRoute();
+const systemLocale = ref(navigator.language);
+const changed = () => {
+  systemLocale.value = navigator.language;
+};
+window.addEventListener("languagechange", changed);
+const now = ref(new Date());
+const timer = window.setInterval(() => {
+  now.value = new Date();
+}, 30000);
+onUnmounted(() => {
+  window.clearInterval(timer);
+  window.removeEventListener("languagechange", changed);
 });
+const date = computed(() =>
+  dateLabel(now.value, prefs.settings.language === "auto" ? systemLocale.value : locale.value),
+);
+const menu = ref<HTMLDialogElement>();
+const main = ref<HTMLElement>();
+useTheme();
+watchEffect(() => {
+  locale.value = resolveLanguage(prefs.settings.language, systemLocale.value);
+  document.documentElement.lang = locale.value;
+  document.title = t("app");
+});
+watch(
+  route,
+  () => {
+    menu.value?.close();
+    main.value?.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  },
+  { flush: "post" },
+);
 </script>
+
 <template>
-  <main>
-    <h1><img :src="logo" alt="Strigis Reader"></h1>
-    <p class="version">{{ version }}</p>
-    <div class="row">
-      <span id="language">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="12" cy="12" r="10" />
-          <ellipse cx="12" cy="12" rx="4.4" ry="10" />
-          <path d="M2 12h20M4 6q8 3 16 0M4 18q8-3 16 0" />
-        </svg>
-        {{ t("language") }}
-      </span>
-      <div role="radiogroup" aria-labelledby="language">
-        <label v-for="(name, code) in languages" :key="code" :lang="code">
-          <input v-model="preferences.language" type="radio" name="language" :value="code">
-          <span>{{ name }}</span>
-        </label>
-      </div>
+  <a href="#content" class="skip" @click.prevent="main?.focus()">{{ t("skip") }}</a>
+  <nav class="sidebar" :aria-label="t('navigation')">
+    <a class="brand" href="#home" :aria-label="t('app')">
+      <img :src="mark" alt=""><span>{{ t("app") }}</span>
+    </a>
+    <template v-for="id in pageOrder" :key="id">
+      <hr v-if="id === 'catalogs'">
+      <div v-if="id === 'settings'" class="spacer"></div>
+      <a
+        class="destination"
+        :href="`#${id}`"
+        :aria-current="route.page === id ? 'page' : undefined"
+        :title="t(id)"
+        :aria-label="t(id)"
+      >
+        <component :is="pages[id]" aria-hidden="true" /><span>{{ t(id) }}</span>
+      </a>
+    </template>
+  </nav>
+  <main id="content" tabindex="-1" ref="main">
+    <div class="content">
+      <header>
+        <h1>{{ t(route.page) }}</h1>
+        <span v-if="route.page === 'home'" class="today"
+          ><CalendarDays aria-hidden="true" />{{ date }}</span
+        >
+      </header>
+      <p class="warning" v-if="prefs.issue" role="alert">{{ t(prefs.issue) }}</p>
+      <Home v-if="route.page === 'home'" />
+      <Settings v-else-if="route.page === 'settings'" :category="route.category" />
+      <About v-else-if="route.page === 'about'" />
+      <Planned v-else :area="route.page" :icon="pages[route.page]" />
     </div>
-    <div class="row">
-      <span id="theme">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M12 22A10 10 0 1 1 22 12c0 3-2 4-5 4h-2a2 2 0 0 0-1.6 3.2Q15 22 12 22Z" />
-          <circle cx="6" cy="12" r="1" />
-          <circle cx="9" cy="7" r="1" />
-          <circle cx="14" cy="6.5" r="1" />
-          <circle cx="18" cy="10" r="1" />
-        </svg>
-        {{ t("theme") }}
-      </span>
-      <div role="radiogroup" aria-labelledby="theme">
-        <label v-for="theme in themes" :key="theme">
-          <input v-model="preferences.theme" type="radio" name="theme" :value="theme">
-          <span>{{ t(theme) }}</span>
-        </label>
-      </div>
-    </div>
-    <p v-if="preferences.storageError" role="alert">{{ t("storageError") }}</p>
   </main>
+  <nav class="bottom" :aria-label="t('navigation')">
+    <a
+      v-for="id in tabs"
+      :key="id"
+      :href="`#${id}`"
+      :aria-current="route.page === id ? 'page' : undefined"
+      :aria-label="t(id)"
+    >
+      <component :is="pages[id]" aria-hidden="true" /><span>{{ t(id) }}</span>
+    </a>
+    <button
+      type="button"
+      aria-haspopup="dialog"
+      :aria-label="t('more')"
+      @click="menu?.showModal()"
+      :class="{ active: !tabs.some((id) => id === route.page) }"
+    >
+      <Menu aria-hidden="true" /><span>{{ t("more") }}</span>
+    </button>
+  </nav>
+  <dialog ref="menu" :aria-label="t('navigation')" class="sheet">
+    <div class="sheet-title">
+      <strong>{{ t("navigation") }}</strong>
+      <button type="button" :aria-label="t('close')" @click="menu?.close()">
+        <X aria-hidden="true" />
+      </button>
+    </div>
+    <a
+      v-for="id in pageOrder"
+      :key="id"
+      class="destination"
+      :href="`#${id}`"
+      :aria-current="route.page === id ? 'page' : undefined"
+      @click="menu?.close()"
+    >
+      <component :is="pages[id]" aria-hidden="true" />{{ t(id) }}
+    </a>
+  </dialog>
 </template>

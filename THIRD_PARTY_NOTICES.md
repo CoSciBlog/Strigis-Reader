@@ -1,6 +1,8 @@
 # Third-party notices
 
-[The component inventory](docs/dependencies.csv) records version, source, upstream author or project, SPDX expression and redistribution notes for all 138 npm lock entries, 385 external Cargo packages and 80 resolved Maven runtime modules or constraints. This includes platform variants and build-only dependencies. Where metadata omits individual authors, project contributors are credited collectively. Upstream files govern copyright and licensing.
+[The component inventory](docs/dependencies.csv) records version, source, upstream author or project, SPDX expression and redistribution notes for all 140 npm lock entries, 385 external Cargo packages and 80 resolved Maven runtime modules or constraints. This includes platform variants and build-only dependencies. Where metadata omits individual authors, project contributors are credited collectively. Upstream files govern copyright and licensing.
+
+Stage 2 uses [Lucide Vue](docs/licenses/lucide.txt) 1.94.0 under ISC, with additional MIT terms for icons derived from Feather, and [Tauri API](docs/licenses/tauri-api.txt) 2.13.0 under MIT. Preserve both icon notices. The in-app licenses section includes these texts offline.
 
 Original Strigis code is licensed under [MIT](LICENSE). Third-party works retain their terms. Selected upstream texts are in [docs/licenses](docs/licenses/), including the Tauri template license and Gradle distribution license and NOTICE. No public binary distribution has been made.
 
@@ -9,6 +11,7 @@ Original Strigis code is licensed under [MIT](LICENSE). Third-party works retain
 | Component and source | Version | Credit | SPDX | Obligations |
 | --- | --- | --- | --- | --- |
 | [Project artwork](assets/design/logo-01.png) and generated icon sizes | logo-01 | Supplied by project, artist unspecified | NOASSERTION | Preserve the asset. Confirm redistribution rights before publication |
+| [Owl variation](assets/design/owl.png) and [lake illustration](assets/design/lake.png) | Stage 2 | Generated with OpenAI image tools for this project | NOASSERTION | The owl derives from the project logo. Review artwork rights before publication |
 | [SQLite](https://www.sqlite.org/copyright.html) amalgamation bundled by libsqlite3-sys | 3.55.0 | SQLite authors | LicenseRef-SQLite-Public-Domain | Upstream public domain dedication, keep provenance |
 | [Gradle wrapper and scripts](https://github.com/gradle/gradle/tree/v9.9.2/gradle/wrapper) | 9.9.2 distribution and JAR | Gradle authors | Apache-2.0 | Include license and notices. Tauri template scripts retained, JAR aligned and distribution checksum added |
 | [Android Gradle Plugin](https://developer.android.com/build/releases/gradle-plugin) | 9.5.2 | Android Open Source Project | Apache-2.0 | Build tool, retain terms and notices if redistributed |

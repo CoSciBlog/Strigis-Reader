@@ -486,6 +486,7 @@ npm,@intlify/shared,11.5.2,https://www.npmjs.com/package/@intlify/shared/v/11.5.
 npm,@jridgewell/resolve-uri,3.1.3,https://www.npmjs.com/package/@jridgewell/resolve-uri/v/3.1.3,Justin Ridgewell,MIT,Retain MIT copyright and permission notice
 npm,@jridgewell/sourcemap-codec,1.6.0,https://www.npmjs.com/package/@jridgewell/sourcemap-codec/v/1.6.0,Justin Ridgewell,MIT,Retain MIT copyright and permission notice
 npm,@jridgewell/trace-mapping,0.3.31,https://www.npmjs.com/package/@jridgewell/trace-mapping/v/0.3.31,Justin Ridgewell,MIT,Retain MIT copyright and permission notice
+npm,@lucide/vue,1.94.0,https://www.npmjs.com/package/@lucide/vue/v/1.94.0,Eric Fennis,ISC,Preserve copyright and permission notice
 npm,@oxc-project/types,0.163.0,https://www.npmjs.com/package/@oxc-project/types/v/0.163.0,Boshen and oxc contributors,MIT,Retain MIT copyright and permission notice
 npm,@playwright/test,1.66.1,https://www.npmjs.com/package/@playwright/test/v/1.66.1,Microsoft Corporation,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
 npm,@rolldown/binding-android-arm-eabi,1.5.1,https://www.npmjs.com/package/@rolldown/binding-android-arm-eabi/v/1.5.1,@rolldown/binding-android-arm-eabi contributors (see upstream),MIT,Retain MIT copyright and permission notice
@@ -505,6 +506,7 @@ npm,@rolldown/binding-wasm32-wasi,1.5.1,https://www.npmjs.com/package/@rolldown/
 npm,@rolldown/binding-win32-arm64-msvc,1.5.1,https://www.npmjs.com/package/@rolldown/binding-win32-arm64-msvc/v/1.5.1,@rolldown/binding-win32-arm64-msvc contributors (see upstream),MIT,Retain MIT copyright and permission notice
 npm,@rolldown/binding-win32-x64-msvc,1.5.1,https://www.npmjs.com/package/@rolldown/binding-win32-x64-msvc/v/1.5.1,@rolldown/binding-win32-x64-msvc contributors (see upstream),MIT,Retain MIT copyright and permission notice
 npm,@rolldown/pluginutils,1.1.2,https://www.npmjs.com/package/@rolldown/pluginutils/v/1.1.2,@rolldown/pluginutils contributors (see upstream),MIT,Retain MIT copyright and permission notice
+npm,@tauri-apps/api,2.13.0,https://www.npmjs.com/package/@tauri-apps/api/v/2.13.0,@tauri-apps/api contributors (see upstream),Apache-2.0 OR MIT,Retain MIT copyright and permission notice
 npm,@tauri-apps/cli,2.13.1,https://www.npmjs.com/package/@tauri-apps/cli/v/2.13.1,@tauri-apps/cli contributors (see upstream),Apache-2.0 OR MIT,Retain MIT copyright and permission notice
 npm,@tauri-apps/cli-darwin-arm64,2.13.1,https://www.npmjs.com/package/@tauri-apps/cli-darwin-arm64/v/2.13.1,@tauri-apps/cli-darwin-arm64 contributors (see upstream),Apache-2.0 OR MIT,Retain MIT copyright and permission notice
 npm,@tauri-apps/cli-darwin-x64,2.13.1,https://www.npmjs.com/package/@tauri-apps/cli-darwin-x64/v/2.13.1,@tauri-apps/cli-darwin-x64 contributors (see upstream),Apache-2.0 OR MIT,Retain MIT copyright and permission notice

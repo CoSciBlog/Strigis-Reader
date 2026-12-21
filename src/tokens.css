@@ -1,0 +1,79 @@
+:root {
+  color-scheme: light;
+  font:
+    100% / 1.5 "Segoe UI Variable",
+    "Segoe UI",
+    Roboto,
+    system-ui,
+    sans-serif;
+  --ink: #151e3b;
+  --secondary: #4b4d65;
+  --line: #d9d3e2;
+  --nav: #f1edf6;
+  --background: #fffaf6;
+  --surface: #fffbf7;
+  --panel: #f8f3fa;
+  --selected: #e2d5f1;
+  --primary: #735099;
+  --accent: #8057b3;
+  --banner-ink: white;
+  --logo: none;
+  --step: 0.25rem;
+  --gap: calc(4 * var(--step));
+  --row: 1.15rem;
+  --radius: 0.95rem;
+  --large: 1.5rem;
+  --shadow: 0 0.5rem 2rem #10133533;
+  --duration: 160ms;
+  --heading: clamp(1.9rem, 3vw, 2.55rem);
+  --section: clamp(1.16rem, 1.65vw, 1.5rem);
+  --side: 15rem;
+  --gutter: clamp(1rem, 3vw, 3rem);
+  --tap: max(48px, 3rem);
+  --focus: 3px solid var(--primary);
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #141422;
+  --nav: #1d1d30;
+  --ink: #f7f3ff;
+  --secondary: #d7d2e3;
+  --line: #4e4c64;
+  --logo: invert(1) hue-rotate(180deg);
+  --shadow: 0 0.5rem 2rem #0008;
+}
+:root[data-density="compact"] {
+  --gap: 0.65rem;
+  --row: 0.55rem;
+  --gutter: clamp(1rem, 2.1vw, 2rem);
+}
+:root.contrast {
+  --line: currentColor;
+  --ink: #000;
+  --secondary: var(--ink);
+  --focus: 4px solid currentColor;
+}
+:root.contrast[data-theme="dark"] {
+  --ink: #fff;
+}
+:root.reduce {
+  --duration: 0ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration: 0ms;
+  }
+}
+@media (forced-colors: active) {
+  [aria-current="page"],
+  .active {
+    outline: 2px solid Highlight;
+    outline-offset: -3px;
+  }
+  .action {
+    border: 1px solid;
+  }
+  .swatches span {
+    forced-color-adjust: none;
+  }
+}

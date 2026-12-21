@@ -1,0 +1,72 @@
+<script setup lang="ts">
+import { invoke, isTauri } from "@tauri-apps/api/core";
+import { computed, onUnmounted, ref } from "vue";
+import { useI18n } from "vue-i18n";
+import { version } from "../package.json";
+import { bundle } from "../src-tauri/tauri.conf.json";
+import { durationParts } from "./format";
+
+interface Diagnostics {
+  platform: string;
+  architecture: string;
+  runtime: string;
+  schema: number;
+  logLevel: string;
+  dataPath: string;
+  database: string;
+  commit: string | null;
+}
+const { locale, t } = useI18n();
+const native = isTauri();
+const details = ref<Diagnostics>();
+const error = ref(false);
+if (native)
+  invoke<Diagnostics>("diagnostics")
+    .then((info) => {
+      details.value = info;
+    })
+    .catch(() => {
+      error.value = true;
+    });
+const seconds = ref(performance.now() / 1000);
+const timer = window.setInterval(() => {
+  seconds.value = performance.now() / 1000;
+}, 1000);
+onUnmounted(() => window.clearInterval(timer));
+const rows = computed(() => {
+  const numbers = new Intl.NumberFormat(locale.value);
+  const elapsed = durationParts(seconds.value, locale.value)
+    .map(({ key, count, value }) => t(key, { count }, value))
+    .join(" ");
+  const info = details.value;
+  return {
+    version,
+    build: numbers.format(bundle.android.versionCode),
+    ...(info && {
+      commit: info.commit ?? t("unavailable"),
+      architecture: info.architecture,
+      platform: info.platform,
+      runtime: info.runtime,
+      schema: numbers.format(info.schema),
+      dataPath: info.dataPath,
+      database: info.database,
+      logLevel: info.logLevel,
+    }),
+    session: elapsed,
+  };
+});
+</script>
+<template>
+  <div class="panel report">
+    <h3>{{ t("diagnostics") }}</h3>
+    <p v-if="error" role="alert">{{ t("diagnosticsError") }}</p>
+    <p v-else-if="!native">{{ t("preview") }}</p>
+    <p v-else>{{ t("hidden") }}</p>
+    <dl>
+      <div class="row" v-for="(value, key) in rows" :key="key">
+        <dt>{{ t(key) }}</dt>
+        <dd>{{ value }}</dd>
+      </div>
+    </dl>
+  </div>
+</template>

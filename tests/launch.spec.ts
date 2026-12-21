@@ -1,11 +1,26 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import pkg from "../package.json" with { type: "json" };
 
-const { version } = pkg;
-
-test("launch, localize, change theme and reload offline", async ({ page }, info) => {
+async function capture(page: Page, name: string) {
+  await page.evaluate(() => document.fonts.ready);
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    .toBe(true);
+  if (process.env.STRIGIS_SCREENSHOTS) {
+    await page.screenshot({
+      path: `${process.env.STRIGIS_SCREENSHOTS}/stage2-${test.info().project.name}-${name}.png`,
+      animations: "disabled",
+    });
+  }
+}
+async function category(page: Page, name: string) {
+  const back = page.getByRole("link", { name: /^(All settings|Alle Einstellungen)$/ });
+  if (await back.isVisible()) await back.click();
+  await page.getByRole("link", { name, exact: true }).click();
+}
+test("home, personalize, switch languages and restore preferences offline", async ({ page }) => {
   const errors: string[] = [];
-  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("pageerror", (err) => errors.push(err.message));
   page.on("console", (message) => {
     if (["warning", "error"].includes(message.type())) errors.push(message.text());
   });
@@ -14,35 +29,158 @@ test("launch, localize, change theme and reload offline", async ({ page }, info)
   );
   await page.goto("/");
   await expect(page).toHaveTitle("Strigis Reader");
-  await expect(page.getByRole("heading", { name: "Strigis Reader" })).toBeVisible();
-  await expect(page.getByText(version)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
+  await expect(page.getByText("No books opened yet")).toBeVisible();
+  await capture(page, "home");
+  await page.getByRole("link", { name: "Personalize" }).click();
   await expect(page.getByRole("radio", { name: "System" })).toBeChecked();
-  const capture = async (state: string) => {
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
-      true,
-    );
-    if (process.env.STRIGIS_SCREENSHOTS)
-      await page.screenshot({
-        path: `${process.env.STRIGIS_SCREENSHOTS}/${info.project.name}-${state}.png`,
-      });
-  };
-  await capture("initial");
-  await page.getByRole("radio", { name: "Deutsch" }).check();
-  await expect(page.locator("html")).toHaveAttribute("lang", "de");
-  await page.getByRole("radio", { name: "Dunkel" }).check();
+  await capture(page, "appearance");
+  await page.emulateMedia({ colorScheme: "dark" });
+  const root = page.locator("html");
+  await expect(root).toHaveCSS("color-scheme", "dark");
+  await page.getByRole("radio", { name: "Light" }).check();
+  await expect(root).toHaveCSS("color-scheme", "light");
+  await page.getByRole("radio", { name: "Light" }).press("ArrowRight");
+  await expect(page.getByRole("radio", { name: "Dark" })).toBeChecked();
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.getByRole("radio", { name: "Compact" }).check();
+  await page.getByRole("textbox", { name: "Hex color" }).fill("#00AB55");
+  await category(page, "General");
+  await page.getByRole("combobox", { name: "Language" }).selectOption("de");
   await page.reload();
-  await expect(page.getByRole("radio", { name: "Dunkel" })).toBeChecked();
-  await expect(page.locator("html")).toHaveCSS("color-scheme", "dark");
-  await capture("dark");
-  await page.getByRole("radio", { name: "Dunkel" }).press("ArrowLeft");
-  await expect(page.getByRole("radio", { name: "Hell" })).toBeChecked();
+  await expect(root).toHaveAttribute("lang", "de");
+  await expect(root).toHaveAttribute("data-density", "compact");
+  await expect(root).toHaveCSS("color-scheme", "dark");
+  await category(page, "Darstellung");
+  await expect(page.getByRole("textbox", { name: "Hex-Farbcode" })).toHaveValue("#00AB55");
+  await capture(page, "de-dark");
+  await category(page, "Barrierefreiheit");
+  await page.getByRole("checkbox", { name: "Hoher Kontrast" }).check();
+  await page.getByRole("checkbox", { name: "Bewegungen reduzieren" }).check();
+  await page.getByRole("slider").press("End");
+  await page.reload();
+  await expect(root).toHaveCSS("font-size", "24px");
+  await expect(root).toHaveClass(/contrast/);
+  await expect(page.locator("body")).toHaveCSS("transition-duration", "0s");
+  await capture(page, "large");
+  await category(page, "Erweitert");
+  await page.getByRole("button", { name: "Einstellungen zurücksetzen" }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Einstellungen zurücksetzen" })
+    .click();
+  await expect(root).toHaveAttribute("lang", "en");
+  await expect(root).toHaveCSS("font-size", "16px");
   expect(errors).toEqual([]);
 });
 
-test("recovers from corrupt local preferences", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("strigis.preferences.v1", "{"));
+test("navigation, preview boundaries, diagnostics and back", async ({ page }) => {
   await page.goto("/");
+  const more = page.getByRole("button", { name: "More" });
+  for (const name of [
+    "Libraries",
+    "Collections",
+    "Favorites",
+    "Reading history",
+    "Statistics",
+    "OPDS catalogs",
+    "Synchronization",
+    "About",
+  ]) {
+    if (await more.isVisible()) {
+      await more.click();
+      await page.getByRole("dialog").getByRole("link", { name, exact: true }).click();
+    } else await page.getByRole("link", { name, exact: true }).click();
+    await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
+    if (name !== "About") await expect(page.getByText("Planned feature")).toBeVisible();
+  }
+  await expect(page.getByText(pkg.version, { exact: false }).first()).toBeVisible();
+  await page.getByRole("link", { name: "Diagnostics" }).click();
+  await expect(page.getByText("Browser preview.", { exact: false })).toBeVisible();
+  await expect(page.locator("dd").first()).toHaveText(pkg.version);
+  await page.goBack();
+  await expect(page.getByRole("heading", { name: "About" })).toBeVisible();
+});
+
+test("migration and responsive navigation across folded and landscape widths", async ({ page }) => {
+  await page.addInitScript(() =>
+    localStorage.setItem("strigis.preferences.v1", '{"language":"de","theme":"dark"}'),
+  );
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveAttribute("lang", "de");
+  await expect(page.locator("html")).toHaveCSS("color-scheme", "dark");
+  expect(
+    await page.evaluate(
+      () => JSON.parse(localStorage.getItem("strigis.preferences") ?? "null").version,
+    ),
+  ).toBe(2);
+  for (const [width, height] of [
+    [320, 680],
+    [820, 390],
+    [768, 1024],
+    [1180, 800],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await expect(page.getByRole("button", { name: "Mehr" })).toHaveCount(width < 672 ? 1 : 0);
+    await capture(page, `width-${width}`);
+  }
+});
+
+test("recovers from corrupt local preferences", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("strigis.preferences", "{"));
+  await page.goto("/#settings/appearance");
   await expect(page.getByRole("alert")).toBeVisible();
   await page.getByRole("radio", { name: "Dark" }).check();
   await expect(page.getByRole("alert")).toHaveCount(0);
+});
+
+test("future documents are preserved", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("strigis.preferences", '{"version":99}'));
+  await page.goto("/#settings/appearance");
+  await page.getByRole("radio", { name: "Dark" }).check();
+  await expect(page.getByRole("alert")).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem("strigis.preferences"))).toBe(
+    '{"version":99}',
+  );
+});
+test.describe("German device language", () => {
+  test.use({ locale: "de-DE" });
+  test("automatic language, startup selection and system reduced motion", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/#settings/general");
+    await expect(page.getByRole("combobox", { name: "Sprache" })).toHaveValue("auto");
+    await expect(page.locator("body")).toHaveCSS("transition-duration", "0s");
+    await page.getByRole("combobox", { name: "Startansicht" }).selectOption("about");
+    await page.goto("/");
+    await page.reload();
+    await expect(page.getByRole("heading", { name: "Über die App" })).toBeVisible();
+    await page.getByText("Projektlizenz", { exact: false }).click();
+    await expect(
+      page.getByText("Permission is hereby granted", { exact: false }).first(),
+    ).toBeVisible();
+  });
+});
+test("all settings sections can be reached and deferred controls are labeled", async ({ page }) => {
+  await page.goto("/#settings");
+  const sections = page.getByRole("navigation", { name: "Settings" });
+  await expect(sections.getByRole("link")).toHaveCount(14);
+  for (const title of [
+    "Library",
+    "Reader",
+    "Controls and gestures",
+    "Text-to-speech",
+    "Synchronization",
+    "Backup and restore",
+    "Privacy",
+    "Storage and cache",
+    "About and licenses",
+  ]) {
+    const back = page.getByRole("link", { name: "All settings" });
+    if (await back.isVisible()) await back.click();
+    await sections.getByRole("link", { name: title, exact: true }).click();
+    await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
+    if (!["Privacy", "Storage and cache", "About and licenses"].includes(title)) {
+      await expect(page.getByText("Planned feature")).toBeVisible();
+    }
+  }
 });

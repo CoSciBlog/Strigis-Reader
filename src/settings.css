@@ -1,0 +1,260 @@
+.settings {
+  display: grid;
+  grid-template-columns: 16.5rem minmax(0, 1fr);
+  align-items: start;
+  gap: calc(1.5 * var(--gap));
+}
+.categories {
+  padding: 0.45rem;
+}
+.categories .destination {
+  font-size: 0.95rem;
+  gap: 0.8rem;
+  padding: 0.65rem 0.85rem;
+}
+.categories .arrow,
+.detail .back {
+  display: none;
+}
+.detail {
+  min-width: 0;
+}
+.detail h2 {
+  margin: 0.5rem 0 1.1rem;
+}
+.options,
+.report,
+.about {
+  padding: 0 calc(1.25 * var(--gap));
+}
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+  padding: var(--row) 0;
+}
+.row + .row,
+details {
+  border-top: 1px solid var(--line);
+}
+.row strong {
+  font-weight: 600;
+  max-width: 100%;
+}
+.row input,
+.row select {
+  min-height: var(--tap);
+  max-width: 100%;
+}
+.row select,
+.custom {
+  border: 1px solid var(--line);
+  border-radius: 0.7rem;
+  background: var(--surface);
+  padding: 0 0.8rem;
+}
+.row select {
+  min-width: min(100%, 11rem);
+}
+.choices,
+.swatches,
+.custom,
+.scale {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  max-width: 100%;
+}
+.choices {
+  border: 1px solid var(--line);
+  border-radius: 1.55rem;
+  background: var(--surface);
+  overflow: hidden;
+}
+.choices label {
+  display: flex;
+  flex: auto;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: var(--tap);
+  padding: 0 0.95rem;
+  cursor: pointer;
+}
+.choices label:where(:has(:checked)) {
+  background: var(--selected);
+}
+.choices label:where(:has(:focus-visible)) {
+  outline: var(--focus);
+  outline-offset: -4px;
+  border-radius: 1.5rem;
+}
+.choices label + label {
+  border-inline-start: 1px solid var(--line);
+}
+.choices input {
+  margin: 0;
+  width: 1em;
+  flex: none;
+}
+.row input[type="checkbox"] {
+  width: 1.5rem;
+  margin: 0;
+}
+.scale {
+  gap: 1rem;
+}
+.scale input {
+  min-width: 5rem;
+  flex: 1;
+}
+.swatches {
+  min-width: 0;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  gap: 0.15rem;
+}
+.swatches button {
+  display: grid;
+  place-items: center;
+  width: 2.6rem;
+  height: var(--tap);
+  border-radius: 2rem;
+}
+.swatches span {
+  display: block;
+  width: 1.9rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid #0002;
+}
+.swatches button[aria-pressed="true"] span {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+.custom {
+  gap: 0.35rem;
+  padding-inline: 0.5rem;
+  flex-wrap: nowrap;
+}
+.custom input {
+  background: none;
+  border: none;
+  padding: 0;
+}
+.custom input[type="color"] {
+  width: 2rem;
+  height: 2rem;
+  padding-block: 0.4rem;
+}
+.custom input[type="text"] {
+  min-width: 0;
+  width: 8ch;
+  font-family: monospace;
+}
+.custom:has([aria-invalid="true"]) {
+  border-color: currentColor;
+}
+.options > p,
+.report > h3 {
+  margin-top: var(--row);
+}
+.options > .action {
+  margin-block: var(--row);
+}
+.report p {
+  color: var(--secondary);
+  margin: 0.65rem 0;
+}
+.report dd {
+  margin-inline-start: auto;
+  font-family: ui-monospace, monospace;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+.report dt {
+  color: var(--secondary);
+}
+.about {
+  padding-block: var(--gap);
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: var(--gap);
+  text-align: center;
+}
+.about p {
+  max-width: 60ch;
+}
+.about img {
+  width: min(14rem, 80%);
+  border-radius: var(--large);
+}
+details {
+  width: 100%;
+  text-align: left;
+}
+summary {
+  padding-block: 0.8rem;
+  cursor: pointer;
+  font-weight: 600;
+}
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font:
+    0.9rem / 1.6 ui-monospace,
+    monospace;
+}
+@container content (width < 43rem) {
+  .settings {
+    display: block;
+  }
+  .settings.drilled .categories,
+  .settings:not(.drilled) .detail {
+    display: none;
+  }
+  .categories .arrow {
+    display: block;
+    margin-left: auto;
+    width: 1rem;
+  }
+  .categories .destination[aria-current="page"] {
+    background: none;
+    font-weight: 500;
+  }
+  .detail .back {
+    display: inline-flex;
+    gap: 0.5rem;
+    color: var(--primary);
+    min-height: var(--tap);
+    font-weight: 600;
+  }
+  .detail h2 {
+    font-size: 1.5rem;
+  }
+}
+@container content (width < 27rem) {
+  .choices {
+    width: 100%;
+    border-radius: var(--radius);
+  }
+  .choices label {
+    padding-inline: 0.4rem;
+  }
+  .choices label + label {
+    border: none;
+  }
+}
+@container content (width < 19rem) {
+  .choices {
+    display: block;
+  }
+  .choices label {
+    justify-content: flex-start;
+    padding-inline: 1rem;
+  }
+}

@@ -2,21 +2,68 @@ import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import { version } from "../package.json";
 import tauri from "../src-tauri/tauri.conf.json";
-import { parsePreferences } from "./preferences";
+import { dateLabel, durationParts } from "./format";
+import { messages } from "./messages";
+import { parseRoute } from "./navigation";
+import { defaults, loadSettings, resolveLanguage, settingsDocument } from "./preferences";
+import { contrastRatio, palette } from "./theme";
 
-test("regional German defaults to German and unsupported languages fall back to English", () => {
-  expect(parsePreferences(null, "de-AT")).toEqual({ language: "de", theme: "system" });
-  expect(parsePreferences(null, "fr")).toEqual({ language: "en", theme: "system" });
+test("regional and unsupported locales, manual choice and equal translation keys", () => {
+  expect(resolveLanguage("auto", "de-AT")).toBe("de");
+  expect(resolveLanguage("auto", "fr-FR")).toBe("en");
+  expect(resolveLanguage("de", "en-US")).toBe("de");
+  expect(Object.keys(messages.de).sort()).toEqual(Object.keys(messages.en).sort());
 });
-test("stored settings take precedence and invalid values are ignored", () => {
-  expect(parsePreferences('{"language":"en","theme":"dark"}', "de")).toEqual({
-    language: "en",
-    theme: "dark",
+test("formats dates, durations and large numbers", () => {
+  const date = new Date(2026, 0, 15);
+  expect(dateLabel(date, "de-DE")).not.toBe(dateLabel(date, "en-US"));
+  expect(durationParts(60001, "de-DE").map((p) => p.count)).toEqual(["1.000", "1"]);
+  expect(durationParts(60, "en-US")).toEqual([{ key: "minute", value: 1, count: "1" }]);
+  expect(durationParts(0, "en-US")[0]?.count).toBe("0");
+});
+function load(current: string | null, legacy: string | null = null) {
+  return loadSettings({
+    getItem: (key) => (key.endsWith(".v1") ? legacy : current),
   });
-  expect(parsePreferences('{"language":"constructor","theme":12}', "de")).toEqual({
-    language: "de",
-    theme: "system",
+}
+test("legacy settings are migrated without changing explicit choices", () => {
+  expect(load(null, '{"language":"de","theme":"dark"}')).toEqual({
+    settings: { ...defaults, language: "de", theme: "dark" },
+    future: false,
+    migrated: true,
   });
+  expect(load(null).settings).toEqual(defaults);
+});
+test("rejects invalid values and never imports unknown fields", () => {
+  expect(
+    load(
+      '{"version":2,"settings":{"language":"constructor","accent":"red","theme":12,"fontSize":151,"highContrast":"true","secret":42}}',
+    ).settings,
+  ).toEqual(defaults);
+  expect(() => load("{")).toThrow();
+  expect(load('{"version":3}').future).toBe(true);
+});
+test("portable settings round trip and override legacy values", () => {
+  const custom = { ...defaults, fontSize: 130, accent: "#449955", reducedMotion: true };
+  expect(load(JSON.stringify(settingsDocument(custom)), '{"theme":"dark"}').settings).toEqual(
+    custom,
+  );
+});
+test("derived foreground retains contrast with extreme user accents", () => {
+  for (const accent of ["#FFFFFF", "#000000", "#FF0066", "#FFD000", "#505050"]) {
+    for (const dark of [true, false]) {
+      for (const high of [true, false]) {
+        const colors = palette(accent, dark, high);
+        expect(contrastRatio(colors.primary, colors.panel)).toBeGreaterThanOrEqual(high ? 7 : 4.5);
+      }
+    }
+  }
+});
+test("handles links, start pages and invalid routes", () => {
+  expect(parseRoute("", "settings").page).toBe("settings");
+  expect(parseRoute("#settings/appearance", "home").category).toBe("appearance");
+  expect(parseRoute("#constructor", "home").page).toBe("home");
+  expect(parseRoute("#home/advanced", "home").category).toBeNull();
 });
 test("native and frontend versions agree", () => {
   expect(tauri.version).toBe(version);

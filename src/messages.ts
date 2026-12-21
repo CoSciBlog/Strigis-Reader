@@ -1,17 +1,8 @@
-const en = {
-  language: "Language",
-  theme: "Theme",
-  system: "System",
-  light: "Light",
-  dark: "Dark",
-  storageError: "Preferences are only available for this session.",
-};
-const de: typeof en = {
-  language: "Sprache",
-  theme: "Design",
-  system: "System",
-  light: "Hell",
-  dark: "Dunkel",
-  storageError: "Einstellungen sind nur für diese Sitzung verfügbar.",
-};
-export const messages = { en, de };
+import de from "./locales/de.json";
+import en from "./locales/en.json";
+
+export const messages = { en, de } satisfies Record<string, typeof en>;
+export const languageNames = { en: "English", de: "Deutsch" } satisfies Record<
+  keyof typeof messages,
+  string
+>;
