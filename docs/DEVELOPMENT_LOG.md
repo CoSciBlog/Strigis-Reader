@@ -1,5 +1,13 @@
 # Development log
 
+## 2026-12-21 · Quick resume · 0.1.0-beta.3 (local)
+
+Created `codex/resume-reading-button` from 57eab41. Application commit c17a2464e69f shares a single resume target between the floating action and the Home banner. The query checks all libraries for an available reading or rereading position, including titles outside the four most recently opened books. A file-specific link restores the original anchor after a format preference change. The ring displays the latest reading percentage. No extra reading history is stored.
+
+Biome, vue-tsc, Vite, rustfmt, locked Clippy, 57 Rust tests including the ignored cases, 27 Vitest tests and 82 Edge tests passed. The new tests cover repeated reopening from the same route, saved position restoration, mobile tab clearance, empty and completed states, latest versus furthest progress, missing files and changed format preferences.
+
+The local portable Windows ZIP and Android ARM64 debug APK passed package and revision checks for c17a2464e69f. In an isolated Windows WebView2 profile the German action opened a synthetic TXT, reflected 32% progress after a page turn and reopened page 2 after reload. At phone width the text repaginated and the button stayed above the bottom tabs. The mobile UI was exercised in browser and WebView2 viewports. No physical Android run was performed for this change.
+
 ## 2026-12-21 · Collapsible navigation · 0.1.0-beta.3 (local)
 
 Created `codex/collapsible-navigation` from e939d2b. In 2d21df3924b1 desktop and tablet users can switch between labeled destinations and icons. Each size remembers its own choice locally. The phone drawer opens from the header or More, leaving the bottom shortcuts in place. The same component renders the destinations in all three layouts. No catalog, sync document or backup schema changed.
