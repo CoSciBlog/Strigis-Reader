@@ -188,7 +188,7 @@ Plan support for these reader widgets.
 
 ## Implementation assumptions
 
-Stages 1 through 3 use a single WebView, device-local UI preferences and an app-data SQLite database. Stage 2 prioritizes interface design, localization, accessibility and diagnostics. Stage 3 adds local library management, metadata and format detection. Rendering is deferred. The application ID is io.github.cosciblog.strigisreader. Confirm ownership and store availability before publishing. The proposed sequence after this stage is subject to review.
+Stages 1 through 4 use a single WebView, device-local UI preferences and an app-data SQLite database. Stage 2 prioritizes interface design, localization, accessibility and diagnostics. Stage 3 adds local library management, metadata and format detection. Stage 4 adds a single active reader with position restoration across books. See the [adapter decision](decisions/0003-reader.md) for supported subsets. The application ID is io.github.cosciblog.strigisreader. Confirm ownership and store availability before publishing. The proposed sequence after this stage is subject to review.
 
 Original code uses MIT. Third-party terms and artwork are separate. Use Semantic Versioning, Conventional Commits and consistent native and frontend versions starting at 0.1.0-alpha.1. No push or publication without authorization and verification.
 

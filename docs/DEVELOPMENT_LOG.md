@@ -1,5 +1,11 @@
 # Development log
 
+## 2026-12-21 · Stage 4 · 0.1.0-alpha.4
+
+Created codex/reader-engine from stage 3 at 9163240. Tested engine candidates in Windows WebView2 and Android System WebView before integration. The Kindle probe exposed a dual-book parsing problem and a missing EXTH failure. The reader selects KF8 at a verified boundary and rejects unsupported legacy headers. Added the adapter contract, native snapshot and archive checks, reflow and fixed reading modes, in-book search, session diagnostics and local position restoration. Home now links to saved progress.
+
+Fixed transferred buffer reuse in the browser fixture and restored keyboard focus after closing reader panels. All 17 Rust, 10 Vitest and 32 Playwright cases passed. The Android emulator opened nine synthetic files across seven formats through SAF and retained access and reading position after restart. Built both debug artifacts at 1f8d53205203. Verified Windows startup and diagnostics, ARM64 package contents and debug signature. Physical device verification remains open. See [the stage 4 report](stages/04-reader.md) for hashes, supported subsets and remaining limits. No push or publication.
+
 ## 2026-12-21 · Stage 3 · 0.1.0-alpha.3
 
 Branched feature/local-libraries from 371c64c after reviewing stage 2. Added SQLite catalog and reading-data migrations, Windows and Android file access, incremental scans, fingerprint matching, local metadata, thumbnails and responsive library management. Original books stay untouched.

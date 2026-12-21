@@ -18,7 +18,7 @@ pnpm android
 
 - Biome checks formatting and lint. Use `pnpm format` and `cargo fmt --manifest-path src-tauri/Cargo.toml` for local edits.
 - Vitest covers preferences, legacy migration and future versions, version parity, locale formatting, route validation and accent contrast. Cargo tests cover repeat migrations, rollback, newer schemas and path redaction in diagnostics.
-- Playwright starts Vite preview on 127.0.0.1 port 4173. It runs eight scenarios each on desktop and phone, including every destination and settings section, German device language, manual selection, system and manual themes, text scaling, reset and damaged or newer documents. The main flow blocks non-preview requests and fails on page errors or console warnings. Set STRIGIS_SCREENSHOTS to an external directory to capture evidence. The preview labels native fields as unavailable. Library UI tests use a test-only IPC fixture with synthetic titles, exercise all five layouts, change preferred format, edit metadata, filter folders and apply batch favorites.
+- Playwright starts Vite preview on 127.0.0.1 port 4173. It runs sixteen scenarios each on desktop and phone, including every destination and settings section, German device language, manual selection, system and manual themes, text scaling, reset and damaged or newer documents. The main flow blocks non-preview requests and fails on page errors or console warnings. Set STRIGIS_SCREENSHOTS to an external directory to capture evidence. The preview labels native fields as unavailable. Library UI tests use a test-only IPC fixture with synthetic titles, exercise all five layouts, change preferred format, edit metadata, filter folders and apply batch favorites.
 - Check layout at 320, 360, 768, 820, 1180 and 1440 CSS pixels. Verify localized labels and focus at 150% font scale. A simulated resize tests reflow only. Verify hinge behavior on dual-segment hardware separately.
 - Launch the Windows executable with the dev server stopped. Check the title, storage.ready event and schema version in the application data directory. On Android verify the APK with apksigner and inspect API, ABI and version with aapt2. On a dedicated test device verify offline startup, rotation, persistence, back navigation and screen reader access. Repeat on a tablet and foldable before making device compatibility claims.
 - CI runs the checks on Windows without release secrets. Review platform logs for warnings. Never commit device logs or diagnostic data.
@@ -30,3 +30,25 @@ Run `pnpm audit` and follow the [inventory procedure](../THIRD_PARTY_NOTICES.md)
 Windows Rust tests generate all examples in temporary storage. They exercise schema 1 and 2 upgrades, migration failure, seven format detectors, malformed data, metadata and covers, duplicate and moved files, explicit relinking, private copies, nested Unicode paths and removal. A simulated provider supplies 1,000 content URIs with unknown stamps. Tests interrupt the scan, resume it, deny access and check that summaries omit private locators.
 
 For an Android device pass, use synthetic documents and a disposable folder. Pick multiple files and a tree, restart the app, refresh, then revoke access and verify that the permission warning preserves the index. Grant access again. Move a file, relink it and try a deliberately different file. Repeat with a provider that streams content. Confirm that a managed copy survives removal of the source and that library removal retains the originals. Check the installed package for broad storage permissions. A successful APK build and simulated provider test leave the device pass outstanding.
+
+## Reader checks
+
+Run `pnpm build` then `pnpm e2e tests/reader.spec.ts` for the desktop and phone reader cases. The Playwright fixture supplies the same kind of parts as native IPC, including original compressed PDF, MOBI and AZW3 bytes. The browser runs the actual workers and renderer. TXT and FB2 use simulated native text sections. Rust tests separately exercise the native parsers, archive checks, session cancellation, changed sources and SQLite positions. Vitest checks hostile markup and depth limits.
+
+For native testing, generate seven samples using Python 3.11+ and add the two optional Kindle outputs with Kindling. The last Python invocation refreshes the compressed JSON when both generated outputs exist. These tools are unnecessary for a normal build or test run. Regeneration may change tool-generated identifiers or timestamps.
+
+```powershell
+. ./scripts/environment.ps1
+python scripts/reader-fixtures.py
+cargo install --locked --root .tools/kindling --version 0.46.4 kindling-mobi
+.tools/kindling/bin/kindling-cli.exe build .tools/reader-books/Island3.epub -o .tools/reader-books/Legacy.mobi --legacy-mobi
+.tools/kindling/bin/kindling-cli.exe build .tools/reader-books/Island3.epub -o .tools/reader-books/Voyage.azw3
+python scripts/reader-fixtures.py
+```
+
+Open the generated folder under .tools in a new test library. On an emulator use `adb push .tools/reader-books/. /sdcard/Download/StrigisQA/` and grant access to that subfolder. Open each preferred format, switching between the grouped Island 3 variants. Verify the following on each platform.
+
+- Compare Departure and Landfall in both EPUB versions. Search for Marker 140, change size, close and resume from Home. Rotate during reading and restart the app. Check a second book retains its own location.
+- Check Pearl, Jasper and Quartz in the PDF, including search and rapid End then Home. Check blue, green then red comic pages, reversed spread order, zoom and pan. Verify the comic has no search.
+- Check Dunes and Tide in FB2, paragraph markers in TXT, Marker 7 in standalone North.mobi and Marker 0 in each Kindling output. Test that rejected files show a localized error and can be closed.
+- Check diagnostics after changing modes. Compare section count, layout capabilities and canvas allocation with the current view. Inspect logs for accidental titles or private locations.

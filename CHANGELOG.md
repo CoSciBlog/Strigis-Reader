@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-alpha.4 (unreleased)
+
+- Added a local reader for reflowable EPUB 2 and 3, UTF-8 TXT, FB2 text, PDF and CBZ. Added limited DRM-free text reading for tested MOBI 6, dual MOBI and AZW3 files.
+- Added contents, jumps, searchable text where available, reading percentages, keyboard and touch navigation, paginated and scrolling text, and fixed pages with spreads, manga direction, fit, zoom and pan.
+- Saved a file-specific position per book in SQLite. Home shows recent reading progress and can resume an unfinished book.
+- Added isolated parsing, restricted native reads, archive and image limits, rendering cancellation, local diagnostics, synthetic fixtures and offline license texts. See [supported subsets and verification](docs/stages/04-reader.md).
+
 ## 0.1.0-alpha.3 (unreleased)
 
 - Added independent local libraries, Windows and Android file and folder selection, recursive refresh, cancellation and optional managed copies.

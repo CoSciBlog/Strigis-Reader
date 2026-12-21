@@ -4,7 +4,7 @@ Strigis Reader runs in a single Tauri 2 window. Windows enters through `src-taur
 
 ## Navigation and interface
 
-`src/navigation.ts` defines the typed destination and settings registries. Explicit hash links support Back and reload without a server-side router. An empty hash opens the configured start page. Unknown destinations fall back to Home. App.vue handles focus and scroll after navigation. Unavailable features use PlannedFeature.vue. Home reads up to four additions and four favorites across libraries. Their links use library and book UUIDs to open details. Reading activity remains empty.
+`src/navigation.ts` defines the typed destination and settings registries. Explicit hash links support Back and reload without a server-side router. An empty hash opens the configured start page. Unknown destinations fall back to Home. App.vue handles focus and scroll after navigation. Unavailable features use PlannedFeature.vue. Home reads up to four additions, favorites and recent positions per shelf across libraries. Their links use library and book UUIDs to open details. A trailing `/read` resumes the preferred file when available.
 
 A full sidebar becomes a narrow navigation rail below 64rem. Below 42rem a bottom bar and More dialog replace the rail. At very small widths relative to text size the bar retains accessible names and hides visible labels. Settings uses the actual content width to switch between two panes and a list with detail navigation. A horizontal two-segment media query separates navigation and content where the WebView exposes fold geometry. Other devices use available width. Safe-area insets protect controls in edge-to-edge layouts.
 
@@ -42,8 +42,18 @@ The preferred file supplies the base metadata. A manual edit saves a complete lo
 - A moved file with matching content gains a reference to the same file ID. Explicit relinking requires an exact digest match. A changed file may leave the former version marked missing. Imports use a private digest-named copy and preserve the original reference. Removing a library cascades through its database records. Original files and managed copies stay on disk.
 - The embedded provider reads bounded metadata locally. Archive members are read in memory and never unpacked into filesystem paths. XML uses a node limit and disallows DTD processing. The gallery fetches thumbnails by ID for one page of 24 results. Automatic JPEG storage is limited to 32 MiB across libraries. Manual replacements are kept separately. Evicted covers use a typographic fallback.
 
+## Reader
+
+The catalog opens the preferred file by book and file ID. The Rust reader checks membership, streams a private snapshot and matches its size and SHA-256 against the catalog before parsing. It prefers managed storage and can consume non-seekable Android streams. A mutex owns one session. A generation counter cancels superseded opens. The bridge accepts a session token and integer section or image index for subsequent reads. Close drops the snapshot. No book can supply a native command or a new file location.
+
+The typed adapter in `src/reader/types.ts` separates text blocks from fixed page canvases. The registry selects by detected format. The engine serializes progress writes, keeps up to three text sections and cancels superseded work. A viewport lays out CSS columns, a sliding vertical window or one or two fixed canvases. The Vue dialog exposes supported controls and current timing, cache, failure and capability data. Search walks sections on demand and returns up to 100 matches.
+
+Native code limits archive sizes, expansion, paths, XML and image decoding. The markup worker returns plain data. The viewport creates its own nodes with textContent and draws local bitmaps. It never mounts publisher HTML. PDF.js gets local bytes and a bundled worker. The packaged content policy restricts workers to the app origin, connections to IPC and disables frames, objects and forms. See [ADR 0003](decisions/0003-reader.md) and the [operating limits](stages/04-reader.md).
+
+SQLite schema 3 stores the latest position per logical book and the specific file ID. Reflow anchors combine an EPUB member name or deterministic section key with a UTF-16 offset in the flattened blocks, including one separator per block. Fixed anchors use a PDF page or CBZ entry and a scroll ratio. Switching files starts the new format independently and saving replaces the previous position for that work. Percentage weights sections equally and varies with the viewport. It is never the sole locator. Writes are debounced for 300 ms and flushed on close or visibility changes.
+
 ## Future boundaries
 
-Independent format adapters will translate document positions into durable locators. A single active reader will own navigation while progress remains per book. Sync providers should receive only eligible reading data and metadata, with explicit conflict handling.
+Sync providers should receive only eligible reading data and metadata, with explicit conflict handling. Exclude book bytes, private locators, temporary snapshots and search terms.
 
 See [foundation decisions](decisions/0001-foundation.md) and [interface decisions](decisions/0002-interface.md).

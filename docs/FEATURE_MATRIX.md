@@ -1,11 +1,11 @@
 # Feature matrix
 
-| Area | Stage 3 status | Boundary |
+| Area | Stage 4 status | Boundary |
 | --- | --- | --- |
 | Windows 11 | Built and launched | x64 debug, native diagnostics verified |
-| Android 11+ | Debug APK built | ARM64, signature and metadata verified, device launch pending |
+| Android 11+ | Debug builds | API 36 x86_64 emulator exercised. Physical ARM64 validation pending |
 | Branding | Implemented | Original logo in About, owl variation, icons and splash assets |
-| Home | Interface complete | Recent additions and favorites open real book details. Reading activity remains empty |
+| Home | Implemented | Recent additions, favorites and recently opened titles. Continue the latest unfinished book among four recent positions. Statistics pending |
 | Navigation | Implemented | Sidebar, rail, bottom bar, More dialog, settings list and detail panes |
 | Phones, tablets and foldables | Responsive layout | Portrait and landscape browser tests, physical hinge and device testing pending |
 | Internationalization | Implemented | Automatic, German and English, fallback, localized dates, numbers and duration plurals |
@@ -18,14 +18,21 @@
 | About and licenses | Implemented | Version, disclosure, MIT text and selected upstream notices offline |
 | SQLite | Schema 3 | Transactional upgrades, separate works, editions, files, references, metadata and reading data tables |
 | Library sources | Implemented | Multiple libraries, file and folder selection, recursive refresh, incremental scans, cancellation, optional private copies, missing files and relinking |
-| Native file access | Windows and Android | Windows paths and Android SAF, persisted read grants. Android device exercise pending |
+| Native file access | Windows and Android | Windows paths and Android SAF. Emulator tree grant survived process restart. More providers and revocation tests pending |
 | Discovery | Implemented | Grid, gallery, compact, detailed and folder views. Search, filters, sorting, series groups, favorites, collections and batch membership |
-| Formats | Detection and indexing | EPUB, PDF, CBZ, MOBI, AZW3, FB2, TXT. Switch preferred files within grouped works. No rendering |
+| Formats | Detection and indexing | EPUB, PDF, CBZ, MOBI, AZW3, FB2, TXT. Switch preferred files within grouped works. Indexed files can exceed reader limits |
+| EPUB 2 and 3 | Reflow subset | Spine, navigation or NCX, headings, paragraphs, local raster images. No publisher CSS, scripts, SVG or fixed layout |
+| FB2 and TXT | Text subset | UTF-8. FB2 headings, paragraphs and verse. No embedded pictures or note links |
+| MOBI and AZW3 | Limited text subset | Verified standalone MOBI 6 with EXTH, dual MOBI and KF8. DRM-free, uncompressed or PalmDOC only. No HUFF/CDIC |
+| PDF | Fixed pages | PDF.js, outline labels and searchable text where available. No selection, XFA, annotations or OCR |
+| CBZ | Fixed pages | Natural sorting, JPEG, PNG, GIF and WebP decoded to static pages. No text search or selection |
+| Reader controls | Implemented | Text selection, pagination and font size for reflow. Single, spread, fit, zoom, pan and manga for fixed pages. Both support continuous scroll, direction, contents and jumps |
+| Progress and diagnostics | Implemented | One position per work tied to its file. Relative progress and reader metrics. No whole-process memory estimate |
 | Metadata and artwork | Implemented with limits | Local overrides, offline extraction, bounded thumbnails. See [format limits](stages/03-libraries.md) |
 | History and statistics | Planned | No reading sessions or metrics collected |
-| Reader, gestures and text-to-speech settings | Planned | Settings categories present. No book rendering or speech |
+| Reader, gestures and text-to-speech settings | Partial | Session layout controls, touch edges, swipes and keyboard navigation. Global profiles, gesture remapping and speech pending |
 | OPDS, synchronization, backups and extensions | Planned | No accounts, network transfers or backup operations |
 | Distribution | Development only | No public release, installer, portable build or signed release bundle |
 | PDF reflow, CBR, DJVU | Deferred | Outside initial format scope |
 
-See [project context](PROJECT_CONTEXT.md) for requirements and optional features. See [testing](TESTING.md) for verification scope.
+See [project context](PROJECT_CONTEXT.md) for requirements and optional features. See [reading limits](stages/04-reader.md) and [testing](TESTING.md) for verification scope.
