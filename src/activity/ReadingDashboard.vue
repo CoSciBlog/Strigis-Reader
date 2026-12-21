@@ -17,6 +17,7 @@ import { type Dataset, type Extension, serialize } from "./export";
 import { localDay, midnight, summarize, uniqueSessions } from "./statistics";
 
 const props = defineProps<{ history: boolean }>();
+const emit = defineEmits<{ cleared: [] }>();
 const { t, locale } = useI18n();
 const native = isTauri();
 const data = ref<Snapshot>();
@@ -59,6 +60,7 @@ onMounted(() => {
 });
 async function clear() {
   await activity("clear", {});
+  emit("cleared");
   book.value = library.value = "";
   confirm.value = false;
   await load();

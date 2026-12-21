@@ -22,6 +22,8 @@ Use only a trusted build and compare its SHA-256 with the corresponding entry in
 
 ## Create a library
 
+After you start reading, use the floating book button in the lower right to return to the last saved position. The ring shows progress. On phones the button sits above the navigation bar. It appears when an available book has a saved position and is marked as reading or re-reading.
+
 Use **Libraries → Network folders** in an existing library to add Nextcloud, HTTPS WebDAV, passive FTP or SMB. Refresh imports new or changed files for offline use. FTP is unencrypted and requires explicit consent. SMB uses the Windows account or a compatible Android document provider. See [network folder setup](docs/NETWORK_FOLDERS.md).
 
 Open **Libraries → New library** in the installed app. Choose **Add files** or **Add folder**. The default keeps files in place. To keep copies, change **Library settings** before adding sources. Select a book, choose the preferred format and press **Read**. Home offers a shortcut to resume a recent unfinished book.

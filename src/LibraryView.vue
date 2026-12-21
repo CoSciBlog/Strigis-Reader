@@ -40,6 +40,7 @@ import { useCloud } from "./sync/cloud";
 import "./library.css";
 
 const props = defineProps<{ area: string }>();
+const emit = defineEmits<{ refreshRecent: [] }>();
 const sorts = ["added", "title", "author", "series"];
 const views = ["grid", "gallery", "compact", "detailed", "folder"];
 const native = isTauri();
@@ -52,7 +53,7 @@ const collections = ref<Named[]>([]);
 const books = shallowRef<Book[]>([]);
 const selected = ref<string[]>([]);
 const assign = ref("");
-const reading = ref(false);
+const readingFile = ref("");
 const readerRevision = ref(0);
 const preferred = computed(() =>
   book.value?.files.find((file) => file.id === book.value?.preferred),
@@ -198,6 +199,7 @@ async function run(action: Action) {
     if (action.op === "deleteCollection") filters.collection = "";
     if (action.op === "disconnectNetwork") progress.value = undefined;
     await load(action.op === "create" ? (result as string) : library.value);
+    if (scanning || action.op === "remove") emit("refreshRecent");
     if (action.op === "save" || action.op === "reset" || action.op === "prefer") {
       edit.value = false;
       await readDetails(action.book);
@@ -295,14 +297,15 @@ function favorite(item: Book) {
 onMounted(async () => {
   if (!native) return;
   try {
-    const [, lib, target, action] = location.hash.split("/");
+    const [, lib, target, action, file] = location.hash.split("/");
     await load(lib);
     const item = books.value.find((b) => b.id === target);
     if (item) {
       inspect(item);
-      if (action === "read" && preferred.value && !missing(preferred.value)) {
+      const edition = file ? item.files.find((entry) => entry.id === file) : preferred.value;
+      if (action === "read" && edition && !missing(edition)) {
         details.value?.close();
-        reading.value = true;
+        readingFile.value = edition.id;
       }
     }
     const status = await catalog<Progress>({ op: "status" });
@@ -681,19 +684,24 @@ onUnmounted(stop);
         </form>
       </dialog>
       <ReaderView
-        v-if="reading && book"
+        v-if="readingFile && book"
         :key="readerRevision"
         @reload="readerRevision++"
         :book="book.id"
-        :file="book.preferred"
+        :file="readingFile"
         :title="book.title"
         @exit="
-          reading = false;
+          readingFile = '';
           details?.showModal();
           cloud.trigger('onClose', library);
         "
       />
-      <dialog ref="details" class="book-info" :aria-label="book?.title">
+      <dialog
+        ref="details"
+        class="book-info"
+        :aria-label="book?.title"
+        @close="!readingFile && emit('refreshRecent')"
+      >
         <section v-if="book" class="stack">
           <div class="tools">
             <h2 class="grow">{{ book.title }}</h2>
@@ -702,7 +710,7 @@ onUnmounted(stop);
             </button>
           </div>
           <p v-if="problem" role="alert">{{ problem }}</p>
-          <BookProgress v-if="!reading && !edit" :key="book.id" :book="book.id" />
+          <BookProgress v-if="!readingFile && !edit" :key="book.id" :book="book.id" />
           <form
             class="stack"
             v-if="edit && metadata"
@@ -738,7 +746,7 @@ onUnmounted(stop);
                   :disabled="busy || missing(preferred)"
                   @click="
                     details?.close();
-                    reading = true;
+                    readingFile = preferred.id;
                   "
                 >
                   {{ t("read.open", { format: preferred.format }) }}

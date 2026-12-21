@@ -335,6 +335,21 @@ header {
   border-left: 4px solid var(--primary);
   margin-bottom: var(--gap);
 }
+#app {
+  --fab-size: clamp(56px, 3.75rem, 76px);
+  --fab-gap: clamp(1rem, 2vw, 1.75rem);
+}
+.app-actions {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 1;
+}
+body:has(dialog[open]) .resume-fab {
+  display: none;
+}
+main:has(+ .app-actions .resume-fab) {
+  padding-bottom: calc(var(--fab-size) + 2 * var(--fab-gap) + env(safe-area-inset-bottom));
+}
 .bottom {
   display: none;
 }
@@ -417,17 +432,17 @@ body:has(dialog[open]) {
   main {
     flex: 1;
   }
+  .app-actions {
+    position: sticky;
+  }
   .bottom {
     container: tabs / inline-size;
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    position: sticky;
-    bottom: 0;
     background: var(--nav);
     border-top: 1px solid var(--line);
     padding: 0.45rem max(0.25rem, env(safe-area-inset-right))
       max(0.55rem, env(safe-area-inset-bottom)) max(0.25rem, env(safe-area-inset-left));
-    z-index: 1;
   }
   .bottom > * {
     display: flex;

@@ -86,5 +86,5 @@ export function useRoute() {
   };
   window.addEventListener("hashchange", update);
   onUnmounted(() => window.removeEventListener("hashchange", update));
-  return computed(() => parseRoute(hash.value, first));
+  return computed(() => ({ ...parseRoute(hash.value, first), hash: hash.value }));
 }

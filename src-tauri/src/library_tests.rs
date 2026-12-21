@@ -219,12 +219,83 @@ fn grouping_manual_metadata_and_batch_operations() {
     assert_eq!(changed[0]["tags"].as_array().unwrap().len(), 2);
     assert_eq!(request(Home)["added"][0]["title"], "My Atlas");
     assert_eq!(request(Home)["favorites"][0]["title"], "My Atlas");
+    // A changed preference must not redirect a saved anchor to another format.
+    let db = database::open(&env.state.path).unwrap();
+    db.execute(
+        "INSERT INTO reading_progress(book,file,locator,fraction,furthest,updated,last_read)
+         VALUES(?,?,'{}',0.3,0.8,100,100)",
+        [&book, files[0]["id"].as_str().unwrap()],
+    )
+    .unwrap();
+    let recent = request(Resume);
+    assert_eq!(recent["file"], files[0]["id"]);
+    assert_eq!(recent["title"], "My Atlas");
+    assert_eq!(recent["progress"], 0.3);
     request(Reset { book });
     assert_eq!(env.books()[0]["title"], "Atlas");
     assert_eq!(
         fs::read_to_string(dir.join("Atlas.txt")).unwrap(),
         "Original"
     );
+}
+
+#[test]
+fn resume_skips_inactive_and_unavailable_books_beyond_the_home_shelf() {
+    let env = Fixture::new();
+    let recent = || env.state.handle(&Native, Resume).unwrap();
+    assert!(recent().is_null());
+    for i in 0..7 {
+        fs::write(
+            env.dir.path().join(format!("Bücher/Book{i}.txt")),
+            format!("Text {i}"),
+        )
+        .unwrap();
+    }
+    env.scan(Mode::Folder);
+    let db = database::open(&env.state.path).unwrap();
+    let books = env.books();
+    for (i, status) in [
+        "reading",
+        "rereading",
+        "finished",
+        "abandoned",
+        "unread",
+        "reading",
+        "reading",
+    ]
+    .iter()
+    .enumerate()
+    {
+        db.execute(
+            "INSERT INTO reading_progress(book,file,locator,fraction,updated,last_read,status)
+             VALUES(?,?,'{}',0,1,?,?)",
+            rusqlite::params![
+                books[i]["id"].as_str(),
+                books[i]["preferred"].as_str(),
+                i as i64,
+                status
+            ],
+        )
+        .unwrap();
+    }
+    assert_eq!(recent()["id"], books[6]["id"]);
+    db.execute(
+        "UPDATE file_references SET missing=1 WHERE file=?",
+        [books[6]["preferred"].as_str()],
+    )
+    .unwrap();
+    db.execute(
+        "UPDATE file_references SET locator='network:hint' WHERE file=?",
+        [books[5]["preferred"].as_str()],
+    )
+    .unwrap();
+    assert_eq!(recent()["id"], books[1]["id"]);
+    db.execute("DELETE FROM reading_progress WHERE status='rereading'", [])
+        .unwrap();
+    assert_eq!(recent()["id"], books[0]["id"]);
+    db.execute("UPDATE reading_progress SET last_read=NULL", [])
+        .unwrap();
+    assert!(recent().is_null());
 }
 
 struct Provider<'a> {

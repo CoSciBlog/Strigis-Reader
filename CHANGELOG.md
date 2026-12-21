@@ -2,6 +2,7 @@
 
 ## 0.1.0-beta.3 (local development)
 
+- Added a floating book button with a progress ring. It resumes the most recently read available book in progress across all libraries, including when its preferred format has changed.
 - Added a collapsible sidebar with independent desktop and tablet preferences. On phones the menu button and More open a side drawer that closes after navigation.
 - Added [network folder selection](docs/NETWORK_FOLDERS.md) for Nextcloud, HTTPS WebDAV, passive FTP with explicit cleartext consent, Windows SMB and Android SMB document providers.
 - Added incremental refresh, cancellable transfers and offline copies. Disconnecting preserves imported books and reading progress.

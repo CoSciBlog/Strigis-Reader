@@ -177,6 +177,10 @@ async function launch(
                 return;
               case "home":
                 return { opened: [{ id: "id", library: "lib", title: "Islands", progress: 0.4 }] };
+              case "resume":
+                return status === "reading" || status === "rereading"
+                  ? { id: "id", library: "lib", file: "file", title: "Islands", progress: latest }
+                  : null;
               case "list":
                 return [{ id: "lib", name: "Shelf", recursive: 1, copy: 0 }];
               case "status":
@@ -225,6 +229,40 @@ async function capture(page: Page, name: string) {
       path: `${process.env.STRIGIS_SCREENSHOTS}/read-${test.info().project.name}-${name}.png`,
     });
 }
+test("floating resume restores the latest anchor and works again on the same link", async ({
+  page,
+}) => {
+  await launch(page, "EPUB");
+  const fab = page.locator(".resume-fab");
+  await expect(fab).toBeHidden();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.locator("[data-widget=page]")).toHaveText("Page 2");
+  await button(page, "Back to book details").click();
+  await expect(fab).toBeHidden();
+  await button(page, "Close").click();
+  await page.getByRole("link", { name: "Home", exact: true }).click();
+  await expect(fab).toHaveAccessibleName("Continue reading “Islands” · 40%");
+  await capture(page, "resume");
+  const bounds = await fab.boundingBox();
+  const viewport = page.viewportSize();
+  if (!bounds || !viewport) throw Error("Missing resume button or viewport");
+  const tabs = page.locator(".bottom");
+  const bar = (await tabs.isVisible()) ? await tabs.boundingBox() : null;
+  expect(bounds.x + bounds.width).toBeGreaterThan(viewport.width - 48);
+  expect(bounds.y + bounds.height).toBeLessThan(bar?.y ?? viewport.height);
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await expect(fab).toBeInViewport();
+  for (const count of ["2", "3"]) {
+    await fab.click();
+    await expect(page.locator("body")).toHaveAttribute("data-opens", count);
+    await expect(page.locator("[data-widget=page]")).toHaveText("Page 2");
+    await button(page, "Back to book details").click();
+    if (count === "3")
+      await page.getByRole("combobox", { name: "Reading status" }).selectOption("finished");
+    await button(page, "Close").click();
+  }
+  await expect(fab).toHaveCount(0);
+});
 test("developer cache rebuild and serialized reload retain the reading anchor", async ({
   page,
 }) => {

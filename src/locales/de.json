@@ -437,6 +437,7 @@
   "skip": "Zum Inhalt",
   "back": "Alle Einstellungen",
   "continue": "Weiterlesen",
+  "resumeBook": "„{title}“ weiterlesen · {progress}",
   "nextRead": "Hier erscheinen bald dein aktuelles Buch und dein Lesefortschritt.",
   "personalize": "Anpassen",
   "opened": "Zuletzt geöffnet",

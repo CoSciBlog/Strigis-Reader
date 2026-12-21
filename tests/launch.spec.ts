@@ -31,6 +31,7 @@ test("home, personalize, switch languages and restore preferences offline", asyn
   await expect(page).toHaveTitle("Strigis Reader");
   await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
   await expect(page.getByText("No books opened yet")).toBeVisible();
+  await expect(page.locator(".resume-fab")).toHaveCount(0);
   await capture(page, "home");
   await page.getByRole("link", { name: "Personalize" }).click();
   await expect(page.getByRole("radio", { name: "System" })).toBeChecked();

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { CalendarDays, Menu } from "@lucide/vue";
+import { isTauri } from "@tauri-apps/api/core";
 import { computed, onErrorCaptured, onMounted, onUnmounted, ref, watch, watchEffect } from "vue";
 import { useI18n } from "vue-i18n";
 import About from "./AboutView.vue";
@@ -8,12 +9,14 @@ import { initialize, signal } from "./diagnostics/monitor";
 import CatalogView from "./tools/CatalogView.vue";
 import "./tools/panels.css";
 import Dashboard from "./activity/ReadingDashboard.vue";
+import { catalog, type ResumeBook, readingLink } from "./catalog";
 import { dateLabel } from "./format";
 import Home from "./HomeView.vue";
 import LibraryView from "./LibraryView.vue";
 import { pages, tabs, useNavigationLayout, useRoute } from "./navigation";
 import Planned from "./PlannedFeature.vue";
 import { resolveLanguage, usePreferences } from "./preferences";
+import ResumeButton from "./ResumeButton.vue";
 import Settings from "./SettingsView.vue";
 import { useCloud } from "./sync/cloud";
 import SyncView from "./sync/SyncView.vue";
@@ -23,8 +26,39 @@ const { t, locale } = useI18n();
 const prefs = usePreferences();
 const route = useRoute();
 const cloud = useCloud();
+const recent = ref<ResumeBook | null>(null);
+const reopen = ref(0);
+let lookup = 0;
+async function refreshRecent() {
+  if (!isTauri()) return;
+  const ticket = ++lookup;
+  try {
+    const book = await catalog<ResumeBook | null>({ op: "resume" });
+    if (ticket === lookup) recent.value = book;
+  } catch {
+    // The catalog logs the native error. Never offer an outdated reading target.
+    if (ticket === lookup) recent.value = null;
+  }
+}
+function continueReading() {
+  if (!recent.value) return;
+  const link = readingLink(recent.value);
+  // The reader can close while its deep link is still in the address bar.
+  if (link === location.hash) reopen.value++;
+  else location.hash = link;
+}
+watch(
+  [route, () => cloud.running],
+  () => {
+    if (!cloud.running) void refreshRecent();
+  },
+  { immediate: true },
+);
 const resume = () => {
-  if (!document.hidden) void cloud.trigger("resume");
+  if (!document.hidden) {
+    void refreshRecent();
+    void cloud.trigger("resume");
+  }
 };
 const online = () => void cloud.trigger("online");
 let schedule: number;
@@ -151,44 +185,49 @@ watch(
       <a class="destination" v-if="cloud.reviews && route.page !== 'sync'" href="#sync"
         >{{ t("cloud.review") }} · {{ cloud.reviews.toLocaleString(locale) }}</a
       >
-      <Home v-if="route.page === 'home'" />
+      <Home v-if="route.page === 'home'" :recent="recent" />
       <SyncView v-else-if="route.page === 'sync'" />
       <CatalogView v-else-if="route.page === 'catalogs'" />
       <Dashboard
         v-else-if="route.page === 'history' || route.page === 'statistics'"
         :key="route.page"
         :history="route.page === 'history'"
+        @cleared="refreshRecent"
       />
       <LibraryView
         v-else-if="['libraries', 'favorites', 'collections'].includes(route.page)"
-        :key="route.page"
+        :key="route.hash + reopen"
         :area="route.page"
+        @refresh-recent="refreshRecent"
       />
       <Settings v-else-if="route.page === 'settings'" :category="route.category" />
       <About v-else-if="route.page === 'about'" />
       <Planned v-else :area="route.page" :icon="pages[route.page]" />
     </div>
   </main>
-  <nav v-if="layout === 'phone'" class="bottom" :aria-label="t('navigation')">
-    <a
-      v-for="id in tabs"
-      :key="id"
-      :href="`#${id}`"
-      :aria-current="route.page === id ? 'page' : undefined"
-      :aria-label="t(id)"
-    >
-      <component :is="pages[id]" aria-hidden="true" /><span>{{ t(id) }}</span>
-    </a>
-    <button
-      type="button"
-      aria-haspopup="dialog"
-      :aria-label="t('more')"
-      aria-controls="mobile-sidebar"
-      :aria-expanded="menuOpen"
-      @click="openMenu"
-      :class="{ active: !tabs.some((id) => id === route.page) }"
-    >
-      <Menu aria-hidden="true" /><span>{{ t("more") }}</span>
-    </button>
-  </nav>
+  <div class="app-actions">
+    <ResumeButton v-if="recent" :book="recent" @click="continueReading" />
+    <nav v-if="layout === 'phone'" class="bottom" :aria-label="t('navigation')">
+      <a
+        v-for="id in tabs"
+        :key="id"
+        :href="`#${id}`"
+        :aria-current="route.page === id ? 'page' : undefined"
+        :aria-label="t(id)"
+      >
+        <component :is="pages[id]" aria-hidden="true" /><span>{{ t(id) }}</span>
+      </a>
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        :aria-label="t('more')"
+        aria-controls="mobile-sidebar"
+        :aria-expanded="menuOpen"
+        @click="openMenu"
+        :class="{ active: !tabs.some((id) => id === route.page) }"
+      >
+        <Menu aria-hidden="true" /><span>{{ t("more") }}</span>
+      </button>
+    </nav>
+  </div>
 </template>

@@ -279,6 +279,7 @@
   "skip": "Skip to content",
   "back": "All settings",
   "continue": "Continue reading",
+  "resumeBook": "Continue reading “{title}” · {progress}",
   "nextRead": "Your next read and progress will appear here.",
   "personalize": "Personalize",
   "opened": "Recently opened",

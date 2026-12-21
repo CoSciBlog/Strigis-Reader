@@ -66,6 +66,7 @@ impl Catalog {
 pub enum Request {
     List,
     Home,
+    Resume,
     Books {
         library: String,
     },
@@ -310,6 +311,23 @@ impl Catalog {
                         "false"
                     }],
                 );
+            }
+            Resume => {
+                // The saved anchor belongs to the exact file, even after changing formats.
+                let recent = rows(
+                    &db,
+                    "SELECT json_object('id',b.id,'library',b.library,'file',f.id,
+                         'progress',p.fraction,'title',json_extract(coalesce(m.overrides,f.metadata),'$.title'))
+                     FROM reading_progress p JOIN books b ON p.book=b.id
+                     JOIN files f ON f.id=p.file JOIN editions e ON e.id=f.edition AND e.book=b.id
+                     LEFT JOIN metadata m ON m.book=b.id
+                     WHERE p.status IN ('reading','rereading') AND p.last_read IS NOT NULL
+                       AND EXISTS (SELECT 1 FROM file_references r
+                         WHERE r.file=f.id AND r.missing=0 AND r.locator NOT LIKE 'network:%')
+                     ORDER BY p.last_read DESC,p.rowid DESC LIMIT 1",
+                    [],
+                )?;
+                return Ok(recent[0].clone());
             }
             Home => {
                 let shelf = |favorites: bool| {

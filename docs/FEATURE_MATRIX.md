@@ -5,7 +5,7 @@
 | Windows 11 | Built and launched | x64, WebView2, native diagnostics and isolated portable profile |
 | Android 11+ | ARM64 packages | API 36 x86_64 emulator exercised. Physical ARM64 validation pending |
 | Branding | Implemented | Original logo in About, owl variation, icons and splash assets |
-| Home | Implemented | Recent additions, favorites, recently opened titles and session count. Continue the latest active book among four recent positions |
+| Home and quick resume | Implemented | Recent additions, favorites, recently opened titles and session count. Home and the floating book button resume the latest available active book across libraries using its saved file and position |
 | Navigation | Implemented | Collapsible sidebar and icon rail with separate desktop and tablet choices on each device. Phones have a dismissible side drawer and bottom shortcuts. Settings list and detail panes |
 | Phones, tablets and foldables | Responsive layout | Portrait and landscape browser tests, physical hinge and device testing pending |
 | Internationalization | Implemented | Automatic, German and English, fallback, localized dates, numbers and duration plurals |

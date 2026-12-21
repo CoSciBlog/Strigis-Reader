@@ -63,6 +63,16 @@ export interface Results {
   items: Book[];
   collections: Named[];
 }
+export interface ResumeBook {
+  id: string;
+  library: string;
+  file: string;
+  title: string;
+  progress: number;
+}
+export function readingLink(book: ResumeBook) {
+  return `#libraries/${book.library}/${book.id}/read/${book.file}`;
+}
 export interface Progress {
   networkError?: string;
   busy: boolean;
@@ -88,7 +98,7 @@ export type Action =
   | { op: "collection"; name: string; library: string }
   | { op: "remove" | "books"; library: string }
   | { op: "deleteCollection" | "image"; id: string }
-  | { op: "list" | "status" | "cancel" | "home" }
+  | { op: "list" | "status" | "cancel" | "home" | "resume" }
   | { op: "scan"; library: string; mode: ScanMode }
   | { op: "relink"; file: string }
   | { op: "configure"; library: string; recursive: boolean; copy: boolean }

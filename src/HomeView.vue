@@ -9,9 +9,11 @@ import {
   SlidersHorizontal,
 } from "@lucide/vue";
 import { isTauri } from "@tauri-apps/api/core";
-import { computed, onMounted, ref } from "vue";
+import { onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { catalog } from "./catalog";
+import { catalog, type ResumeBook, readingLink } from "./catalog";
+
+defineProps<{ recent: ResumeBook | null }>();
 
 interface ShelfBook {
   id: string;
@@ -44,11 +46,6 @@ onMounted(async () => {
 });
 
 const { t, locale } = useI18n();
-const recent = computed(() =>
-  shelves.value.opened?.find(
-    (item) => !item.status || ["reading", "rereading"].includes(item.status),
-  ),
-);
 const sections = [
   { id: "opened", icon: BookOpen, empty: BookOpenText },
   { id: "added", icon: Library, empty: Library },
@@ -60,7 +57,7 @@ const sections = [
   <section class="scenery">
     <h2>{{ t("continue") }}</h2>
     <p v-if="recent">
-      <a :href="`#libraries/${recent.library}/${recent.id}/read`"
+      <a :href="readingLink(recent)"
         ><strong>{{ recent.title }}</strong> ·
         {{ recent.progress?.toLocaleString(locale, { style: "percent" }) }}</a
       >
