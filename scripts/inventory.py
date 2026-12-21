@@ -100,13 +100,17 @@ def main():
             writer.writerow([ecosystem, name, version, url, author or f"{name} contributors (see upstream)",
                              license or "NOASSERTION", requirements(license)])
     print(f"Recorded {len(rows)} packages")
+    advisories = 0
     for start in range(0, len(rows), 200):
         batch = rows[start:start + 200]
         queries = [{"package": {"ecosystem": row[0], "name": row[1]}, "version": row[2]} for row in batch]
         results = request("https://api.osv.dev/v1/querybatch", {"queries": queries})
         for row, result in zip(batch, results["results"], strict=True):
             for vuln in result.get("vulns", []):
+                advisories += 1
                 print(row[:3], vuln["id"])
+    if advisories:
+        raise SystemExit("OSV returned advisories. Review before packaging.")
 
 
 if __name__ == "__main__":

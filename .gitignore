@@ -27,3 +27,12 @@ playwright-report/
 
 
 /src-tauri/gen/android/.kotlin/
+/artifacts/
+/src/generated/
+__pycache__/
+*.pfx
+*.der
+*.crt
+*.cer
+*.p8
+**/keystore.properties

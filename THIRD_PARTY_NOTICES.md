@@ -2,6 +2,8 @@
 
 [The component inventory](docs/dependencies.csv) records version, source, upstream author or project, SPDX expression and redistribution notes for all 160 npm lock entries, 433 external Cargo packages and 80 resolved Maven runtime modules or constraints. This includes platform variants and build-only dependencies. Where metadata omits individual authors, project contributors are credited collectively. Upstream files govern copyright and licensing.
 
+For stage 10 the Windows and Android distribution builds include the inventory, this document, the reviewed offline texts and additional package licenses generated from local build caches. The notices ZIP also contains the exact five MPL-covered Rust crate archives under source/. See the [MPL distribution guidance](https://www.mozilla.org/en-US/MPL/2.0/FAQ/). Retain these files with any authorized copy. NSIS 3.13 and Tauri's NSIS plugin are installer tooling. The beta remains subject to final review of the target-specific payload, applicable notices and artwork permissions.
+
 Stage 9 keeps the same 673 inventory entries. It enables SQLite profile tracing in rusqlite and additional system APIs in the Microsoft windows package. ZIP generation reuses zip. The workload fixtures generate original text, PDF commands and pixels at test time. The [beta review](docs/security_best_practices_report.md) records audit scope and remaining redistribution checks.
 
 Stage 8 introduces no new dependency versions. The catalog parsers use the existing roxmltree and serde_json packages. Network and backup operations reuse ureq, rustls, ring, sha2 and base64. Image processing and temporary storage reuse image and tempfile. The existing windows package enables additional shell APIs for three project links. Android uses system intents and the document picker. OPDS fixtures are original synthetic data. No catalog content or third-party artwork is distributed with the app.
@@ -53,6 +55,6 @@ After building Android, use PowerShell 7 and Python 3.11+ in the project root. T
 ```powershell
 . ./scripts/environment.ps1
 New-Item -ItemType Directory -Force .tools | Out-Null
-./src-tauri/gen/android/gradlew.bat -p src-tauri/gen/android :app:dependencies --configuration universalDebugRuntimeClasspath --offline --console=plain *> .tools/gradle-deps.log
+./src-tauri/gen/android/gradlew.bat -p src-tauri/gen/android :app:dependencies --configuration universalReleaseRuntimeClasspath --offline --console=plain *> .tools/gradle-deps.log
 python scripts/inventory.py
 ```

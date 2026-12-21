@@ -3,9 +3,11 @@ import { invoke, isTauri } from "@tauri-apps/api/core";
 import { ref } from "vue";
 import { useI18n } from "vue-i18n";
 import logo from "../assets/design/logo-01.png";
+import inventory from "../docs/dependencies.csv?raw";
 import projectLicense from "../LICENSE?raw";
 import { repository, version } from "../package.json";
 import { bundle } from "../src-tauri/tauri.conf.json";
+import credits from "../THIRD_PARTY_NOTICES.md?raw";
 
 const { t } = useI18n();
 const info = ref<{
@@ -39,6 +41,20 @@ const texts = import.meta.glob("../docs/licenses/*.txt", {
   import: "default",
   eager: true,
 });
+// The distribution pipeline generates an additional license collection from
+// the locked dependency caches. Ordinary dev builds retain the checked-in texts.
+const additional = Object.values(
+  import.meta.glob<string>("./generated/NOTICES.txt", { query: "?raw", import: "default" }),
+)[0];
+const notices = ref("");
+async function loadNotices(e: Event) {
+  if (!(e.target as HTMLDetailsElement).open || !additional || notices.value) return;
+  try {
+    notices.value = await additional();
+  } catch {
+    error.value = true;
+  }
+}
 </script>
 <template>
   <div class="about panel">
@@ -73,6 +89,18 @@ const texts = import.meta.glob("../docs/licenses/*.txt", {
     </details>
     <details>
       <summary>{{ t("notices") }}</summary>
+      <details>
+        <summary>THIRD_PARTY_NOTICES.md</summary>
+        <pre lang="en" v-text="credits"></pre>
+      </details>
+      <details>
+        <summary>dependencies.csv</summary>
+        <pre lang="en" v-text="inventory"></pre>
+      </details>
+      <details v-if="additional" @toggle="loadNotices">
+        <summary>NOTICES.txt</summary>
+        <pre lang="en" v-text="notices"></pre>
+      </details>
       <details v-for="(text, file) in texts" :key="file">
         <summary>{{ file.split("/").pop()?.replace(".txt", "") }}</summary>
         <pre lang="en">{{text}}</pre>

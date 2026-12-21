@@ -67,6 +67,10 @@ test("handles links, start pages and invalid routes", () => {
 });
 test("native and frontend versions agree", () => {
   expect(tauri.version).toBe(version);
+  expect(JSON.parse(readFileSync("release.json", "utf8"))).toEqual({
+    version,
+    androidCode: tauri.bundle.android.versionCode,
+  });
   expect(readFileSync("src-tauri/Cargo.toml", "utf8")).toContain(`\nversion = "${version}"\n`);
   const gradle = readFileSync("src-tauri/gen/android/app/build.gradle.kts", "utf8");
   expect(gradle).toContain(`"tauri.android.versionName", "${version}"`);

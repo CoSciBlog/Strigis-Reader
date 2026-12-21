@@ -1,0 +1,248 @@
+"""Package and verify release assets. No credentials, uploads or tag creation."""
+import argparse
+import csv
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import struct
+import subprocess
+import tomllib
+from urllib.parse import quote
+from urllib.request import urlopen
+import xml.etree.ElementTree as ET
+from zipfile import ZipFile, ZIP_DEFLATED
+
+from version import ROOT, check
+
+TOOL_VERSION = "1.18.3"
+TOOL_HASH = "a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29"
+NAMESPACE = "{http://schemas.android.com/apk/res/android}"
+APP_ID = "io.github.cosciblog.strigisreader"
+OUTPUTS = ROOT / "src-tauri/gen/android/app/build/outputs"
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def sha(path):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def bundletool(*args):
+    jar = ROOT / f".tools/bundletool-all-{TOOL_VERSION}.jar"
+    if not jar.exists():
+        jar.parent.mkdir(exist_ok=True)
+        url = f"https://github.com/google/bundletool/releases/download/{TOOL_VERSION}/{jar.name}"
+        with urlopen(url, timeout=120) as stream:
+            data = stream.read()
+        require(hashlib.sha256(data).hexdigest() == TOOL_HASH, "Bad bundletool download")
+        jar.write_bytes(data)
+    require(sha(jar) == TOOL_HASH, "Bad bundletool hash")
+    return subprocess.check_output(["java", "-jar", jar, *args], encoding="utf-8")
+
+
+def inventory():
+    with (ROOT / "docs/dependencies.csv").open(encoding="utf-8") as file:
+        return list(csv.DictReader(file))
+
+
+def purl(row):
+    name = quote(row["Component"], safe="/:")
+    version = quote(row["Version"], safe="")
+    source = {"Maven": "maven", "crates.io": "cargo", "npm": "npm"}[row["Registry"]]
+    return "pkg:" + source + "/" + name.replace(":", "/") + "@" + version
+
+
+def sbom(version):
+    components = []
+    for row in inventory():
+        components.append({
+            "type": "library", "name": row["Component"], "version": row["Version"],
+            "bom-ref": purl(row), "purl": purl(row),
+            "licenses": [{"license": {"name": row["SPDX"]}}],
+            "externalReferences": [{"type": "distribution", "url": row["Source"]}],
+        })
+    return {
+        "bomFormat": "CycloneDX", "specVersion": "1.6", "version": 1,
+        "metadata": {"component": {"type": "application", "name": "Strigis Reader",
+                                   "version": version,
+                                   "description": "Locked build inventory including tools and alternative platforms"}},
+        "components": components,
+    }
+
+
+def covered_sources():
+    # Preserve the exact registry archives for MPL-covered Cargo files and
+    # their upstream notices. Match lockfile hashes before redistribution.
+    cache = Path(os.environ.get("CARGO_HOME", Path.home() / ".cargo")) / "registry/cache"
+    lock = tomllib.loads((ROOT / "src-tauri/Cargo.lock").read_text())["package"]
+    hashes = {(p["name"], p["version"]): p["checksum"] for p in lock if "checksum" in p}
+    for row in inventory():
+        if row["Registry"] != "crates.io" or "MPL-2.0" not in row["SPDX"]:
+            continue
+        name, version = row["Component"], row["Version"]
+        filename = f"{name}-{version}.crate"
+        archive = next((f for f in cache.glob("*/" + filename) if sha(f) == hashes[name, version]), None)
+        require(archive, f"Missing locked source {filename}")
+        yield archive
+
+
+def add_notices(z):
+    for name in ("LICENSE", "CREDITS.md", "THIRD_PARTY_NOTICES.md", "docs/dependencies.csv",
+                 "RELEASE_NOTES.md"):
+        z.write(ROOT / name, name)
+    for path in sorted((ROOT / "docs/licenses").glob("*.txt")):
+        z.write(path, "docs/licenses/" + path.name)
+    z.write(ROOT / "src/generated/NOTICES.txt", "NOTICES.txt")
+
+
+def single(directory, pattern):
+    matches = list(directory.glob(pattern))
+    require(len(matches) == 1, f"Expected exactly one {pattern} under {directory}")
+    return matches[0]
+
+
+def verify_elf(lib):
+    require(lib[:5] == b"\x7fELF\x02" and struct.unpack_from("<H", lib, 18)[0] == 183,
+            "Expected ELF64 AArch64")
+    offset = struct.unpack_from("<Q", lib, 32)[0]
+    size, count = struct.unpack_from("<HH", lib, 54)
+    loads = [offset + i * size for i in range(count)
+             if struct.unpack_from("<I", lib, offset + i * size)[0] == 1]
+    require(loads and all(struct.unpack_from("<Q", lib, p + 48)[0] >= 16384 for p in loads),
+            "ELF load segment below 16 KiB alignment")
+
+
+def verify_mobile(path, record, revision, debug=False):
+    aab = path.suffix == ".aab"
+    tools = Path(os.environ["ANDROID_HOME"]) / "build-tools/37.0.0"
+    version, code = record["version"], str(record["androidCode"])
+    with ZipFile(path) as z:
+        require(z.testzip() is None, "Corrupt mobile archive")
+        prefix = "base/" if aab else ""
+        libs = [f for f in z.namelist() if f.endswith(".so") and f.startswith(prefix + "lib/")]
+        require(libs == [prefix + "lib/arm64-v8a/libstrigis_reader_lib.so"], "Unexpected ABI")
+        lib = z.read(libs[0])
+        verify_elf(lib)
+        require(revision.encode() in lib and b"CloudJob_doSync" in lib, "Wrong revision or missing JNI")
+        dex = b"".join(z.read(f) for f in z.namelist() if f.endswith(".dex"))
+        for name in (b"StoragePlugin", b"ReadingPlugin", b"CloudJob"):
+            require(name in dex, f"Missing {name!r}")
+        if not debug:
+            require(not any(re.match(r"META-INF/.*\.(RSA|DSA|EC|SF)$", s, re.I)
+                            for s in z.namelist()), "Unexpected signing material")
+    if aab:
+        bundletool("validate", f"--bundle={path}")
+        xml = ET.fromstring(bundletool("dump", "manifest", f"--bundle={path}", "--module=base"))
+        require(xml.get("package") == APP_ID and xml.get(NAMESPACE + "versionCode") == code
+                and xml.get(NAMESPACE + "versionName") == version, "Bundle identity mismatch")
+        sdk = xml.find("uses-sdk")
+        require(sdk.get(NAMESPACE + "minSdkVersion") == "30" and
+                sdk.get(NAMESPACE + "targetSdkVersion") == "37", "Bundle SDK mismatch")
+        app = xml.find("application")
+        require(app.get(NAMESPACE + "debuggable", "false") == "false" and
+                app.get(NAMESPACE + "usesCleartextTraffic") == "false" and
+                app.get(NAMESPACE + "allowBackup") == "false", "Insecure bundle flags")
+        permissions = {p.get(NAMESPACE + "name") for p in xml.findall("uses-permission")}
+    else:
+        info = subprocess.check_output([tools / "aapt2.exe", "dump", "badging", path], encoding="utf-8")
+        for value in (f"name='{APP_ID}'", f"versionCode='{code}'", f"versionName='{version}'",
+                      "minSdkVersion:'30'", "targetSdkVersion:'37'", "native-code: 'arm64-v8a'"):
+            require(value in info, f"APK missing {value}")
+        permissions = set(re.findall(r"uses-permission: name='([^']+)'", info))
+        require(("application-debuggable" in info) == debug, "Unexpected APK debug flag")
+        subprocess.run([tools / "zipalign.exe", "-c", "-P", "16", "4", path], check=True)
+        signature = subprocess.run(["java", "-jar", tools / "lib/apksigner.jar", "verify",
+                                    "--verbose", path], capture_output=True, text=True)
+        if debug:
+            require(signature.returncode == 0 and "v2 scheme (APK Signature Scheme v2): true" in signature.stdout,
+                    "Debug APK signature verification failed")
+        else:
+            require(signature.returncode != 0 and b"APK Sig Block 42" not in path.read_bytes(),
+                    "Expected unsigned APK")
+    allowed = {"android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE",
+               APP_ID + ".DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"}
+    if debug:
+        allowed.add("android.permission.ACCESS_LOCAL_NETWORK")
+    require(permissions <= allowed, f"Review unexpected permissions {permissions - allowed}")
+    print(path.name, "verified", sorted(permissions))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("task", choices=["portable", "windows", "debug", "android", "finish", "verify"])
+    task = parser.parse_args().task
+    record = check()
+    version = record["version"]
+    head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    out = ROOT / "artifacts" / version
+    out.mkdir(parents=True, exist_ok=True)
+    target = Path(os.environ.get("CARGO_TARGET_DIR", ROOT / "src-tauri/target")) / "release"
+    prefix = f"Strigis-Reader-{version}-"
+    setup = out / (prefix + "windows-x64-setup.exe")
+    portable = out / (prefix + "windows-x64-portable.zip")
+    debug = out / (prefix + "android-arm64-debug.apk")
+    apk = out / (prefix + "android-arm64-unsigned.apk")
+    bundle = out / (prefix + "android-arm64-unsigned.aab")
+    notices = out / (prefix + "notices.zip")
+    bom = out / (prefix + "sbom.cdx.json")
+    notes = out / "RELEASE_NOTES.md"
+    checksums = out / "SHA256SUMS.txt"
+    metadata = out / "build.json"
+    assets = [setup, portable, debug, apk, bundle, notices, bom, notes, metadata]
+    if task == "verify":
+        build = json.loads(metadata.read_text(encoding="utf-8"))
+        require(build["version"] == version and build["androidCode"] == record["androidCode"],
+                "Wrong build metadata")
+        head = build["commit"]
+        require(re.fullmatch(r"[a-f0-9]{40}", head), "Invalid revision")
+        subprocess.run(["git", "merge-base", "--is-ancestor", head, "HEAD"], cwd=ROOT, check=True)
+    revision = head[:12]
+
+    if task == "portable":
+        with ZipFile(portable, "w", ZIP_DEFLATED) as z:
+            z.write(target / "strigis-reader.exe", "Strigis-Reader.exe")
+            add_notices(z)
+    elif task == "windows":
+        shutil.copyfile(single(target / "bundle/nsis", f"*_{version}_x64-setup.exe"), setup)
+    elif task == "debug":
+        shutil.copyfile(single(OUTPUTS / "apk/universal/debug", "*.apk"), debug)
+    elif task == "android":
+        shutil.copyfile(single(OUTPUTS / "apk/universal/release", "*.apk"), apk)
+        shutil.copyfile(single(OUTPUTS / "bundle/universalRelease", "*.aab"), bundle)
+    else:
+        if task == "finish":
+            with ZipFile(notices, "w", ZIP_DEFLATED) as z:
+                add_notices(z)
+                for source in covered_sources():
+                    z.write(source, "source/" + source.name)
+            bom.write_text(json.dumps(sbom(version), indent=2) + "\n", encoding="utf-8", newline="\n")
+            shutil.copyfile(ROOT / "RELEASE_NOTES.md", notes)
+            metadata.write_text(json.dumps({**record, "commit": head, "windows": "x86_64",
+                                           "android": "arm64-v8a", "androidReleaseSigned": False},
+                                          indent=2) + "\n", encoding="utf-8", newline="\n")
+        require(set(out.iterdir()) - {checksums} == set(assets), "Missing or unexpected release files")
+        require(notes.read_bytes() == (ROOT / "RELEASE_NOTES.md").read_bytes(), "Stale notes")
+        require(json.loads(bom.read_text(encoding="utf-8")) == sbom(version), "Bill of materials mismatch")
+        for path in (portable, notices):
+            with ZipFile(path) as z:
+                require(z.testzip() is None and "NOTICES.txt" in z.namelist(), "Invalid ZIP")
+                if path == portable:
+                    require(revision.encode() in z.read("Strigis-Reader.exe"), "Stale portable executable")
+        for path in (apk, bundle, debug):
+            verify_mobile(path, record, revision, path == debug)
+        data = "".join(f"{sha(path)}  {path.name}\n" for path in sorted(assets))
+        if task == "finish":
+            checksums.write_text(data, encoding="utf-8", newline="\n")
+        require(checksums.read_text() == data, "Checksum mismatch")
+        print(data)
+
+
+if __name__ == "__main__":
+    main()
