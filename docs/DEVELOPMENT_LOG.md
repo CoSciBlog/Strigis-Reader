@@ -1,5 +1,13 @@
 # Development log
 
+## 2026-12-21 · Manual update checks · 0.1.0-beta.3 (local)
+
+Created `codex/check-for-updates` from 8adc826. Application commit 05efebec86f5 adds [manual GitHub checks](../README.md#check-for-updates) in General and About. The native worker selects the platform package, revalidates the release before transfer, checks its byte count and SHA-256, then presents a save picker. The user controls installation. No credentials enter preferences, exports or backups.
+
+Biome, vue-tsc, Vite, rustfmt, locked Clippy, 60 Rust tests including the ignored cases, 27 Vitest tests and 86 Edge tests passed. Four update UI cases passed again after adjusting the panel width. Tests cover pre-release ordering, drafts, incompatible files, cancellation, invalid redirects, truncated content and incorrect digests. A local HTTPS server exercised authenticated release lookup and a successful synthetic transfer.
+
+Both the portable Windows ZIP and Android ARM64 debug APK passed package and revision checks for 05efebec86f5. An isolated Windows WebView2 session showed the German access message for an anonymous GitHub check. The public API returned HTTP 404. A live authenticated transfer and physical Android testing remain outstanding. No release was published.
+
 ## 2026-12-21 · Quick resume · 0.1.0-beta.3 (local)
 
 Created `codex/resume-reading-button` from 57eab41. Application commit c17a2464e69f shares a single resume target between the floating action and the Home banner. The query checks all libraries for an available reading or rereading position, including titles outside the four most recently opened books. A file-specific link restores the original anchor after a format preference change. The ring displays the latest reading percentage. No extra reading history is stored.
