@@ -1,5 +1,13 @@
 # Development log
 
+## 2026-12-21 · Collapsible navigation · 0.1.0-beta.3 (local)
+
+Created `codex/collapsible-navigation` from e939d2b. In 2d21df3924b1 desktop and tablet users can switch between labeled destinations and icons. Each size remembers its own choice locally. The phone drawer opens from the header or More, leaving the bottom shortcuts in place. The same component renders the destinations in all three layouts. No catalog, sync document or backup schema changed.
+
+Biome, vue-tsc, Vite, 27 Vitest tests and 80 Edge browser tests passed. The new sidebar cases cover resizing, reload, keyboard focus, active links, dismissal, route changes and 150% text. A visual check on a 320-pixel viewport led to tighter horizontal spacing in the drawer to keep German labels legible.
+
+The final production assets passed the 18 focused launch and sidebar checks. The local portable ZIP and ARM64 debug APK passed integrity and revision checks for 2d21df3924b1. In a separate WebView2 profile the German sidebar remained collapsed on reload, linked to Favorites and expanded again. At phone width the drawer opened, navigated to Collections and closed. This change uses beta.3 build 11 with test packages in a separate navigation folder. Physical Android testing remains open.
+
 ## 2026-12-21 · Network library folders · 0.1.0-beta.3 (local)
 
 Branched `codex/network-library-folders` from da554d1. Application commit 1ce8e830926e adds the [read-only directory provider](decisions/0009-network-folders.md), translated browsing and source management, incremental import, managed offline files, platform credential protection and schema 8. The [setup guide](NETWORK_FOLDERS.md) covers Nextcloud, HTTPS WebDAV, passive FTP and SMB. The provider interface leaves room for OAuth-backed directories. No new cloud service is contacted automatically.
