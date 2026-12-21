@@ -30,10 +30,10 @@ Use `-DesktopOnly` on both setup and validation to skip Android. Dot-source envi
 | `pnpm dev` | Vite UI preview on localhost port 1420 without the native host |
 | `pnpm build` | Type-checked production assets in dist/ |
 | `pnpm windows` | src-tauri/target/debug/strigis-reader.exe with embedded assets |
-| `pnpm android` | src-tauri/gen/android/app/build/outputs/apk/universal/debug/app-universal-debug.apk |
+| `pnpm android` | Signed ARM64 APK in artifacts/{version} on the signing host. Requires the [local signing identity](RELEASING.md) |
 | `pnpm tauri android dev` | Interactive development on an authorized device or emulator |
 
-The APK task passes `--target aarch64`. Use `pnpm tauri android build --debug --apk --target x86_64` for an x86_64 emulator. Both commands write the same output path. When switching architectures check for stale generated libraries under app/src/main/jniLibs and verify the actual ABI with aapt2. A Windows symlink warning is harmless when Tauri confirms a successful copy. Leave system security settings intact. VersionName comes from Tauri. The Android versionCode also identifies the local milestone build on Windows. Beta.3 uses code 11. Run [the distribution procedure](RELEASING.md) to create the x64 installer, portable ZIP and Android release artifacts. Production signing and publication are separate.
+The APK task passes `--target aarch64`. For unsigned compilation without the signing identity, use `pnpm tauri android build --apk --target aarch64`. The output under Gradle's universal/release folder cannot be installed directly. When switching architectures check for stale generated libraries under app/src/main/jniLibs and verify the actual ABI with aapt2. A Windows symlink warning is harmless when Tauri confirms a successful copy. Leave system security settings intact. VersionName comes from Tauri. The Android versionCode also identifies the local milestone build on Windows. Beta.4 uses code 12. Run [the distribution procedure](RELEASING.md) to create the x64 installer, portable ZIP and Android release artifacts. Publication is separate.
 
 The first beta.3 startup upgrades older catalogs to schema 8. Beta.1 and beta.2 use schema 7. A binary expecting a lower schema will refuse to open the database. Use disposable profiles for rollback testing.
 

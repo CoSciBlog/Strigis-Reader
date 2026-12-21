@@ -34,3 +34,7 @@ Missing samples display as unavailable. Current timings are volatile. Disabling 
 ## Tradeoffs
 
 Timing callbacks and local writes introduce overhead during monitoring. Keep comparison runs on the same settings. The narrow vocabulary limits root-cause analysis but allows support without transferring arbitrary user data. Debug uploads, process dumps, remote consoles and a SQL editor are outside this design.
+
+## Beta.4 log files
+
+Monitoring is available in normal release builds and defaults to off. A user can replace the selection with all entries matching the current filters across pages. Both JSON and text exports reselect the requested IDs from the local allowlisted journal and reject expired selections. Log files contain a build version, OS, CPU architecture and chronological rows with UTC times, level, subsystem and event code. Update access, integrity, check and download failures use fixed network codes. Cancellations are excluded. Filenames, credentials, response bodies and user content are never included. No persistent plaintext log is created until the user picks a destination.

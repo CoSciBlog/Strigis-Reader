@@ -4,21 +4,25 @@
 
 Strigis Reader is an offline-first e-book and comic reader for Windows 11 x64 and Android 11 or later. Open your own files, adjust the page to suit your eyes and return to your place without an account. English and German are built in.
 
-**This branch targets 0.1.0-beta.3, build 11.** Back up your profile before upgrading to schema 8. [Release notes](RELEASE_NOTES.md) · [Network folder checks](docs/stages/network-folders.md) · [Previous release report](docs/stages/10-release-report.md) · [Feature matrix](docs/FEATURE_MATRIX.md)
+**This branch targets 0.1.0-beta.4, build 12.** Back up your profile before upgrading to schema 8. [Release notes](RELEASE_NOTES.md) · [Network folder checks](docs/stages/network-folders.md) · [Previous release report](docs/stages/10-release-report.md) · [Feature matrix](docs/FEATURE_MATRIX.md)
 
 ![Home in the Windows portable build with a synthetic reading shelf](docs/screenshots/night.png)
 
 ## Install a test build
 
-Use only a trusted build and compare its SHA-256 with the corresponding entry in SHA256SUMS.txt. The Windows builds are unsigned. The Android production artifacts require signing. Back up your reading data and originals before trying a new version.
+Use only a trusted build and compare its SHA-256 with the corresponding entry in SHA256SUMS.txt. The Windows builds are unsigned. The Android download is signed. Check the certificate SHA-256 against [the pinned fingerprint](scripts/android-cert.sha256). Back up your reading data and originals before trying a new version.
 
 | Target | Installation |
 | --- | --- |
 | Windows 11 x64 | Close Strigis and run the per-user NSIS setup executable. Keep Microsoft Edge WebView2 Evergreen up to date. Setup may download it if missing. Uninstall through Installed apps. Leave profile deletion off to keep your data. |
 | Windows x64 portable | Extract the whole portable ZIP into a private, writable folder. Run Strigis-Reader.exe with WebView2 already installed. The adjacent Data folder includes your catalog and browser profile. Close the app before moving it. Protect this folder like a backup. |
-| Android 11+ ARM64 | Use an updated Android System WebView. The debug APK is for a trusted test device. A matching signing key is needed for in-place upgrades. The unsigned APK needs signing and verification. An AAB is a publishing input. |
+| Android 11+ ARM64 | Install the file ending in `android-arm64-signed.apk`. Update Android System WebView. A failed unsigned install needs no cleanup. An installed debug build has a different signer. Export and verify your backup and preserve original files before removing a debug build. Removal erases app data. |
 
 [Build and signing instructions](docs/RELEASING.md) cover local artifacts, prerequisites and upgrade paths. The portable and installed Windows editions keep separate profiles. Credentials protected by Windows may need re-entry on another device.
+
+## Save a log file
+
+Open **Settings → Advanced → Developer mode** in the regular app. Reproduce the problem and open **Diagnostics dashboard → Event log**. Filter by text, level or subsystem. Select individual events or **Select all matches**, then **Save selected as log file**. Review the file before sharing it. Timestamps use UTC. Turn monitoring off when done. Clear stored entries separately in the event log. No diagnostic upload runs automatically.
 
 ## Check for updates
 
@@ -110,7 +114,7 @@ Install the prerequisites in [BUILD.md](docs/BUILD.md), then run these commands 
 pnpm tauri dev
 ```
 
-For Android, run setup without `-DesktopOnly`, load the environment again and run `pnpm android`. The current debug APK targets ARM64. No account is required to use the app.
+For Android, run setup without `-DesktopOnly`, load the environment again and run `pnpm android`. This requires the project's local signing identity. Contributors can build unsigned inputs with `pnpm tauri android build --apk --target aarch64`. No account is required to use the app.
 
 Run `pnpm lint`, `pnpm test`, `pnpm build` and `pnpm e2e` before submitting changes. Follow [the test guide](docs/TESTING.md) for native integration and device checks. Branch from the intended base, keep translations aligned, add regression tests and submit only synthetic fixtures.
 

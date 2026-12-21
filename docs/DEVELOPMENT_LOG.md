@@ -1,5 +1,13 @@
 # Development log
 
+## 2026-12-21 · Signed Android distribution and diagnostic logs · 0.1.0-beta.4
+
+Branched `codex/release-0.1.0-beta.4` from e621663. The beta.3 unsigned APK matched the published build inventory but failed Android signature verification. In 63c7dda the normal app gained chronological .log exports, selection of all filtered events and sanitized update errors. Build 12 at 1fb287573746 uses one release APK signed on the local Windows host. The private key and DPAPI-protected password stay outside the checkout. Only a public certificate digest enters Git. The previous debug signer fails the new certificate check. See [signing and recovery](RELEASING.md#android-signing-and-recovery) for backup and migration precautions.
+
+Biome, vue-tsc, Vite, rustfmt, locked Clippy, pnpm audit, actionlint, documentation checks, 27 Vitest tests, 86 Edge tests, 61 Rust tests including the explicit integration cases and seven packaging tests passed. Phone and desktop browser tests covered filtered selection and both export requests. Rust tests verified chronological UTC output and rejection of unapproved event text. Physical ARM64 installation, Android document picker behavior and offline key recovery remain untested.
+
+The Windows x64 setup, portable ZIP and signed ARM64 APK passed the distribution verifier. The Android build used a clean Gradle staging area and the existing neutral Cargo cache and target. The AAB passed bundletool validation and remains local. The 27,290,048-byte APK has one v3 signer, version code 12, minimum API 30 and SHA-256 `6d15490137f4e8ba3f6cd5d0fae4bc6d86869ce47be04b2843f4c3933a91c84e`. No debug APK was built. The package check confirmed the embedded frontend and diagnostic code. Gradle legacy API and Java 8 source-level warnings remain.
+
 ## 2026-12-21 · Manual update checks · 0.1.0-beta.3 (local)
 
 Created `codex/check-for-updates` from 8adc826. Application commit 05efebec86f5 adds [manual GitHub checks](../README.md#check-for-updates) in General and About. The native worker selects the platform package, revalidates the release before transfer, checks its byte count and SHA-256, then presents a save picker. The user controls installation. No credentials enter preferences, exports or backups.

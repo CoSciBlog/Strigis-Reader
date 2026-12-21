@@ -3,7 +3,7 @@
 | Area | Current status | Boundary |
 | --- | --- | --- |
 | Windows 11 | Built and launched | x64, WebView2, native diagnostics and isolated portable profile |
-| [App updates](../README.md#check-for-updates) | Manual GitHub checks and cancellable verified downloads | Windows x64 setup or portable, Android ARM64 matching debug or signed release APK. Private access requires a token for in-app requests. Manual installation |
+| [App updates](../README.md#check-for-updates) | Manual GitHub checks and cancellable verified downloads | Windows x64 setup or portable, Android ARM64 signed release APK. Private access requires a token for in-app requests. Manual installation |
 | Android 11+ | ARM64 packages | API 36 x86_64 emulator exercised. Physical ARM64 validation pending |
 | Branding | Implemented | Original logo in About, owl variation, icons and splash assets |
 | Home and quick resume | Implemented | Recent additions, favorites, recently opened titles and session count. Home and the floating book button resume the latest available active book across libraries using its saved file and position |
@@ -18,7 +18,7 @@
 | Diagnostics | Implemented | Runtime and build facts, masked paths, schema, log level, uptime, local consistency checks and anonymous reading record counts |
 | About and licenses | Implemented | Logo, version, runtime, credits, AI disclosure, MIT text, offline notices and fixed repository, documentation and issue links |
 | Developer dashboard | Opt-in | Build and platform facts, host resident memory, visible frame sample, reader and native operation timings, task activity, last reader snapshot and safe reload |
-| Event log and crash signals | Local | Five levels, 13 subsystems, filter, search, copy, export, retention and deletion. Best-effort panic and error codes only. No native dumps or telemetry |
+| Event log and crash signals | Local | Five levels, 13 subsystems, filter, search, copy, retention and deletion. Save selected events or all matches as JSON or UTF-8 logs. Update errors use fixed codes. Best-effort panic and error codes only. No native dumps or telemetry |
 | Support ZIP | Manual | Exact JSON preview, selected events, optional settings and recent events, version and schema summary. Unencrypted. No automatic upload |
 | Database and sync tools | Implemented | Read-only integrity and counts, slow query classes, confirmed optimization, provider diagnostics, local queue refresh, test, run and retry. No SQL console |
 | SQLite | Schema 8 | Transactional upgrades, separate works, editions, files, references, metadata, reading records, deletion markers, account bindings, queues, feeds, recovery, storage policy, generated cover bytes and probe status |
@@ -53,8 +53,8 @@
 | Backup and restore | Implemented | [v1 format](BACKUP_FORMAT.md), 12 groups, local files, 1–20 on-device copies, manual WebDAV slot per profile and protection mode, optional encryption and recovery before replacement. Match books by file contents and format |
 | Extensions | Documented | [Compiled provider interfaces](EXTENSIONS.md). No runtime plugins, Dropbox, Google Drive, OneDrive, AI calls, PIN or biometric unlock |
 | Windows distribution | Local beta | Current-user NSIS installer and portable ZIP with adjacent Data folder. WebView2 required. Unsigned. No MSI or Windows ARM64 |
-| Android distribution | Local beta | ARM64 debug APK, unsigned production APK and AAB. API 30–37 baseline and target. No production key, store upload or physical ARM64 launch |
-| Release automation | Private prereleases | Central version tracker, tag guard, pinned CI, [release guide](RELEASING.md), SHA-256, CycloneDX inventory and third-party texts. Production signing and public distribution pending |
+| Android distribution | Local beta | Signed ARM64 release APK, minimum API 30, target 37. The AAB stays a local build input. No store upload or physical ARM64 launch |
+| Release automation | Private prereleases | Central version tracker, tag guard, pinned CI, [release guide](RELEASING.md), SHA-256, CycloneDX inventory and third-party texts. Local Android signing with pinned certificate. Windows signing and public distribution pending |
 | PDF reflow, CBR, DJVU | Deferred | Outside initial format scope |
 
 See [release verification](stages/10-release-report.md) for packaging limits. See [project context](PROJECT_CONTEXT.md) for requirements and optional features. See [reading limits](stages/04-reader.md), [platform coverage](stages/05-reading-profiles.md) and [testing](TESTING.md) for verification scope.

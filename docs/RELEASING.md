@@ -1,6 +1,6 @@
 # Preparing a Strigis Reader distribution
 
-Use a clean Windows 11 x64 checkout, [the build environment](BUILD.md), Python 3.11+ and a trusted PowerShell 7 shell. Read the [release notes](../RELEASE_NOTES.md) and [stage 10 record](stages/10-release-report.md) for the actual status. The scripts build local files. Publishing and production signing are separate actions.
+Use a clean Windows 11 x64 checkout, [the build environment](BUILD.md), Python 3.11+ and a trusted PowerShell 7 shell. Read the [release notes](../RELEASE_NOTES.md) and [stage 10 record](stages/10-release-report.md) for the actual status. The scripts build local files. Local release packaging signs Android builds. Publication is a separate action.
 
 ## Version and source
 
@@ -10,7 +10,7 @@ Use a clean Windows 11 x64 checkout, [the build environment](BUILD.md), Python 3
 python scripts/version.py
 python scripts/test_release.py
 # For a future approved version only, substitute the actual new version.
-# python scripts/version.py --set 0.1.0-beta.3
+# python scripts/version.py --set 0.1.0-beta.5
 ```
 
 The default increase is one. Supply --code only to reserve a larger unused integer. Compare it to every build already delivered through any channel before assigning a version. Review the release notes body, changelog and manifest diff. Commit the changes before packaging. The script synchronizes both Cargo files, package.json, Tauri configuration, Android fallbacks and the release heading. Tauri supplies the per-user NSIS installer and executable version strings. About and diagnostics read the same package version and build code. The Windows numeric resource core does not distinguish prereleases. Use the full ProductVersion and DisplayVersion strings and the recorded revision.
@@ -19,7 +19,7 @@ The default increase is one. Supply --code only to reserve a larger unused integ
 
 The default output is artifacts/{version}. To keep local test packages separate, set `$env:STRIGIS_RELEASE_ROOT = 'artifacts/releases'` in the same shell for packaging and verification. Each version directory must contain exactly the expected release files.
 
-Use a neutral checkout path outside a personal profile. Rust may embed source paths in compiled diagnostics and debug symbols. Put CARGO_HOME in a dedicated non-personal location before fetching dependencies. Do not copy user configuration or credentials into the workspace. Use a new empty target directory per clean run and remove other generated ABIs from the Android staging area by moving them to a private build directory. Use one packaging process at a time. The portable and installed Windows builds use the same Cargo binary path. The script captures each before building the next. The Android Gradle clean between variants removes intermediate outputs after the debug APK has been copied.
+Use a neutral checkout path outside a personal profile. Rust may embed source paths in compiled diagnostics and debug symbols. Put CARGO_HOME in a dedicated non-personal location before fetching dependencies. Do not copy user configuration or credentials into the workspace. Use a new empty target directory per clean run and remove other generated ABIs from the Android staging area by moving them to a private build directory. Use one packaging process at a time. The portable and installed Windows builds use the same Cargo binary path. The script captures each before building the next. Gradle cleans the Android build before generating release inputs.
 
 ```powershell
 $env:CARGO_HOME = "$PWD/.tools/package-cargo"
@@ -29,7 +29,7 @@ python scripts/version.py
 python scripts/check-docs.py
 pnpm audit
 # Generate the local Tauri Gradle includes before invoking Gradle directly.
-pnpm android
+pnpm tauri android build --apk --target aarch64
 ./src-tauri/gen/android/gradlew.bat -p src-tauri/gen/android :app:dependencies --configuration universalReleaseRuntimeClasspath --console=plain *> .tools/gradle-deps.log
 python scripts/inventory.py
 git diff --exit-code -- docs/dependencies.csv
@@ -42,23 +42,13 @@ $env:CARGO_TARGET_DIR = "$PWD/src-tauri/target/release-$([guid]::NewGuid().ToStr
 
 Stop on any error or advisory. The inventory job sends public component names and versions to OSV. Check registry metadata changes before accepting an updated inventory. The release script collects local notices and locked MPL Rust source archives. See [third-party obligations](../THIRD_PARTY_NOTICES.md). Missing dedicated text files in the local package caches are listed in .tools/license-review.txt. Reconcile this list with the actual shipping targets. Include the notices archive with every authorized distribution.
 
-Check compiled archives for both slash conventions and escaped local profile paths. Debug information can contain the absolute NDK header path. A neutral SDK location avoids this. For the local test APK on Windows, the following process-only settings remapped those paths while retaining debug symbols. Run in a fresh shell with the same CARGO_HOME and CARGO_TARGET_DIR used above. Use an NDK path without spaces and preserve any existing compiler options.
+Check compiled archives for both slash conventions and escaped local profile paths.
 
-```powershell
-. ./scripts/environment.ps1
-$ndk = $env:NDK_HOME.Replace('\','/')
-$env:CFLAGS_aarch64_linux_android = "$env:CFLAGS_aarch64_linux_android -fdebug-prefix-map=$ndk=/android-ndk".Trim()
-$env:CXXFLAGS_aarch64_linux_android = "$env:CXXFLAGS_aarch64_linux_android -fdebug-prefix-map=$ndk=/android-ndk".Trim()
-./scripts/release.ps1 -Part debug
-./scripts/release.ps1 -Part finish
-./scripts/release.ps1 -Part verify
-```
-
-Partial stages are windows, debug, android and finish. Only reuse outputs of one clean build at the same commit and version. The final directory is artifacts followed by the version. The versioned Windows installer, portable ZIP, ARM64 debug APK, unsigned release APK and unsigned AAB are accompanied by notices, a [CycloneDX 1.6](https://cyclonedx.org/docs/1.6/json/) JSON inventory, build metadata, release notes and SHA256SUMS.txt. The inventory includes tools, constraints and target alternatives. It is not a minimal binary dependency graph. Verification checks the file set, exact notes and inventory, checksums, installer version strings, archive integrity, matching native revisions, ARM64 ELF headers and segment alignment, Android SDK and permissions, debug signature and unsigned release state. Google [bundletool](https://developer.android.com/tools/bundletool) 1.18.3 is fetched with a pinned digest.
+Partial stages are windows, android, finish and verify. Use a single version, revision and target directory throughout. The final set contains one signed ARM64 APK, the Windows installer and portable ZIP, notices, SBOM, build metadata, release notes and SHA256SUMS.txt. The Gradle output keeps the unsigned AAB for a separate, future Play workflow. The verifier checks package identity, native revision, ABI, alignment, permissions, the signing certificate, checksums and the complete distribution file list. The unsigned bundle is validated during the Android step with a digest-pinned [bundletool](https://developer.android.com/tools/bundletool).
 
 The ZIP copies of the credit and notice documents spell out source paths for repository-only files. Every included notice is compared with the prepared content during verification. Keep the matching checkout and generated NOTICES.txt when rerunning the verifier.
 
-The local checksums identify one build. Git revisions, build clocks, debug keys and archive metadata can differ across machines. SOURCE_DATE_EPOCH can set the embedded timestamp in Unix seconds. Keep the checksum list from the actual distributed files. Never treat a separately rebuilt file as identical without comparing hashes.
+The local checksums identify one build. Git revisions, build clocks and archive metadata can differ across machines. SOURCE_DATE_EPOCH can set the embedded timestamp in Unix seconds. Keep the checksum list from the actual distributed files. Never treat a separately rebuilt file as identical without comparing hashes.
 
 ## Windows
 
@@ -68,43 +58,20 @@ The separately compiled ZIP uses the Tauri appDirectoriesOverride root Data rela
 
 The Windows artifacts have no Authenticode signature. Use an approved trusted signing service before wider distribution. If signing is required, sign the app executable before generating its installer, sign the resulting installer, verify signatures and timestamps and regenerate hashes. Never place signing secrets in a repository or build log.
 
-## Android review and manual signing
+## Android signing and recovery
 
-Minimum API 30, target and compile SDK 37, ARM64 only. Google currently lists API 36 or newer for ordinary new apps and updates in its [target policy](https://developer.android.com/google/play/requirements/target-sdk). Check the policy and Play Console again at submission. The target alone does not establish store compliance. Test a [16 KiB page-size](https://developer.android.com/guide/practices/page-sizes) system. Confirm application ID ownership and compatible keys for upgrades.
+Beta.4 is the first direct-install release with a persistent signing identity. The package ID is io.github.cosciblog.strigisreader. Minimum API 30, target 37, ARM64 only. Users with an installed debug build must export and verify their data and keep copies of their original files before removing that build. Removing it deletes private data and grants. An unsigned APK that failed to install needs no removal.
 
-Use a separate controlled signing host. Read [Android app signing](https://developer.android.com/studio/publish/app-signing), [apksigner](https://developer.android.com/tools/apksigner) and the [command line guide](https://developer.android.com/build/building-cmdline). Use a protected keystore outside the checkout. Back it up securely. An upload key and the app signing key may differ. Never use a debug or unrelated project key. The commands below require explicitly supplied paths and aliases and prompt interactively for passwords. Choose a private empty destination outside the checkout. Do not enable shell tracing.
+Use the trusted Windows signing account on a reviewed checkout. Run `pnpm android` for Android only or `./scripts/release.ps1` for the whole release. Keep the same signing identity and increase the version code. The scripts validate the unsigned inputs, sign the APK with [apksigner](https://developer.android.com/tools/apksigner), then verify the signature against [android-cert.sha256](../scripts/android-cert.sha256) before calculating package hashes. Never change this pin to get around a verification failure. Never sign a build from an untrusted pull request.
 
-```powershell
-. ./scripts/environment.ps1
-$v = (Get-Content release.json -Raw | ConvertFrom-Json).version
-$base = "artifacts/$v/Strigis-Reader-$v-android-arm64"
-$tools = "$env:ANDROID_HOME/build-tools/37.0.0"
-$keys = Read-Host 'Absolute path to approved app signing keystore'
-$aliasName = Read-Host 'App signing alias'
-$dest = Read-Host 'Absolute path to empty protected output folder'
-$apk = "$dest/Strigis-Reader-$v-android-arm64.apk"
-$aab = "$dest/Strigis-Reader-$v-android-arm64.aab"
-& "$tools/zipalign.exe" -c -P 16 4 "$base-unsigned.apk"
-if ($LASTEXITCODE) { throw 'APK alignment failed' }
-& "$tools/apksigner.bat" sign --ks $keys --ks-key-alias $aliasName --out $apk "$base-unsigned.apk"
-if ($LASTEXITCODE) { throw 'APK signing failed' }
-& "$tools/apksigner.bat" verify --verbose --print-certs $apk
-if ($LASTEXITCODE) { throw 'APK signature failed' }
-$upload = Read-Host 'Absolute path to approved upload keystore'
-$uploadAlias = Read-Host 'Upload alias'
-jarsigner -keystore $upload -signedjar $aab "$base-unsigned.aab" $uploadAlias
-if ($LASTEXITCODE) { throw 'Bundle signing failed' }
-jarsigner -verify -verbose -certs $aab
-if ($LASTEXITCODE) { throw 'Bundle signature failed' }
-java -jar .tools/bundletool-all-1.18.3.jar validate "--bundle=$aab"
-if ($LASTEXITCODE) { throw 'Bundle validation failed' }
-Get-FileHash -Algorithm SHA256 $apk,$aab
-```
+The private PKCS#12 store lives in `%USERPROFILE%\.strigis-reader-signing\release.p12`. Its alias is `strigis-reader`. The random password in `password.dpapi` is protected by [Windows DPAPI](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.security/convertfrom-securestring) for this Windows account. The project keeps only the public certificate fingerprint. The initialization switch is for first setup only and refuses to replace an existing identity. Do not initialize a new key after a machine change.
 
-Compare certificate fingerprints with the approved identities, check the signers on every bundle entry, and test fresh install, upgrade, process death, storage permissions, notifications and scheduled work on disposable devices. Generate device APK sets from the signed bundle using bundletool and the appropriate test signing setup. A debug install usually cannot be upgraded by a different signing identity. Export and verify data first. Never uninstall a real profile for a test.
+**Recovery is essential.** The two files alone may be unusable after losing the Windows profile. While the original account works, keep a separate encrypted offline backup of the keystore with its password protected independently in a trusted password manager. Use the original trusted signing account with shell tracing, clipboard history and screen sharing disabled. Never put passwords in arguments, source files, tickets or CI logs. Test recovery on an isolated host, check the certificate SHA-256 against a known good APK, and keep the original store intact. Restore the original alias and password, re-protect the password under the destination Windows account with ConvertFrom-SecureString and restrict folder access to that account. See [Android signing guidance](https://developer.android.com/studio/publish/app-signing).
+
+For device qualification, test fresh installation, same-signer upgrade, process death, storage permissions and scheduled work on disposable devices. Include a [16 KiB page-size](https://developer.android.com/guide/practices/page-sizes) system. Play submission requires separate review and an upload key. No AAB is published by this process.
 
 ## CI, tags and publication
 
 The [workflow](../.github/workflows/validate.yml) runs verification and local packaging for branches, pull requests, manual runs and v-prefixed tags. It has read-only repository access, pinned action commits, no stored checkout credentials, no signing secrets and no publishing step. The tag path checks an annotated tag, the release.json projection and the exact checked-out commit. Earlier reachable version tags must have lower versions and codes. Restrict creation of v-prefixed tags to maintainers using repository rules. This checks tag identity. It does not authenticate the maintainer. Apply independently verified maintainer signatures if required by repository policy.
 
-Only after validation, create the approved annotated version tag locally on the intended source revision. Verify its target and metadata. A future authorized tag push would retain CI artifacts for seven days. Treat CI artifacts as visible to anyone allowed to read that run. Production signing needs a separately reviewed protected environment and approved key custody. Confirm the [acceptance checklist](ACCEPTANCE.md), licensing, screenshots, package identity, release notes and final hashes before requesting separate publication approval. Do not upload debug, unsigned, private or unreviewed materials to a public release or Play.
+Only after validation, create the approved annotated version tag locally on the intended source revision. Verify its target and metadata. A future authorized tag push would retain CI artifacts for seven days. Treat CI artifacts as visible to anyone allowed to read that run. CI uses -UnsignedCI in artifacts/ci and excludes the unsigned APK from retained downloads. Publish only the separately verified local release set. Confirm the [acceptance checklist](ACCEPTANCE.md), licensing, screenshots, package identity, release notes and final hashes before requesting separate publication approval. Do not upload debug, unsigned, private or unreviewed materials to a public release or Play.
