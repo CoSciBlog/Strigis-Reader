@@ -1,5 +1,11 @@
 # Development log
 
+## 2026-12-21 · Stage 6 · 0.1.0-alpha.6
+
+Branched codex/reading-data from 621bd1b. Migrated existing SQLite positions, tracked the latest and furthest points separately, added reading status and explicit reset, bookmarks, searchable notes and passage highlights. Added session checkpointing, interruption recovery, activity summaries, daily goals, calendar views, filtered exports, confirmed history deletion and consistency diagnostics. The [data decision](decisions/0005-reading-data.md) covers replay, privacy and future conflict handling.
+
+Fixed whole-paragraph selection and the test bridge's serialization of reactive objects. All 21 Rust, 22 Vitest and 54 Playwright tests passed. The API 36 emulator preserved prior positions, exported a bookmark and recovered an interrupted session. Windows UI Automation verified the German dashboard and database check. Verified the ARM64 package and debug signature. The [stage report](stages/06-reading-data.md) records implementation revision f1ea34e016cd, checksums and remaining hardware checks. No push or publication.
+
 ## 2026-12-21 · Stage 5 · 0.1.0-alpha.5
 
 Created codex/reading-profiles from the clean stage 4 branch at 3b56c67. Added layered reading preferences, private font import, widget placement, control mappings, reader-local lighting, fullscreen, screen awake, native offline narration and RSVP. The two playback modes reuse the reader's content offsets. The windows crate was already locked. Added its direct feature flags and MIT notice. Android gained a TTS service query without additional permissions.

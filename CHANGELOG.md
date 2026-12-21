@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-alpha.6 (unreleased)
+
+- Migrated existing positions to SQLite schema 4. Track the latest and furthest points separately, set a reading status or confirm a reset.
+- Added searchable bookmarks and notes, plus four highlight colors and passage annotations on reflowable text. Original files stay unchanged.
+- Added offline reading sessions, interruption recovery, activity charts, goals, streaks and per-book and per-library filters. Estimated movement and speed are labeled separately.
+- Added filtered JSON and CSV exports, Markdown for marks, confirmed history and statistics deletion and local database checks. See [reading data and privacy](docs/decisions/0005-reading-data.md). Network synchronization remains disabled.
+
 ## 0.1.0-alpha.5 (unreleased)
 
 - Added global defaults, format defaults, per-book overrides, four built-in palettes, named profiles, typography preview and private TTF or OTF import.

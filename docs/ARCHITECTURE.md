@@ -50,7 +50,15 @@ The typed adapter in `src/reader/types.ts` separates text blocks from fixed page
 
 Native code limits archive sizes, expansion, paths, XML and image decoding. The markup worker returns plain data. The viewport creates its own nodes with textContent and draws local bitmaps. It never mounts publisher HTML. PDF.js gets local bytes and a bundled worker. The packaged content policy restricts workers to the app origin, connections to IPC and disables frames, objects and forms. See [ADR 0003](decisions/0003-reader.md) and the [operating limits](stages/04-reader.md).
 
-SQLite schema 3 stores the latest position per logical book and the specific file ID. Reflow anchors combine an EPUB member name or deterministic section key with a UTF-16 offset in the flattened blocks, including one separator per block. Fixed anchors use a PDF page or CBZ entry and a scroll ratio. Switching files starts the new format independently and saving replaces the previous position for that work. Percentage weights sections equally and varies with the viewport. It is never the sole locator. Writes are debounced for 300 ms and flushed on close or visibility changes.
+Schema 4 extends the latest position per logical book with its edition, file, adapter, status, timestamps, revision, device and separate furthest locator. Reflow anchors combine an EPUB member name or deterministic section key with a UTF-16 offset in the flattened blocks, including one separator per block. Fixed anchors use a PDF page or CBZ entry and a scroll ratio. Switching files starts the new format independently and saving replaces the previous position for that work. Percentage weights sections equally. The anchor drives restoration.
+
+### Reading records
+
+`src/activity/clock.ts` measures contiguous foreground intervals, with a cutoff for inactivity and a separate check for sleep or clock jumps. Navigation saves are debounced. A reader close drains the engine queue. Each native checkpoint validates the reader token and file membership and atomically upserts session and progress through `src-tauri/src/activity.rs`. Session IDs and monotonically increasing revisions make retries idempotent. Startup recovers interrupted sessions at their last checkpoint.
+
+`src/activity/anchors.ts` maps text selections to offsets and checks stored quotes on rendered leaves. Marks remain in SQLite. Book files never change. The notebook handles editing, navigation and filtering. The dashboard reads a transactionally consistent snapshot and uses `statistics.ts` to combine overlapping intervals and split them at local midnight. Only the goal is stored alongside device preferences. Calculated statistics are disposable. The storage adapter accepts a bounded UTF-8 export and gets a destination through the operating system. No new file path argument is exposed.
+
+See [ADR 0005](decisions/0005-reading-data.md) for migration, clock behavior, conflict preparation, deletion markers and export formats.
 
 ### Reading preferences and playback
 

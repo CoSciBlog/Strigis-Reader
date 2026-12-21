@@ -1,11 +1,11 @@
 # Feature matrix
 
-| Area | Stage 5 status | Boundary |
+| Area | Stage 6 status | Boundary |
 | --- | --- | --- |
 | Windows 11 | Built and launched | x64 debug, native diagnostics verified |
 | Android 11+ | Debug builds | API 36 x86_64 emulator exercised. Physical ARM64 validation pending |
 | Branding | Implemented | Original logo in About, owl variation, icons and splash assets |
-| Home | Implemented | Recent additions, favorites and recently opened titles. Continue the latest unfinished book among four recent positions. Statistics pending |
+| Home | Implemented | Recent additions, favorites, recently opened titles and session count. Continue the latest active book among four recent positions |
 | Navigation | Implemented | Sidebar, rail, bottom bar, More dialog, settings list and detail panes |
 | Phones, tablets and foldables | Responsive layout | Portrait and landscape browser tests, physical hinge and device testing pending |
 | Internationalization | Implemented | Automatic, German and English, fallback, localized dates, numbers and duration plurals |
@@ -14,9 +14,9 @@
 | General and advanced | Implemented | Start page, language, confirmed reset |
 | Storage and privacy | Information available | Local settings, privacy policy and diagnostics access. No cache controls yet |
 | Settings persistence | Implemented | WebView document v2, v1 migration, validation, future-version protection. Export and sync pending |
-| Diagnostics | Implemented | Local runtime and build facts, masked paths, schema, log level and uptime |
+| Diagnostics | Implemented | Runtime and build facts, masked paths, schema, log level, uptime, local consistency checks and anonymous reading record counts |
 | About and licenses | Implemented | Version, disclosure, MIT text and selected upstream notices offline |
-| SQLite | Schema 3 | Transactional upgrades, separate works, editions, files, references, metadata and reading data tables |
+| SQLite | Schema 4 | Transactional upgrades, separate works, editions, files, references, metadata, device-local reading records and deletion markers |
 | Library sources | Implemented | Multiple libraries, file and folder selection, recursive refresh, incremental scans, cancellation, optional private copies, missing files and relinking |
 | Native file access | Windows and Android | Windows paths and Android SAF. Emulator tree grant survived process restart. More providers and revocation tests pending |
 | Discovery | Implemented | Grid, gallery, compact, detailed and folder views. Search, filters, sorting, series groups, favorites, collections and batch membership |
@@ -27,9 +27,12 @@
 | PDF | Fixed pages | PDF.js, outline labels and searchable text where available. No selection, XFA, annotations or OCR |
 | CBZ | Fixed pages | Natural sorting, JPEG, PNG, GIF and WebP decoded to static pages. No text search or selection |
 | Reader controls | Implemented | Text selection, pagination and font size for reflow. Single, spread, fit, zoom, pan and manga for fixed pages. Both support continuous scroll, direction, contents and jumps |
-| Progress and diagnostics | Implemented | One position per work tied to its file. Relative progress and reader metrics. No whole-process memory estimate |
+| Progress and diagnostics | Implemented | Latest and furthest positions per work tied to files. Five statuses, manual completion, confirmed reset and reader metrics. No whole-process memory estimate |
 | Metadata and artwork | Implemented with limits | Local overrides, offline extraction, bounded thumbnails. See [format limits](stages/03-libraries.md) |
-| History and statistics | Planned | Only current-session timing and pace in memory. No long-term statistics |
+| Bookmarks and notes | Implemented | All readable formats. Titles, editable text, search, type filters, jumps and confirmed deletion |
+| Highlights and annotations | Reflow only | Four colors, exact quote and section offset. Up to 4,096 UTF-16 units in one section. Inline paint requires CSS Custom Highlight support |
+| History and statistics | Implemented | Foreground sessions, idle cutoff, recovery, local calendar and week chart, daily goal, streaks, counts, time, movement estimates and library or book filters |
+| Reading data controls | Implemented | JSON and CSV, Markdown for marks, local file pickers and confirmed history and statistics deletion. [Data model and limits](decisions/0005-reading-data.md) |
 | Reading profiles | Implemented | Global, format and book layers. Four palettes, named snapshots, live preview, typography and one private TTF or OTF up to 5 MiB. Hyphenation depends on WebView dictionaries |
 | Reader widgets | Implemented | Thirteen widgets in header, footer or top and bottom overlays. Shared preferences. Estimated time and speed require reflow. Unknown values stay hidden |
 | Gestures and hardware | Implemented with platform limits | Adjustable tap zones, horizontal swipes, double tap, pinch on fixed pages, mapped keyboard and mouse controls. Android volume keys and standard gamepad buttons opt-in |

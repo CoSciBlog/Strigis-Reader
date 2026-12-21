@@ -2,7 +2,7 @@
 
 <img src="assets/design/logo-01.png" alt="Strigis Reader" width="220">
 
-Strigis Reader is an offline-first e-book and comic reader in development for Windows 11 and Android 11+. **0.1.0-alpha.5** adds reading profiles, configurable controls and widgets, offline narration and speed reading. The interface supports English and German. Use **Settings → Accessibility** for larger interface text, high contrast and reduced motion.
+Strigis Reader is an offline-first e-book and comic reader in development for Windows 11 and Android 11+. **0.1.0-alpha.6** adds bookmarks, notes, highlights, reading history, statistics, goals and local exports. The interface supports English and German. Use **Settings → Accessibility** for larger interface text, high contrast and reduced motion.
 
 Open **Libraries → New library** in the installed app. Choose **Add files** or **Add folder**. The default keeps files in place. To keep copies, change **Library settings** before adding sources. Select a book, choose the preferred format and press **Read**. Home offers a shortcut to resume a recent unfinished book.
 
@@ -13,6 +13,12 @@ Read reflowable EPUB 2 and 3, UTF-8 TXT, FB2 text and a [limited DRM-free MOBI a
 Open **Settings → Reader** to set defaults for all books or one format. Inside a book, open **Reading settings** to override individual values, import a private font or save a named profile. Changes apply immediately. Controls and widgets are shared. Use **Reading tools** (the three dots) for fullscreen and distraction-free reading. Double-tap toggles the controls by default.
 
 For reflowable text choose **Text-to-speech** to use an installed offline voice or **Speed reading** for timed word groups. The gear opens playback options. Stopping either mode returns to the passage in the book. See [the reading guide](docs/stages/05-reading-profiles.md) for shortcuts and platform differences.
+
+## Keep track of reading
+
+Open **Reading tools → Bookmarks and notes** to save a point. Select a passage in reflowable text first to highlight or annotate it. Book details show the latest and furthest positions. Choose **Finished** there when you finish a book. Resetting progress requires confirmation.
+
+Open **Statistics** for active time, daily goals, a calendar and book or library filters. **Reading history** lists individual sessions. Both views offer local exports and confirmed history deletion. Exported files can contain private text. See [the data guide](docs/decisions/0005-reading-data.md) for what gets stored and how the estimates work.
 
 ## Start on Windows
 
@@ -29,7 +35,7 @@ For Android, run setup without `-DesktopOnly`, load the environment again and ru
 ## Project guides
 
 - [Product context](docs/PROJECT_CONTEXT.md), [roadmap](docs/ROADMAP.md) and [feature matrix](docs/FEATURE_MATRIX.md)
-- [Architecture](docs/ARCHITECTURE.md), [testing](docs/TESTING.md) and [stage 5 report](docs/stages/05-reading-profiles.md)
+- [Architecture](docs/ARCHITECTURE.md), [testing](docs/TESTING.md) and [stage 6 report](docs/stages/06-reading-data.md)
 - [Contributing](CONTRIBUTING.md), [security](SECURITY.md), [conduct](CODE_OF_CONDUCT.md) and [changelog](CHANGELOG.md)
 
 Original code uses the [MIT license](LICENSE). See [credits](CREDITS.md) and [third-party notices](THIRD_PARTY_NOTICES.md) for artwork and dependencies.
