@@ -8,7 +8,7 @@ try {
     . "$PSScriptRoot/environment.ps1"
     function Invoke-StrigisBuild {
         $program = $args[0]
-        $parameters = $args | Select-Object -Skip 1
+        $parameters = @($args | Select-Object -Skip 1)
         & $program @parameters
         if ($LASTEXITCODE) { throw "Release step failed: $($args[0]) ($LASTEXITCODE)" }
     }
