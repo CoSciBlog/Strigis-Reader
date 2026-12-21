@@ -15,6 +15,7 @@ import Studio from "./reader/ReaderStudio.vue";
 import SyncView from "./sync/SyncView.vue";
 import BackupView from "./tools/BackupView.vue";
 import StorageView from "./tools/StorageView.vue";
+import UpdatePanel from "./UpdatePanel.vue";
 
 const props = defineProps<{ category: Category | null }>();
 const selected = computed(() => props.category ?? "general");
@@ -58,6 +59,7 @@ const percentage = computed(() =>
             <option v-for="id in startPages" :key="id" :value="id">{{ t(id) }}</option>
           </select>
         </label>
+        <UpdatePanel />
       </div>
       <div v-else-if="selected === 'appearance'" class="panel options">
         <Choice label="theme" :choices="themes" v-model="prefs.settings.theme" />

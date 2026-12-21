@@ -289,6 +289,7 @@ mod tests {
         assert_eq!(dav.fetch().unwrap().unwrap().data, b"two");
         super::super::opds::exercise_fixture(dav.agent.clone(), &p.server, &secret).unwrap();
         crate::network::exercise_dav(dav.agent.clone(), &p.server, &secret.user, &secret.password);
+        crate::updates::exercise_fixture(&dav.agent, &p.server, &dav.auth);
         let mut backup = dav.backup(&p, true);
         assert!(backup.fetch().unwrap().is_none());
         backup.replace(None, b"example envelope").unwrap();

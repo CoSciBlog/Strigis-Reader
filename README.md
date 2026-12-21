@@ -20,6 +20,14 @@ Use only a trusted build and compare its SHA-256 with the corresponding entry in
 
 [Build and signing instructions](docs/RELEASING.md) cover local artifacts, prerequisites and upgrade paths. The portable and installed Windows editions keep separate profiles. Credentials protected by Windows may need re-entry on another device.
 
+## Check for updates
+
+Open **Settings → General** or **About** and select **Check for updates**. Test builds include pre-releases by default. Change the checkbox to search for stable versions only. No background check runs. The request sends no reading data.
+
+If GitHub requires access to this project, expand **Access private releases**. Use a fine-grained GitHub token restricted to CoSciBlog/Strigis-Reader with read-only Contents access for [listing releases](https://docs.github.com/en/rest/releases/releases#list-releases) and [downloading assets](https://docs.github.com/en/rest/releases/assets#get-a-release-asset). The app keeps the token in memory for this view. Alternatively, open [Releases on GitHub](https://github.com/CoSciBlog/Strigis-Reader/releases) in a signed-in browser.
+
+Choose **Download update** and keep the view open. The app checks the size and SHA-256 before asking where to save the package. Choose a new file name on Windows. The checksum checks transfer integrity and cannot establish publisher identity. Back up your profile, close Strigis and follow the installation instructions above. Installation is manual. For portable upgrades keep your existing Data folder.
+
 ## Create a library
 
 After you start reading, use the floating book button in the lower right to return to the last saved position. The ring shows progress. On phones the button sits above the navigation bar. It appears when an available book has a saved position and is marked as reading or re-reading.

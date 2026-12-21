@@ -2,6 +2,7 @@
 
 ## 0.1.0-beta.3 (local development)
 
+- Added manual GitHub update checks under General and About, optional pre-releases and private access, and cancellable platform downloads verified against the release asset size and SHA-256.
 - Added a floating book button with a progress ring. It resumes the most recently read available book in progress across all libraries, including when its preferred format has changed.
 - Added a collapsible sidebar with independent desktop and tablet preferences. On phones the menu button and More open a side drawer that closes after navigation.
 - Added [network folder selection](docs/NETWORK_FOLDERS.md) for Nextcloud, HTTPS WebDAV, passive FTP with explicit cleartext consent, Windows SMB and Android SMB document providers.

@@ -3,6 +3,7 @@
 | Area | Current status | Boundary |
 | --- | --- | --- |
 | Windows 11 | Built and launched | x64, WebView2, native diagnostics and isolated portable profile |
+| [App updates](../README.md#check-for-updates) | Manual GitHub checks and cancellable verified downloads | Windows x64 setup or portable, Android ARM64 matching debug or signed release APK. Private access requires a token for in-app requests. Manual installation |
 | Android 11+ | ARM64 packages | API 36 x86_64 emulator exercised. Physical ARM64 validation pending |
 | Branding | Implemented | Original logo in About, owl variation, icons and splash assets |
 | Home and quick resume | Implemented | Recent additions, favorites, recently opened titles and session count. Home and the floating book button resume the latest available active book across libraries using its saved file and position |

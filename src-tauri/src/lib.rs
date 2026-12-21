@@ -10,6 +10,7 @@ mod reader;
 mod scan;
 mod storage;
 mod sync;
+mod updates;
 
 use tauri::Manager;
 
@@ -27,6 +28,7 @@ pub fn run() {
     diagnostics::performance::start();
     diagnostics::journal::hook();
     let builder = tauri::Builder::default()
+        .manage(updates::Transfer::default())
         .manage(sync::opds::Client::default())
         .manage(sync::backup::Preview::default())
         .manage(reader::Reader::default());
@@ -70,6 +72,7 @@ pub fn run() {
             sync::backup::backup,
             maintenance::storage_info,
             maintenance::project_link,
+            updates::updates,
             storage::export_reading,
             device::reader_device,
             device::reader_event,

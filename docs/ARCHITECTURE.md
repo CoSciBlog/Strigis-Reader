@@ -108,6 +108,14 @@ Migration 007 initializes a single generated-cover byte counter. Insert, update 
 
 ## Distribution boundaries
 
-Installed Windows and Android builds use the OS application roots. The dedicated Windows ZIP build merges a [portable Tauri override](../src-tauri/tauri.portable.conf.json) that resolves Data against the executable directory. This also directs the WebView2 user-data directory into that root. Credential sealing stays bound to the current Windows user. No new key store, web origin, filesystem bridge or updater was added.
+Installed Windows and Android builds use the OS application roots. The dedicated Windows ZIP build merges a [portable Tauri override](../src-tauri/tauri.portable.conf.json) that resolves Data against the executable directory. This also directs the WebView2 user-data directory into that root. Credential sealing stays bound to the current Windows user.
+
+## Manual updates
+
+[UpdatePanel](../src/UpdatePanel.vue) explicitly invokes [native update commands](../src-tauri/src/updates.rs). Rust checks the repository against package.json and requests up to 100 GitHub releases (4 MiB limit). It selects the highest eligible SemVer, skipping drafts, build metadata, invalid tags and optionally pre-releases. Only strictly newer versions qualify. A private token stays in the view and active request. No input URL, target path, credentials in logs, background polling or automatic execution is supported.
+
+The package must match Strigis-Reader-{version}- followed by windows-x64-setup.exe, windows-x64-portable.zip, android-arm64-debug.apk or android-arm64-signed.apk for the running build. Production Android packages require a separate signing step before publication. Unsigned APKs and bundles are excluded. Missing compatible uploads or SHA-256 digests leave a browser link. Android enforces signer compatibility on installation.
+
+Before transfer Rust rechecks the offer and digest. The numeric asset ID comes from the fixed HTTPS API. A single HTTPS redirect to an approved GitHub asset host drops the credential. One worker streams at most 512 MiB into temporary storage with byte progress and cooperative cancellation between reads. Size and SHA-256 must match before the Windows save dialog or Android document picker. Windows never overwrites an existing file. Checksums supplied by GitHub cannot protect against a compromised publisher account.
 
 Package versions are projected from [release.json](../release.json). The frontend reads the synchronized package and Android code. The Rust build script embeds Git revision and build epoch. The tag job validates the annotated ref and checkout. Packaging creates a local manifest, a dependency inventory, a source and notices ZIP and checksums. Registry data remains plain text in About. [Distribution procedure](RELEASING.md).

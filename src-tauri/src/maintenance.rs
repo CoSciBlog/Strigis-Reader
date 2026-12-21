@@ -196,6 +196,7 @@ pub fn project_link(app: tauri::AppHandle, page: String) -> std::result::Result<
             "repo" => "",
             "docs" => "/tree/HEAD/docs",
             "issues" => "/issues",
+            "releases" => "/releases",
             _ => return Err("invalid"),
         }
     );
@@ -206,7 +207,7 @@ pub fn project_link(app: tauri::AppHandle, page: String) -> std::result::Result<
             Win32::UI::{Shell::ShellExecuteW, WindowsAndMessaging::SW_SHOWNORMAL},
             core::{HSTRING, w},
         };
-        // Only the three fixed project URLs above can reach the operating system.
+        // Only the fixed project URLs above can reach the operating system.
         let result = unsafe {
             ShellExecuteW(
                 None,

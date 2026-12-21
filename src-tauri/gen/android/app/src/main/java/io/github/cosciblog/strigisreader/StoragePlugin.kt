@@ -53,7 +53,7 @@ class StoragePlugin(private val activity: Activity) : Plugin(activity) {
         try {
             val url = invoke.getArgs().getString("url")
             val base = "https://github.com/CoSciBlog/Strigis-Reader"
-            require(url in listOf(base, "$base/tree/HEAD/docs", "$base/issues"))
+            require(url in listOf(base, "$base/tree/HEAD/docs", "$base/issues", "$base/releases"))
             activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
             invoke.resolveObject(true)
         } catch (_: Exception) {
@@ -96,7 +96,8 @@ class StoragePlugin(private val activity: Activity) : Plugin(activity) {
             addCategory(Intent.CATEGORY_OPENABLE)
             type = when (args.getString("extension")) {
                 "strigis" -> "application/octet-stream"
-                  "zip" -> "application/zip"
+                "zip" -> "application/zip"
+                "apk" -> "application/vnd.android.package-archive"
                 "csv" -> "text/csv"
                 "json" -> "application/json"
                 else -> "text/markdown"

@@ -195,25 +195,31 @@ pub(crate) fn save_data(
         }
     };
     #[cfg(target_os = "android")]
-    let mut output = {
-        use std::os::fd::FromRawFd;
-        use tauri::Manager;
-        let fd: i32 = app
-            .state::<Native>()
-            .invoke(
-                "create",
-                serde_json::json!({"name":name,"extension":extension}),
-            )
-            .map_err(|_| "access")?;
-        if fd < 0 {
-            return Ok(false);
-        }
-        // create detaches exactly one descriptor owned by this file.
-        unsafe { File::from_raw_fd(fd) }
+    let Some(mut output) = create_document(app, &name, extension)? else {
+        return Ok(false);
     };
     output
         .write_all(content)
         .and_then(|_| output.flush())
         .map_err(|_| "access")?;
     Ok(true)
+}
+
+#[cfg(target_os = "android")]
+pub(crate) fn create_document(
+    app: &tauri::AppHandle,
+    name: &str,
+    extension: &str,
+) -> Result<Option<File>, &'static str> {
+    use std::os::fd::FromRawFd;
+    use tauri::Manager;
+    let fd: i32 = app
+        .state::<Native>()
+        .invoke(
+            "create",
+            serde_json::json!({"name":name,"extension":extension}),
+        )
+        .map_err(|_| "access")?;
+    // create detaches exactly one descriptor owned by this file.
+    Ok((fd >= 0).then(|| unsafe { File::from_raw_fd(fd) }))
 }

@@ -3,6 +3,7 @@ from base64 import b64encode
 from hashlib import sha256
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import os
+import json
 from pathlib import Path
 import shutil
 import ssl
@@ -56,6 +57,19 @@ class DAV(BaseHTTPRequestHandler):
             self.send(207 if self.headers.get("Depth") == "0" else 400)
 
     def do_GET(self):
+        if self.path.startswith("/releases"):
+            if self.headers.get("Authorization") != "Bearer " + sha256(auth.encode()).hexdigest():
+                return self.send(404)
+            content = b"synthetic release package"
+            if self.path == "/releases?per_page=100":
+                asset = dict(id=19, name="Strigis-Reader-99.0.0-windows-x64-portable.zip",
+                             size=len(content), digest="sha256:" + sha256(content).hexdigest(),
+                             state="uploaded")
+                return self.send(200, json.dumps([dict(tag_name="v99.0.0", draft=False,
+                                                        prerelease=False, assets=[asset])]).encode())
+            if self.path == "/releases/assets/19" and self.headers.get("Accept") == "application/octet-stream":
+                return self.send(200, content)
+            return self.send(400)
         if not self.authorized():
             return
         if self.path.endswith("/Jetty.txt"):

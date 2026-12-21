@@ -8,6 +8,7 @@ import projectLicense from "../LICENSE?raw";
 import { repository, version } from "../package.json";
 import { bundle } from "../src-tauri/tauri.conf.json";
 import credits from "../THIRD_PARTY_NOTICES.md?raw";
+import UpdatePanel from "./UpdatePanel.vue";
 
 const { t } = useI18n();
 const info = ref<{
@@ -66,6 +67,7 @@ async function loadNotices(e: Event) {
       >{{ info.platform }} · {{ info.architecture }} · {{ info.runtime }} ·
       {{ info.commit ?? t("unavailable") }}</small
     >
+    <UpdatePanel />
     <p>{{ t("aboutText") }}</p>
     <h3>{{ t("project.credits") }}</h3>
     <p>{{ t("project.people") }}</p>
