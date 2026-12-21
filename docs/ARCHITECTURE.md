@@ -1,6 +1,6 @@
 # Architecture
 
-Strigis Reader runs in a single Tauri 2 window. Windows enters through `src-tauri/src/main.rs`. Android's Kotlin activity hosts the same frontend and Rust library. Production assets are local, including illustrations, icons and license texts. No general filesystem, credentials or account API is exposed.
+Strigis Reader runs in a single Tauri 2 window. Windows enters through `src-tauri/src/main.rs`. Android's Kotlin activity hosts the same frontend and Rust library. Production assets are local, including illustrations, icons and license texts. The frontend has no general filesystem or credential retrieval API. Account operations use the scoped cloud command.
 
 ## Navigation and interface
 
@@ -14,7 +14,7 @@ A full sidebar becomes a narrow navigation rail below 64rem. Below 42rem a botto
 
 Pinia owns preferences. `src/preferences.ts` validates the portable version 2 document, ignores unknown fields and constrains interface text to 85–150% in 5% increments. The document is written to the WebView origin's localStorage under `strigis.preferences`. On first use, existing v1 language and theme choices migrate from `strigis.preferences.v1`. The legacy key is retained for rollback. Newer documents are read-protected against replacement. A storage error shows a localized warning. Reset requires confirmation.
 
-`settingsDocument` is the allowlist for future sync and export. Keep credentials, paths, build details and usage data outside it. Dev-server and packaged origins have separate storage. No cloud synchronization or settings transfer is implemented.
+`settingsDocument` is the allowlist for sync and future export. Keep credentials, paths, build details and usage data outside it. Dev-server and packaged origins have separate storage. Only selected preferences enter a sync profile.
 
 Locale files live in `src/locales`. To add a locale, copy en.json, translate each key including plural forms, and register it with its native name in messages.ts. Keep the key parity tests up to date. Automatic selection follows browser language changes, with English fallback. Intl formats the date and numbers. Vue I18n selects localized duration units. Product names, version identifiers and legal texts retain their original wording.
 
@@ -72,8 +72,10 @@ The playback component shares one cue list per active section. Sentence and word
 
 See [ADR 0004](decisions/0004-reading-controls.md) for platform contracts and [the stage 5 guide](stages/05-reading-profiles.md) for supported combinations.
 
-## Future boundaries
+## Synchronization
 
-Sync providers should receive only eligible reading data and metadata, with explicit conflict handling. Exclude book bytes, private locators, temporary snapshots and search terms.
+Schema 5 adds cloud_profiles, cloud_queue, cloud_events and cloud_samples. A library owns at most one binding. The queue holds record keys and digests. Session projections retain fewer fields than complete sessions. A full session takes precedence by UUID in history and statistics.
+
+The Pinia cloud store coordinates visible lifecycle events, transport-independent account settings and review choices. The Rust worker reads allowlisted records, reconciles revisions, asks a provider to conditionally replace a bounded snapshot and rechecks local data inside an immediate transaction. It keeps network waits outside SQLite locks. WebView preferences use a second acknowledgement after application. Android jobs use the same Rust engine without a WebView. See [ADR 0006](decisions/0006-sync.md) and [protocol v1](SYNC_PROTOCOL.md).
 
 See [foundation decisions](decisions/0001-foundation.md) and [interface decisions](decisions/0002-interface.md).

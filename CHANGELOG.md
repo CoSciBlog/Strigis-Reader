@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.7 (unreleased)
+
+- Added optional WebDAV and Nextcloud accounts with a connection test, protected credentials, manual and automatic sync, network restrictions and offline retry.
+- Added 14 category switches, content-based edition matching and review of conflicting changes. Reading statistics can travel as timing samples without detailed session anchors. Original files and cover images stay local.
+- Added versioned conditional writes, optional encrypted profiles, pending counts and a local diagnostic log. SQLite schema 5 requires this build or newer after upgrade. See [protocol and recovery](docs/SYNC_PROTOCOL.md).
+
 ## 0.1.0-alpha.6 (unreleased)
 
 - Migrated existing positions to SQLite schema 4. Track the latest and furthest points separately, set a reading status or confirm a reset.

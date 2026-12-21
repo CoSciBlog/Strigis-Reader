@@ -2,11 +2,13 @@
 
 <img src="assets/design/logo-01.png" alt="Strigis Reader" width="220">
 
-Strigis Reader is an offline-first e-book and comic reader in development for Windows 11 and Android 11+. **0.1.0-alpha.6** adds bookmarks, notes, highlights, reading history, statistics, goals and local exports. The interface supports English and German. Use **Settings → Accessibility** for larger interface text, high contrast and reduced motion.
+Strigis Reader is an offline-first e-book and comic reader in development for Windows 11 and Android 11+. **0.1.0-alpha.7** adds optional WebDAV and Nextcloud synchronization with conflict review and client-side encryption. The interface supports English and German. Use **Settings → Accessibility** for larger interface text, high contrast and reduced motion.
 
 Open **Libraries → New library** in the installed app. Choose **Add files** or **Add folder**. The default keeps files in place. To keep copies, change **Library settings** before adding sources. Select a book, choose the preferred format and press **Read**. Home offers a shortcut to resume a recent unfinished book.
 
-Read reflowable EPUB 2 and 3, UTF-8 TXT, FB2 text and a [limited DRM-free MOBI and AZW3 subset](docs/stages/04-reader.md). PDF and CBZ support single pages, spreads, vertical scrolling, zoom and manga direction. Use the arrow keys or tap the page edges to turn pages. Shift plus an arrow changes sections. OPDS and synchronization are planned. No account or network connection is required.
+Read reflowable EPUB 2 and 3, UTF-8 TXT, FB2 text and a [limited DRM-free MOBI and AZW3 subset](docs/stages/04-reader.md). PDF and CBZ support single pages, spreads, vertical scrolling, zoom and manga direction. Use the arrow keys or tap the page edges to turn pages. Shift plus an arrow changes sections. Reading works without an account or a network connection. OPDS is planned.
+
+To sync, add the same books locally on both devices. In **Synchronization → Add account**, link one library to an existing HTTPS folder and a named profile. Start with **Test connection** before enabling transfers. Use the same profile name, encryption mode and, if encrypted, passphrase on both devices. Original files and covers stay local. See the [setup and recovery guide](docs/stages/07-synchronization.md) before sharing private reading data.
 
 ## Personalize reading
 
@@ -35,7 +37,7 @@ For Android, run setup without `-DesktopOnly`, load the environment again and ru
 ## Project guides
 
 - [Product context](docs/PROJECT_CONTEXT.md), [roadmap](docs/ROADMAP.md) and [feature matrix](docs/FEATURE_MATRIX.md)
-- [Architecture](docs/ARCHITECTURE.md), [testing](docs/TESTING.md) and [stage 6 report](docs/stages/06-reading-data.md)
+- [Architecture](docs/ARCHITECTURE.md), [testing](docs/TESTING.md) and [stage 7 report](docs/stages/07-synchronization.md)
 - [Contributing](CONTRIBUTING.md), [security](SECURITY.md), [conduct](CODE_OF_CONDUCT.md) and [changelog](CHANGELOG.md)
 
 Original code uses the [MIT license](LICENSE). See [credits](CREDITS.md) and [third-party notices](THIRD_PARTY_NOTICES.md) for artwork and dependencies.

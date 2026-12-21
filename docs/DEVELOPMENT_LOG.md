@@ -1,5 +1,11 @@
 # Development log
 
+## 2026-12-21 · Stage 7 · 0.1.0-alpha.7
+
+Branched codex/webdav-sync from 4f51ba1. Implemented scoped WebDAV and Nextcloud accounts with OS-protected credentials, 14 category switches, foreground and Android job scheduling, offline retry, conditional replacement, per-record conflict review, explicit edition matching and optional encrypted snapshots. Schema 5 adds local account state, a digest queue, limited diagnostics and session projections. See [protocol v1](SYNC_PROTOCOL.md) and [ADR 0006](decisions/0006-sync.md).
+
+The loopback fixture revealed a certificate error mapping issue and WebDAV method restriction. The Android emulator revealed a race during account refresh. Fixed these and repeated the checks. All 33 Rust tests including the explicit TLS run, 24 Vitest and 56 browser cases passed. Built Windows x64 and Android ARM64 from 57a57ac6e7e8, verified the Windows UI and APK signature and exercised Android scheduling on API 36 x86_64. The [stage report](stages/07-synchronization.md) records package hashes and remaining live-server and physical-device tests. No push or publication.
+
 ## 2026-12-21 · Stage 6 · 0.1.0-alpha.6
 
 Branched codex/reading-data from 621bd1b. Migrated existing SQLite positions, tracked the latest and furthest points separately, added reading status and explicit reset, bookmarks, searchable notes and passage highlights. Added session checkpointing, interruption recovery, activity summaries, daily goals, calendar views, filtered exports, confirmed history deletion and consistency diagnostics. The [data decision](decisions/0005-reading-data.md) covers replay, privacy and future conflict handling.

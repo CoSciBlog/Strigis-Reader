@@ -1,6 +1,6 @@
 # Feature matrix
 
-| Area | Stage 6 status | Boundary |
+| Area | Stage 7 status | Boundary |
 | --- | --- | --- |
 | Windows 11 | Built and launched | x64 debug, native diagnostics verified |
 | Android 11+ | Debug builds | API 36 x86_64 emulator exercised. Physical ARM64 validation pending |
@@ -13,10 +13,10 @@
 | Accessibility | Partial | 85–150% text, motion reduction, high contrast, keyboard, focus and accessible names. Full assistive technology review pending |
 | General and advanced | Implemented | Start page, language, confirmed reset |
 | Storage and privacy | Information available | Local settings, privacy policy and diagnostics access. No cache controls yet |
-| Settings persistence | Implemented | WebView document v2, v1 migration, validation, future-version protection. Export and sync pending |
+| Settings persistence | Implemented | WebView document v2, v1 migration, validation, future-version protection. Optional sync, settings file export pending |
 | Diagnostics | Implemented | Runtime and build facts, masked paths, schema, log level, uptime, local consistency checks and anonymous reading record counts |
 | About and licenses | Implemented | Version, disclosure, MIT text and selected upstream notices offline |
-| SQLite | Schema 4 | Transactional upgrades, separate works, editions, files, references, metadata, device-local reading records and deletion markers |
+| SQLite | Schema 5 | Transactional upgrades, separate works, editions, files, references, metadata, reading records, deletion markers, account bindings and pending changes |
 | Library sources | Implemented | Multiple libraries, file and folder selection, recursive refresh, incremental scans, cancellation, optional private copies, missing files and relinking |
 | Native file access | Windows and Android | Windows paths and Android SAF. Emulator tree grant survived process restart. More providers and revocation tests pending |
 | Discovery | Implemented | Grid, gallery, compact, detailed and folder views. Search, filters, sorting, series groups, favorites, collections and batch membership |
@@ -39,7 +39,11 @@
 | Reader display | Implemented | Distraction-free mode, fullscreen, local brightness, dimming, simulated warmth and optional screen awake. Android orientation requests are subject to device policy |
 | Offline text-to-speech | Reflow only | Installed Windows or offline Android voices, sentence playback, rate, pitch, sleep timer, optional advance. Resume restarts the current segment. Android audio output awaits testing on a device with a voice |
 | Speed reading | Reflow only | One to five words, adjustable timing, recognition point, colors, size and original content offsets |
-| OPDS, synchronization, backups and extensions | Planned | No accounts, network transfers or backup operations |
+| WebDAV and Nextcloud | Implemented, opt-in | One library per account. Existing HTTPS directory, Basic or app password and strong ETags. Tested against a loopback fixture. Live Nextcloud validation pending |
+| Categories and matching | Implemented | 14 categories. Exact file digest and format, manual edition links. Original files and covers excluded |
+| Scheduling | Platform dependent | Manual, startup, resume, close, intervals and queued retry. Windows while running, Android periodic jobs subject to OS constraints. WebView settings need the open app |
+| Conflict review and protection | Implemented | Revision checks, tombstones, compatible merges, DPAPI or Android Keystore and optional authenticated encryption. See [protocol limits](SYNC_PROTOCOL.md) |
+| OPDS, backups and extensions | Planned | No backup operations or additional cloud providers |
 | Distribution | Development only | No public release, installer, portable build or signed release bundle |
 | PDF reflow, CBR, DJVU | Deferred | Outside initial format scope |
 

@@ -18,7 +18,7 @@ pnpm android
 
 - Biome checks formatting and lint. Use `pnpm format` and `cargo fmt --manifest-path src-tauri/Cargo.toml` for local edits.
 - Vitest covers preferences, legacy migration and future versions, version parity, locale formatting, route validation and accent contrast. Cargo tests cover repeat migrations, rollback, newer schemas and path redaction in diagnostics.
-- Playwright starts Vite preview on 127.0.0.1 port 4173. It runs twenty-seven scenarios each on desktop and phone, including every destination and settings section, German device language, manual selection, system and manual themes, text scaling, reset and damaged or newer documents. The main flow blocks non-preview requests and fails on page errors or console warnings. Set STRIGIS_SCREENSHOTS to an external directory to capture evidence. The preview labels native fields as unavailable. Library UI tests use a test-only IPC fixture with synthetic titles, exercise all five layouts, change preferred format, edit metadata, filter folders and apply batch favorites.
+- Playwright starts Vite preview on 127.0.0.1 port 4173. It runs twenty-eight scenarios each on desktop and phone, including every destination and settings section, German device language, manual selection, system and manual themes, text scaling, reset and damaged or newer documents. The main flow blocks non-preview requests and fails on page errors or console warnings. Set STRIGIS_SCREENSHOTS to an external directory to capture evidence. The preview labels native fields as unavailable. Library UI tests use a test-only IPC fixture with synthetic titles, exercise all five layouts, change preferred format, edit metadata, filter folders and apply batch favorites.
 - Check layout at 320, 360, 768, 820, 1180 and 1440 CSS pixels. Verify localized labels and focus at 150% font scale. A simulated resize tests reflow only. Verify hinge behavior on dual-segment hardware separately.
 - Launch the Windows executable with the dev server stopped. Check the title, storage.ready event and schema version in the application data directory. On Android verify the APK with apksigner and inspect API, ABI and version with aapt2. On a dedicated test device verify offline startup, rotation, persistence, back navigation and screen reader access. Repeat on a tablet and foldable before making device compatibility claims.
 - CI runs the checks on Windows without release secrets. Review platform logs for warnings. Never commit device logs or diagnostic data.
@@ -76,3 +76,20 @@ Rebuild the Vite preview with `pnpm build` before running `pnpm e2e tests/activi
 - Check keyboard and touch selection in a long reflow chapter. Verify a quote spanning paragraphs. Change typography, rotate and return to it. Check an anchor against a different preferred format and return to the original. Test denial and cancellation in the file picker. In a disposable profile only, clear history and confirm that marks, progress, status and goals survive.
 
 See [stage 6 results](stages/06-reading-data.md) for native evidence and remaining checks.
+
+## Synchronization
+
+The standard Rust suite creates separate SQLite databases, synthetic files and an in-memory conditional object store. The Windows test exercises current-user DPAPI. The portable tests cover account and network policy, encrypted and history-only sync, pending changes, interruption after remote commit, different local paths, missing editions, deletion, duplicate keys, clock skew and stale choices. The file test inspects the decoded outgoing document for original content, Base64 bytes and filename, then rereads the source.
+
+Run the additional HTTPS integration test explicitly with Python 3 and OpenSSL available. On Windows the fixture also checks the standard Git for Windows OpenSSL location.
+
+```powershell
+. ./scripts/environment.ps1
+cargo test --locked --manifest-path src-tauri/Cargo.toml loopback_https -- --ignored --nocapture
+```
+
+The test starts scripts/webdav-fixture.py on a random IPv4 loopback port. It creates a temporary certificate and key, passes generated credentials over stdin and first confirms that normal trust rejects the certificate. Only the test agent trusts this ephemeral certificate. The fixture checks PROPFIND depth, authentication, GET, conditional PUT, 503 retry, a dropped acknowledgement and stale ETags. The process ends on stdin closure. No persistent trust change, account or Internet connection is required once dependencies are installed.
+
+Use `pnpm e2e tests/sync.spec.ts` after building for focused desktop and phone coverage. The browser test supplies a mock native bridge. Check the real app separately on a disposable device. Save a disabled encrypted account for a synthetic shelf with a generated secret and an unreachable loopback endpoint. Edit without entering credentials again. Enable an interval, restart, inspect JobScheduler, trigger the job, cancel a foreground request and confirm a sanitized event. Remove the account and confirm the scheduled job disappears.
+
+For release qualification use a dedicated HTTPS DAV collection and separate Nextcloud test account with app password. Exercise two installed clients, strong ETags, simultaneous PUTs, missing folders, revocation, expired certificates, captive networks and mobile policy. Stop transfers, examine server history for unwanted files and inspect diagnostics for private content. Do not use personal libraries or record credentials. See [stage 7 results](stages/07-synchronization.md).
