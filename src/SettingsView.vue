@@ -11,6 +11,7 @@ import { type Category, categories } from "./navigation";
 import Planned from "./PlannedFeature.vue";
 import { densities, startPages, themes, usePreferences } from "./preferences";
 import Studio from "./reader/ReaderStudio.vue";
+import SyncView from "./sync/SyncView.vue";
 
 const props = defineProps<{ category: Category | null }>();
 const selected = computed(() => props.category ?? "general");
@@ -102,6 +103,7 @@ const percentage = computed(() =>
         </dialog>
       </div>
       <Diagnostics v-else-if="selected === 'developer'" />
+      <SyncView v-else-if="selected === 'sync'" />
       <div v-else-if="selected === 'library'" class="panel options">
         <p>{{ t("shelf.copyHint") }}</p>
         <a class="action" href="#libraries">{{ t("shelf.config") }}</a>

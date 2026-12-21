@@ -9,8 +9,8 @@ function cell(value: unknown) {
   return `"${prefix}${string.replaceAll('"', '""')}"`;
 }
 function csv(rows: object[]) {
-  const keys = Object.keys(rows[0] ?? {});
-  return `${[keys, ...rows.map((row) => Object.values(row))]
+  const keys = [...new Set(rows.flatMap((row) => Object.keys(row)))];
+  return `${[keys, ...rows.map((row) => keys.map((k) => Reflect.get(row, k)))]
     .map((row) => row.map(cell).join(","))
     .join("\r\n")}\r\n`;
 }

@@ -171,6 +171,7 @@ fn snapshot(db: &Connection) -> Result<Value> {
       FROM books b JOIN libraries l ON b.library=l.id JOIN files f ON b.preferred=f.id
       LEFT JOIN metadata m ON m.book=b.id LEFT JOIN reading_progress p ON p.book=b.id
       WHERE p.book IS NOT NULL OR EXISTS(SELECT 1 FROM reading_sessions s WHERE s.book=b.id)
+      OR EXISTS(SELECT 1 FROM cloud_samples s WHERE s.book=b.id)
       OR EXISTS(SELECT 1 FROM annotations a WHERE a.book=b.id) ORDER BY 1",[])?;
     let sessions = rows(
         db,
@@ -180,9 +181,11 @@ fn snapshot(db: &Connection) -> Result<Value> {
        FROM reading_sessions WHERE started IS NOT NULL AND ended IS NOT NULL ORDER BY started DESC",
         [],
     )?;
+    let projections=rows(db,"SELECT json_set(payload,'$.id',id,'$.book',book,'$.projection',category)
+        FROM cloud_samples WHERE NOT EXISTS(SELECT 1 FROM reading_sessions s WHERE s.id=cloud_samples.id)",[])?;
     let goal: u32 = db.query_row("SELECT goal FROM reading_device", [], |r| r.get(0))?;
     log("info", "statistics.loaded");
-    Ok(json!({"books":books,"sessions":sessions,"goal":goal}))
+    Ok(json!({"books":books,"sessions":sessions,"goal":goal,"projections":projections}))
 }
 
 fn handle(db: &mut Connection, request: Request) -> Result<Value> {
@@ -241,6 +244,7 @@ fn handle(db: &mut Connection, request: Request) -> Result<Value> {
             Value::Null
         },
         Clear=>{
+            tx.execute("DELETE FROM cloud_samples",[])?;
             tx.execute("DELETE FROM reading_sessions",[])?;
             tx.execute("UPDATE reading_progress SET started=NULL,completed=NULL,last_read=NULL,updated=?,revision=revision+1,device=(SELECT device FROM reading_device)",[stamp])?;
             Value::Null

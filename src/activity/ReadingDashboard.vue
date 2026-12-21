@@ -77,10 +77,14 @@ const available = computed(() =>
 );
 const books = computed(() => available.value.filter((b) => !book.value || book.value === b.id));
 const byId = computed(() => new Map(books.value.map((b) => [b.id, b])));
-const sessions = computed(() =>
-  uniqueSessions((data.value?.sessions ?? []).filter((s) => byId.value.has(s.book))).reverse(),
-);
-const summary = computed(() => summarize(sessions.value, books.value, now.value));
+function records(category: "history" | "statistics") {
+  const extra = data.value?.projections?.filter((s) => s.projection === category) ?? [];
+  return uniqueSessions(
+    [...(data.value?.sessions ?? []), ...extra].filter((s) => byId.value.has(s.book)),
+  ).reverse();
+}
+const sessions = computed(() => records("history"));
+const summary = computed(() => summarize(records("statistics"), books.value, now.value));
 const dates = computed(() => {
   const year = month.value.getFullYear(),
     m = month.value.getMonth();

@@ -61,6 +61,7 @@ export interface Session extends Measurement {
 export interface Snapshot {
   books: Work[];
   sessions: Session[];
+  projections?: (Session & { projection: "history" | "statistics" })[];
   goal: number;
 }
 export interface Check {

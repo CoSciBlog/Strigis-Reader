@@ -20,6 +20,34 @@ class StoragePlugin(private val activity: Activity) : Plugin(activity) {
     private val resolver get() = activity.contentResolver
 
     @Command
+    fun vault(invoke: Invoke) {
+        worker.execute {
+            try {
+                val args = invoke.getArgs()
+                invoke.resolveObject(CloudPlatform.vault(args.getBoolean("seal"), args.getString("data")))
+            } catch (_: Exception) {
+                invoke.reject("vault")
+            }
+        }
+    }
+
+    @Command
+    fun cloudNetwork(invoke: Invoke) {
+        invoke.resolveObject(CloudPlatform.network(activity))
+    }
+
+    @Command
+    fun cloudSchedule(invoke: Invoke) {
+        try {
+            val args = invoke.getArgs()
+            invoke.resolveObject(CloudPlatform.schedule(activity, args.getString("path"), args.getString("id"),
+                args.getInt("minutes"), args.getBoolean("wifi")))
+        } catch (_: Exception) {
+            invoke.reject("schedule")
+        }
+    }
+
+    @Command
     fun create(invoke: Invoke) {
         val args = invoke.getArgs()
         val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {

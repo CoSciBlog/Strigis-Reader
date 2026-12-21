@@ -1,0 +1,118 @@
+import { expect, test } from "@playwright/test";
+import type { Account, Profile } from "../src/sync/cloud";
+
+test("opt in, inspect a conflict, choose a resolution and forget the binding", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.addInitScript(() => {
+    let current: Account | undefined;
+    Object.assign(window, {
+      isTauri: true,
+      __TAURI_INTERNALS__: {
+        async invoke(
+          cmd: string,
+          { request: r }: { request: { op: string; choice: string; config: Profile } },
+        ) {
+          if (cmd === "library") return [{ id: "lib", name: "Oak shelf" }];
+          if (cmd !== "cloud") return null;
+          if (r.op === "list") return current ? [current] : [];
+          if (r.op === "save") {
+            current = {
+              config: { ...r.config, id: "abc" },
+              pending: 2,
+              requested: 0,
+              success: null,
+              events: [],
+              report: {},
+              conflicts: [],
+              missing: [],
+            };
+          }
+          if (!current) return;
+          const at = Date.now();
+          if (r.op === "test") {
+            current.report = { at, result: "auth", http: 401, retries: 0 };
+            current.events.push({ at, result: "auth", http: 401, retries: 0 });
+            throw "auth";
+          }
+          if (r.op === "run") {
+            current.report = {
+              at,
+              result: "review",
+              http: 200,
+              retries: 1,
+              metrics: { uploaded: 2, downloaded: 1, bytes: 1024 },
+              duration: 600,
+            };
+            current.conflicts = [
+              {
+                key: "progress:same",
+                merge: true,
+                choice: "",
+                revision: 2,
+                preferred: "remote",
+                here: at - 1000,
+                there: at,
+                local_deleted: false,
+                remote_deleted: false,
+                local_summary: { fraction: 0.2 },
+                remote_summary: { fraction: 0.5 },
+              },
+            ];
+            current.files = [
+              {
+                id: "file",
+                title: "A winter garden",
+                identity: { fingerprint: "same", format: "TXT", identifier: "", work: "" },
+              },
+            ];
+          }
+          if (r.op === "choose" && current.conflicts[0]) current.conflicts[0].choice = r.choice;
+          if (r.op === "remove") current = undefined;
+        },
+      },
+    });
+  });
+  await page.goto("/#sync");
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  await button("Add account").click();
+  await page.getByLabel("Account name").fill("My reading");
+  await page.getByLabel("Provider").selectOption("nextcloud");
+  await expect(page.getByText(/Enter the Nextcloud installation/)).toBeVisible();
+  await page.getByLabel("Server URL").fill("https://example.invalid");
+  await page.getByLabel("Username").fill("synthetic-user");
+  const value = crypto.randomUUID();
+  await page.getByLabel("Password or app").fill(value);
+  await page.getByLabel("Encrypt before").check();
+  await page.getByLabel("Encryption passphrase").fill(crypto.randomUUID());
+  await expect(page.getByLabel("Sync enabled")).not.toBeChecked();
+  await page.getByLabel("Sync enabled").check();
+  await page.getByLabel("Allow mobile data").check();
+  await page.getByLabel("Wi-Fi only").check();
+  await expect(page.getByLabel("Allow mobile data")).not.toBeChecked();
+  await expect(page.locator(".kind input:checked")).toHaveCount(2);
+  await button("Save account").click();
+  await expect(page.getByText(/Nextcloud · reading · Oak shelf/)).toBeVisible();
+  await button("Test connection").click();
+  await expect(page.getByRole("alert")).toContainText("Authentication failed");
+  await button("Sync now").click();
+  await expect(page.getByText(/A winter garden/)).toBeVisible();
+  await expect(page.getByRole("status")).toHaveText("Changes need review.");
+  await page.evaluate(() => window.scrollTo(0, 0));
+  if (process.env.STRIGIS_SCREENSHOTS)
+    await page.screenshot({
+      path: `${process.env.STRIGIS_SCREENSHOTS}/stage7-${test.info().project.name}.png`,
+      animations: "disabled",
+      fullPage: true,
+    });
+  await button("Merge").click();
+  await expect(button("Merge")).toHaveAttribute("aria-pressed", "true");
+  await page.getByText("Sync diagnostics and log").click();
+  await expect(page.locator(".cloud ol")).toContainText("401");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain(value);
+  await button("Remove account").click();
+  await button("Confirm removal").click();
+  await expect(page.locator(".cloud article")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});

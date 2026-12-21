@@ -188,6 +188,7 @@ crates.io,gdk-sys,0.19.0,https://crates.io/crates/gdk-sys/0.19.0,The gtk-rs Proj
 crates.io,gdkwayland-sys,0.19.0,https://crates.io/crates/gdkwayland-sys/0.19.0,The gtk-rs Project Developers,MIT,Retain MIT copyright and permission notice
 crates.io,gdkx11,0.19.0,https://crates.io/crates/gdkx11/0.19.0,The gtk-rs Project Developers,MIT,Retain MIT copyright and permission notice
 crates.io,gdkx11-sys,0.19.0,https://crates.io/crates/gdkx11-sys/0.19.0,The gtk-rs Project Developers,MIT,Retain MIT copyright and permission notice
+crates.io,getrandom,0.2.17,https://crates.io/crates/getrandom/0.2.17,The Rand Project Developers,MIT OR Apache-2.0,Retain MIT copyright and permission notice
 crates.io,getrandom,0.3.4,https://crates.io/crates/getrandom/0.3.4,The Rand Project Developers,MIT OR Apache-2.0,Retain MIT copyright and permission notice
 crates.io,getrandom,0.4.4,https://crates.io/crates/getrandom/0.4.4,The Rand Project Developers,MIT OR Apache-2.0,Retain MIT copyright and permission notice
 crates.io,gif,0.14.2,https://crates.io/crates/gif/0.14.2,The image-rs Developers,MIT OR Apache-2.0,Retain MIT copyright and permission notice
@@ -323,12 +324,16 @@ crates.io,regex-automata,0.4.19,https://crates.io/crates/regex-automata/0.4.19,"
 crates.io,regex-syntax,0.8.12,https://crates.io/crates/regex-syntax/0.8.12,"The Rust Project Developers, Andrew Gallant",MIT OR Apache-2.0,Retain MIT copyright and permission notice
 crates.io,reqwest,0.13.5,https://crates.io/crates/reqwest/0.13.5,Sean McArthur,MIT OR Apache-2.0,Retain MIT copyright and permission notice
 crates.io,rfd,0.18.0,https://crates.io/crates/rfd/0.18.0,Poly,MIT,Retain MIT copyright and permission notice
+crates.io,ring,0.17.14,https://crates.io/crates/ring/0.17.14,ring contributors (see upstream),Apache-2.0 AND ISC,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
 crates.io,roxmltree,0.21.3,https://crates.io/crates/roxmltree/0.21.3,Yevhenii Reizner,MIT OR Apache-2.0,Retain MIT copyright and permission notice
 crates.io,rsqlite-vfs,0.2.0,https://crates.io/crates/rsqlite-vfs/0.2.0,rsqlite-vfs contributors (see upstream),MIT,Retain MIT copyright and permission notice
 crates.io,rusqlite,0.44.0,https://crates.io/crates/rusqlite/0.44.0,The rusqlite developers,MIT,Retain MIT copyright and permission notice
 crates.io,rustc-hash,2.1.5,https://crates.io/crates/rustc-hash/2.1.5,The Rust Project Developers,Apache-2.0 OR MIT,Retain MIT copyright and permission notice
 crates.io,rustc_version,0.4.1,https://crates.io/crates/rustc_version/0.4.1,rustc_version contributors (see upstream),MIT OR Apache-2.0,Retain MIT copyright and permission notice
 crates.io,rustix,1.1.6,https://crates.io/crates/rustix/1.1.6,"Dan Gohman, Jakub Konka",Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+crates.io,rustls,0.23.49,https://crates.io/crates/rustls/0.23.49,rustls contributors (see upstream),Apache-2.0 OR ISC OR MIT,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+crates.io,rustls-pki-types,1.16.0,https://crates.io/crates/rustls-pki-types/1.16.0,rustls-pki-types contributors (see upstream),MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,rustls-webpki,0.103.17,https://crates.io/crates/rustls-webpki/0.103.17,rustls-webpki contributors (see upstream),ISC,Preserve copyright and permission notice
 crates.io,rustversion,1.0.23,https://crates.io/crates/rustversion/1.0.23,David Tolnay,MIT OR Apache-2.0,Retain MIT copyright and permission notice
 crates.io,same-file,1.0.6,https://crates.io/crates/same-file/1.0.6,Andrew Gallant,Unlicense OR MIT,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
 crates.io,schemars,0.8.22,https://crates.io/crates/schemars/0.8.22,Graham Esau,MIT,Retain MIT copyright and permission notice
@@ -364,6 +369,7 @@ crates.io,static_vcruntime,3.0.0,https://crates.io/crates/static_vcruntime/3.0.0
 crates.io,string_cache,0.11.0,https://crates.io/crates/string_cache/0.11.0,The Servo Project Developers,MIT OR Apache-2.0,Retain MIT copyright and permission notice
 crates.io,string_cache_codegen,0.11.2,https://crates.io/crates/string_cache_codegen/0.11.2,The Servo Project Developers,MIT OR Apache-2.0,Retain MIT copyright and permission notice
 crates.io,strsim,0.11.1,https://crates.io/crates/strsim/0.11.1,"Danny Guo, maxbachmann",MIT,Retain MIT copyright and permission notice
+crates.io,subtle,2.6.1,https://crates.io/crates/subtle/2.6.1,"Isis Lovecruft, Henry de Valence",BSD-3-Clause,"Include copyright, conditions and disclaimer; respect endorsement restrictions"
 crates.io,swift-rs,1.0.9,https://crates.io/crates/swift-rs/1.0.9,The swift-rs contributors,MIT OR Apache-2.0,Retain MIT copyright and permission notice
 crates.io,syn,2.0.119,https://crates.io/crates/syn/2.0.119,David Tolnay,MIT OR Apache-2.0,Retain MIT copyright and permission notice
 crates.io,syn,3.0.10,https://crates.io/crates/syn/3.0.10,David Tolnay,MIT OR Apache-2.0,Retain MIT copyright and permission notice
@@ -412,8 +418,12 @@ crates.io,typeid,1.0.3,https://crates.io/crates/typeid/1.0.3,David Tolnay,MIT OR
 crates.io,typenum,1.20.1,https://crates.io/crates/typenum/1.20.1,typenum contributors (see upstream),MIT OR Apache-2.0,Retain MIT copyright and permission notice
 crates.io,unicode-ident,1.0.27,https://crates.io/crates/unicode-ident/1.0.27,David Tolnay,(MIT OR Apache-2.0) AND Unicode-3.0,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
 crates.io,unicode-segmentation,1.14.0,https://crates.io/crates/unicode-segmentation/1.14.0,"kwantam, Manish Goregaokar",MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,untrusted,0.9.0,https://crates.io/crates/untrusted/0.9.0,Brian Smith,ISC,Preserve copyright and permission notice
+crates.io,ureq,3.6.0,https://crates.io/crates/ureq/3.6.0,"Martin Algesten, Jacob Hoffman-Andrews",MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,ureq-proto,0.7.2,https://crates.io/crates/ureq-proto/0.7.2,Martin Algesten,MIT OR Apache-2.0,Retain MIT copyright and permission notice
 crates.io,url,2.5.9,https://crates.io/crates/url/2.5.9,The rust-url developers,MIT OR Apache-2.0,Retain MIT copyright and permission notice
 crates.io,urlpattern,0.6.0,https://crates.io/crates/urlpattern/0.6.0,"the Deno authors, crowlKats",MIT,Retain MIT copyright and permission notice
+crates.io,utf8-zero,0.8.1,https://crates.io/crates/utf8-zero/0.8.1,"Simon Sapin, Martin Algesten",MIT OR Apache-2.0,Retain MIT copyright and permission notice
 crates.io,utf8_iter,1.1.0,https://crates.io/crates/utf8_iter/1.1.0,Henri Sivonen,Apache-2.0 OR MIT,Retain MIT copyright and permission notice
 crates.io,utf_types,1.0.0,https://crates.io/crates/utf_types/1.0.0,Henri Sivonen,Apache-2.0 OR MIT,Retain MIT copyright and permission notice
 crates.io,uuid,1.29.3,https://crates.io/crates/uuid/1.29.3,uuid contributors (see upstream),Apache-2.0 OR MIT,Retain MIT copyright and permission notice
@@ -437,6 +447,7 @@ crates.io,web-time,1.1.0,https://crates.io/crates/web-time/1.1.0,web-time contri
 crates.io,web_atoms,0.3.0,https://crates.io/crates/web_atoms/0.3.0,The html5ever Project Developers,MIT OR Apache-2.0,Retain MIT copyright and permission notice
 crates.io,webkit2gtk,3.1.0,https://crates.io/crates/webkit2gtk/3.1.0,webkit2gtk contributors (see upstream),MIT,Retain MIT copyright and permission notice
 crates.io,webkit2gtk-sys,3.1.0,https://crates.io/crates/webkit2gtk-sys/3.1.0,webkit2gtk-sys contributors (see upstream),MIT,Retain MIT copyright and permission notice
+crates.io,webpki-roots,1.0.12,https://crates.io/crates/webpki-roots/1.0.12,webpki-roots contributors (see upstream),CDLA-Permissive-2.0,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
 crates.io,webview2-com,0.39.1,https://crates.io/crates/webview2-com/0.39.1,webview2-com contributors (see upstream),MIT,Retain MIT copyright and permission notice
 crates.io,webview2-com-macros,0.8.1,https://crates.io/crates/webview2-com-macros/0.8.1,webview2-com-macros contributors (see upstream),MIT,Retain MIT copyright and permission notice
 crates.io,webview2-com-sys,0.39.1,https://crates.io/crates/webview2-com-sys/0.39.1,webview2-com-sys contributors (see upstream),MIT,Retain MIT copyright and permission notice
@@ -459,17 +470,27 @@ crates.io,windows-result,0.4.1,https://crates.io/crates/windows-result/0.4.1,win
 crates.io,windows-strings,0.5.1,https://crates.io/crates/windows-strings/0.5.1,windows-strings contributors (see upstream),MIT OR Apache-2.0,Retain MIT copyright and permission notice
 crates.io,windows-sys,0.101.0,https://crates.io/crates/windows-sys/0.101.0,windows-sys contributors (see upstream),MIT OR Apache-2.0,Retain MIT copyright and permission notice
 crates.io,windows-sys,0.45.0,https://crates.io/crates/windows-sys/0.45.0,Microsoft,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,windows-sys,0.52.0,https://crates.io/crates/windows-sys/0.52.0,Microsoft,MIT OR Apache-2.0,Retain MIT copyright and permission notice
 crates.io,windows-sys,0.61.2,https://crates.io/crates/windows-sys/0.61.2,windows-sys contributors (see upstream),MIT OR Apache-2.0,Retain MIT copyright and permission notice
 crates.io,windows-targets,0.42.2,https://crates.io/crates/windows-targets/0.42.2,Microsoft,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,windows-targets,0.52.6,https://crates.io/crates/windows-targets/0.52.6,Microsoft,MIT OR Apache-2.0,Retain MIT copyright and permission notice
 crates.io,windows-threading,0.2.1,https://crates.io/crates/windows-threading/0.2.1,windows-threading contributors (see upstream),MIT OR Apache-2.0,Retain MIT copyright and permission notice
 crates.io,windows-version,0.1.7,https://crates.io/crates/windows-version/0.1.7,windows-version contributors (see upstream),MIT OR Apache-2.0,Retain MIT copyright and permission notice
 crates.io,windows_aarch64_gnullvm,0.42.2,https://crates.io/crates/windows_aarch64_gnullvm/0.42.2,Microsoft,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,windows_aarch64_gnullvm,0.52.6,https://crates.io/crates/windows_aarch64_gnullvm/0.52.6,Microsoft,MIT OR Apache-2.0,Retain MIT copyright and permission notice
 crates.io,windows_aarch64_msvc,0.42.2,https://crates.io/crates/windows_aarch64_msvc/0.42.2,Microsoft,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,windows_aarch64_msvc,0.52.6,https://crates.io/crates/windows_aarch64_msvc/0.52.6,Microsoft,MIT OR Apache-2.0,Retain MIT copyright and permission notice
 crates.io,windows_i686_gnu,0.42.2,https://crates.io/crates/windows_i686_gnu/0.42.2,Microsoft,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,windows_i686_gnu,0.52.6,https://crates.io/crates/windows_i686_gnu/0.52.6,Microsoft,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,windows_i686_gnullvm,0.52.6,https://crates.io/crates/windows_i686_gnullvm/0.52.6,Microsoft,MIT OR Apache-2.0,Retain MIT copyright and permission notice
 crates.io,windows_i686_msvc,0.42.2,https://crates.io/crates/windows_i686_msvc/0.42.2,Microsoft,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,windows_i686_msvc,0.52.6,https://crates.io/crates/windows_i686_msvc/0.52.6,Microsoft,MIT OR Apache-2.0,Retain MIT copyright and permission notice
 crates.io,windows_x86_64_gnu,0.42.2,https://crates.io/crates/windows_x86_64_gnu/0.42.2,Microsoft,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,windows_x86_64_gnu,0.52.6,https://crates.io/crates/windows_x86_64_gnu/0.52.6,Microsoft,MIT OR Apache-2.0,Retain MIT copyright and permission notice
 crates.io,windows_x86_64_gnullvm,0.42.2,https://crates.io/crates/windows_x86_64_gnullvm/0.42.2,Microsoft,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,windows_x86_64_gnullvm,0.52.6,https://crates.io/crates/windows_x86_64_gnullvm/0.52.6,Microsoft,MIT OR Apache-2.0,Retain MIT copyright and permission notice
 crates.io,windows_x86_64_msvc,0.42.2,https://crates.io/crates/windows_x86_64_msvc/0.42.2,Microsoft,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,windows_x86_64_msvc,0.52.6,https://crates.io/crates/windows_x86_64_msvc/0.52.6,Microsoft,MIT OR Apache-2.0,Retain MIT copyright and permission notice
 crates.io,winnow,1.0.5,https://crates.io/crates/winnow/1.0.5,winnow contributors (see upstream),MIT,Retain MIT copyright and permission notice
 crates.io,winreg,0.56.0,https://crates.io/crates/winreg/0.56.0,Igor Shaula,MIT,Retain MIT copyright and permission notice
 crates.io,wit-bindgen,0.57.1,https://crates.io/crates/wit-bindgen/0.57.1,Alex Crichton,Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md

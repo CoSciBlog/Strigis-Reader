@@ -7,6 +7,7 @@ mod formats;
 mod reader;
 mod scan;
 mod storage;
+mod sync;
 
 use tauri::Manager;
 
@@ -55,6 +56,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             diagnostics::diagnostics,
             activity::activity,
+            sync::cloud,
             storage::export_reading,
             device::reader_device,
             device::reader_event,

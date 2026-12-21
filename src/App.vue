@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { CalendarDays, Menu, X } from "@lucide/vue";
-import { computed, onUnmounted, ref, watch, watchEffect } from "vue";
+import { computed, onMounted, onUnmounted, ref, watch, watchEffect } from "vue";
 import { useI18n } from "vue-i18n";
 import mark from "../src-tauri/icons/128x128.png";
 import About from "./AboutView.vue";
@@ -12,11 +12,30 @@ import { pageOrder, pages, tabs, useRoute } from "./navigation";
 import Planned from "./PlannedFeature.vue";
 import { resolveLanguage, usePreferences } from "./preferences";
 import Settings from "./SettingsView.vue";
+import { useCloud } from "./sync/cloud";
+import SyncView from "./sync/SyncView.vue";
 import { useTheme } from "./theme";
 
 const { t, locale } = useI18n();
 const prefs = usePreferences();
 const route = useRoute();
+const cloud = useCloud();
+const resume = () => {
+  if (!document.hidden) void cloud.trigger("resume");
+};
+const online = () => void cloud.trigger("online");
+let schedule: number;
+onMounted(() => {
+  void cloud.trigger("startup");
+  document.addEventListener("visibilitychange", resume);
+  window.addEventListener("online", online);
+  schedule = window.setInterval(() => void cloud.trigger("interval"), 60000);
+});
+onUnmounted(() => {
+  clearInterval(schedule);
+  document.removeEventListener("visibilitychange", resume);
+  window.removeEventListener("online", online);
+});
 const systemLocale = ref(navigator.language);
 const changed = () => {
   systemLocale.value = navigator.language;
@@ -81,7 +100,11 @@ watch(
         >
       </header>
       <p class="warning" v-if="prefs.issue" role="alert">{{ t(prefs.issue) }}</p>
+      <a class="destination" v-if="cloud.reviews && route.page !== 'sync'" href="#sync"
+        >{{ t("cloud.review") }} · {{ cloud.reviews.toLocaleString(locale) }}</a
+      >
       <Home v-if="route.page === 'home'" />
+      <SyncView v-else-if="route.page === 'sync'" />
       <Dashboard
         v-else-if="route.page === 'history' || route.page === 'statistics'"
         :key="route.page"

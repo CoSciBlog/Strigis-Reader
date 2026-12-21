@@ -74,7 +74,7 @@
   "cancel": "Cancel",
   "storageError": "Settings could not be loaded or saved. Changes may last only for this session.",
   "futureVersion": "These settings come from a newer version. Changes apply only to this session.",
-  "privacyText": "This build runs offline. It sends no telemetry and uses no online account. Diagnostic information stays on this device.",
+  "privacyText": "Reading works offline. If you enable sync, selected data goes to your configured server. Books, covers and diagnostic logs stay on this device. No telemetry is sent.",
   "storageText": "Interface preferences, reading profiles and a private imported font stay in this WebView. The catalog, reading positions, thumbnails and optional copies live in app storage. Removing a library keeps its original files, copies and profile overrides.",
   "diagnostics": "Diagnostics",
   "version": "Application version",
@@ -544,5 +544,181 @@
     "positions": "Saved positions",
     "marks": "Bookmarks and notes",
     "idle": "Sessions ended by inactivity or sleep"
+  },
+  "cloud": {
+    "categories": {
+      "progress": {
+        "name": "Reading progress",
+        "help": "Latest and furthest anchors, status and reading dates."
+      },
+      "bookmarks": {
+        "name": "Bookmarks",
+        "help": "Positions, titles and bookmark notes."
+      },
+      "highlights": {
+        "name": "Highlights",
+        "help": "Selected text and highlight colors."
+      },
+      "notes": {
+        "name": "Notes and annotations",
+        "help": "Private notes and annotated quotations."
+      },
+      "sessions": {
+        "name": "Reading sessions",
+        "help": "Full completed intervals including anchors, history and timing for statistics."
+      },
+      "statistics": {
+        "name": "Statistics",
+        "help": "Session timing and movement without anchors. Totals are calculated locally."
+      },
+      "goals": {
+        "name": "Reading goals",
+        "help": "Daily minutes for this device."
+      },
+      "profiles": {
+        "name": "Reading profiles",
+        "help": "Global, format, book and saved styles, widgets and controls. Fonts and system voices stay local."
+      },
+      "settings": {
+        "name": "Application settings",
+        "help": "Device-wide language and start page."
+      },
+      "appearance": {
+        "name": "Themes and appearance",
+        "help": "Device-wide theme, contrast, accent, motion and density."
+      },
+      "metadata": {
+        "name": "Book metadata",
+        "help": "Manual metadata overrides, including custom fields."
+      },
+      "collections": {
+        "name": "Collections",
+        "help": "Collection names and book memberships."
+      },
+      "favorites": {
+        "name": "Favorites",
+        "help": "Favorite books in this library."
+      },
+      "history": {
+        "name": "Reading history",
+        "help": "Session dates, duration and mode without passage anchors."
+      }
+    },
+    "result": {
+      "ok": "Synchronization complete.",
+      "tested": "The server accepted the connection.",
+      "review": "Changes need review.",
+      "auth": "Authentication failed or access denied. Check the app password and folder permissions.",
+      "certificate": "TLS validation failed. Check the certificate and server name.",
+      "network": "The server could not be reached. Check the connection.",
+      "timeout": "The request timed out.",
+      "temporary": "The server is temporarily unavailable.",
+      "http": "Unexpected HTTP response. Verify the WebDAV address.",
+      "folder": "Remote folder not found. Create it on the server first.",
+      "etag": "The server did not supply a strong ETag. Sync stopped to protect changes.",
+      "changed": "Data changed during sync. Sync again to review.",
+      "url": "Use an HTTPS address without credentials or query parameters and a valid profile name.",
+      "config": "Check the profile, interval, timeout and selected categories.",
+      "credentials": "Check username, password and encryption passphrase.",
+      "crypto": "Unable to authenticate this profile. Check the passphrase and encryption mode.",
+      "vault": "Secure credential storage is unavailable. Unlock the device or enter credentials again.",
+      "invalid": "Invalid profile data. Check the remote file before retrying.",
+      "version": "Unsupported protocol or profile name mismatch.",
+      "rollback": "Remote records are missing or older than the last sync. Check the server backup.",
+      "limit": "Profile exceeds the supported size or record count.",
+      "scope": "A library, remote profile or device-wide category is already assigned to another account.",
+      "edition": "This edition or record is already linked elsewhere.",
+      "offline": "Offline. Changes stay on this device until a connection is available.",
+      "policy": "Waiting for an allowed network.",
+      "cancelled": "Sync cancelled. Already committed changes will be checked on the next run.",
+      "database": "Could not process local sync data. Try again.",
+      "disabled": "Enable the account first.",
+      "busy": "Another sync operation is running.",
+      "schedule": "Android could not schedule the background job. Check the account and try again."
+    },
+    "field": {
+      "status": "Status",
+      "fraction": "Position",
+      "furthest": "Furthest",
+      "mode": "Mode",
+      "started": "Started",
+      "ended": "Ended",
+      "active": "Active ms",
+      "kind": "Type",
+      "color": "Color",
+      "language": "Language",
+      "theme": "Theme",
+      "fontSize": "Font size"
+    },
+    "preview": "Cloud accounts require the installed app.",
+    "add": "Add account",
+    "account": "Connection and profile",
+    "accounts": "Cloud accounts",
+    "edit": "Edit account",
+    "name": "Account name",
+    "profile": "Active profile name",
+    "provider": "Provider",
+    "webdav": "WebDAV",
+    "nextcloud": "Nextcloud",
+    "server": "Server URL (HTTPS)",
+    "directory": "Existing remote folder",
+    "user": "Username",
+    "password": "Password or app password",
+    "passphrase": "Encryption passphrase (12+ characters)",
+    "encrypt": "Encrypt before uploading",
+    "lost": "Use the same passphrase on every device. Keep a separate copy. A lost passphrase cannot be recovered.",
+    "plain": "The server can read this profile. Encrypted profiles use separate files.",
+    "unchanged": "Leave password fields empty to keep the stored secrets. To change the destination, remove this account and add it again.",
+    "binding": "Use the same folder and profile name on each device. Each account links one library to one profile. Use letters, digits, hyphens or underscores for the profile.",
+    "webHint": "Enter the WebDAV endpoint without credentials. Leave the folder blank to use its root.",
+    "nextHint": "Enter the Nextcloud installation URL, including any subfolder. Create an app password in Nextcloud security settings.",
+    "when": "When to synchronize",
+    "timeout": "Request timeout in seconds (5–120)",
+    "interval": "Interval in minutes (0 or 15–1440)",
+    "startup": "On startup",
+    "resume": "On resume",
+    "onClose": "After closing the reader",
+    "wifi": "Wi-Fi only",
+    "mobile": "Allow mobile data",
+    "timing": "Zero disables periodic runs. Android may defer background jobs to save power. Interface preferences sync while the app is open.",
+    "enabled": "Sync enabled",
+    "off": "Sync disabled",
+    "share": "What to synchronize",
+    "privacy": "Only selected categories are shared. Turning one off leaves existing remote data in place. Device-wide categories can belong to just one account.",
+    "save": "Save account",
+    "intro": "Link a library to WebDAV or Nextcloud. Books, covers and local paths stay on this device.",
+    "makeLibrary": "Create a library first",
+    "vault": "Encrypted",
+    "standard": "Unencrypted",
+    "pending": "Pending changes",
+    "queued": "Sync queued",
+    "success": "Last successful sync",
+    "never": "No activity yet",
+    "run": "Sync now",
+    "test": "Test connection",
+    "review": "Review sync conflicts",
+    "reviewHint": "Choose what to keep, then sync again. If either side changes, review the new versions.",
+    "here": "This device",
+    "there": "Remote",
+    "deleted": "Deleted",
+    "latest": "Suggested by last read time",
+    "local": "Keep local",
+    "remote": "Keep remote",
+    "merge": "Merge",
+    "edition": "Unmatched edition",
+    "editionHint": "The file fingerprint differs. Link only an equivalent edition with the same layout. A wrong match can misplace reading positions.",
+    "file": "Local edition",
+    "link": "Confirm edition match",
+    "likely": "Similar metadata",
+    "diagnostics": "Sync diagnostics and log",
+    "duration": "Duration (ms)",
+    "uploaded": "Records uploaded",
+    "downloaded": "Records downloaded",
+    "bytes": "Estimated profile size (bytes)",
+    "retries": "Retries",
+    "http": "HTTP status",
+    "remove": "Remove account",
+    "removeHint": "Remove this device’s credentials, queue and connection? Remote records and local reading data will remain.",
+    "forget": "Confirm removal"
   }
 }

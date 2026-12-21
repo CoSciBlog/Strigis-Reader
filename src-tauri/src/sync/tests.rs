@@ -1,0 +1,452 @@
+use super::*;
+#[test]
+fn encryption_roundtrip() {
+    let test = crate::catalog::id();
+    let data = envelope::encode("shelf", &test, b"fixture".to_vec()).unwrap();
+    assert_eq!(envelope::decode("shelf", &test, &data).unwrap(), b"fixture");
+    assert!(envelope::decode("other", &test, &data).is_err());
+    assert!(envelope::decode("shelf", "", &data).is_err());
+}
+
+pub(super) fn secret() -> Secret {
+    Secret {
+        user: id(),
+        password: id(),
+        ..Default::default()
+    }
+}
+pub(super) fn profile() -> Profile {
+    serde_json::from_value(json!({"id":"","name":"Shelf","provider":"webdav","server":"https://example.invalid","library":"lib","directory":"Private","profile":"reading","encrypted":false,"enabled":true,"timeout":5,"interval":0,"startup":false,"resume":false,"onClose":false,"wifi":false,"mobile":false,"categories":CATEGORIES})).unwrap()
+}
+
+#[derive(Default)]
+struct Memory {
+    bytes: Vec<u8>,
+    interrupt: bool,
+    writes: usize,
+}
+impl Provider for Memory {
+    fn probe(&mut self) -> Result<()> {
+        Ok(())
+    }
+    fn fetch(&mut self) -> Result<Option<dav::Object>> {
+        Ok((!self.bytes.is_empty()).then(|| dav::Object {
+            tag: hash(&self.bytes),
+            data: self.bytes.clone(),
+        }))
+    }
+    fn replace(&mut self, expected: Option<&str>, bytes: &[u8]) -> Result<()> {
+        require(
+            expected == self.fetch()?.as_ref().map(|o| o.tag.as_str()),
+            "changed",
+        )?;
+        self.bytes = bytes.to_vec();
+        self.writes += 1;
+        require(!std::mem::take(&mut self.interrupt), "network")
+    }
+}
+struct Device {
+    db: Connection,
+    p: Profile,
+    book: String,
+    file: String,
+}
+impl Device {
+    fn new(locator: &str, content: &[u8]) -> Self {
+        let mut db = Connection::open_in_memory().unwrap();
+        db.pragma_update(None, "foreign_keys", true).unwrap();
+        database::migrate(&mut db).unwrap();
+        let book = id();
+        let file = id();
+        db.execute("INSERT INTO libraries(id,name) VALUES('lib','Shelf')", [])
+            .unwrap();
+        db.execute("INSERT INTO books(id,library) VALUES(?,'lib')", [&book])
+            .unwrap();
+        db.execute("INSERT INTO editions VALUES('ed',?,'identifier')", [&book])
+            .unwrap();
+        db.execute(
+            "INSERT INTO files VALUES(?,'lib','ed',?,'TXT',42,'','work','{}')",
+            params![file, hash(content)],
+        )
+        .unwrap();
+        db.execute("UPDATE books SET preferred=?", [&file]).unwrap();
+        db.execute(
+            "INSERT INTO covers(id,book,manual,jpeg) VALUES('c',?,1,?)",
+            params![book, b"PRIVATE-COVER"],
+        )
+        .unwrap();
+        db.execute(
+            "INSERT INTO sources VALUES('s','lib',?,'PRIVATE-SOURCE',0,0)",
+            [locator],
+        )
+        .unwrap();
+        db.execute(
+            "INSERT INTO file_references VALUES('s',?,?,'PRIVATE-FOLDER','PRIVATE-BOOK',1,42,0,'')",
+            params![locator, file],
+        )
+        .unwrap();
+        let p = save(&db, profile(), secret(), &|_, _| Ok(id())).unwrap();
+        Self { db, p, book, file }
+    }
+    fn position(&mut self, x: f64) {
+        crate::activity::sample()
+            .persist(
+                &mut self.db,
+                &self.book,
+                &self.file,
+                &crate::reader::Anchor {
+                    key: "1".into(),
+                    offset: (x * 100.) as u32,
+                    ratio: x,
+                },
+                x,
+            )
+            .unwrap();
+        crate::activity::recover(&self.db).unwrap();
+    }
+    fn mark(&self, kind: &str) {
+        self.db.execute("INSERT INTO annotations (id,book,file,kind,locator,body,updated,title) VALUES(?,?,?,?,?,?,?,?)",params![id(),self.book,self.file,kind,json!({"key":"1","offset":1,"ratio":0.1}).to_string(),"PRIVATE-NOTE",now(),"Bookmark"]).unwrap();
+    }
+    fn state(&self) -> State {
+        load(&self.db, &self.p.id).unwrap().1
+    }
+    fn sync(&mut self, server: &mut Memory) -> Result<Metrics> {
+        let mut m = Metrics::default();
+        transfer(&mut self.db, &self.p, &Value::Null, "", server, &mut m)?;
+        Ok(m)
+    }
+    fn count(&self, table: &str) -> i64 {
+        self.db
+            .query_row(&format!("SELECT count(*) FROM {table}"), [], |r| r.get(0))
+            .unwrap()
+    }
+}
+fn pair() -> (Device, Device, Memory) {
+    (
+        Device::new("C:/PRIVATE-WIN/Ö.txt", b"PRIVATE-BOOK"),
+        Device::new("content://PRIVATE-ANDROID/123", b"PRIVATE-BOOK"),
+        Memory::default(),
+    )
+}
+#[test]
+fn offline_two_devices_interruption_deletions_and_no_file_uploads() -> Result<()> {
+    let (mut a, mut b, mut server) = pair();
+    a.position(0.45);
+    for kind in ["bookmark", "note", "annotation", "highlight"] {
+        a.mark(kind)
+    }
+    a.db.execute_batch("INSERT INTO favorites SELECT id FROM books; INSERT INTO collections VALUES('one','lib','Reading list'); INSERT INTO members SELECT 'one',id FROM books;
+    INSERT INTO metadata SELECT id,'{\"title\":\"New title\"}' FROM books;").unwrap();
+    assert_eq!(
+        run(
+            &mut a.db,
+            &a.p.id,
+            Value::Null,
+            false,
+            "offline",
+            &|_| panic!()
+        ),
+        Err("offline")
+    );
+    assert!(a.count("cloud_queue") >= 10);
+    let status = list(&mut a.db, &Value::Null)?;
+    assert_eq!(status[0]["requested"], 1);
+    assert!(!status.to_string().contains("PRIVATE-"));
+    server.interrupt = true;
+    assert!(matches!(a.sync(&mut server), Err("network")));
+    assert_eq!(a.state().generation, 0);
+    assert_eq!(a.sync(&mut server)?.uploaded, 0);
+    assert_eq!(server.writes, 1);
+    assert_eq!(a.count("cloud_queue"), 0);
+    let body = String::from_utf8(envelope::decode("reading", "", &server.bytes)?).unwrap();
+    assert!(body.contains("PRIVATE-NOTE"));
+    for token in [
+        "PRIVATE-BOOK",
+        "PRIVATE-WIN",
+        "PRIVATE-SOURCE",
+        "PRIVATE-FOLDER",
+        "PRIVATE-COVER",
+        &a.file,
+        &a.book,
+    ] {
+        assert!(!body.contains(token));
+    }
+    assert!(b.sync(&mut server)?.downloaded > 8);
+    assert_eq!(b.count("reading_sessions"), 1);
+    assert_eq!(b.count("cloud_samples"), 2);
+    assert_eq!(b.count("annotations"), 4);
+    for table in ["members", "favorites", "metadata", "reading_progress"] {
+        assert_eq!(b.count(table), 1)
+    }
+    let file: String =
+        b.db.query_row("SELECT file FROM reading_progress", [], |r| r.get(0))
+            .unwrap();
+    assert_eq!(file, b.file);
+    let again = b.sync(&mut server)?;
+    assert_eq!((again.uploaded, again.downloaded), (0, 0));
+    assert_eq!(b.count("reading_sessions"), 1);
+    a.db.execute_batch("DELETE FROM annotations;DELETE FROM favorites;DELETE FROM reading_sessions;DELETE FROM reading_progress;DELETE FROM collections").unwrap();
+    a.sync(&mut server)?;
+    b.sync(&mut server)?;
+    for table in [
+        "annotations",
+        "reading_sessions",
+        "cloud_samples",
+        "favorites",
+        "reading_progress",
+        "members",
+        "collections",
+    ] {
+        assert_eq!(b.count(table), 0)
+    }
+    assert_eq!(b.sync(&mut server)?.uploaded, 0);
+    assert_eq!(b.count("files"), 1);
+    Ok(())
+}
+#[test]
+fn concurrent_edits_skew_and_stale_review() -> Result<()> {
+    let (mut a, mut b, mut remote) = pair();
+    a.position(0.1);
+    a.sync(&mut remote)?;
+    b.sync(&mut remote)?;
+    a.position(0.9);
+    b.position(0.2);
+    a.mark("note");
+    b.mark("note");
+    b.db.execute(
+        "UPDATE reading_progress SET last_read=last_read+3600000",
+        [],
+    )
+    .unwrap();
+    a.sync(&mut remote)?;
+    b.sync(&mut remote)?;
+    let mut s = b.state();
+    assert_eq!(s.conflicts.len(), 1);
+    assert_eq!(s.conflicts[0].preferred, "local");
+    s.conflicts[0].choice = "remote".into();
+    update(&b.db, &b.p, &s)?;
+    a.position(0.8);
+    a.sync(&mut remote)?;
+    b.sync(&mut remote)?;
+    let mut s = b.state();
+    assert!(s.conflicts[0].choice.is_empty());
+    s.conflicts[0].choice = "merge".into();
+    update(&b.db, &b.p, &s)?;
+    b.sync(&mut remote)?;
+    a.sync(&mut remote)?;
+    for d in [&a, &b] {
+        assert_eq!(d.count("annotations"), 2);
+        assert!(d.state().conflicts.is_empty());
+        let positions: (f64, f64) =
+            d.db.query_row("SELECT fraction,furthest FROM reading_progress", [], |r| {
+                Ok((r.get(0)?, r.get(1)?))
+            })
+            .unwrap();
+        assert_eq!(positions, (0.2, 0.9));
+    }
+    Ok(())
+}
+#[test]
+fn editions_require_consent_and_corruption_never_replaces_remote() -> Result<()> {
+    let (mut a, _, mut remote) = pair();
+    let mut b = Device::new("elsewhere", b"revised edition");
+    a.mark("bookmark");
+    a.sync(&mut remote)?;
+    b.sync(&mut remote)?;
+    assert_eq!(b.count("annotations"), 0);
+    let mut s = b.state();
+    assert_eq!(s.missing.len(), 1);
+    s.links
+        .insert(s.missing.keys().next().unwrap().clone(), b.file.clone());
+    update(&b.db, &b.p, &s)?;
+    b.sync(&mut remote)?;
+    assert_eq!(b.count("annotations"), 1);
+    let before = remote.writes;
+    b.mark("highlight");
+    remote.bytes[0] = 0;
+    assert!(matches!(b.sync(&mut remote), Err("invalid")));
+    remote.bytes.clear();
+    assert!(matches!(b.sync(&mut remote), Err("rollback")));
+    assert_eq!(before, remote.writes);
+    Ok(())
+}
+#[test]
+fn independent_categories_and_encrypted_transfer() -> Result<()> {
+    let (mut a, mut b, mut server) = pair();
+    let pass = id();
+    a.mark("note");
+    a.position(0.5);
+    for d in [&mut a, &mut b] {
+        d.p.categories = BTreeSet::from(["history".into()]);
+        d.p.encrypted = true;
+        transfer(
+            &mut d.db,
+            &d.p,
+            &Value::Null,
+            &pass,
+            &mut server,
+            &mut Metrics::default(),
+        )?;
+    }
+    assert_eq!(b.count("reading_sessions"), 0);
+    assert_eq!(b.count("annotations"), 0);
+    assert_eq!(b.count("cloud_samples"), 1);
+    let data = envelope::decode("reading", &pass, &server.bytes)?;
+    let text = String::from_utf8(data).unwrap();
+    assert!(!text.contains("PRIVATE") && !text.contains("initial") && !text.contains("words"));
+    assert_eq!(
+        envelope::decode("reading", &id(), &server.bytes),
+        Err("crypto")
+    );
+    assert_eq!(server.writes, 1);
+    Ok(())
+}
+#[test]
+fn url_policy_and_network_limits() {
+    let mut p = profile();
+    for invalid in [
+        "http://example.invalid",
+        "https://u@example.invalid",
+        "https://example.invalid?param=1",
+        "file:///",
+    ] {
+        p.server = invalid.into();
+        assert!(p.validate().is_err())
+    }
+    p.server = "https://example.invalid/cloud".into();
+    p.provider = "nextcloud".into();
+    assert_eq!(
+        p.target().unwrap(),
+        "https://example.invalid/cloud/remote.php/webdav/Private/strigis-v1-reading-plain.json"
+    );
+    p.encrypted = true;
+    assert!(p.target().unwrap().ends_with("-vault.json"));
+    assert_eq!(p.network("mobile"), Err("policy"));
+    p.wifi = true;
+    assert_eq!(p.network("wired"), Err("policy"));
+    p.directory = "../".into();
+    assert!(p.validate().is_err());
+}
+#[test]
+#[cfg(windows)]
+fn protected_accounts_and_exclusive_scopes() -> Result<()> {
+    let mut a = Device::new("local", b"a");
+    a.db.execute(
+        "INSERT INTO libraries(id,name) VALUES('second','Other')",
+        [],
+    )
+    .unwrap();
+    let mut p = profile();
+    p.library = "second".into();
+    p.categories = BTreeSet::from(["bookmarks".into()]);
+    assert!(matches!(
+        save(&a.db, p.clone(), secret(), &platform::protect),
+        Err("scope")
+    ));
+    p.directory = "separate".into();
+    let input = secret();
+    let user = input.user.clone();
+    let pass = input.password.clone();
+    let saved = save(&a.db, p, input, &platform::protect)?;
+    let (_, _, blob) = load(&a.db, &saved.id)?;
+    let unlocked: Secret = parse(&platform::protect(false, &blob)?)?;
+    assert!(unlocked.user == user && unlocked.password == pass);
+    save(&a.db, saved, Secret::default(), &platform::protect)?;
+    let ui = list(&mut a.db, &Value::Null)?;
+    assert_eq!(ui.as_array().unwrap().len(), 2);
+    for value in [user, pass] {
+        assert!(!blob.contains(&value) && !ui.to_string().contains(&value))
+    }
+    Ok(())
+}
+
+#[test]
+fn unchanged_fields_keep_identity_across_format_switches() -> Result<()> {
+    let (mut a, _, mut remote) = pair();
+    a.db.execute("INSERT INTO favorites SELECT id FROM books", [])
+        .unwrap();
+    a.sync(&mut remote)?;
+    a.db.execute(
+        "INSERT INTO files VALUES('extra','lib','ed',?,'EPUB',42,'','work','{}')",
+        [hash(b"edition")],
+    )
+    .unwrap();
+    a.db.execute("UPDATE books SET preferred='extra'", [])
+        .unwrap();
+    let m = a.sync(&mut remote)?;
+    assert_eq!((m.uploaded, m.downloaded), (0, 0));
+    Ok(())
+}
+#[test]
+fn duplicate_remote_keys_rejected() {
+    let record = json!({"device":id(),"rev":1,"modified":1,"book":null,"data":12});
+    let duplicate = format!(
+        r#"{{"profile":"reading","version":1,"generation":1,"records":{{"goals:global":{record},"goals:global":{record}}}}}"#
+    );
+    assert!(parse::<Document>(&duplicate).is_err());
+}
+#[test]
+fn portable_settings_wait_for_view_acknowledgement() -> Result<()> {
+    let (mut a, mut b, mut remote) = pair();
+    let source =
+        json!({"settings":{"language":"de","start":"home"},"books":{a.book.clone():{"size":125}}});
+    let original = json!({"settings":{"language":"en","start":"home"}});
+    transfer(
+        &mut a.db,
+        &a.p,
+        &source,
+        "",
+        &mut remote,
+        &mut Metrics::default(),
+    )?;
+    transfer(
+        &mut b.db,
+        &b.p,
+        &original,
+        "",
+        &mut remote,
+        &mut Metrics::default(),
+    )?;
+    let mut s = b.state();
+    assert_eq!(s.conflicts[0].key, "settings:global");
+    s.conflicts[0].choice = "remote".into();
+    update(&b.db, &b.p, &s)?;
+    let result = transfer(
+        &mut b.db,
+        &b.p,
+        &original,
+        "",
+        &mut remote,
+        &mut Metrics::default(),
+    )?;
+    assert_eq!(result["settings"]["language"], "de");
+    assert_eq!(result["books"][&b.book]["size"], 125);
+    assert!(!b.state().deferred.is_empty());
+    assert_eq!(pending(&mut b.db, &b.p, &result, false)?, 0);
+    assert!(b.state().deferred.is_empty());
+    assert_eq!(remote.writes, 1);
+    Ok(())
+}
+#[test]
+fn only_allowlisted_records_leave_the_catalog() -> Result<()> {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("Synthetic.txt");
+    let payload = format!("Unpublished {}", id());
+    std::fs::write(&path, &payload).unwrap();
+    let mut device = Device::new(path.to_str().unwrap(), payload.as_bytes());
+    device.position(0.7);
+    let mut server = Memory::default();
+    device.sync(&mut server)?;
+    let raw = envelope::decode("reading", "", &server.bytes)?;
+    let body = String::from_utf8(raw).unwrap();
+    assert!(body.contains(&hash(payload.as_bytes())));
+    for forbidden in [
+        payload.clone(),
+        "Synthetic.txt".into(),
+        base64::Engine::encode(&base64::prelude::BASE64_STANDARD, &payload),
+    ] {
+        assert!(!body.contains(&forbidden));
+    }
+    assert_eq!(std::fs::read_to_string(path).unwrap(), payload);
+    Ok(())
+}

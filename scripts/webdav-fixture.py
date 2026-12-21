@@ -1,0 +1,98 @@
+"""Loopback-only HTTPS WebDAV fixture. The Rust test feeds a disposable secret on stdin."""
+from base64 import b64encode
+from hashlib import sha256
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import os
+from pathlib import Path
+import shutil
+import ssl
+import subprocess
+import sys
+import tempfile
+import threading
+
+class DAV(BaseHTTPRequestHandler):
+    items = {}
+    lock = threading.Lock()
+    attempts = 0
+
+    def log_message(self, *_):
+        pass
+
+    def send(self, code, data=b""):
+        self.send_response(code)
+        self.send_header("Content-Length", str(len(data)))
+        if data:
+            self.send_header("ETag", self.etag(data))
+        self.end_headers()
+        if data:
+            self.wfile.write(data)
+
+    @staticmethod
+    def etag(data):
+        return '"' + sha256(data).hexdigest() + '"'
+
+    def authorized(self):
+        if self.headers.get("Authorization") != auth:
+            self.send(401)
+            return False
+        return True
+
+    def do_PROPFIND(self):
+        if self.authorized():
+            self.send(207 if self.headers.get("Depth") == "0" else 400)
+
+    def do_GET(self):
+        if not self.authorized():
+            return
+        with self.lock:
+            data = self.items.get(self.path)
+            self.send(200, data) if data else self.send(404)
+
+    def do_PUT(self):
+        if not self.authorized():
+            return
+        with self.lock:
+            old = self.items.get(self.path)
+            if old and self.headers.get("If-Match") != self.etag(old):
+                return self.send(412)
+            if not old and self.headers.get("If-None-Match") != "*":
+                return self.send(412)
+            size = int(self.headers.get("Content-Length", "-1"))
+            if not 0 < size <= 16 * 1024 * 1024:
+                return self.send(400)
+            data = self.rfile.read(size)
+            if len(data) != size:
+                return self.send(400)
+            DAV.attempts += 1
+            if DAV.attempts == 1:
+                return self.send(503)
+            self.items[self.path] = data
+            if DAV.attempts == 2:
+                # The first commit succeeds but the connection closes before the response.
+                self.close_connection = True
+                return
+            self.send(204 if old else 201)
+
+def serve():
+    exe = shutil.which("openssl") or str(Path(os.environ.get("ProgramFiles", "")) / "Git/usr/bin/openssl.exe")
+    with tempfile.TemporaryDirectory() as folder:
+        cert, key = Path(folder) / "cert.pem", Path(folder) / "key.pem"
+        subprocess.run([exe, "req", "-x509", "-nodes", "-newkey", "rsa:2048", "-days", "1",
+                        "-subj", "/CN=localhost", "-addext", "subjectAltName=IP:127.0.0.1",
+                        "-addext", "basicConstraints=critical,CA:FALSE", "-keyout", key, "-out", cert],
+                       check=True, stderr=subprocess.DEVNULL)
+        tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        tls.load_cert_chain(cert, key)
+        server = ThreadingHTTPServer(("127.0.0.1", 0), DAV)
+        server.socket = tls.wrap_socket(server.socket, server_side=True)
+        print(server.server_port, b64encode(cert.read_bytes()).decode(), flush=True)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        sys.stdin.read()
+        server.shutdown()
+        server.server_close()
+
+if __name__ == "__main__":
+    auth = "Basic " + b64encode(sys.stdin.buffer.readline().strip()).decode()
+    serve()

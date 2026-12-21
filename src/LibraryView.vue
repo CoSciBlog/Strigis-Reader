@@ -35,12 +35,14 @@ import {
   selectBooks,
 } from "./catalog";
 import ReaderView from "./reader/ReaderView.vue";
+import { useCloud } from "./sync/cloud";
 import "./library.css";
 
 const props = defineProps<{ area: string }>();
 const sorts = ["added", "title", "author", "series"];
 const views = ["grid", "gallery", "compact", "detailed", "folder"];
 const native = isTauri();
+const cloud = useCloud();
 const { t, locale, te } = useI18n();
 const libraries = ref<Library[]>([]);
 const library = ref("");
@@ -665,6 +667,7 @@ onUnmounted(stop);
         @exit="
           reading = false;
           details?.showModal();
+          cloud.trigger('onClose', library);
         "
       />
       <dialog ref="details" class="book-info" :aria-label="book?.title">
