@@ -1,6 +1,6 @@
 # Roadmap
 
-Stages 1 and 2 have defined briefs. The remaining order is a proposal. Each future stage needs its own acceptance criteria and verification before implementation.
+Stages 1 through 3 have defined briefs. The remaining order is a proposal. Each future stage needs its own acceptance criteria and verification before implementation.
 
 1. **Foundation** — Windows and Android shells, localization, database migrations, development and CI.
 2. **Interface and settings** — adaptable navigation and home, branding, appearance, accessibility, localization, preferences and diagnostics.

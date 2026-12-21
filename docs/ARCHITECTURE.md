@@ -4,7 +4,7 @@ Strigis Reader runs in a single Tauri 2 window. Windows enters through `src-taur
 
 ## Navigation and interface
 
-`src/navigation.ts` defines the typed destination and settings registries. Explicit hash links support Back and reload without a server-side router. An empty hash opens the configured start page. Unknown destinations fall back to Home. App.vue handles focus and scroll after navigation. Unavailable features use PlannedFeature.vue. Home displays only empty shelves, the local date and a working personalization link.
+`src/navigation.ts` defines the typed destination and settings registries. Explicit hash links support Back and reload without a server-side router. An empty hash opens the configured start page. Unknown destinations fall back to Home. App.vue handles focus and scroll after navigation. Unavailable features use PlannedFeature.vue. Home reads up to four additions and four favorites across libraries. Their links use library and book UUIDs to open details. Reading activity remains empty.
 
 A full sidebar becomes a narrow navigation rail below 64rem. Below 42rem a bottom bar and More dialog replace the rail. At very small widths relative to text size the bar retains accessible names and hides visible labels. Settings uses the actual content width to switch between two panes and a list with detail navigation. A horizontal two-segment media query separates navigation and content where the WebView exposes fold geometry. Other devices use available width. Safe-area insets protect controls in edge-to-edge layouts.
 
@@ -20,14 +20,30 @@ Locale files live in `src/locales`. To add a locale, copy en.json, translate eac
 
 ## Storage and diagnostics
 
-Rust opens the private strigis.sqlite3 database and applies ordered SQL files in one immediate transaction. SQLite user_version tracks the last successful migration. Newer schemas are rejected. Stage 2 keeps database schema 1 and its empty settings table. The SQLite schema and the preference document version evolve independently.
+Rust opens the private strigis.sqlite3 database and applies ordered SQL files in one immediate transaction. SQLite user_version tracks the last successful migration. Newer schemas are rejected. Schema 1 retains the settings table. Schema 2 adds the catalog. Schema 3 reserves tables for reading progress, sessions, annotations and synchronization records. Per-library scan options live in SQLite. The SQLite schema and the preference document version evolve independently.
 
 The read-only `diagnostics` command returns a startup snapshot. It uses the actual SQLite schema, Rust target OS and architecture, Tauri and SQLite runtime versions, fixed info log level and the Git revision from build.rs. The filesystem prefix becomes $DATA plus the known application identifier or $APPDATA when the app root is platform-specific. A database filename is appended to that alias. No username or raw directory path crosses the bridge. The frontend adds the application version, milestone build number and elapsed WebView time. Browser preview explicitly excludes native fields.
 
-JSON events on stderr contain level, event and version only. The known events are storage.ready, storage.failed and startup.failed. No persistent log collection or upload is configured.
+JSON events on stderr contain level, event and version only. Storage, migration, scan, permission, duplicate, import, metadata and artwork events use constant codes. Never attach raw upstream errors, titles, file names, identifiers or URIs. No persistent log collection, export or upload is configured.
+
+## Local catalog
+
+The Vue catalog client sends typed requests to the Rust library command. The WebView can request a picker or refer to catalog IDs. It cannot supply an arbitrary file path. Summaries contain relative display names and folder labels. SQLite stores private source locators, full original metadata, user overrides and JPEG thumbnails. Treat the database as private user data.
+
+Each library owns logical books identified by UUID. Editions belong to books and files belong to editions. File references record separate locations and scan generations. A SHA-256 digest of the complete byte stream identifies identical content within a library and allows future cross-device comparison. A second library may independently index the same file. For different formats, the grouping query prefers a normalized identifier, then a normalized title and author. With no identifier or author, matching titles can group files, including file-stem fallbacks. This heuristic may conflate unrelated works. Different content of the same format stays separate. Local UUIDs are stable across moves and are independent of cross-device matching.
+
+The preferred file supplies the base metadata. A manual edit saves a complete local override. Authors, tags and series are indexed again after saves, resets and changes of preferred file. Manual cover art takes precedence. Reset clears both local overrides. No code writes metadata into the user's book.
+
+### File access and recovery
+
+- The Windows adapter uses native dialogs, UTF-8 paths and metadata stamps. Scans skip reparse points. Android uses the [Storage Access Framework](https://developer.android.com/training/data-storage/shared/documents-files) with read grants for selected documents and trees. The Kotlin plugin queries providers on a worker and transfers ownership of a detached read descriptor to Rust. Non-seekable streams use a temporary private file. The manifest requests no storage permission.
+- A blocking worker serializes catalog mutations. Status, cancellation and reads remain available. SQLite uses foreign keys, a five-second busy timeout and WAL. Scans use NORMAL synchronous mode. An interruption can lose recent work after a power failure. Refresh can rebuild it from sources.
+- Refresh compares size and nonzero modification stamp. Unknown provider values force a new digest. Each valid file commits independently. Cancellation is checked between entries and 64 KiB reads. A pending provider call or decode must return first. Incomplete traversals skip missing-file reconciliation for that source. Shallow refresh leaves descendants alone.
+- A moved file with matching content gains a reference to the same file ID. Explicit relinking requires an exact digest match. A changed file may leave the former version marked missing. Imports use a private digest-named copy and preserve the original reference. Removing a library cascades through its database records. Original files and managed copies stay on disk.
+- The embedded provider reads bounded metadata locally. Archive members are read in memory and never unpacked into filesystem paths. XML uses a node limit and disallows DTD processing. The gallery fetches thumbnails by ID for one page of 24 results. Automatic JPEG storage is limited to 32 MiB across libraries. Manual replacements are kept separately. Evicted covers use a typographic fallback.
 
 ## Future boundaries
 
-Keep book identity separate from format and location. A future storage interface will handle Android content URIs and Windows paths. Independent format adapters will translate document positions into durable locators. A single active reader will own navigation while progress remains per book. Sync providers should receive only eligible reading data and metadata, with explicit conflict handling.
+Independent format adapters will translate document positions into durable locators. A single active reader will own navigation while progress remains per book. Sync providers should receive only eligible reading data and metadata, with explicit conflict handling.
 
 See [foundation decisions](decisions/0001-foundation.md) and [interface decisions](decisions/0002-interface.md).

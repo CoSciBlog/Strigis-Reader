@@ -1,5 +1,11 @@
 # Development log
 
+## 2026-12-21 · Stage 3 · 0.1.0-alpha.3
+
+Branched feature/local-libraries from 371c64c after reviewing stage 2. Added SQLite catalog and reading-data migrations, Windows and Android file access, incremental scans, fingerprint matching, local metadata, thumbnails and responsive library management. Original books stay untouched.
+
+Verification caught nested JSON encoding in grouped file summaries and a bad Palm test fixture. Corrected both and added upgrade and edition tests. Screenshot review improved the phone toolbar. The final suite passed 12 Rust, 8 Vitest and 16 Playwright checks. Built both debug artifacts at 9c2b913117f0 and verified the Windows application and Android package. No Android device was available. See [the stage 3 report](stages/03-libraries.md) for hashes, format limits and pending device checks. No push or publication.
+
 ## 2026-12-21 · Stage 2 · 0.1.0-alpha.2
 
 Reviewed the clean stage 1 workspace at eb2bc60. Created feature/adaptive-interface. The new brief assigned stage 2 to navigation, settings, diagnostics and branding. Updated the proposed roadmap accordingly.

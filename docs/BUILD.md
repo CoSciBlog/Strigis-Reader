@@ -33,10 +33,10 @@ Use `-DesktopOnly` on both setup and validation to skip Android. Dot-source envi
 | `pnpm android` | src-tauri/gen/android/app/build/outputs/apk/universal/debug/app-universal-debug.apk |
 | `pnpm tauri android dev` | Interactive development on an authorized device or emulator |
 
-The APK task passes `--target aarch64`. Despite the output directory name it contains ARM64 only. Use `pnpm tauri android build --debug --apk --target x86_64` for an x86_64 emulator. A Windows symlink warning is harmless when Tauri confirms a successful copy. Leave system security settings intact. VersionName comes from Tauri. The Android versionCode also identifies the local milestone build on Windows. The stage 2 value is 2. No release signing, installer, portable packaging or publishing is configured.
+The APK task passes `--target aarch64`. Despite the output directory name it contains ARM64 only. Use `pnpm tauri android build --debug --apk --target x86_64` for an x86_64 emulator. A Windows symlink warning is harmless when Tauri confirms a successful copy. Leave system security settings intact. VersionName comes from Tauri. The Android versionCode also identifies the local milestone build on Windows. The stage 3 value is 3. No release signing, installer, portable packaging or publishing is configured.
 
 The Rust build script embeds the current Git commit when available. Diagnostics shows the revision at compilation time. A later documentation commit will have a different hash.
 
 To regenerate icons, run `pnpm tauri icon assets/design/icon.json -o .tools/stage2-icons`. Copy the generated icon.ico, icon.png, 32x32.png and 128x128.png to src-tauri/icons, and the contents of the generated android folder into src-tauri/gen/android/app/src/main/res. Keep the existing source artwork intact.
 
-See [testing](TESTING.md) and [the verification report](stages/02-interface.md).
+See [testing](TESTING.md) and [the verification report](stages/03-libraries.md).

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.0-alpha.3 (unreleased)
+
+- Added independent local libraries, Windows and Android file and folder selection, recursive refresh, cancellation and optional managed copies.
+- Added SQLite migrations, content fingerprints, duplicate detection, missing-file tracking, relinking and preferred files for multi-format books.
+- Added offline detection of EPUB, PDF, CBZ, MOBI, AZW3, FB2 and TXT, local metadata overrides and bounded cover thumbnails.
+- Added searchable grid, gallery, compact, detailed and folder views with sorting, filters, series groups, favorites, collections and batch changes. Home links to recent additions and favorites.
+- Added structured scan diagnostics and synthetic tests. Android device verification remains pending. Reading and synchronization remain future work.
+
 ## 0.1.0-alpha.2 (unreleased)
 
 - Added responsive home, navigation and settings layouts, original owl icon variations, a launch screen and an offline lake illustration.
