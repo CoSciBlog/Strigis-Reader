@@ -203,8 +203,7 @@ def verify_mobile(path, record, revision, debug=False):
                     "Expected unsigned APK")
     allowed = {"android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE",
                APP_ID + ".DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"}
-    if debug:
-        allowed.add("android.permission.ACCESS_LOCAL_NETWORK")
+    allowed.add("android.permission.ACCESS_LOCAL_NETWORK")
     require(permissions <= allowed, f"Review unexpected permissions {permissions - allowed}")
     print(path.name, "verified", sorted(permissions))
 

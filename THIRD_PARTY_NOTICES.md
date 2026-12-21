@@ -1,6 +1,8 @@
 # Third-party notices
 
-[The component inventory](docs/dependencies.csv) records version, source, upstream author or project, SPDX expression and redistribution notes for all 160 npm lock entries, 433 external Cargo packages and 80 resolved Maven runtime modules or constraints. This includes platform variants and build-only dependencies. Where metadata omits individual authors, project contributors are credited collectively. Upstream files govern copyright and licensing.
+[The component inventory](docs/dependencies.csv) records version, source, upstream author or project, SPDX expression and redistribution notes for all 160 npm lock entries, 441 external Cargo packages and 80 resolved Maven runtime modules or constraints. This includes platform variants and build-only dependencies. Where metadata omits individual authors, project contributors are credited collectively. Upstream files govern copyright and licensing.
+
+Network library sources add [suppaftp](docs/licenses/suppaftp-13.1.0.txt) 13.1.0 under the MIT option. The FTP build includes lazy-regex and its proc macros (Canop, MIT) and Jiff. The lockfile also covers portable-atomic and portable-atomic-util. The generated texts include the Canop license and the additional dependency notices. DAV reuses the HTTPS stack and percent-encoding. SMB access uses OS services. No cloud provider SDKs or trademarks are bundled.
 
 For stage 10 the Windows and Android distribution builds include the inventory, this document, the reviewed offline texts and additional package licenses generated from local build caches. The notices ZIP also contains the exact five MPL-covered Rust crate archives under source/. See the [MPL distribution guidance](https://www.mozilla.org/en-US/MPL/2.0/FAQ/). Retain these files with any authorized copy. NSIS 3.13 and Tauri's NSIS plugin are installer tooling. The beta remains subject to final review of the target-specific payload, applicable notices and artwork permissions.
 

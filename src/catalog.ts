@@ -6,6 +6,20 @@ export interface Named {
 export interface Library extends Named {
   copy: number;
   recursive: number;
+  network?: NetworkSource[];
+  systemSmb?: boolean;
+}
+export type NetworkProvider = "nextcloud" | "webdav" | "ftp" | "smb";
+export interface NetworkSource extends Named {
+  provider: NetworkProvider;
+}
+export interface NetworkConfig {
+  provider: NetworkProvider;
+  server: string;
+  path: string;
+  user: string;
+  password: string;
+  allowPlainFtp: boolean;
 }
 export interface Location {
   folder: string;
@@ -50,6 +64,7 @@ export interface Results {
   collections: Named[];
 }
 export interface Progress {
+  networkError?: string;
   busy: boolean;
   cancelled: boolean;
   visited: number;
@@ -65,6 +80,10 @@ export interface Progress {
 }
 export type ScanMode = "files" | "folder" | "refresh";
 export type Action =
+  | { op: "localAccess" }
+  | { op: "browseNetwork"; config: NetworkConfig }
+  | { op: "connectNetwork"; library: string; name: string; config: NetworkConfig }
+  | { op: "disconnectNetwork"; library: string; source: string }
   | { op: "create"; name: string }
   | { op: "collection"; name: string; library: string }
   | { op: "remove" | "books"; library: string }

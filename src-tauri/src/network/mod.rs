@@ -1,0 +1,335 @@
+//! Device-local, read-only directory sources. Credentials and remote locators
+//! never enter the reader, sync protocol, diagnostic events or backup records.
+mod dav;
+mod ftp;
+mod smb;
+#[cfg(test)]
+mod tests;
+#[cfg(test)]
+pub(crate) use tests::exercise_dav;
+
+use crate::{
+    catalog::{Failure, Result, id},
+    storage::{Entry, Storage},
+};
+use rusqlite::{Connection, params};
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
+use std::{
+    io::{Read, Write},
+    sync::atomic::{AtomicBool, Ordering},
+    time::{Duration, Instant},
+};
+use url::Url;
+
+pub const PAGE_LIMIT: usize = 5000;
+pub const SCAN_LIMIT: u64 = 2 * 1024 * 1024 * 1024;
+const FILE_LIMIT: u64 = 256 * 1024 * 1024;
+const LIST_BYTES: u64 = 4 * 1024 * 1024;
+const BAD: Failure = Failure("networkConfig");
+const LIST: Failure = Failure("networkFolder");
+const IO: Failure = Failure("networkIo");
+const AUTH: Failure = Failure("networkAuth");
+const LIMIT: Failure = Failure("networkLimit");
+
+#[derive(Deserialize, Serialize, Clone, Copy, PartialEq)]
+#[serde(rename_all = "lowercase")]
+pub enum Kind {
+    Nextcloud,
+    Webdav,
+    Ftp,
+    Smb,
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct Config {
+    pub provider: Kind,
+    pub server: String,
+    pub path: String,
+    pub user: String,
+    pub password: String,
+    pub allow_plain_ftp: bool,
+}
+
+#[derive(Deserialize, Serialize)]
+struct Record {
+    library: String,
+    source: String,
+    config: Config,
+}
+
+pub trait Folder {
+    fn root(&self) -> String;
+    fn list(&mut self, location: &str) -> Result<Vec<Entry>>;
+    fn fetch(&mut self, location: &str, transfer: &mut Transfer<'_>) -> Result<()>;
+}
+
+pub struct Transfer<'a> {
+    out: &'a mut dyn Write,
+    cancel: &'a AtomicBool,
+    remaining: &'a mut u64,
+    limit: u64,
+}
+impl<'a> Transfer<'a> {
+    pub fn new(
+        out: &'a mut dyn Write,
+        cancel: &'a AtomicBool,
+        remaining: &'a mut u64,
+        size: i64,
+    ) -> Result<Self> {
+        if size > FILE_LIMIT as i64 {
+            return Err(Failure("fileLimit"));
+        }
+        if size >= 0 && size as u64 > *remaining {
+            return Err(LIMIT);
+        }
+        Ok(Self {
+            out,
+            cancel,
+            remaining,
+            limit: if size < 0 { FILE_LIMIT } else { size as u64 },
+        })
+    }
+    fn receive(&mut self, mut reader: impl Read) -> Result<()> {
+        let start = Instant::now();
+        let mut buffer = vec![0; 65536];
+        loop {
+            if self.cancel.load(Ordering::Relaxed) {
+                return Err(Failure("cancelled"));
+            }
+            if start.elapsed() > Duration::from_secs(300) {
+                return Err(IO);
+            }
+            let n = reader.read(&mut buffer).map_err(|_| IO)?;
+            if n == 0 {
+                return Ok(());
+            }
+            self.limit = self
+                .limit
+                .checked_sub(n as u64)
+                .ok_or(Failure("fileLimit"))?;
+            *self.remaining = self.remaining.checked_sub(n as u64).ok_or(LIMIT)?;
+            self.out.write_all(&buffer[..n])?;
+        }
+    }
+}
+
+fn listing(reader: impl Read) -> Result<String> {
+    let mut bytes = Vec::new();
+    reader
+        .take(LIST_BYTES + 1)
+        .read_to_end(&mut bytes)
+        .map_err(|_| IO)?;
+    if bytes.len() as u64 > LIST_BYTES {
+        return Err(LIMIT);
+    }
+    String::from_utf8(bytes).map_err(|_| LIST)
+}
+
+pub fn supported(name: &str) -> bool {
+    name.rsplit_once('.').is_some_and(|(_, ext)| {
+        matches!(
+            ext.to_ascii_lowercase().as_str(),
+            "epub" | "pdf" | "cbz" | "mobi" | "azw3" | "fb2" | "txt"
+        )
+    })
+}
+
+pub fn component(name: &str) -> Result<()> {
+    if name.is_empty()
+        || name.len() > 512
+        || matches!(name, "." | "..")
+        || name.contains(['/', '\\'])
+        || name.chars().any(char::is_control)
+    {
+        return Err(LIST);
+    }
+    Ok(())
+}
+
+fn stamp(revision: &str) -> i64 {
+    if revision.is_empty() {
+        return 0;
+    }
+    i64::from_be_bytes(Sha256::digest(revision)[..8].try_into().unwrap()) & i64::MAX
+}
+
+impl Config {
+    fn validate(&self) -> Result<()> {
+        if self.server.trim().is_empty()
+            || self.server.len() > 4096
+            || self.path.len() > 2048
+            || self.server.chars().any(char::is_control)
+            || self.user.len() > 512
+            || self.password.len() > 4096
+            || self.user.contains(':')
+            || self
+                .user
+                .chars()
+                .chain(self.password.chars())
+                .any(char::is_control)
+            || self
+                .path
+                .trim_matches('/')
+                .split('/')
+                .filter(|_| !self.path.trim_matches('/').is_empty())
+                .any(|s| component(s).is_err())
+            || (self.provider == Kind::Ftp && !self.allow_plain_ftp)
+            || (self.provider == Kind::Smb && (!self.user.is_empty() || !self.password.is_empty()))
+            || (self.provider == Kind::Nextcloud
+                && (component(&self.user).is_err() || self.password.is_empty()))
+            || (self.user.is_empty() && !self.password.is_empty())
+        {
+            return Err(BAD);
+        }
+        Ok(())
+    }
+    fn url(&self, scheme: &str) -> Result<Url> {
+        let raw = self.server.trim();
+        if raw.contains(['@', '\\', '?', '#']) || raw.len() > 1024 {
+            return Err(BAD);
+        }
+        let url = Url::parse(raw).map_err(|_| BAD)?;
+        if url.scheme() != scheme
+            || !url.has_host()
+            || !url.username().is_empty()
+            || url.password().is_some()
+            || url.port() == Some(0)
+        {
+            return Err(BAD);
+        }
+        Ok(url)
+    }
+    fn open<'a>(&self, storage: &'a dyn Storage) -> Result<Box<dyn Folder + 'a>> {
+        self.validate()?;
+        Ok(match self.provider {
+            Kind::Nextcloud | Kind::Webdav => Box::new(dav::Dav::new(self)?),
+            Kind::Ftp => Box::new(ftp::Ftp::new(self)?),
+            Kind::Smb => Box::new(smb::Share::new(storage, self)?),
+        })
+    }
+}
+
+pub fn browse(storage: &dyn Storage, config: &Config) -> Result<Value> {
+    #[cfg(target_os = "android")]
+    if config.provider == Kind::Smb {
+        return Err(BAD);
+    }
+    let mut client = config.open(storage)?;
+    let items = client.list(&client.root())?;
+    if items.len() > PAGE_LIMIT {
+        return Err(LIMIT);
+    }
+    let mut folders = Vec::new();
+    let mut count = 0;
+    for item in items {
+        component(&item.name)?;
+        if item.directory {
+            folders.push(item.name)
+        } else if supported(&item.name) {
+            count += 1
+        }
+    }
+    folders.sort_unstable();
+    Ok(json!({"folders":folders,"books":count}))
+}
+
+pub fn connect(
+    db: &mut Connection,
+    storage: &dyn Storage,
+    library: &str,
+    name: &str,
+    config: Config,
+) -> Result<String> {
+    let name = name.trim();
+    if component(name).is_err() || name.len() > 160 {
+        return Err(Failure("name"));
+    }
+    #[cfg(target_os = "android")]
+    let config = if config.provider == Kind::Smb {
+        let server = storage
+            .pick("folder")?
+            .into_iter()
+            .next()
+            .ok_or(Failure("cancelled"))?;
+        Config {
+            server,
+            path: String::new(),
+            ..config
+        }
+    } else {
+        config
+    };
+    let mut client = config.open(storage)?;
+    if client.list(&client.root())?.len() > PAGE_LIMIT {
+        return Err(LIMIT);
+    }
+    let source = id();
+    let key = serde_json::to_vec(&(
+        config.provider,
+        config.server.trim_end_matches('/'),
+        config.path.trim_matches('/'),
+        &config.user,
+    ))
+    .map_err(|_| BAD)?;
+    use base64::prelude::*;
+    let locator = format!(
+        "network:{}",
+        BASE64_URL_SAFE_NO_PAD.encode(Sha256::digest(key))
+    );
+    let provider = json!(config.provider);
+    let record = Record {
+        library: library.into(),
+        source: source.clone(),
+        config,
+    };
+    let sealed = storage.vault(true, &serde_json::to_string(&record).map_err(|_| BAD)?)?;
+    let tx = db.transaction()?;
+    if tx.execute(
+        "INSERT OR IGNORE INTO sources VALUES(?,?,?,?,1,1)",
+        params![source, library, locator, format!("{name}/")],
+    )? == 0
+    {
+        return Err(Failure("networkDuplicate"));
+    }
+    tx.execute(
+        "INSERT INTO network_folders VALUES(?,?,?)",
+        params![source, provider.as_str(), sealed],
+    )?;
+    tx.commit()?;
+    Ok(source)
+}
+
+pub fn load<'a>(
+    db: &Connection,
+    storage: &'a dyn Storage,
+    library: &str,
+    source: &str,
+) -> Result<Box<dyn Folder + 'a>> {
+    let sealed: String = db.query_row(
+        "SELECT sealed FROM network_folders WHERE source=?",
+        [source],
+        |r| r.get(0),
+    )?;
+    let record: Record =
+        serde_json::from_str(&storage.vault(false, &sealed)?).map_err(|_| Failure("vault"))?;
+    if record.library != library || record.source != source {
+        return Err(Failure("vault"));
+    }
+    record.config.open(storage)
+}
+
+pub fn disconnect(db: &mut Connection, library: &str, source: &str) -> Result<()> {
+    let tx = db.transaction()?;
+    if tx.execute("UPDATE sources SET locator='archive:'||id WHERE library=? AND id=? AND id IN (SELECT source FROM network_folders)",params![library,source])?!=1{return Err(BAD)}
+    tx.execute("DELETE FROM network_folders WHERE source=?", [source])?;
+    tx.execute(
+        "DELETE FROM file_references WHERE source=? AND locator LIKE 'network:%'",
+        [source],
+    )?;
+    tx.execute("DELETE FROM sources WHERE id=? AND NOT EXISTS(SELECT 1 FROM file_references WHERE source=sources.id)",[source])?;
+    tx.commit()?;
+    Ok(())
+}

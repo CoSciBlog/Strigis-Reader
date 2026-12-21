@@ -40,11 +40,26 @@ class DAV(BaseHTTPRequestHandler):
 
     def do_PROPFIND(self):
         if self.authorized():
+            if self.headers.get("Depth") == "1":
+                n = int(self.headers.get("Content-Length", "0"))
+                self.rfile.read(n)
+                if self.path != "/dav/" and not self.path.startswith("/remote.php/dav/files/"):
+                    return self.send(404)
+                def row(suffix, kind):
+                    return (f'<d:response><d:href>{self.path}{suffix}</d:href><d:propstat>'
+                            f'<d:prop><d:resourcetype>{kind}</d:resourcetype><d:getetag>"one"</d:getetag>'
+                            '</d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>')
+                body = ('<d:multistatus xmlns:d="DAV:">' + row("", "<d:collection/>") +
+                        row("B%C3%BCcher%20%231/", "<d:collection/>") +
+                        row("Jetty.txt", "") + '</d:multistatus>')
+                return self.send(207, body.encode())
             self.send(207 if self.headers.get("Depth") == "0" else 400)
 
     def do_GET(self):
         if not self.authorized():
             return
+        if self.path.endswith("/Jetty.txt"):
+            return self.send(200, b"The last boat left the jetty.")
         if self.path == "/opds":
             return self.send(200, b'{"metadata":{"title":"Shelf"},"publications":['
                 b'{"metadata":{"title":"Shore"},"links":[{"href":"/book.txt",'

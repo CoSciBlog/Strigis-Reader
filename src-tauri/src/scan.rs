@@ -1,7 +1,7 @@
 use crate::{
     catalog::{self, Catalog, Failure, Mode, Result, id},
     formats::{Embedded, Metadata, MetadataProvider},
-    log,
+    log, network,
     storage::{Entry, Storage},
 };
 use rusqlite::{Connection, OptionalExtension, params};
@@ -29,6 +29,8 @@ pub struct Progress {
     failed: usize,
     missing: i64,
     artwork: usize,
+    #[serde(rename = "networkError", skip_serializing_if = "Option::is_none")]
+    network_error: Option<&'static str>,
 }
 
 struct Root {
@@ -46,6 +48,7 @@ struct Scan<'a> {
     recursive: bool,
     expected: Option<String>,
     report: Progress,
+    remaining: u64,
 }
 
 pub fn start(
@@ -76,6 +79,7 @@ pub fn start(
             busy: true,
             ..Default::default()
         },
+        remaining: network::SCAN_LIMIT,
     };
     scan.publish();
     log("info", "scan.started");
@@ -109,11 +113,16 @@ impl Scan<'_> {
     }
     fn run(&mut self, mode: Mode, copy: bool) -> Result<()> {
         let mut roots = Vec::new();
-        if mode == Mode::Refresh {
+        if matches!(mode, Mode::Refresh | Mode::Network(_)) {
+            let only = if let Mode::Network(source) = mode {
+                Some(source)
+            } else {
+                None
+            };
             roots = self
                 .db
-                .prepare("SELECT id,locator,directory,managed FROM sources WHERE library=?")?
-                .query_map([self.lib], |r| {
+                .prepare("SELECT id,locator,directory,managed FROM sources WHERE library=?1 AND (?2 IS NULL OR id=?2)")?
+                .query_map(params![self.lib,only], |r| {
                     Ok(Root {
                         key: r.get(0)?,
                         uri: r.get(1)?,
@@ -161,15 +170,83 @@ impl Scan<'_> {
                 )?;
                 continue;
             }
-            match self.walk(&root) {
+            let remote = root.uri.starts_with("network:");
+            let result = if root.uri.starts_with("archive:") {
+                self.check_copies(&root)
+            } else if remote {
+                self.check_copies(&root)
+                    .and_then(|_| self.walk_network(&root))
+            } else {
+                self.walk(&root)
+            };
+            match result {
                 Err(Failure("cancelled")) => {
                     self.report.cancelled = true;
                     break;
                 }
+                Err(Failure(code)) if remote && code != "database" => {
+                    self.report.network_error = Some(code);
+                    self.report.failed += 1;
+                    self.publish();
+                    log("warn", "import.failed");
+                }
                 other => other?,
             }
         }
-        self.report.missing=self.db.query_row("SELECT count(*) FROM files f WHERE library=? AND NOT EXISTS(SELECT 1 FROM file_references WHERE file=f.id AND missing=0)",[self.lib],|r|r.get(0))?;
+        self.report.missing=self.db.query_row("SELECT count(*) FROM files f WHERE library=? AND NOT EXISTS(SELECT 1 FROM file_references WHERE file=f.id AND missing=0 AND locator NOT LIKE 'network:%')",[self.lib],|r|r.get(0))?;
+        Ok(())
+    }
+
+    fn walk_network(&mut self, root: &Root) -> Result<()> {
+        self.check()?;
+        let mut provider = network::load(self.db, self.storage, self.lib, &root.key)?;
+        let mut queue = vec![(provider.root(), String::new(), 0u32)];
+        let mut seen = HashSet::new();
+        let mut entries = 0;
+        while let Some((path, folder, depth)) = queue.pop() {
+            self.check()?;
+            if !seen.insert(path.clone()) {
+                continue;
+            }
+            let items = provider.list(&path)?;
+            entries += items.len();
+            if entries > 50_000 || items.len() > network::PAGE_LIMIT {
+                return Err(Failure("networkLimit"));
+            }
+            for mut item in items {
+                self.check()?;
+                network::component(&item.name)?;
+                if item.directory {
+                    if self.recursive {
+                        if depth >= 32 || folder.len() + item.name.len() > 4096 {
+                            return Err(Failure("networkLimit"));
+                        }
+                        queue.push((item.locator, format!("{folder}{}/", item.name), depth + 1));
+                    }
+                    continue;
+                }
+                self.report.visited += 1;
+                if !network::supported(&item.name) {
+                    self.report.unsupported += 1;
+                    continue;
+                }
+                let path =
+                    std::mem::replace(&mut item.locator, format!("network:{folder}{}", item.name));
+                match self.process(root, &item, &folder, Some((&mut *provider, &path))) {
+                    Ok(()) => {}
+                    Err(Failure("invalid" | "unsupported")) => self.report.invalid += 1,
+                    Err(Failure("fileLimit")) => {
+                        self.report.failed += 1;
+                        self.report.network_error = Some("fileLimit");
+                    }
+                    Err(e) => return Err(e),
+                }
+                self.publish();
+            }
+        }
+        self.check()?;
+        // Only forget revision hints after a complete listing. Local copies survive.
+        self.db.execute("DELETE FROM file_references WHERE source=? AND locator LIKE 'network:%' AND generation<>? AND (? OR folder='')",params![root.key,self.generation,self.recursive])?;
         Ok(())
     }
 
@@ -221,7 +298,7 @@ impl Scan<'_> {
                     continue;
                 }
                 self.report.visited += 1;
-                match self.process(root, &entry, &folder) {
+                match self.process(root, &entry, &folder, None) {
                     Ok(()) => {}
                     Err(Failure("invalid")) => {
                         self.report.invalid += 1;
@@ -251,6 +328,9 @@ impl Scan<'_> {
             // A shallow refresh cannot infer anything about descendants.
             self.db.execute("UPDATE file_references SET missing=1 WHERE source=? AND generation<>? AND (? OR folder='') AND locator NOT LIKE 'managed:%'",params![root.key,self.generation,self.recursive])?;
         }
+        self.check_copies(root)
+    }
+    fn check_copies(&self, root: &Root) -> Result<()> {
         if root.copy {
             let mut stmt = self.db.prepare(
                 "SELECT locator FROM file_references WHERE source=? AND locator LIKE 'managed:%'",
@@ -280,7 +360,13 @@ impl Scan<'_> {
         )?;
         Ok(())
     }
-    fn process(&mut self, root: &Root, e: &Entry, folder: &str) -> Result<()> {
+    fn process(
+        &mut self,
+        root: &Root,
+        e: &Entry,
+        folder: &str,
+        remote: Option<(&mut dyn network::Folder, &str)>,
+    ) -> Result<()> {
         if self.expected.is_none() && e.stamp > 0 && e.size >= 0 {
             let prior:Option<String>=self.db.query_row("SELECT fingerprint FROM file_references r JOIN files f ON f.id=r.file WHERE source=? AND locator=? AND stamp=? AND r.size=? AND missing=0",params![root.key,e.locator,e.stamp,e.size],|r|r.get(0)).optional()?;
             if let Some(fp) = prior
@@ -294,13 +380,25 @@ impl Scan<'_> {
                 return Ok(());
             }
         }
-        let mut file = self.storage.open(&e.locator)?;
-        let mut temp = if root.copy || file.stream_position().is_err() {
+        let downloaded = remote.is_some();
+        let (mut file, mut temp) = if let Some((provider, path)) = remote {
             let dir = self.state.copies();
             std::fs::create_dir_all(&dir)?;
-            Some(NamedTempFile::new_in(&dir)?)
+            let mut tmp = NamedTempFile::new_in(dir)?;
+            let mut transfer =
+                network::Transfer::new(&mut tmp, &self.state.cancel, &mut self.remaining, e.size)?;
+            provider.fetch(path, &mut transfer)?;
+            (tmp.reopen()?, Some(tmp))
         } else {
-            None
+            let mut file = self.storage.open(&e.locator)?;
+            let temp = if root.copy || file.stream_position().is_err() {
+                let dir = self.state.copies();
+                std::fs::create_dir_all(&dir)?;
+                Some(NamedTempFile::new_in(&dir)?)
+            } else {
+                None
+            };
+            (file, temp)
         };
         let mut hash = Sha256::new();
         let mut size = 0i64;
@@ -313,7 +411,7 @@ impl Scan<'_> {
             }
             size += n as i64;
             hash.update(&buf[..n]);
-            if let Some(t) = temp.as_mut() {
+            if !downloaded && let Some(t) = temp.as_mut() {
                 t.write_all(&buf[..n])?;
             }
         }
@@ -341,6 +439,7 @@ impl Scan<'_> {
             .optional()?;
         let publication = if existing.is_none() {
             let data = temp.as_mut().map_or(&mut file, NamedTempFile::as_file_mut);
+            data.rewind()?;
             let publication = Embedded.inspect(data, &e.name).map_err(Failure)?;
             log("info", "metadata.read");
             Some(publication)

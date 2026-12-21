@@ -1,6 +1,6 @@
 [package]
 name = "strigis-reader"
-version = "0.1.0-beta.2"
+version = "0.1.0-beta.3"
 description = "Offline-first book and comic reader"
 edition = "2024"
 license = "MIT"
@@ -29,6 +29,8 @@ ureq = { version = "=3.6.0", default-features = false, features = ["rustls-no-pr
 rustls = { version = "=0.23.49", default-features = false, features = ["std", "ring", "tls12"] }
 ring = "=0.17.14"
 url = "=2.5.9"
+percent-encoding = "=2.3.2"
+suppaftp = { version = "=13.1.0", default-features = false }
 
 [target.'cfg(target_os = "android")'.dependencies]
 jni = "=0.21.1"

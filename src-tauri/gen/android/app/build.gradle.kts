@@ -22,8 +22,8 @@ android {
         applicationId = "io.github.cosciblog.strigisreader"
         minSdk = 30
         targetSdk = 37
-        versionCode = tauriProperties.getProperty("tauri.android.versionCode", "10").toInt()
-        versionName = tauriProperties.getProperty("tauri.android.versionName", "0.1.0-beta.2")
+        versionCode = tauriProperties.getProperty("tauri.android.versionCode", "11").toInt()
+        versionName = tauriProperties.getProperty("tauri.android.versionName", "0.1.0-beta.3")
     }
     buildTypes {
         getByName("debug") {

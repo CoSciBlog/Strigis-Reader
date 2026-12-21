@@ -232,6 +232,9 @@ crates.io,ipnet,2.12.3,https://crates.io/crates/ipnet/2.12.3,Kris Price,MIT OR A
 crates.io,itoa,1.0.19,https://crates.io/crates/itoa/1.0.19,David Tolnay,MIT OR Apache-2.0,Retain MIT copyright and permission notice
 crates.io,javascriptcore-rs,2.1.0,https://crates.io/crates/javascriptcore-rs/2.1.0,javascriptcore-rs contributors (see upstream),MIT,Retain MIT copyright and permission notice
 crates.io,javascriptcore-rs-sys,2.1.0,https://crates.io/crates/javascriptcore-rs-sys/2.1.0,The Gtk-rs Project Developers,MIT,Retain MIT copyright and permission notice
+crates.io,jiff,1.1.1,https://crates.io/crates/jiff/1.1.1,Andrew Gallant,Unlicense OR MIT,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+crates.io,jiff-core,1.1.1,https://crates.io/crates/jiff-core/1.1.1,Andrew Gallant,Unlicense OR MIT,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+crates.io,jiff-static,1.1.1,https://crates.io/crates/jiff-static/1.1.1,Andrew Gallant,Unlicense OR MIT,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
 crates.io,jni,0.21.1,https://crates.io/crates/jni/0.21.1,Josh Chase,MIT OR Apache-2.0,Retain MIT copyright and permission notice
 crates.io,jni-sys,0.3.1,https://crates.io/crates/jni-sys/0.3.1,Steven Fackler,MIT OR Apache-2.0,Retain MIT copyright and permission notice
 crates.io,jni-sys,0.4.1,https://crates.io/crates/jni-sys/0.4.1,"Steven Fackler, Robert Bragg",MIT OR Apache-2.0,Retain MIT copyright and permission notice
@@ -240,6 +243,8 @@ crates.io,js-sys,0.3.107,https://crates.io/crates/js-sys/0.3.107,The wasm-bindge
 crates.io,json-patch,5.0.0,https://crates.io/crates/json-patch/5.0.0,Ivan Dubrov,MIT OR Apache-2.0,Retain MIT copyright and permission notice
 crates.io,jsonptr,0.8.2,https://crates.io/crates/jsonptr/0.8.2,"chance dinkins, André Sá de Mello, Oliver Wangler",MIT OR Apache-2.0,Retain MIT copyright and permission notice
 crates.io,keyboard-types,0.8.3,https://crates.io/crates/keyboard-types/0.8.3,Pyfisch,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,lazy-regex,3.6.2,https://crates.io/crates/lazy-regex/3.6.2,Canop,MIT,Retain MIT copyright and permission notice
+crates.io,lazy-regex-proc_macros,3.6.2,https://crates.io/crates/lazy-regex-proc_macros/3.6.2,Canop,MIT,Retain MIT copyright and permission notice
 crates.io,libappindicator,0.10.0,https://crates.io/crates/libappindicator/0.10.0,libappindicator contributors (see upstream),Apache-2.0 OR MIT,Retain MIT copyright and permission notice
 crates.io,libappindicator-sys,0.10.0,https://crates.io/crates/libappindicator-sys/0.10.0,libappindicator-sys contributors (see upstream),Apache-2.0 OR MIT,Retain MIT copyright and permission notice
 crates.io,libc,0.2.192,https://crates.io/crates/libc/0.2.192,libc contributors (see upstream),MIT OR Apache-2.0,Retain MIT copyright and permission notice
@@ -305,6 +310,8 @@ crates.io,pin-project-lite,0.2.19,https://crates.io/crates/pin-project-lite/0.2.
 crates.io,pkg-config,0.3.34,https://crates.io/crates/pkg-config/0.3.34,Alex Crichton,MIT OR Apache-2.0,Retain MIT copyright and permission notice
 crates.io,plist,1.11.0,https://crates.io/crates/plist/1.11.0,Ed Barnard,MIT,Retain MIT copyright and permission notice
 crates.io,png,0.18.1,https://crates.io/crates/png/0.18.1,The image-rs Developers,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,portable-atomic,1.15.0,https://crates.io/crates/portable-atomic/1.15.0,portable-atomic contributors (see upstream),Apache-2.0 OR MIT,Retain MIT copyright and permission notice
+crates.io,portable-atomic-util,0.2.8,https://crates.io/crates/portable-atomic-util/0.2.8,portable-atomic-util contributors (see upstream),Apache-2.0 OR MIT,Retain MIT copyright and permission notice
 crates.io,potential_utf,0.1.6,https://crates.io/crates/potential_utf/0.1.6,The ICU4X Project Developers,Unicode-3.0,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
 crates.io,powerfmt,0.2.1,https://crates.io/crates/powerfmt/0.2.1,Jacob Pratt,MIT OR Apache-2.0,Retain MIT copyright and permission notice
 crates.io,precomputed-hash,0.1.1,https://crates.io/crates/precomputed-hash/0.1.1,Emilio Cobos Álvarez,MIT,Retain MIT copyright and permission notice
@@ -370,6 +377,7 @@ crates.io,string_cache,0.11.0,https://crates.io/crates/string_cache/0.11.0,The S
 crates.io,string_cache_codegen,0.11.2,https://crates.io/crates/string_cache_codegen/0.11.2,The Servo Project Developers,MIT OR Apache-2.0,Retain MIT copyright and permission notice
 crates.io,strsim,0.11.1,https://crates.io/crates/strsim/0.11.1,"Danny Guo, maxbachmann",MIT,Retain MIT copyright and permission notice
 crates.io,subtle,2.6.1,https://crates.io/crates/subtle/2.6.1,"Isis Lovecruft, Henry de Valence",BSD-3-Clause,"Include copyright, conditions and disclaimer; respect endorsement restrictions"
+crates.io,suppaftp,13.1.0,https://crates.io/crates/suppaftp/13.1.0,Christian Visintin,MIT OR Apache-2.0,Retain MIT copyright and permission notice
 crates.io,swift-rs,1.0.9,https://crates.io/crates/swift-rs/1.0.9,The swift-rs contributors,MIT OR Apache-2.0,Retain MIT copyright and permission notice
 crates.io,syn,2.0.119,https://crates.io/crates/syn/2.0.119,David Tolnay,MIT OR Apache-2.0,Retain MIT copyright and permission notice
 crates.io,syn,3.0.10,https://crates.io/crates/syn/3.0.10,David Tolnay,MIT OR Apache-2.0,Retain MIT copyright and permission notice

@@ -13,7 +13,7 @@ SELECT json_object(
    'id', x.id, 'format', x.format, 'size', x.size,
    'locations', json((SELECT json_group_array(json_object(
      'name', r.name, 'folder', s.label || r.folder, 'managed', (r.locator LIKE 'managed:%' OR r.locator LIKE 'download:%' OR r.locator LIKE 'local-download:%'), 'missing', r.missing
-   )) FROM file_references r JOIN sources s ON s.id=r.source WHERE r.file=x.id))
+   )) FROM file_references r JOIN sources s ON s.id=r.source WHERE r.file=x.id AND r.locator NOT LIKE 'network:%'))
  )) FROM editions e JOIN files x ON x.edition=e.id WHERE e.book=b.id))
 )
 FROM books b JOIN files f ON f.id=b.preferred

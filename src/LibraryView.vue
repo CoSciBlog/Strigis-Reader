@@ -34,6 +34,7 @@ import {
   type Results,
   selectBooks,
 } from "./catalog";
+import NetworkFolders from "./NetworkFolders.vue";
 import ReaderView from "./reader/ReaderView.vue";
 import { useCloud } from "./sync/cloud";
 import "./library.css";
@@ -178,7 +179,7 @@ async function run(action: Action) {
   if (busy.value) return;
   busy.value = true;
   problem.value = "";
-  const scanning = action.op === "scan" || action.op === "relink";
+  const scanning = action.op === "scan" || action.op === "relink" || action.op === "connectNetwork";
   try {
     if (scanning) {
       progress.value = undefined;
@@ -195,6 +196,7 @@ async function run(action: Action) {
       more.value = true;
     }
     if (action.op === "deleteCollection") filters.collection = "";
+    if (action.op === "disconnectNetwork") progress.value = undefined;
     await load(action.op === "create" ? (result as string) : library.value);
     if (action.op === "save" || action.op === "reset" || action.op === "prefer") {
       edit.value = false;
@@ -366,6 +368,15 @@ onUnmounted(stop);
           >
             <FolderPlus />{{ t("shelf.folderAdd") }}
           </button>
+          <NetworkFolders
+            :key="library"
+            :library="current"
+            :busy="busy"
+            :progress="progress"
+            :problem="problem"
+            :submit="run"
+            @clear="problem = ''"
+          />
           <button
             type="button"
             class="chip"
@@ -437,7 +448,16 @@ onUnmounted(stop);
             </button>
           </div>
           <p v-if="progress.denied">{{ t("shelf.errors.permission") }}</p>
-          <p v-if="progress.failed">{{ t("shelf.errors.io") }}</p>
+          <p v-if="progress.networkError">
+            {{
+              t(
+                te(`shelf.errors.${progress.networkError}`)
+                  ? `shelf.errors.${progress.networkError}`
+                  : "shelf.errors.io",
+              )
+            }}
+          </p>
+          <p v-else-if="progress.failed">{{ t("shelf.errors.io") }}</p>
           <p v-if="progress.invalid">{{ t("shelf.errors.invalid") }}</p>
         </div>
         <div class="tools browsing">

@@ -198,7 +198,7 @@ fn snapshot(
     size: u64,
     cancel: &impl Fn() -> bool,
 ) -> Result<File> {
-    let mut stmt=db.prepare("SELECT locator FROM file_references WHERE file=? AND missing=0 ORDER BY locator LIKE 'managed:%' DESC").map_err(|_|"database")?;
+    let mut stmt=db.prepare("SELECT locator FROM file_references WHERE file=? AND missing=0 AND locator NOT LIKE 'network:%' ORDER BY locator LIKE 'managed:%' DESC").map_err(|_|"database")?;
     let refs = stmt
         .query_map([file], |r| r.get::<_, String>(0))
         .map_err(|_| "database")?;

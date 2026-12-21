@@ -1,7 +1,7 @@
 use crate::{
     database,
     formats::{self, Metadata},
-    log,
+    log, network,
     scan::{self, Progress},
     storage::{Native, Storage},
 };
@@ -90,6 +90,19 @@ pub enum Request {
         library: String,
         mode: Mode,
     },
+    BrowseNetwork {
+        config: Box<network::Config>,
+    },
+    ConnectNetwork {
+        library: String,
+        name: String,
+        config: Box<network::Config>,
+    },
+    DisconnectNetwork {
+        library: String,
+        source: String,
+    },
+    LocalAccess,
     Relink {
         file: String,
     },
@@ -126,12 +139,14 @@ pub enum Request {
         enabled: bool,
     },
 }
-#[derive(Clone, Copy, Deserialize, PartialEq)]
+#[derive(Clone, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub enum Mode {
     Files,
     Folder,
     Refresh,
+    #[serde(skip)]
+    Network(String),
 }
 
 pub type Result<T> = std::result::Result<T, Failure>;
@@ -284,9 +299,16 @@ impl Catalog {
             List => {
                 return rows(
                     &db,
-                    "SELECT json_object('id',id,'name',name,'recursive',recursive,'copy',copy)
-                 FROM libraries ORDER BY name",
-                    [],
+                    "SELECT json_object('id',id,'name',name,'recursive',recursive,'copy',copy,
+                    'network',json((SELECT json_group_array(json_object(
+                     'id',s.id,'name',rtrim(s.label,'/'),'provider',n.provider))
+                     FROM sources s JOIN network_folders n ON n.source=s.id WHERE s.library=l.id)),
+                    'systemSmb',json(?)) FROM libraries l ORDER BY name",
+                    [if cfg!(target_os = "android") {
+                        "true"
+                    } else {
+                        "false"
+                    }],
                 );
             }
             Home => {
@@ -359,6 +381,26 @@ impl Catalog {
             }
             Scan { library, mode } => {
                 return scan::start(self, &mut db, storage, &library, mode, None);
+            }
+            LocalAccess => return Ok(json!(storage.local_access())),
+            BrowseNetwork { config } => return network::browse(storage, &config),
+            ConnectNetwork {
+                library,
+                name,
+                config,
+            } => {
+                let source = network::connect(&mut db, storage, &library, &name, *config)?;
+                return scan::start(
+                    self,
+                    &mut db,
+                    storage,
+                    &library,
+                    Mode::Network(source),
+                    None,
+                );
+            }
+            DisconnectNetwork { library, source } => {
+                network::disconnect(&mut db, &library, &source)?
             }
             Relink { file } => {
                 let (lib, digest): (String, String) = db.query_row(

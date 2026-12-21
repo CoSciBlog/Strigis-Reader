@@ -1,0 +1,73 @@
+use super::*;
+
+// Windows owns the SMB session. Android owns the granted document tree.
+// Never accept content URIs or native paths from the webview.
+pub(super) struct Share<'a> {
+    storage: &'a dyn Storage,
+    root: String,
+}
+impl<'a> Share<'a> {
+    pub(super) fn new(storage: &'a dyn Storage, config: &Config) -> Result<Self> {
+        #[cfg(windows)]
+        let root = unc(&config.server, &config.path)?;
+        #[cfg(target_os = "android")]
+        let root = {
+            if !config.server.starts_with("content://") || !config.path.is_empty() {
+                return Err(BAD);
+            }
+            config.server.clone()
+        };
+        Ok(Self { storage, root })
+    }
+}
+
+#[cfg(windows)]
+fn unc(server: &str, path: &str) -> Result<String> {
+    let normalized = server.trim().replace('\\', "/");
+    let address = normalized
+        .strip_prefix("smb://")
+        .or_else(|| normalized.strip_prefix("//"))
+        .ok_or(BAD)?;
+    let (host, share) = address.trim_end_matches('/').split_once('/').ok_or(BAD)?;
+    if host.is_empty()
+        || host.len() > 253
+        || host.starts_with('.')
+        || host.ends_with('.')
+        || !host
+            .bytes()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'.' | b'-' | b'_'))
+    {
+        return Err(BAD);
+    }
+    let mut root = format!(r"\\{host}");
+    for part in share
+        .split('/')
+        .chain(path.split('/').filter(|s| !s.is_empty()))
+    {
+        component(part)?;
+        if part.contains([':', '?', '*', '"', '<', '>', '|']) || part.ends_with(['.', ' ']) {
+            return Err(BAD);
+        }
+        root.push('\\');
+        root.push_str(part);
+    }
+    Ok(root)
+}
+
+impl Folder for Share<'_> {
+    fn root(&self) -> String {
+        self.root.clone()
+    }
+    fn list(&mut self, location: &str) -> Result<Vec<Entry>> {
+        self.storage
+            .list(location, true)
+            .map_err(|_| Failure("networkSmb"))
+    }
+    fn fetch(&mut self, location: &str, transfer: &mut Transfer<'_>) -> Result<()> {
+        transfer.receive(
+            self.storage
+                .open(location)
+                .map_err(|_| Failure("networkSmb"))?,
+        )
+    }
+}

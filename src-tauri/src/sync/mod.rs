@@ -1,5 +1,5 @@
 pub mod backup;
-mod dav;
+pub(crate) mod dav;
 mod envelope;
 pub mod opds;
 pub(crate) mod platform;

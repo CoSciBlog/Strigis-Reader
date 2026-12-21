@@ -8,16 +8,35 @@ import android.provider.DocumentsContract.Document
 import androidx.activity.result.ActivityResult
 import app.tauri.annotation.ActivityCallback
 import app.tauri.annotation.Command
+import app.tauri.annotation.Permission
+import app.tauri.annotation.PermissionCallback
 import app.tauri.annotation.TauriPlugin
 import app.tauri.plugin.Invoke
 import app.tauri.plugin.Plugin
 import java.io.FileNotFoundException
 import java.util.concurrent.Executors
 
-@TauriPlugin
+@TauriPlugin(permissions = [
+    Permission(alias = "lan", strings = ["android.permission.ACCESS_LOCAL_NETWORK"])
+])
 class StoragePlugin(private val activity: Activity) : Plugin(activity) {
     private val worker = Executors.newSingleThreadExecutor()
     private val resolver get() = activity.contentResolver
+
+    @Command
+    fun localAccess(invoke: Invoke) {
+        if (android.os.Build.VERSION.SDK_INT < 37) {
+            invoke.resolveObject(true)
+        } else {
+            requestPermissionForAlias("lan", invoke, "lanResult")
+        }
+    }
+
+    @PermissionCallback
+    fun lanResult(invoke: Invoke) {
+        invoke.resolveObject(activity.checkSelfPermission("android.permission.ACCESS_LOCAL_NETWORK") ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED)
+    }
 
     @Command
     fun systemVersion(invoke: Invoke) {

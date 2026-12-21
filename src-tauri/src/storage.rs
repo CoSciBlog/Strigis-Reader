@@ -8,6 +8,12 @@ pub struct Entry {
     pub stamp: i64,
 }
 pub trait Storage {
+    fn vault(&self, _seal: bool, _data: &str) -> crate::catalog::Result<String> {
+        Err(crate::catalog::Failure("vault"))
+    }
+    fn local_access(&self) -> bool {
+        true
+    }
     fn label(&self, locator: &str) -> String {
         if locator.starts_with("content:") {
             return String::new();
@@ -47,6 +53,9 @@ impl Native {
 }
 #[cfg(windows)]
 impl Storage for Native {
+    fn vault(&self, seal: bool, data: &str) -> crate::catalog::Result<String> {
+        crate::sync::platform::protect(seal, data).map_err(crate::catalog::Failure)
+    }
     fn pick(&self, mode: &str) -> io::Result<Vec<String>> {
         let dialog = rfd::FileDialog::new();
         let paths = match mode {
@@ -98,6 +107,14 @@ impl Native {
 }
 #[cfg(target_os = "android")]
 impl Storage for Native {
+    fn vault(&self, seal: bool, data: &str) -> crate::catalog::Result<String> {
+        self.invoke("vault", serde_json::json!({"seal":seal,"data":data}))
+            .map_err(|_| crate::catalog::Failure("vault"))
+    }
+    fn local_access(&self) -> bool {
+        self.invoke("localAccess", serde_json::json!({}))
+            .unwrap_or(false)
+    }
     fn label(&self, locator: &str) -> String {
         self.invoke::<String>("label", serde_json::json!({"uri":locator}))
             .map(|name| format!("{name}/"))

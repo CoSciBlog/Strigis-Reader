@@ -1,0 +1,281 @@
+use super::*;
+use crate::storage::Native;
+use std::io::{BufRead, BufReader};
+use std::net::TcpListener;
+
+fn config(provider: Kind, server: &str) -> Config {
+    Config {
+        provider,
+        server: server.into(),
+        path: String::new(),
+        user: String::new(),
+        password: String::new(),
+        allow_plain_ftp: false,
+    }
+}
+
+pub(crate) fn exercise_dav(agent: ureq::Agent, base: &str, user: &str, password: &str) {
+    for kind in [Kind::Nextcloud, Kind::Webdav] {
+        let mut c = config(kind, base);
+        if kind == Kind::Webdav {
+            c.server.push_str("dav/");
+        }
+        c.user = user.to_owned();
+        c.password = password.to_owned();
+        let mut client = dav::Dav::new(&c).unwrap();
+        client.agent = agent.clone();
+        let entries = client.list(&client.root()).unwrap();
+        assert_eq!(entries[0].name, "Bücher #1");
+        assert!(entries[0].directory);
+        assert!(entries[0].locator.ends_with("B%C3%BCcher%20%231/"));
+        let mut data = Vec::new();
+        let mut remaining = 100;
+        client
+            .fetch(
+                &entries[1].locator,
+                &mut Transfer::new(&mut data, &AtomicBool::new(false), &mut remaining, -1).unwrap(),
+            )
+            .unwrap();
+        assert_eq!(data, b"The last boat left the jetty.");
+        assert!(client.list("https://elsewhere.invalid/").is_err());
+    }
+}
+
+#[test]
+fn validate_addresses_names_and_limits() {
+    for s in [
+        "http://cloud.invalid",
+        "https://user:pass@bad.invalid",
+        "https://cloud.invalid/#part",
+        "file:///books",
+    ] {
+        assert!(config(Kind::Webdav, s).open(&Native).is_err());
+    }
+    for path in ["..", "a/../b", "x\\y", "a/\r\nGET"] {
+        let mut c = config(Kind::Webdav, "https://cloud.invalid");
+        c.path = path.into();
+        assert!(c.validate().is_err());
+    }
+    let mut ftp = config(Kind::Ftp, "ftp://127.0.0.1:1");
+    assert!(ftp.validate().is_err());
+    ftp.allow_plain_ftp = true;
+    ftp.user = "user\r\nQUIT".into();
+    assert!(ftp.validate().is_err());
+    let mut data = Vec::new();
+    let mut remaining = 5;
+    let cancel = AtomicBool::new(false);
+    assert!(Transfer::new(&mut data, &cancel, &mut remaining, FILE_LIMIT as i64 + 1).is_err());
+    let mut transfer = Transfer::new(&mut data, &cancel, &mut remaining, -1).unwrap();
+    assert_eq!(
+        transfer.receive(&b"123456"[..]).unwrap_err().0,
+        "networkLimit"
+    );
+    cancel.store(true, Ordering::Relaxed);
+    assert_eq!(transfer.receive(&b"1"[..]).unwrap_err().0, "cancelled");
+    assert!(data.is_empty());
+}
+
+#[test]
+fn passive_ftp_download_and_directory_listing() {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let mut c = config(
+        Kind::Ftp,
+        &format!("ftp://{}", listener.local_addr().unwrap()),
+    );
+    c.allow_plain_ftp = true;
+    let worker = std::thread::spawn(move || {
+        let (mut socket, _) = listener.accept().unwrap();
+        socket
+            .set_read_timeout(Some(Duration::from_secs(8)))
+            .unwrap();
+        let commands = BufReader::new(socket.try_clone().unwrap());
+        socket.write_all(b"220 Ready\r\n").unwrap();
+        let mut data = None;
+        for line in commands.lines() {
+            let line = line.unwrap();
+            match line.as_str() {
+                "USER anonymous" => socket.write_all(b"331 Password\r\n").unwrap(),
+                "PASS anonymous@" => socket.write_all(b"230 OK\r\n").unwrap(),
+                "TYPE I" => socket.write_all(b"200 OK\r\n").unwrap(),
+                "PASV" => {
+                    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+                    let port = listener.local_addr().unwrap().port();
+                    // A private server may advertise an unusable host. Only its port is trusted.
+                    write!(
+                        socket,
+                        "227 Passive (192,0,2,1,{},{})\r\n",
+                        port / 256,
+                        port % 256
+                    )
+                    .unwrap();
+                    data = Some(listener);
+                }
+                "MLSD /" | "RETR /See.txt" => {
+                    socket.write_all(b"150 Opening\r\n").unwrap();
+                    let (mut channel, _) = data.take().unwrap().accept().unwrap();
+                    if line.starts_with("MLSD") {
+                        channel.write_all(b"Type=pdir; ..\r\nType=dir; New Books\r\nType=file;Size=5;Modify=20260101120000; See.txt\r\n").unwrap()
+                    } else {
+                        channel.write_all(b"Water").unwrap()
+                    }
+                    drop(channel);
+                    socket.write_all(b"226 Complete\r\n").unwrap();
+                    if line.starts_with("RETR") {
+                        break;
+                    }
+                }
+                _ => panic!("Unexpected FTP command"),
+            }
+        }
+    });
+    let mut ftp = c.open(&Native).unwrap();
+    let list = ftp.list(&ftp.root()).unwrap();
+    assert_eq!(list.len(), 2);
+    assert_eq!(list[0].name, "New Books");
+    assert!(list[0].directory);
+    assert_eq!(list[1].size, 5);
+    assert_ne!(list[1].stamp, 0);
+    let mut data = Vec::new();
+    let mut limit = 500;
+    ftp.fetch(
+        &list[1].locator,
+        &mut Transfer::new(&mut data, &AtomicBool::new(false), &mut limit, 5).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(data, b"Water");
+    worker.join().unwrap();
+}
+
+#[cfg(windows)]
+#[test]
+fn smb_system_source_survives_refresh_failures_and_disconnect() {
+    use crate::{
+        catalog::{Catalog, Mode, Request},
+        database,
+    };
+    use std::{fs, io};
+    struct Mapped {
+        base: std::path::PathBuf,
+        offline: AtomicBool,
+    }
+    impl Storage for Mapped {
+        fn vault(&self, seal: bool, data: &str) -> Result<String> {
+            Native.vault(seal, data)
+        }
+        fn pick(&self, _: &str) -> io::Result<Vec<String>> {
+            unreachable!()
+        }
+        fn list(&self, location: &str, dir: bool) -> io::Result<Vec<Entry>> {
+            if self.offline.load(Ordering::Relaxed) {
+                return Err(io::ErrorKind::PermissionDenied.into());
+            }
+            if location == r"\\nas\Shelf" {
+                Native.list(self.base.to_str().unwrap(), dir)
+            } else {
+                assert!(std::path::Path::new(location).starts_with(&self.base));
+                Native.list(location, dir)
+            }
+        }
+        fn open(&self, location: &str) -> io::Result<fs::File> {
+            assert!(std::path::Path::new(location).starts_with(&self.base));
+            Native.open(location)
+        }
+    }
+    for s in [
+        r"\\.\C:",
+        r"\\?\UNC\other",
+        r"\\user@host\foo",
+        "smb://nas/../path",
+        "smb://nas/Books/../Private",
+        "file://host/a",
+        "smb://nas/a:b",
+    ] {
+        assert!(config(Kind::Smb, s).open(&Native).is_err());
+    }
+    let temp = tempfile::tempdir().unwrap();
+    assert_eq!(
+        config(Kind::Smb, r"\\nas\Shelf\Gedichte")
+            .open(&Native)
+            .unwrap()
+            .root(),
+        r"\\nas\Shelf\Gedichte"
+    );
+    let storage = Mapped {
+        base: temp.path().join("share"),
+        offline: AtomicBool::new(false),
+    };
+    let original = storage.base.join("Gedichte/Am Ufer.txt");
+    fs::create_dir_all(original.parent().unwrap()).unwrap();
+    let words = "Am Ufer trägt der Wind ein Blatt ins Schilf. ".repeat(20);
+    fs::write(&original, &words).unwrap();
+    fs::write(storage.base.join("skip.jpg"), b"ignored").unwrap();
+    let catalog = Catalog::new(temp.path().join("catalog.db"));
+    let mut db = database::open(&catalog.path).unwrap();
+    database::migrate(&mut db).unwrap();
+    let op = |r| catalog.handle(&storage, r).unwrap();
+    let library = op(Request::Create { name: "A".into() })
+        .as_str()
+        .unwrap()
+        .to_string();
+    let config = || config(Kind::Smb, "smb://nas/Shelf");
+    let preview = browse(&storage, &config()).unwrap();
+    assert_eq!(preview["folders"], json!(["Gedichte"]));
+    let connect = || Request::ConnectNetwork {
+        library: library.clone(),
+        name: "Share".into(),
+        config: Box::new(config()),
+    };
+    let report = op(connect());
+    assert_eq!(report["added"], 1);
+    assert_eq!(report["unsupported"], 1);
+    assert!(matches!(
+        catalog.handle(&storage, connect()),
+        Err(Failure("networkDuplicate"))
+    ));
+    let list = op(Request::List);
+    let source = list[0]["network"][0]["id"].as_str().unwrap().to_owned();
+    assert!(!list.to_string().contains("nas"));
+    let stored: String = db
+        .query_row("SELECT sealed FROM network_folders", [], |r| r.get(0))
+        .unwrap();
+    assert!(!stored.contains("smb://"));
+    assert!(load(&db, &storage, "different", &source).is_err());
+    let refresh = || {
+        op(Request::Scan {
+            library: library.clone(),
+            mode: Mode::Refresh,
+        })
+    };
+    assert_eq!(refresh()["unchanged"], 1);
+    fs::write(storage.base.join("duplicate.txt"), &words).unwrap();
+    assert_eq!(refresh()["duplicates"], 1);
+    storage.offline.store(true, Ordering::Relaxed);
+    let failed = refresh();
+    assert_eq!(failed["networkError"], "networkSmb");
+    assert_eq!(failed["missing"], 0);
+    op(Request::DisconnectNetwork {
+        library: library.clone(),
+        source,
+    });
+    assert_eq!(op(Request::List)[0]["network"], json!([]));
+    assert_eq!(refresh()["failed"], 0);
+    let books = op(Request::Books {
+        library: library.clone(),
+    });
+    assert_eq!(books["items"].as_array().unwrap().len(), 1);
+    assert_eq!(books["items"][0]["files"][0]["locations"][0]["managed"], 1);
+    let fp: String = db
+        .query_row("SELECT fingerprint FROM files", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(
+        fs::read_to_string(catalog.copies().join(fp)).unwrap(),
+        words
+    );
+    assert!(original.is_file());
+    assert_eq!(
+        db.query_row("SELECT count(*) FROM network_folders", [], |r| r
+            .get::<_, i64>(0))
+            .unwrap(),
+        0
+    );
+}

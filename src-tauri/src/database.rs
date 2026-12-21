@@ -8,6 +8,7 @@ pub const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/005_cloud.sql"),
     include_str!("../migrations/006_recovery.sql"),
     include_str!("../migrations/007_cover_usage.sql"),
+    include_str!("../migrations/008_network_folders.sql"),
 ];
 
 pub fn open(path: &std::path::Path) -> rusqlite::Result<Connection> {
@@ -48,9 +49,35 @@ mod tests {
         migrate(&mut db)?;
         migrate(&mut db)?;
         let version: u32 = db.pragma_query_value(None, "user_version", |row| row.get(0))?;
-        assert_eq!(version, 7);
+        assert_eq!(version, 8);
         let value: String = db.query_row("SELECT value FROM settings", [], |row| row.get(0))?;
         assert_eq!(value, "de");
+        Ok(())
+    }
+
+    #[test]
+    fn existing_local_sources_survive_network_upgrade() -> rusqlite::Result<()> {
+        let mut db = Connection::open_in_memory()?;
+        db.pragma_update(None, "foreign_keys", true)?;
+        apply(&mut db, &MIGRATIONS[..7])?;
+        db.execute_batch(
+            "INSERT INTO libraries(id,name) VALUES('l','Shelf');
+            INSERT INTO sources VALUES('s','l','local','Books/',1,0)",
+        )?;
+        migrate(&mut db)?;
+        migrate(&mut db)?;
+        let count = |table| {
+            db.query_row(&format!("SELECT count(*) FROM {table}"), [], |r| {
+                r.get::<_, u32>(0)
+            })
+        };
+        assert_eq!(count("sources")?, 1);
+        assert_eq!(count("network_folders")?, 0);
+        db.execute_batch(
+            "INSERT INTO network_folders VALUES('s','webdav','sealed');
+            DELETE FROM libraries WHERE id='l'",
+        )?;
+        assert_eq!(count("network_folders")?, 0);
         Ok(())
     }
 

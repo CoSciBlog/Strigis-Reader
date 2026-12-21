@@ -5,6 +5,7 @@ mod device;
 mod diagnostics;
 mod formats;
 mod maintenance;
+mod network;
 mod reader;
 mod scan;
 mod storage;
