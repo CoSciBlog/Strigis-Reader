@@ -1,0 +1,38 @@
+# Building on Windows 11 x64
+
+Use PowerShell 7 from the repository root. Initial setup, dependency resolution and the first Gradle build require internet access. Packaged startup works locally.
+
+## Prerequisites
+
+- Install [Git](https://git-scm.com/download/win), [Visual Studio Build Tools](https://visualstudio.microsoft.com/downloads/) with Desktop development with C++, x64 MSVC and Windows 11 SDK, and [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) if missing. Use [rustup](https://rustup.rs/) with stable x86_64-pc-windows-msvc, rustfmt and Clippy. The tested Rust version is 1.97.1. See [Tauri's setup guide](https://v2.tauri.app/start/prerequisites/). Edge is needed for Windows browser tests. GitHub CLI is optional.
+- The setup script selects Node 26.15.1 or downloads the verified x64 ZIP from nodejs.org into .tools. It uses pnpm 11.25.0 or installs that version under .tools/pnpm using npm. It restores locked packages without lifecycle scripts. No machine PATH changes are made.
+- For Android, install [JDK 25](https://adoptium.net/temurin/releases/) and [Android Studio or command-line tools](https://developer.android.com/studio). Set JAVA_HOME to the JDK root and ANDROID_HOME to the SDK root for this shell. Accept SDK licenses interactively if necessary. Install these packages in SDK Manager or run the following command.
+
+```powershell
+& "$env:ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager.bat" 'platform-tools' 'platforms;android-37.0' 'build-tools;37.0.0' 'ndk;29.0.14206865'
+```
+
+The environment script discovers the standard Windows SDK location under the user profile, selects the pinned NDK there unless NDK_HOME is set, and checks for a compatible JDK. Setup adds missing Android targets via rustup. The checked-in Gradle wrapper downloads its verified distribution on first use.
+
+## Commands
+
+```powershell
+./scripts/setup-dev.ps1
+. ./scripts/environment.ps1
+./scripts/check-environment.ps1
+pnpm tauri dev
+```
+
+Use `-DesktopOnly` on both setup and validation to skip Android. Dot-source environment.ps1 in each new shell. Stop the dev server before packaging.
+
+| Command | Result |
+| --- | --- |
+| `pnpm dev` | Vite UI preview on localhost port 1420 without the native host |
+| `pnpm build` | Type-checked production assets in dist/ |
+| `pnpm windows` | src-tauri/target/debug/strigis-reader.exe with embedded assets |
+| `pnpm android` | src-tauri/gen/android/app/build/outputs/apk/universal/debug/app-universal-debug.apk |
+| `pnpm tauri android dev` | Interactive development on an authorized device or emulator |
+
+The APK task passes `--target aarch64`. Despite the output directory name it contains ARM64 only. Use `pnpm tauri android build --debug --apk --target x86_64` for an x86_64 emulator. A Windows symlink warning is harmless when Tauri confirms a successful copy. Leave system security settings intact. VersionName comes from Tauri and versionCode starts at 1. No release signing, installer, portable packaging or publishing is configured.
+
+See [testing](TESTING.md) and [the verification report](stages/01-bootstrap.md).

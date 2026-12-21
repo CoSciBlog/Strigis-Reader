@@ -1,0 +1,15 @@
+{
+  "files": {
+    "includes": ["src/**", "tests/**", "*.ts", "*.json", "scripts/*.mjs"]
+  },
+  "formatter": {
+    "indentStyle": "space",
+    "lineWidth": 100
+  },
+  "html": {
+    "formatter": {
+      "enabled": true
+    },
+    "experimentalFullSupportEnabled": true
+  }
+}

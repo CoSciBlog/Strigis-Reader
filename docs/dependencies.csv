@@ -1,0 +1,604 @@
+Registry,Component,Version,Source,Author,SPDX,Redistribution
+Maven,androidx.activity:activity,1.10.1,https://dl.google.com/dl/android/maven2/androidx/activity/activity/1.10.1/activity-1.10.1.pom,The Android Open Source Project,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,androidx.activity:activity-ktx,1.10.1,https://dl.google.com/dl/android/maven2/androidx/activity/activity-ktx/1.10.1/activity-ktx-1.10.1.pom,The Android Open Source Project,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,androidx.annotation:annotation,1.9.1,https://dl.google.com/dl/android/maven2/androidx/annotation/annotation/1.9.1/annotation-1.9.1.pom,The Android Open Source Project,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,androidx.annotation:annotation-experimental,1.4.1,https://dl.google.com/dl/android/maven2/androidx/annotation/annotation-experimental/1.4.1/annotation-experimental-1.4.1.pom,The Android Open Source Project,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,androidx.annotation:annotation-jvm,1.9.1,https://dl.google.com/dl/android/maven2/androidx/annotation/annotation-jvm/1.9.1/annotation-jvm-1.9.1.pom,The Android Open Source Project,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,androidx.appcompat:appcompat,1.7.1,https://dl.google.com/dl/android/maven2/androidx/appcompat/appcompat/1.7.1/appcompat-1.7.1.pom,The Android Open Source Project,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,androidx.appcompat:appcompat-resources,1.7.1,https://dl.google.com/dl/android/maven2/androidx/appcompat/appcompat-resources/1.7.1/appcompat-resources-1.7.1.pom,The Android Open Source Project,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,androidx.arch.core:core-common,2.2.0,https://dl.google.com/dl/android/maven2/androidx/arch/core/core-common/2.2.0/core-common-2.2.0.pom,The Android Open Source Project,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,androidx.arch.core:core-runtime,2.2.0,https://dl.google.com/dl/android/maven2/androidx/arch/core/core-runtime/2.2.0/core-runtime-2.2.0.pom,The Android Open Source Project,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,androidx.cardview:cardview,1.0.0,https://dl.google.com/dl/android/maven2/androidx/cardview/cardview/1.0.0/cardview-1.0.0.pom,The Android Open Source Project,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,androidx.collection:collection,1.1.0,https://dl.google.com/dl/android/maven2/androidx/collection/collection/1.1.0/collection-1.1.0.pom,The Android Open Source Project,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,androidx.concurrent:concurrent-futures,1.1.0,https://dl.google.com/dl/android/maven2/androidx/concurrent/concurrent-futures/1.1.0/concurrent-futures-1.1.0.pom,The Android Open Source Project,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,androidx.constraintlayout:constraintlayout,2.0.1,https://dl.google.com/dl/android/maven2/androidx/constraintlayout/constraintlayout/2.0.1/constraintlayout-2.0.1.pom,The Android Open Source Project,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,androidx.constraintlayout:constraintlayout-solver,2.0.1,https://dl.google.com/dl/android/maven2/androidx/constraintlayout/constraintlayout-solver/2.0.1/constraintlayout-solver-2.0.1.pom,The Android Open Source Project,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,androidx.coordinatorlayout:coordinatorlayout,1.1.0,https://dl.google.com/dl/android/maven2/androidx/coordinatorlayout/coordinatorlayout/1.1.0/coordinatorlayout-1.1.0.pom,The Android Open Source Project,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,androidx.core:core,1.13.1,https://dl.google.com/dl/android/maven2/androidx/core/core/1.13.1/core-1.13.1.pom,The Android Open Source Project,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,androidx.core:core-ktx,1.13.1,https://dl.google.com/dl/android/maven2/androidx/core/core-ktx/1.13.1/core-ktx-1.13.1.pom,The Android Open Source Project,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,androidx.core:core-viewtree,1.0.0,https://dl.google.com/dl/android/maven2/androidx/core/core-viewtree/1.0.0/core-viewtree-1.0.0.pom,The Android Open Source Project,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,androidx.cursoradapter:cursoradapter,1.0.0,https://dl.google.com/dl/android/maven2/androidx/cursoradapter/cursoradapter/1.0.0/cursoradapter-1.0.0.pom,The Android Open Source Project,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,androidx.customview:customview,1.1.0,https://dl.google.com/dl/android/maven2/androidx/customview/customview/1.1.0/customview-1.1.0.pom,The Android Open Source Project,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,androidx.documentfile:documentfile,1.0.0,https://dl.google.com/dl/android/maven2/androidx/documentfile/documentfile/1.0.0/documentfile-1.0.0.pom,The Android Open Source Project,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,androidx.drawerlayout:drawerlayout,1.1.1,https://dl.google.com/dl/android/maven2/androidx/drawerlayout/drawerlayout/1.1.1/drawerlayout-1.1.1.pom,The Android Open Source Project,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,androidx.dynamicanimation:dynamicanimation,1.0.0,https://dl.google.com/dl/android/maven2/androidx/dynamicanimation/dynamicanimation/1.0.0/dynamicanimation-1.0.0.pom,The Android Open Source Project,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,androidx.emoji2:emoji2,1.3.0,https://dl.google.com/dl/android/maven2/androidx/emoji2/emoji2/1.3.0/emoji2-1.3.0.pom,The Android Open Source Project,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,androidx.emoji2:emoji2-views-helper,1.3.0,https://dl.google.com/dl/android/maven2/androidx/emoji2/emoji2-views-helper/1.3.0/emoji2-views-helper-1.3.0.pom,The Android Open Source Project,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,androidx.fragment:fragment,1.5.4,https://dl.google.com/dl/android/maven2/androidx/fragment/fragment/1.5.4/fragment-1.5.4.pom,The Android Open Source Project,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,androidx.interpolator:interpolator,1.0.0,https://dl.google.com/dl/android/maven2/androidx/interpolator/interpolator/1.0.0/interpolator-1.0.0.pom,The Android Open Source Project,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,androidx.legacy:legacy-support-core-utils,1.0.0,https://dl.google.com/dl/android/maven2/androidx/legacy/legacy-support-core-utils/1.0.0/legacy-support-core-utils-1.0.0.pom,The Android Open Source Project,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,androidx.lifecycle:lifecycle-common,2.10.0,https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-common/2.10.0/lifecycle-common-2.10.0.pom,The Android Open Source Project,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,androidx.lifecycle:lifecycle-common-jvm,2.10.0,https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-common-jvm/2.10.0/lifecycle-common-jvm-2.10.0.pom,The Android Open Source Project,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,androidx.lifecycle:lifecycle-livedata,2.10.0,https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-livedata/2.10.0/lifecycle-livedata-2.10.0.pom,The Android Open Source Project,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,androidx.lifecycle:lifecycle-livedata-core,2.10.0,https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-livedata-core/2.10.0/lifecycle-livedata-core-2.10.0.pom,The Android Open Source Project,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,androidx.lifecycle:lifecycle-livedata-core-ktx,2.10.0,https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-livedata-core-ktx/2.10.0/lifecycle-livedata-core-ktx-2.10.0.pom,The Android Open Source Project,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,androidx.lifecycle:lifecycle-process,2.10.0,https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-process/2.10.0/lifecycle-process-2.10.0.pom,The Android Open Source Project,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,androidx.lifecycle:lifecycle-runtime,2.10.0,https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-runtime/2.10.0/lifecycle-runtime-2.10.0.pom,The Android Open Source Project,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,androidx.lifecycle:lifecycle-runtime-android,2.10.0,https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-runtime-android/2.10.0/lifecycle-runtime-android-2.10.0.pom,The Android Open Source Project,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,androidx.lifecycle:lifecycle-runtime-ktx,2.10.0,https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-runtime-ktx/2.10.0/lifecycle-runtime-ktx-2.10.0.pom,The Android Open Source Project,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,androidx.lifecycle:lifecycle-runtime-ktx-android,2.10.0,https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-runtime-ktx-android/2.10.0/lifecycle-runtime-ktx-android-2.10.0.pom,The Android Open Source Project,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,androidx.lifecycle:lifecycle-viewmodel,2.10.0,https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-viewmodel/2.10.0/lifecycle-viewmodel-2.10.0.pom,The Android Open Source Project,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,androidx.lifecycle:lifecycle-viewmodel-android,2.10.0,https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-viewmodel-android/2.10.0/lifecycle-viewmodel-android-2.10.0.pom,The Android Open Source Project,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,androidx.lifecycle:lifecycle-viewmodel-ktx,2.10.0,https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-viewmodel-ktx/2.10.0/lifecycle-viewmodel-ktx-2.10.0.pom,The Android Open Source Project,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,androidx.lifecycle:lifecycle-viewmodel-savedstate,2.10.0,https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-viewmodel-savedstate/2.10.0/lifecycle-viewmodel-savedstate-2.10.0.pom,The Android Open Source Project,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,androidx.lifecycle:lifecycle-viewmodel-savedstate-android,2.10.0,https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-viewmodel-savedstate-android/2.10.0/lifecycle-viewmodel-savedstate-android-2.10.0.pom,The Android Open Source Project,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,androidx.loader:loader,1.0.0,https://dl.google.com/dl/android/maven2/androidx/loader/loader/1.0.0/loader-1.0.0.pom,The Android Open Source Project,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,androidx.localbroadcastmanager:localbroadcastmanager,1.0.0,https://dl.google.com/dl/android/maven2/androidx/localbroadcastmanager/localbroadcastmanager/1.0.0/localbroadcastmanager-1.0.0.pom,The Android Open Source Project,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,androidx.print:print,1.0.0,https://dl.google.com/dl/android/maven2/androidx/print/print/1.0.0/print-1.0.0.pom,The Android Open Source Project,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,androidx.profileinstaller:profileinstaller,1.4.0,https://dl.google.com/dl/android/maven2/androidx/profileinstaller/profileinstaller/1.4.0/profileinstaller-1.4.0.pom,The Android Open Source Project,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,androidx.recyclerview:recyclerview,1.1.0,https://dl.google.com/dl/android/maven2/androidx/recyclerview/recyclerview/1.1.0/recyclerview-1.1.0.pom,The Android Open Source Project,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,androidx.resourceinspection:resourceinspection-annotation,1.0.1,https://dl.google.com/dl/android/maven2/androidx/resourceinspection/resourceinspection-annotation/1.0.1/resourceinspection-annotation-1.0.1.pom,The Android Open Source Project,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,androidx.savedstate:savedstate,1.4.0,https://dl.google.com/dl/android/maven2/androidx/savedstate/savedstate/1.4.0/savedstate-1.4.0.pom,The Android Open Source Project,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,androidx.savedstate:savedstate-android,1.4.0,https://dl.google.com/dl/android/maven2/androidx/savedstate/savedstate-android/1.4.0/savedstate-android-1.4.0.pom,The Android Open Source Project,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,androidx.savedstate:savedstate-ktx,1.4.0,https://dl.google.com/dl/android/maven2/androidx/savedstate/savedstate-ktx/1.4.0/savedstate-ktx-1.4.0.pom,The Android Open Source Project,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,androidx.startup:startup-runtime,1.1.1,https://dl.google.com/dl/android/maven2/androidx/startup/startup-runtime/1.1.1/startup-runtime-1.1.1.pom,The Android Open Source Project,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,androidx.tracing:tracing,1.0.0,https://dl.google.com/dl/android/maven2/androidx/tracing/tracing/1.0.0/tracing-1.0.0.pom,The Android Open Source Project,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,androidx.transition:transition,1.5.0,https://dl.google.com/dl/android/maven2/androidx/transition/transition/1.5.0/transition-1.5.0.pom,The Android Open Source Project,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,androidx.vectordrawable:vectordrawable,1.1.0,https://dl.google.com/dl/android/maven2/androidx/vectordrawable/vectordrawable/1.1.0/vectordrawable-1.1.0.pom,The Android Open Source Project,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,androidx.vectordrawable:vectordrawable-animated,1.1.0,https://dl.google.com/dl/android/maven2/androidx/vectordrawable/vectordrawable-animated/1.1.0/vectordrawable-animated-1.1.0.pom,The Android Open Source Project,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,androidx.versionedparcelable:versionedparcelable,1.1.1,https://dl.google.com/dl/android/maven2/androidx/versionedparcelable/versionedparcelable/1.1.1/versionedparcelable-1.1.1.pom,The Android Open Source Project,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,androidx.viewpager2:viewpager2,1.0.0,https://dl.google.com/dl/android/maven2/androidx/viewpager2/viewpager2/1.0.0/viewpager2-1.0.0.pom,The Android Open Source Project,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,androidx.viewpager:viewpager,1.0.0,https://dl.google.com/dl/android/maven2/androidx/viewpager/viewpager/1.0.0/viewpager-1.0.0.pom,The Android Open Source Project,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,androidx.webkit:webkit,1.14.0,https://dl.google.com/dl/android/maven2/androidx/webkit/webkit/1.14.0/webkit-1.14.0.pom,The Android Open Source Project,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,com.fasterxml.jackson.core:jackson-annotations,2.23,https://repo.maven.apache.org/maven2/com/fasterxml/jackson/core/jackson-annotations/2.23/jackson-annotations-2.23.pom,FasterXML and Jackson contributors,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,com.fasterxml.jackson.core:jackson-core,2.23.1,https://repo.maven.apache.org/maven2/com/fasterxml/jackson/core/jackson-core/2.23.1/jackson-core-2.23.1.pom,FasterXML and Jackson contributors,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,com.fasterxml.jackson.core:jackson-databind,2.23.1,https://repo.maven.apache.org/maven2/com/fasterxml/jackson/core/jackson-databind/2.23.1/jackson-databind-2.23.1.pom,FasterXML and Jackson contributors,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,com.fasterxml.jackson.datatype:jackson-datatype-json-org,2.23.1,https://repo.maven.apache.org/maven2/com/fasterxml/jackson/datatype/jackson-datatype-json-org/2.23.1/jackson-datatype-json-org-2.23.1.pom,FasterXML and Jackson contributors,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,com.fasterxml.jackson:jackson-bom,2.23.1,https://repo.maven.apache.org/maven2/com/fasterxml/jackson/jackson-bom/2.23.1/jackson-bom-2.23.1.pom,FasterXML and Jackson contributors,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,com.google.android.material:material,1.12.0,https://dl.google.com/dl/android/maven2/com/google/android/material/material/1.12.0/material-1.12.0.pom,The Android Open Source Project,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,com.google.errorprone:error_prone_annotations,2.15.0,https://repo.maven.apache.org/maven2/com/google/errorprone/error_prone_annotations/2.15.0/error_prone_annotations-2.15.0.pom,com.google.errorprone:error_prone_annotations contributors (see upstream),Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,com.google.guava:listenablefuture,1.0,https://repo.maven.apache.org/maven2/com/google/guava/listenablefuture/1.0/listenablefuture-1.0.pom,Google and Guava contributors,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,org.jetbrains.kotlin:kotlin-bom,1.8.22,https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-bom/1.8.22/kotlin-bom-1.8.22.pom,JetBrains Team,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,org.jetbrains.kotlin:kotlin-stdlib,2.2.10,https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.2.10/kotlin-stdlib-2.2.10.pom,Kotlin Team,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,org.jetbrains.kotlinx:kotlinx-coroutines-android,1.9.0,https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-android/1.9.0/kotlinx-coroutines-android-1.9.0.pom,JetBrains Team,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,org.jetbrains.kotlinx:kotlinx-coroutines-bom,1.9.0,https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-bom/1.9.0/kotlinx-coroutines-bom-1.9.0.pom,JetBrains Team,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,org.jetbrains.kotlinx:kotlinx-coroutines-core,1.9.0,https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-core/1.9.0/kotlinx-coroutines-core-1.9.0.pom,JetBrains Team,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm,1.9.0,https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-core-jvm/1.9.0/kotlinx-coroutines-core-jvm-1.9.0.pom,JetBrains Team,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,org.jetbrains.kotlinx:kotlinx-serialization-bom,1.7.3,https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-serialization-bom/1.7.3/kotlinx-serialization-bom-1.7.3.pom,JetBrains Team,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,org.jetbrains.kotlinx:kotlinx-serialization-core,1.7.3,https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-serialization-core/1.7.3/kotlinx-serialization-core-1.7.3.pom,JetBrains Team,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,org.jetbrains.kotlinx:kotlinx-serialization-core-jvm,1.7.3,https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-serialization-core-jvm/1.7.3/kotlinx-serialization-core-jvm-1.7.3.pom,JetBrains Team,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,org.jetbrains:annotations,23.0.0,https://repo.maven.apache.org/maven2/org/jetbrains/annotations/23.0.0/annotations-23.0.0.pom,JetBrains Team,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+Maven,org.jspecify:jspecify,1.0.0,https://repo.maven.apache.org/maven2/org/jspecify/jspecify/1.0.0/jspecify-1.0.0.pom,Kevin Bourrillion,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+crates.io,adler2,2.0.1,https://crates.io/crates/adler2/2.0.1,"Jonas Schievink, oyvindln",0BSD OR MIT OR Apache-2.0,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+crates.io,aho-corasick,1.1.5,https://crates.io/crates/aho-corasick/1.1.5,Andrew Gallant,Unlicense OR MIT,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+crates.io,alloc-no-stdlib,3.0.0,https://crates.io/crates/alloc-no-stdlib/3.0.0,Daniel Reiter Horn,BSD-3-Clause,"Include copyright, conditions and disclaimer; respect endorsement restrictions"
+crates.io,alloc-stdlib,0.3.0,https://crates.io/crates/alloc-stdlib/0.3.0,Daniel Reiter Horn,BSD-3-Clause,"Include copyright, conditions and disclaimer; respect endorsement restrictions"
+crates.io,anyhow,1.0.105,https://crates.io/crates/anyhow/1.0.105,David Tolnay,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,async-channel,2.5.0,https://crates.io/crates/async-channel/2.5.0,Stjepan Glavina,Apache-2.0 OR MIT,Retain MIT copyright and permission notice
+crates.io,atk,0.19.0,https://crates.io/crates/atk/0.19.0,The gtk-rs Project Developers,MIT,Retain MIT copyright and permission notice
+crates.io,atk-sys,0.19.0,https://crates.io/crates/atk-sys/0.19.0,The gtk-rs Project Developers,MIT,Retain MIT copyright and permission notice
+crates.io,atomic-waker,1.1.2,https://crates.io/crates/atomic-waker/1.1.2,"Stjepan Glavina, Contributors to futures-rs",Apache-2.0 OR MIT,Retain MIT copyright and permission notice
+crates.io,autocfg,1.5.2,https://crates.io/crates/autocfg/1.5.2,Josh Stone,Apache-2.0 OR MIT,Retain MIT copyright and permission notice
+crates.io,base64,0.21.7,https://crates.io/crates/base64/0.21.7,"Alice Maz, Marshall Pierce",MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,base64,0.23.1,https://crates.io/crates/base64/0.23.1,Marshall Pierce,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,bit-set,0.11.1,https://crates.io/crates/bit-set/0.11.1,Alexis Beingessner,Apache-2.0 OR MIT,Retain MIT copyright and permission notice
+crates.io,bit-vec,0.10.2,https://crates.io/crates/bit-vec/0.10.2,Alexis Beingessner,Apache-2.0 OR MIT,Retain MIT copyright and permission notice
+crates.io,bitflags,2.13.2,https://crates.io/crates/bitflags/2.13.2,The Rust Project Developers,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,block-buffer,0.12.3,https://crates.io/crates/block-buffer/0.12.3,RustCrypto Developers,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,block2,0.6.2,https://crates.io/crates/block2/0.6.2,Mads Marquart,MIT,Retain MIT copyright and permission notice
+crates.io,brotli,9.1.6,https://crates.io/crates/brotli/9.1.6,"Daniel Reiter Horn, The Brotli Authors",BSD-3-Clause AND MIT,"Include copyright, conditions and disclaimer; respect endorsement restrictions"
+crates.io,brotli-decompressor,6.4.2,https://crates.io/crates/brotli-decompressor/6.4.2,"Daniel Reiter Horn, The Brotli Authors",BSD-3-Clause OR MIT,"Include copyright, conditions and disclaimer; respect endorsement restrictions"
+crates.io,bumpalo,3.20.4,https://crates.io/crates/bumpalo/3.20.4,Nick Fitzgerald,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,byteorder,1.5.1,https://crates.io/crates/byteorder/1.5.1,Andrew Gallant,Unlicense OR MIT,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+crates.io,bytes,1.12.2,https://crates.io/crates/bytes/1.12.2,"Carl Lerche, Sean McArthur",MIT,Retain MIT copyright and permission notice
+crates.io,cairo-rs,0.22.11,https://crates.io/crates/cairo-rs/0.22.11,The gtk-rs Project Developers,MIT,Retain MIT copyright and permission notice
+crates.io,cairo-sys-rs,0.22.9,https://crates.io/crates/cairo-sys-rs/0.22.9,The gtk-rs Project Developers,MIT,Retain MIT copyright and permission notice
+crates.io,camino,1.2.6,https://crates.io/crates/camino/1.2.6,"Without Boats, Ashley Williams, Steve Klabnik, Rain",MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,cargo-platform,0.3.3,https://crates.io/crates/cargo-platform/0.3.3,cargo-platform contributors (see upstream),MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,cargo_metadata,0.23.1,https://crates.io/crates/cargo_metadata/0.23.1,Oliver Schneider,MIT,Retain MIT copyright and permission notice
+crates.io,cargo_toml,1.0.1,https://crates.io/crates/cargo_toml/1.0.1,Kornel,Apache-2.0 OR MIT,Retain MIT copyright and permission notice
+crates.io,cc,1.15.0,https://crates.io/crates/cc/1.15.0,cc contributors (see upstream),MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,cesu8,1.1.0,https://crates.io/crates/cesu8/1.1.0,Eric Kidd,Apache-2.0 OR MIT,Retain MIT copyright and permission notice
+crates.io,cfb,0.14.0,https://crates.io/crates/cfb/0.14.0,Matthew D. Steele,MIT,Retain MIT copyright and permission notice
+crates.io,cfg-expr,0.20.11,https://crates.io/crates/cfg-expr/0.20.11,"Embark, Jake Shadle",MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,cfg-if,1.0.5,https://crates.io/crates/cfg-if/1.0.5,Alex Crichton,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,combine,4.6.10,https://crates.io/crates/combine/4.6.10,Markus Westerlind,MIT,Retain MIT copyright and permission notice
+crates.io,concurrent-queue,2.5.0,https://crates.io/crates/concurrent-queue/2.5.0,"Stjepan Glavina, Taiki Endo, John Nunley",Apache-2.0 OR MIT,Retain MIT copyright and permission notice
+crates.io,const-oid,0.10.3,https://crates.io/crates/const-oid/0.10.3,RustCrypto Developers,Apache-2.0 OR MIT,Retain MIT copyright and permission notice
+crates.io,cookie,0.18.4,https://crates.io/crates/cookie/0.18.4,"Sergio Benitez, Alex Crichton",MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,core-foundation,0.10.1,https://crates.io/crates/core-foundation/0.10.1,The Servo Project Developers,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,core-foundation-sys,0.8.7,https://crates.io/crates/core-foundation-sys/0.8.7,The Servo Project Developers,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,core-graphics,0.25.0,https://crates.io/crates/core-graphics/0.25.0,The Servo Project Developers,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,core-graphics-types,0.2.0,https://crates.io/crates/core-graphics-types/0.2.0,The Servo Project Developers,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,cpufeatures,0.3.2,https://crates.io/crates/cpufeatures/0.3.2,RustCrypto Developers,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,crc32fast,1.5.6,https://crates.io/crates/crc32fast/1.5.6,"Sam Rijs, Alex Crichton",MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,crossbeam-channel,0.5.17,https://crates.io/crates/crossbeam-channel/0.5.17,crossbeam-channel contributors (see upstream),MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,crossbeam-utils,0.8.23,https://crates.io/crates/crossbeam-utils/0.8.23,crossbeam-utils contributors (see upstream),MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,crypto-common,0.2.2,https://crates.io/crates/crypto-common/0.2.2,RustCrypto Developers,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,cssparser,0.38.0,https://crates.io/crates/cssparser/0.38.0,Simon Sapin,MPL-2.0,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+crates.io,cssparser-macros,0.7.1,https://crates.io/crates/cssparser-macros/0.7.1,Simon Sapin,MPL-2.0,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+crates.io,ctor,1.0.15,https://crates.io/crates/ctor/1.0.15,Matt Mastracci,Apache-2.0 OR MIT,Retain MIT copyright and permission notice
+crates.io,darling,0.24.1,https://crates.io/crates/darling/0.24.1,Ted Driggs,MIT,Retain MIT copyright and permission notice
+crates.io,darling_core,0.24.1,https://crates.io/crates/darling_core/0.24.1,Ted Driggs,MIT,Retain MIT copyright and permission notice
+crates.io,darling_macro,0.24.1,https://crates.io/crates/darling_macro/0.24.1,Ted Driggs,MIT,Retain MIT copyright and permission notice
+crates.io,dbus,0.9.12,https://crates.io/crates/dbus/0.9.12,David Henningsson,Apache-2.0 OR MIT,Retain MIT copyright and permission notice
+crates.io,deranged,0.5.9,https://crates.io/crates/deranged/0.5.9,Jacob Pratt,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,derive_more,2.1.1,https://crates.io/crates/derive_more/2.1.1,Jelte Fennema,MIT,Retain MIT copyright and permission notice
+crates.io,derive_more-impl,2.1.1,https://crates.io/crates/derive_more-impl/2.1.1,Jelte Fennema,MIT,Retain MIT copyright and permission notice
+crates.io,digest,0.11.3,https://crates.io/crates/digest/0.11.3,RustCrypto Developers,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,dirs,7.0.0,https://crates.io/crates/dirs/7.0.0,Simon Ochsenreither,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,dirs-sys,0.5.0,https://crates.io/crates/dirs-sys/0.5.0,Simon Ochsenreither,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,dispatch2,0.3.1,https://crates.io/crates/dispatch2/0.3.1,"Mads Marquart, Mary",Zlib OR Apache-2.0 OR MIT,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+crates.io,displaydoc,0.2.7,https://crates.io/crates/displaydoc/0.2.7,Jane Lusby,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,dlopen2,0.8.2,https://crates.io/crates/dlopen2/0.8.2,"Szymon Wieloch, Ahmed Masud, OpenByte",MIT,Retain MIT copyright and permission notice
+crates.io,dlopen2_derive,0.4.3,https://crates.io/crates/dlopen2_derive/0.4.3,"Szymon Wieloch, OpenByte",MIT,Retain MIT copyright and permission notice
+crates.io,dom_query,0.30.1,https://crates.io/crates/dom_query/0.30.1,"niklak, importcjj",MIT,Retain MIT copyright and permission notice
+crates.io,dpi,0.1.2,https://crates.io/crates/dpi/0.1.2,dpi contributors (see upstream),Apache-2.0 AND MIT,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+crates.io,dtoa,1.0.11,https://crates.io/crates/dtoa/1.0.11,David Tolnay,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,dtoa-short,0.3.5,https://crates.io/crates/dtoa-short/0.3.5,Xidorn Quan,MPL-2.0,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+crates.io,dunce,1.0.5,https://crates.io/crates/dunce/1.0.5,Kornel,CC0-1.0 OR MIT-0 OR Apache-2.0,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+crates.io,dyn-clone,1.0.20,https://crates.io/crates/dyn-clone/1.0.20,David Tolnay,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,embed-resource,3.0.12,https://crates.io/crates/embed-resource/3.0.12,"наб, Cat Plus Plus, Liigo, azyobuzin, Peter Atashian, pravic, Gabriel Majeri, SonnyX, Johan Andersson, Jordan Poles, MSxDOS, Jim McGrath, roblabla, Jasper Bekkers, Richard Markiewicz, Emerson de Freitas Barcelos, Li Keqing, Alexis Bourget, Michael Farrell, Jacob Okamoto, Marijn Suijten, Lucas Nogueira, CharlesChen0823, Daniel Schaefer, Rene Leonhardt, ssrlive, Kan-Ru Chen, Tony, Berrysoft, Marcus Ahlberg, Thomas Eizinger",MIT,Retain MIT copyright and permission notice
+crates.io,embed_plist,1.2.2,https://crates.io/crates/embed_plist/1.2.2,Nikolai Vazquez,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,equivalent,1.0.3,https://crates.io/crates/equivalent/1.0.3,equivalent contributors (see upstream),Apache-2.0 OR MIT,Retain MIT copyright and permission notice
+crates.io,erased-serde,0.4.12,https://crates.io/crates/erased-serde/0.4.12,David Tolnay,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,event-listener,5.4.2,https://crates.io/crates/event-listener/5.4.2,"Stjepan Glavina, John Nunley",Apache-2.0 OR MIT,Retain MIT copyright and permission notice
+crates.io,event-listener-strategy,0.5.4,https://crates.io/crates/event-listener-strategy/0.5.4,John Nunley,Apache-2.0 OR MIT,Retain MIT copyright and permission notice
+crates.io,fallible-iterator,0.3.0,https://crates.io/crates/fallible-iterator/0.3.0,Steven Fackler,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,fallible-streaming-iterator,0.1.9,https://crates.io/crates/fallible-streaming-iterator/0.1.9,Steven Fackler,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,fastrand,2.5.0,https://crates.io/crates/fastrand/2.5.0,Stjepan Glavina,Apache-2.0 OR MIT,Retain MIT copyright and permission notice
+crates.io,fdeflate,0.3.7,https://crates.io/crates/fdeflate/0.3.7,The image-rs Developers,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,field-offset,0.3.7,https://crates.io/crates/field-offset/0.3.7,Diggory Blake,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,find-msvc-tools,0.1.18,https://crates.io/crates/find-msvc-tools/0.1.18,find-msvc-tools contributors (see upstream),MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,flate2,1.1.11,https://crates.io/crates/flate2/1.1.11,"Alex Crichton, Josh Triplett",MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,fnv,1.0.7,https://crates.io/crates/fnv/1.0.7,Alex Crichton,Apache-2.0  OR  MIT,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+crates.io,foldhash,0.2.0,https://crates.io/crates/foldhash/0.2.0,Orson Peters,Zlib,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+crates.io,foreign-types,0.5.0,https://crates.io/crates/foreign-types/0.5.0,Steven Fackler,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,foreign-types-macros,0.2.4,https://crates.io/crates/foreign-types-macros/0.2.4,Steven Fackler,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,foreign-types-shared,0.3.1,https://crates.io/crates/foreign-types-shared/0.3.1,Steven Fackler,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,form_urlencoded,1.2.3,https://crates.io/crates/form_urlencoded/1.2.3,The rust-url developers,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,futures-channel,0.3.34,https://crates.io/crates/futures-channel/0.3.34,futures-channel contributors (see upstream),MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,futures-core,0.3.34,https://crates.io/crates/futures-core/0.3.34,futures-core contributors (see upstream),MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,futures-executor,0.3.34,https://crates.io/crates/futures-executor/0.3.34,futures-executor contributors (see upstream),MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,futures-io,0.3.34,https://crates.io/crates/futures-io/0.3.34,futures-io contributors (see upstream),MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,futures-macro,0.3.34,https://crates.io/crates/futures-macro/0.3.34,futures-macro contributors (see upstream),MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,futures-sink,0.3.34,https://crates.io/crates/futures-sink/0.3.34,futures-sink contributors (see upstream),MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,futures-task,0.3.34,https://crates.io/crates/futures-task/0.3.34,futures-task contributors (see upstream),MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,futures-util,0.3.34,https://crates.io/crates/futures-util/0.3.34,futures-util contributors (see upstream),MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,gdk,0.19.0,https://crates.io/crates/gdk/0.19.0,The gtk-rs Project Developers,MIT,Retain MIT copyright and permission notice
+crates.io,gdk-pixbuf,0.22.11,https://crates.io/crates/gdk-pixbuf/0.22.11,The gtk-rs Project Developers,MIT,Retain MIT copyright and permission notice
+crates.io,gdk-pixbuf-sys,0.22.9,https://crates.io/crates/gdk-pixbuf-sys/0.22.9,The gtk-rs Project Developers,MIT,Retain MIT copyright and permission notice
+crates.io,gdk-sys,0.19.0,https://crates.io/crates/gdk-sys/0.19.0,The gtk-rs Project Developers,MIT,Retain MIT copyright and permission notice
+crates.io,gdkwayland-sys,0.19.0,https://crates.io/crates/gdkwayland-sys/0.19.0,The gtk-rs Project Developers,MIT,Retain MIT copyright and permission notice
+crates.io,gdkx11,0.19.0,https://crates.io/crates/gdkx11/0.19.0,The gtk-rs Project Developers,MIT,Retain MIT copyright and permission notice
+crates.io,gdkx11-sys,0.19.0,https://crates.io/crates/gdkx11-sys/0.19.0,The gtk-rs Project Developers,MIT,Retain MIT copyright and permission notice
+crates.io,getrandom,0.3.4,https://crates.io/crates/getrandom/0.3.4,The Rand Project Developers,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,getrandom,0.4.4,https://crates.io/crates/getrandom/0.4.4,The Rand Project Developers,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,gio,0.22.11,https://crates.io/crates/gio/0.22.11,The gtk-rs Project Developers,MIT,Retain MIT copyright and permission notice
+crates.io,gio-sys,0.22.11,https://crates.io/crates/gio-sys/0.22.11,The gtk-rs Project Developers,MIT,Retain MIT copyright and permission notice
+crates.io,glib,0.22.11,https://crates.io/crates/glib/0.22.11,The gtk-rs Project Developers,MIT,Retain MIT copyright and permission notice
+crates.io,glib-macros,0.22.11,https://crates.io/crates/glib-macros/0.22.11,The gtk-rs Project Developers,MIT,Retain MIT copyright and permission notice
+crates.io,glib-sys,0.22.11,https://crates.io/crates/glib-sys/0.22.11,The gtk-rs Project Developers,MIT,Retain MIT copyright and permission notice
+crates.io,glob,0.3.4,https://crates.io/crates/glob/0.3.4,The Rust Project Developers,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,gobject-sys,0.22.9,https://crates.io/crates/gobject-sys/0.22.9,The gtk-rs Project Developers,MIT,Retain MIT copyright and permission notice
+crates.io,gtk,0.19.0,https://crates.io/crates/gtk/0.19.0,The gtk-rs Project Developers,MIT,Retain MIT copyright and permission notice
+crates.io,gtk-sys,0.19.0,https://crates.io/crates/gtk-sys/0.19.0,The gtk-rs Project Developers,MIT,Retain MIT copyright and permission notice
+crates.io,gtk3-macros,0.19.0,https://crates.io/crates/gtk3-macros/0.19.0,The gtk-rs Project Developers,MIT,Retain MIT copyright and permission notice
+crates.io,hashbrown,0.17.2,https://crates.io/crates/hashbrown/0.17.2,hashbrown contributors (see upstream),MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,hashlink,0.12.3,https://crates.io/crates/hashlink/0.12.3,hashlink contributors (see upstream),MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,heck,0.5.0,https://crates.io/crates/heck/0.5.0,heck contributors (see upstream),MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,html5ever,0.40.1,https://crates.io/crates/html5ever/0.40.1,The html5ever Project Developers,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,http,1.6.0,https://crates.io/crates/http/1.6.0,"Alex Crichton, Carl Lerche, Sean McArthur",MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,http-body,1.1.0,https://crates.io/crates/http-body/1.1.0,"Carl Lerche, Lucio Franco, Sean McArthur",MIT,Retain MIT copyright and permission notice
+crates.io,http-body-util,0.1.5,https://crates.io/crates/http-body-util/0.1.5,"Carl Lerche, Lucio Franco, Sean McArthur",MIT,Retain MIT copyright and permission notice
+crates.io,httparse,1.10.1,https://crates.io/crates/httparse/1.10.1,Sean McArthur,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,hybrid-array,0.4.16,https://crates.io/crates/hybrid-array/0.4.16,RustCrypto Developers,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,hyper,1.13.1,https://crates.io/crates/hyper/1.13.1,Sean McArthur,MIT,Retain MIT copyright and permission notice
+crates.io,hyper-util,0.1.22,https://crates.io/crates/hyper-util/0.1.22,Sean McArthur,MIT,Retain MIT copyright and permission notice
+crates.io,ico,0.6.0,https://crates.io/crates/ico/0.6.0,Matthew D. Steele,MIT,Retain MIT copyright and permission notice
+crates.io,icu_collections,2.4.0,https://crates.io/crates/icu_collections/2.4.0,The ICU4X Project Developers,Unicode-3.0,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+crates.io,icu_locale_core,2.4.0,https://crates.io/crates/icu_locale_core/2.4.0,The ICU4X Project Developers,Unicode-3.0,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+crates.io,icu_normalizer,2.4.0,https://crates.io/crates/icu_normalizer/2.4.0,The ICU4X Project Developers,Unicode-3.0,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+crates.io,icu_normalizer_data,2.4.0,https://crates.io/crates/icu_normalizer_data/2.4.0,The ICU4X Project Developers,Unicode-3.0,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+crates.io,icu_properties,2.4.0,https://crates.io/crates/icu_properties/2.4.0,The ICU4X Project Developers,Unicode-3.0,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+crates.io,icu_properties_data,2.4.0,https://crates.io/crates/icu_properties_data/2.4.0,The ICU4X Project Developers,Unicode-3.0,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+crates.io,icu_provider,2.4.0,https://crates.io/crates/icu_provider/2.4.0,The ICU4X Project Developers,Unicode-3.0,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+crates.io,ident_case,1.0.1,https://crates.io/crates/ident_case/1.0.1,Ted Driggs,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,idna,1.1.0,https://crates.io/crates/idna/1.1.0,The rust-url developers,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,idna_adapter,1.2.2,https://crates.io/crates/idna_adapter/1.2.2,The rust-url developers,Apache-2.0 OR MIT,Retain MIT copyright and permission notice
+crates.io,indexmap,2.15.0,https://crates.io/crates/indexmap/2.15.0,indexmap contributors (see upstream),Apache-2.0 OR MIT,Retain MIT copyright and permission notice
+crates.io,infer,0.22.0,https://crates.io/crates/infer/0.22.0,Bojan,MIT,Retain MIT copyright and permission notice
+crates.io,ipnet,2.12.3,https://crates.io/crates/ipnet/2.12.3,Kris Price,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,itoa,1.0.19,https://crates.io/crates/itoa/1.0.19,David Tolnay,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,javascriptcore-rs,2.1.0,https://crates.io/crates/javascriptcore-rs/2.1.0,javascriptcore-rs contributors (see upstream),MIT,Retain MIT copyright and permission notice
+crates.io,javascriptcore-rs-sys,2.1.0,https://crates.io/crates/javascriptcore-rs-sys/2.1.0,The Gtk-rs Project Developers,MIT,Retain MIT copyright and permission notice
+crates.io,jni,0.21.1,https://crates.io/crates/jni/0.21.1,Josh Chase,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,jni-sys,0.3.1,https://crates.io/crates/jni-sys/0.3.1,Steven Fackler,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,jni-sys,0.4.1,https://crates.io/crates/jni-sys/0.4.1,"Steven Fackler, Robert Bragg",MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,jni-sys-macros,0.4.1,https://crates.io/crates/jni-sys-macros/0.4.1,Robert Bragg,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,js-sys,0.3.107,https://crates.io/crates/js-sys/0.3.107,The wasm-bindgen Developers,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,json-patch,5.0.0,https://crates.io/crates/json-patch/5.0.0,Ivan Dubrov,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,jsonptr,0.8.2,https://crates.io/crates/jsonptr/0.8.2,"chance dinkins, André Sá de Mello, Oliver Wangler",MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,keyboard-types,0.8.3,https://crates.io/crates/keyboard-types/0.8.3,Pyfisch,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,libappindicator,0.10.0,https://crates.io/crates/libappindicator/0.10.0,libappindicator contributors (see upstream),Apache-2.0 OR MIT,Retain MIT copyright and permission notice
+crates.io,libappindicator-sys,0.10.0,https://crates.io/crates/libappindicator-sys/0.10.0,libappindicator-sys contributors (see upstream),Apache-2.0 OR MIT,Retain MIT copyright and permission notice
+crates.io,libc,0.2.192,https://crates.io/crates/libc/0.2.192,libc contributors (see upstream),MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,libdbus-sys,0.2.7,https://crates.io/crates/libdbus-sys/0.2.7,David Henningsson,Apache-2.0 OR MIT,Retain MIT copyright and permission notice
+crates.io,libloading,0.9.1,https://crates.io/crates/libloading/0.9.1,Simonas Kazlauskas,ISC,Preserve copyright and permission notice
+crates.io,libredox,0.1.25,https://crates.io/crates/libredox/0.1.25,4lDO2,MIT,Retain MIT copyright and permission notice
+crates.io,libsqlite3-sys,0.41.0,https://crates.io/crates/libsqlite3-sys/0.41.0,The rusqlite developers,MIT,Retain MIT copyright and permission notice
+crates.io,link-section,0.19.5,https://crates.io/crates/link-section/0.19.5,Matt Mastracci,Apache-2.0 OR MIT,Retain MIT copyright and permission notice
+crates.io,litemap,0.8.3,https://crates.io/crates/litemap/0.8.3,The ICU4X Project Developers,Unicode-3.0,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+crates.io,lock_api,0.4.14,https://crates.io/crates/lock_api/0.4.14,Amanieu d'Antras,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,log,0.4.35,https://crates.io/crates/log/0.4.35,The Rust Project Developers,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,markup5ever,0.40.0,https://crates.io/crates/markup5ever/0.40.0,The html5ever Project Developers,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,memchr,2.8.4,https://crates.io/crates/memchr/2.8.4,"Andrew Gallant, bluss",Unlicense OR MIT,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+crates.io,memoffset,0.9.1,https://crates.io/crates/memoffset/0.9.1,Gilad Naaman,MIT,Retain MIT copyright and permission notice
+crates.io,mime,0.3.18,https://crates.io/crates/mime/0.3.18,Sean McArthur,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,miniz_oxide,0.8.9,https://crates.io/crates/miniz_oxide/0.8.9,"Frommi, oyvindln, Rich Geldreich richgel99@gmail.com",MIT OR Zlib OR Apache-2.0,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+crates.io,miniz_oxide,0.9.1,https://crates.io/crates/miniz_oxide/0.9.1,"Frommi, oyvindln, Rich Geldreich richgel99@gmail.com",MIT OR Zlib OR Apache-2.0,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+crates.io,mio,1.2.6,https://crates.io/crates/mio/1.2.6,"Carl Lerche, Thomas de Zeeuw, Tokio Contributors",MIT,Retain MIT copyright and permission notice
+crates.io,muda,0.22.3,https://crates.io/crates/muda/0.22.3,muda contributors (see upstream),Apache-2.0 OR MIT,Retain MIT copyright and permission notice
+crates.io,ndk,0.9.0,https://crates.io/crates/ndk/0.9.0,The Rust Mobile contributors,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,ndk-context,0.1.1,https://crates.io/crates/ndk-context/0.1.1,The Rust Windowing contributors,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,ndk-sys,0.6.0+11769913,https://crates.io/crates/ndk-sys/0.6.0+11769913,The Rust Windowing contributors,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,new_debug_unreachable,1.0.6,https://crates.io/crates/new_debug_unreachable/1.0.6,"Matt Brubeck, Jonathan Reem",MIT,Retain MIT copyright and permission notice
+crates.io,num-conv,0.2.2,https://crates.io/crates/num-conv/0.2.2,Jacob Pratt,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,num_enum,0.7.6,https://crates.io/crates/num_enum/0.7.6,"Daniel Wagner-Hall, Daniel Henry-Mantilla, Vincent Esche",BSD-3-Clause OR MIT OR Apache-2.0,"Include copyright, conditions and disclaimer; respect endorsement restrictions"
+crates.io,num_enum_derive,0.7.6,https://crates.io/crates/num_enum_derive/0.7.6,"Daniel Wagner-Hall, Daniel Henry-Mantilla, Vincent Esche",BSD-3-Clause OR MIT OR Apache-2.0,"Include copyright, conditions and disclaimer; respect endorsement restrictions"
+crates.io,objc2,0.6.5,https://crates.io/crates/objc2/0.6.5,Mads Marquart,MIT,Retain MIT copyright and permission notice
+crates.io,objc2-app-kit,0.3.2,https://crates.io/crates/objc2-app-kit/0.3.2,objc2-app-kit contributors (see upstream),Zlib OR Apache-2.0 OR MIT,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+crates.io,objc2-cloud-kit,0.3.2,https://crates.io/crates/objc2-cloud-kit/0.3.2,objc2-cloud-kit contributors (see upstream),Zlib OR Apache-2.0 OR MIT,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+crates.io,objc2-core-data,0.3.2,https://crates.io/crates/objc2-core-data/0.3.2,objc2-core-data contributors (see upstream),Zlib OR Apache-2.0 OR MIT,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+crates.io,objc2-core-foundation,0.3.2,https://crates.io/crates/objc2-core-foundation/0.3.2,objc2-core-foundation contributors (see upstream),Zlib OR Apache-2.0 OR MIT,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+crates.io,objc2-core-graphics,0.3.2,https://crates.io/crates/objc2-core-graphics/0.3.2,objc2-core-graphics contributors (see upstream),Zlib OR Apache-2.0 OR MIT,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+crates.io,objc2-core-image,0.3.2,https://crates.io/crates/objc2-core-image/0.3.2,objc2-core-image contributors (see upstream),Zlib OR Apache-2.0 OR MIT,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+crates.io,objc2-core-location,0.3.2,https://crates.io/crates/objc2-core-location/0.3.2,objc2-core-location contributors (see upstream),Zlib OR Apache-2.0 OR MIT,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+crates.io,objc2-core-text,0.3.2,https://crates.io/crates/objc2-core-text/0.3.2,objc2-core-text contributors (see upstream),Zlib OR Apache-2.0 OR MIT,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+crates.io,objc2-encode,4.1.0,https://crates.io/crates/objc2-encode/4.1.0,Mads Marquart,MIT,Retain MIT copyright and permission notice
+crates.io,objc2-exception-helper,0.1.1,https://crates.io/crates/objc2-exception-helper/0.1.1,Mads Marquart,Zlib OR Apache-2.0 OR MIT,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+crates.io,objc2-foundation,0.3.2,https://crates.io/crates/objc2-foundation/0.3.2,objc2-foundation contributors (see upstream),MIT,Retain MIT copyright and permission notice
+crates.io,objc2-io-surface,0.3.2,https://crates.io/crates/objc2-io-surface/0.3.2,objc2-io-surface contributors (see upstream),Zlib OR Apache-2.0 OR MIT,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+crates.io,objc2-quartz-core,0.3.2,https://crates.io/crates/objc2-quartz-core/0.3.2,objc2-quartz-core contributors (see upstream),Zlib OR Apache-2.0 OR MIT,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+crates.io,objc2-ui-kit,0.3.2,https://crates.io/crates/objc2-ui-kit/0.3.2,objc2-ui-kit contributors (see upstream),Zlib OR Apache-2.0 OR MIT,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+crates.io,objc2-user-notifications,0.3.2,https://crates.io/crates/objc2-user-notifications/0.3.2,objc2-user-notifications contributors (see upstream),Zlib OR Apache-2.0 OR MIT,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+crates.io,objc2-web-kit,0.3.2,https://crates.io/crates/objc2-web-kit/0.3.2,objc2-web-kit contributors (see upstream),Zlib OR Apache-2.0 OR MIT,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+crates.io,once_cell,1.21.4,https://crates.io/crates/once_cell/1.21.4,Aleksey Kladov,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,option-ext,0.2.0,https://crates.io/crates/option-ext/0.2.0,Simon Ochsenreither,MPL-2.0,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+crates.io,pango,0.22.9,https://crates.io/crates/pango/0.22.9,The gtk-rs Project Developers,MIT,Retain MIT copyright and permission notice
+crates.io,pango-sys,0.22.11,https://crates.io/crates/pango-sys/0.22.11,The gtk-rs Project Developers,MIT,Retain MIT copyright and permission notice
+crates.io,parking,2.2.1,https://crates.io/crates/parking/2.2.1,"Stjepan Glavina, The Rust Project Developers",Apache-2.0 OR MIT,Retain MIT copyright and permission notice
+crates.io,parking_lot,0.12.5,https://crates.io/crates/parking_lot/0.12.5,Amanieu d'Antras,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,parking_lot_core,0.9.12,https://crates.io/crates/parking_lot_core/0.9.12,Amanieu d'Antras,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,percent-encoding,2.3.2,https://crates.io/crates/percent-encoding/2.3.2,The rust-url developers,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,phf,0.14.0,https://crates.io/crates/phf/0.14.0,Steven Fackler,MIT,Retain MIT copyright and permission notice
+crates.io,phf_codegen,0.14.0,https://crates.io/crates/phf_codegen/0.14.0,Steven Fackler,MIT,Retain MIT copyright and permission notice
+crates.io,phf_generator,0.14.0,https://crates.io/crates/phf_generator/0.14.0,Steven Fackler,MIT,Retain MIT copyright and permission notice
+crates.io,phf_macros,0.14.0,https://crates.io/crates/phf_macros/0.14.0,Steven Fackler,MIT,Retain MIT copyright and permission notice
+crates.io,phf_shared,0.14.0,https://crates.io/crates/phf_shared/0.14.0,Steven Fackler,MIT,Retain MIT copyright and permission notice
+crates.io,pin-project-lite,0.2.19,https://crates.io/crates/pin-project-lite/0.2.19,pin-project-lite contributors (see upstream),Apache-2.0 OR MIT,Retain MIT copyright and permission notice
+crates.io,pkg-config,0.3.34,https://crates.io/crates/pkg-config/0.3.34,Alex Crichton,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,plist,1.11.0,https://crates.io/crates/plist/1.11.0,Ed Barnard,MIT,Retain MIT copyright and permission notice
+crates.io,png,0.18.1,https://crates.io/crates/png/0.18.1,The image-rs Developers,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,potential_utf,0.1.6,https://crates.io/crates/potential_utf/0.1.6,The ICU4X Project Developers,Unicode-3.0,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+crates.io,powerfmt,0.2.1,https://crates.io/crates/powerfmt/0.2.1,Jacob Pratt,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,precomputed-hash,0.1.1,https://crates.io/crates/precomputed-hash/0.1.1,Emilio Cobos Álvarez,MIT,Retain MIT copyright and permission notice
+crates.io,proc-macro-crate,3.5.0,https://crates.io/crates/proc-macro-crate/3.5.0,Bastian Köcher,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,proc-macro2,1.0.107,https://crates.io/crates/proc-macro2/1.0.107,"David Tolnay, Alex Crichton",MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,quick-xml,0.42.0,https://crates.io/crates/quick-xml/0.42.0,quick-xml contributors (see upstream),MIT,Retain MIT copyright and permission notice
+crates.io,quote,1.0.47,https://crates.io/crates/quote/1.0.47,David Tolnay,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,r-efi,5.3.0,https://crates.io/crates/r-efi/5.3.0,r-efi contributors (see upstream),MIT OR Apache-2.0 OR LGPL-2.1-or-later,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+crates.io,r-efi,7.2.0,https://crates.io/crates/r-efi/7.2.0,r-efi contributors (see upstream),MIT OR Apache-2.0 OR LGPL-2.1-or-later,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+crates.io,raw-window-handle,0.6.2,https://crates.io/crates/raw-window-handle/0.6.2,Osspial,MIT OR Apache-2.0 OR Zlib,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+crates.io,redox_syscall,0.5.18,https://crates.io/crates/redox_syscall/0.5.18,Jeremy Soller,MIT,Retain MIT copyright and permission notice
+crates.io,redox_users,0.5.3,https://crates.io/crates/redox_users/0.5.3,"Jose Narvaez, Wesley Hershberger",MIT,Retain MIT copyright and permission notice
+crates.io,regex,1.13.2,https://crates.io/crates/regex/1.13.2,"The Rust Project Developers, Andrew Gallant",MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,regex-automata,0.4.19,https://crates.io/crates/regex-automata/0.4.19,"The Rust Project Developers, Andrew Gallant",MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,regex-syntax,0.8.12,https://crates.io/crates/regex-syntax/0.8.12,"The Rust Project Developers, Andrew Gallant",MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,reqwest,0.13.5,https://crates.io/crates/reqwest/0.13.5,Sean McArthur,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,rsqlite-vfs,0.2.0,https://crates.io/crates/rsqlite-vfs/0.2.0,rsqlite-vfs contributors (see upstream),MIT,Retain MIT copyright and permission notice
+crates.io,rusqlite,0.44.0,https://crates.io/crates/rusqlite/0.44.0,The rusqlite developers,MIT,Retain MIT copyright and permission notice
+crates.io,rustc-hash,2.1.5,https://crates.io/crates/rustc-hash/2.1.5,The Rust Project Developers,Apache-2.0 OR MIT,Retain MIT copyright and permission notice
+crates.io,rustc_version,0.4.1,https://crates.io/crates/rustc_version/0.4.1,rustc_version contributors (see upstream),MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,rustversion,1.0.23,https://crates.io/crates/rustversion/1.0.23,David Tolnay,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,same-file,1.0.6,https://crates.io/crates/same-file/1.0.6,Andrew Gallant,Unlicense OR MIT,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+crates.io,schemars,0.8.22,https://crates.io/crates/schemars/0.8.22,Graham Esau,MIT,Retain MIT copyright and permission notice
+crates.io,schemars_derive,0.8.22,https://crates.io/crates/schemars_derive/0.8.22,Graham Esau,MIT,Retain MIT copyright and permission notice
+crates.io,scopeguard,1.2.0,https://crates.io/crates/scopeguard/1.2.0,bluss,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,selectors,0.41.0,https://crates.io/crates/selectors/0.41.0,The Servo Project Developers,MPL-2.0,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+crates.io,semver,1.0.28,https://crates.io/crates/semver/1.0.28,David Tolnay,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,serde,1.0.230,https://crates.io/crates/serde/1.0.230,"Erick Tryzelaar, David Tolnay",MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,serde-untagged,0.1.9,https://crates.io/crates/serde-untagged/0.1.9,David Tolnay,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,serde_core,1.0.230,https://crates.io/crates/serde_core/1.0.230,"Erick Tryzelaar, David Tolnay",MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,serde_derive,1.0.230,https://crates.io/crates/serde_derive/1.0.230,"Erick Tryzelaar, David Tolnay",MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,serde_derive_internals,0.29.1,https://crates.io/crates/serde_derive_internals/0.29.1,"Erick Tryzelaar, David Tolnay",MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,serde_json,1.0.157,https://crates.io/crates/serde_json/1.0.157,serde_json contributors (see upstream),MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,serde_repr,0.1.21,https://crates.io/crates/serde_repr/0.1.21,David Tolnay,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,serde_spanned,1.1.3,https://crates.io/crates/serde_spanned/1.1.3,serde_spanned contributors (see upstream),MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,serde_with,3.25.0,https://crates.io/crates/serde_with/3.25.0,"Jonas Bushart, Marcin Kaźmierczak",MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,serde_with_macros,3.25.0,https://crates.io/crates/serde_with_macros/3.25.0,Jonas Bushart,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,serialize-to-javascript,0.1.2,https://crates.io/crates/serialize-to-javascript/0.1.2,Chip Reed,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,serialize-to-javascript-impl,0.1.2,https://crates.io/crates/serialize-to-javascript-impl/0.1.2,Chip Reed,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,servo_arc,0.5.0,https://crates.io/crates/servo_arc/0.5.0,The Servo Project Developers,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,sha2,0.11.3,https://crates.io/crates/sha2/0.11.3,RustCrypto Developers,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,shlex,2.0.1,https://crates.io/crates/shlex/2.0.1,"comex, Fenhl, Adrian Taylor, Alex Touchet, Daniel Parks, Garrett Berg",MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,simd-adler32,0.3.10,https://crates.io/crates/simd-adler32/0.3.10,Marvin Countryman,MIT,Retain MIT copyright and permission notice
+crates.io,siphasher,1.0.5,https://crates.io/crates/siphasher/1.0.5,Frank Denis,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,slab,0.4.12,https://crates.io/crates/slab/0.4.12,Carl Lerche,MIT,Retain MIT copyright and permission notice
+crates.io,smallvec,1.16.7,https://crates.io/crates/smallvec/1.16.7,The Servo Project Developers,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,socket2,0.6.7,https://crates.io/crates/socket2/0.6.7,"Alex Crichton, Thomas de Zeeuw",MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,soup3,0.9.0,https://crates.io/crates/soup3/0.9.0,The Gtk-rs Project Developers,MIT,Retain MIT copyright and permission notice
+crates.io,soup3-sys,0.9.0,https://crates.io/crates/soup3-sys/0.9.0,The Gtk-rs Project Developers,MIT,Retain MIT copyright and permission notice
+crates.io,sqlite-wasm-rs,0.7.1,https://crates.io/crates/sqlite-wasm-rs/0.7.1,Spxg,MIT,Retain MIT copyright and permission notice
+crates.io,stable_deref_trait,1.2.1,https://crates.io/crates/stable_deref_trait/1.2.1,Robert Grosse,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,static_vcruntime,3.0.0,https://crates.io/crates/static_vcruntime/3.0.0,static_vcruntime contributors (see upstream),MIT OR Apache-2.0 OR Zlib,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+crates.io,string_cache,0.11.0,https://crates.io/crates/string_cache/0.11.0,The Servo Project Developers,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,string_cache_codegen,0.11.2,https://crates.io/crates/string_cache_codegen/0.11.2,The Servo Project Developers,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,strsim,0.11.1,https://crates.io/crates/strsim/0.11.1,"Danny Guo, maxbachmann",MIT,Retain MIT copyright and permission notice
+crates.io,swift-rs,1.0.9,https://crates.io/crates/swift-rs/1.0.9,The swift-rs contributors,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,syn,2.0.119,https://crates.io/crates/syn/2.0.119,David Tolnay,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,syn,3.0.10,https://crates.io/crates/syn/3.0.10,David Tolnay,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,sync_wrapper,1.0.3,https://crates.io/crates/sync_wrapper/1.0.3,Actyx AG,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+crates.io,synstructure,0.14.0,https://crates.io/crates/synstructure/0.14.0,Nika Layzell,MIT,Retain MIT copyright and permission notice
+crates.io,system-deps,7.0.8,https://crates.io/crates/system-deps/7.0.8,"Guillaume Desmottes, Josh Triplett",MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,system-deps,9.0.1,https://crates.io/crates/system-deps/9.0.1,"Guillaume Desmottes, Josh Triplett",MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,tao,0.38.0,https://crates.io/crates/tao/0.38.0,"Tauri Programme within The Commons Conservancy, The winit contributors",Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+crates.io,tao-macros,0.1.4,https://crates.io/crates/tao-macros/0.1.4,Tauri Programme within The Commons Conservancy,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,target-lexicon,0.13.5,https://crates.io/crates/target-lexicon/0.13.5,Dan Gohman,Apache-2.0 WITH LLVM-exception,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+crates.io,tauri,2.13.1,https://crates.io/crates/tauri/2.13.1,Tauri Programme within The Commons Conservancy,Apache-2.0 OR MIT,Retain MIT copyright and permission notice
+crates.io,tauri-build,2.8.1,https://crates.io/crates/tauri-build/2.8.1,Tauri Programme within The Commons Conservancy,Apache-2.0 OR MIT,Retain MIT copyright and permission notice
+crates.io,tauri-codegen,2.8.1,https://crates.io/crates/tauri-codegen/2.8.1,Tauri Programme within The Commons Conservancy,Apache-2.0 OR MIT,Retain MIT copyright and permission notice
+crates.io,tauri-macros,2.8.1,https://crates.io/crates/tauri-macros/2.8.1,Tauri Programme within The Commons Conservancy,Apache-2.0 OR MIT,Retain MIT copyright and permission notice
+crates.io,tauri-runtime,2.13.1,https://crates.io/crates/tauri-runtime/2.13.1,Tauri Programme within The Commons Conservancy,Apache-2.0 OR MIT,Retain MIT copyright and permission notice
+crates.io,tauri-runtime-wry,2.14.0,https://crates.io/crates/tauri-runtime-wry/2.14.0,Tauri Programme within The Commons Conservancy,Apache-2.0 OR MIT,Retain MIT copyright and permission notice
+crates.io,tauri-utils,2.11.1,https://crates.io/crates/tauri-utils/2.11.1,Tauri Programme within The Commons Conservancy,Apache-2.0 OR MIT,Retain MIT copyright and permission notice
+crates.io,tauri-winres,0.3.7,https://crates.io/crates/tauri-winres/0.3.7,"Tauri Programme within The Commons Conservancy, Max Resch",MIT,Retain MIT copyright and permission notice
+crates.io,tendril,0.5.1,https://crates.io/crates/tendril/0.5.1,"Keegan McAllister, Simon Sapin, Chris Morgan",MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,thiserror,1.0.69,https://crates.io/crates/thiserror/1.0.69,David Tolnay,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,thiserror,2.0.21,https://crates.io/crates/thiserror/2.0.21,David Tolnay,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,thiserror-impl,1.0.69,https://crates.io/crates/thiserror-impl/1.0.69,David Tolnay,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,thiserror-impl,2.0.21,https://crates.io/crates/thiserror-impl/2.0.21,David Tolnay,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,time,0.3.55,https://crates.io/crates/time/0.3.55,"Jacob Pratt, Time contributors",MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,time-core,0.1.9,https://crates.io/crates/time-core/0.1.9,"Jacob Pratt, Time contributors",MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,time-macros,0.2.32,https://crates.io/crates/time-macros/0.2.32,"Jacob Pratt, Time contributors",MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,tinystr,0.8.5,https://crates.io/crates/tinystr/0.8.5,The ICU4X Project Developers,Unicode-3.0,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+crates.io,tokio,1.55.0,https://crates.io/crates/tokio/1.55.0,Tokio Contributors,MIT,Retain MIT copyright and permission notice
+crates.io,tokio-util,0.7.20,https://crates.io/crates/tokio-util/0.7.20,Tokio Contributors,MIT,Retain MIT copyright and permission notice
+crates.io,toml,1.2.3+spec-1.1.0,https://crates.io/crates/toml/1.2.3+spec-1.1.0,toml contributors (see upstream),MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,toml_datetime,1.1.3+spec-1.1.0,https://crates.io/crates/toml_datetime/1.1.3+spec-1.1.0,toml_datetime contributors (see upstream),MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,toml_edit,0.25.22+spec-1.1.0,https://crates.io/crates/toml_edit/0.25.22+spec-1.1.0,toml_edit contributors (see upstream),MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,toml_parser,1.1.7+spec-1.1.0,https://crates.io/crates/toml_parser/1.1.7+spec-1.1.0,toml_parser contributors (see upstream),MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,toml_writer,1.2.0+spec-1.1.0,https://crates.io/crates/toml_writer/1.2.0+spec-1.1.0,toml_writer contributors (see upstream),MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,tower,0.5.3,https://crates.io/crates/tower/0.5.3,Tower Maintainers,MIT,Retain MIT copyright and permission notice
+crates.io,tower-http,0.6.11,https://crates.io/crates/tower-http/0.6.11,Tower Maintainers,MIT,Retain MIT copyright and permission notice
+crates.io,tower-layer,0.3.3,https://crates.io/crates/tower-layer/0.3.3,Tower Maintainers,MIT,Retain MIT copyright and permission notice
+crates.io,tower-service,0.3.3,https://crates.io/crates/tower-service/0.3.3,Tower Maintainers,MIT,Retain MIT copyright and permission notice
+crates.io,tracing,0.1.45,https://crates.io/crates/tracing/0.1.45,"Eliza Weisman, Tokio Contributors",MIT,Retain MIT copyright and permission notice
+crates.io,tracing-core,0.1.37,https://crates.io/crates/tracing-core/0.1.37,Tokio Contributors,MIT,Retain MIT copyright and permission notice
+crates.io,tray-icon,0.27.0,https://crates.io/crates/tray-icon/0.27.0,tray-icon contributors (see upstream),MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,try-lock,0.2.5,https://crates.io/crates/try-lock/0.2.5,Sean McArthur,MIT,Retain MIT copyright and permission notice
+crates.io,typeid,1.0.3,https://crates.io/crates/typeid/1.0.3,David Tolnay,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,typenum,1.20.1,https://crates.io/crates/typenum/1.20.1,typenum contributors (see upstream),MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,unicode-ident,1.0.27,https://crates.io/crates/unicode-ident/1.0.27,David Tolnay,(MIT OR Apache-2.0) AND Unicode-3.0,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+crates.io,unicode-segmentation,1.14.0,https://crates.io/crates/unicode-segmentation/1.14.0,"kwantam, Manish Goregaokar",MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,url,2.5.9,https://crates.io/crates/url/2.5.9,The rust-url developers,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,urlpattern,0.6.0,https://crates.io/crates/urlpattern/0.6.0,"the Deno authors, crowlKats",MIT,Retain MIT copyright and permission notice
+crates.io,utf8_iter,1.1.0,https://crates.io/crates/utf8_iter/1.1.0,Henri Sivonen,Apache-2.0 OR MIT,Retain MIT copyright and permission notice
+crates.io,utf_types,1.0.0,https://crates.io/crates/utf_types/1.0.0,Henri Sivonen,Apache-2.0 OR MIT,Retain MIT copyright and permission notice
+crates.io,uuid,1.29.3,https://crates.io/crates/uuid/1.29.3,uuid contributors (see upstream),Apache-2.0 OR MIT,Retain MIT copyright and permission notice
+crates.io,vcpkg,0.2.15,https://crates.io/crates/vcpkg/0.2.15,Jim McGrath,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,version-compare,0.2.2,https://crates.io/crates/version-compare/0.2.2,Tim Visee,MIT,Retain MIT copyright and permission notice
+crates.io,version_check,0.9.5,https://crates.io/crates/version_check/0.9.5,Sergio Benitez,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,vswhom,0.1.0,https://crates.io/crates/vswhom/0.1.0,nabijaczleweli,MIT,Retain MIT copyright and permission notice
+crates.io,vswhom-sys,0.1.3,https://crates.io/crates/vswhom-sys/0.1.3,"наб, forrestsmithfb",MIT,Retain MIT copyright and permission notice
+crates.io,walkdir,2.5.1,https://crates.io/crates/walkdir/2.5.1,Andrew Gallant,Unlicense OR MIT,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+crates.io,want,0.3.2,https://crates.io/crates/want/0.3.2,Sean McArthur,MIT,Retain MIT copyright and permission notice
+crates.io,wasi,0.11.1+wasi-snapshot-preview1,https://crates.io/crates/wasi/0.11.1+wasi-snapshot-preview1,The Cranelift Project Developers,Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+crates.io,wasip2,1.0.4+wasi-0.2.12,https://crates.io/crates/wasip2/1.0.4+wasi-0.2.12,wasip2 contributors (see upstream),Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+crates.io,wasm-bindgen,0.2.130,https://crates.io/crates/wasm-bindgen/0.2.130,The wasm-bindgen Developers,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,wasm-bindgen-futures,0.4.80,https://crates.io/crates/wasm-bindgen-futures/0.4.80,The wasm-bindgen Developers,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,wasm-bindgen-macro,0.2.130,https://crates.io/crates/wasm-bindgen-macro/0.2.130,The wasm-bindgen Developers,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,wasm-bindgen-macro-support,0.2.130,https://crates.io/crates/wasm-bindgen-macro-support/0.2.130,The wasm-bindgen Developers,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,wasm-bindgen-shared,0.2.130,https://crates.io/crates/wasm-bindgen-shared/0.2.130,The wasm-bindgen Developers,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,wasm-streams,0.5.0,https://crates.io/crates/wasm-streams/0.5.0,Mattias Buelens,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,web-sys,0.3.107,https://crates.io/crates/web-sys/0.3.107,The wasm-bindgen Developers,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,web-time,1.1.0,https://crates.io/crates/web-time/1.1.0,web-time contributors (see upstream),MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,web_atoms,0.3.0,https://crates.io/crates/web_atoms/0.3.0,The html5ever Project Developers,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,webkit2gtk,3.1.0,https://crates.io/crates/webkit2gtk/3.1.0,webkit2gtk contributors (see upstream),MIT,Retain MIT copyright and permission notice
+crates.io,webkit2gtk-sys,3.1.0,https://crates.io/crates/webkit2gtk-sys/3.1.0,webkit2gtk-sys contributors (see upstream),MIT,Retain MIT copyright and permission notice
+crates.io,webview2-com,0.39.1,https://crates.io/crates/webview2-com/0.39.1,webview2-com contributors (see upstream),MIT,Retain MIT copyright and permission notice
+crates.io,webview2-com-macros,0.8.1,https://crates.io/crates/webview2-com-macros/0.8.1,webview2-com-macros contributors (see upstream),MIT,Retain MIT copyright and permission notice
+crates.io,webview2-com-sys,0.39.1,https://crates.io/crates/webview2-com-sys/0.39.1,webview2-com-sys contributors (see upstream),MIT,Retain MIT copyright and permission notice
+crates.io,winapi,0.3.9,https://crates.io/crates/winapi/0.3.9,Peter Atashian,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,winapi-i686-pc-windows-gnu,0.4.0,https://crates.io/crates/winapi-i686-pc-windows-gnu/0.4.0,Peter Atashian,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,winapi-util,0.1.11,https://crates.io/crates/winapi-util/0.1.11,Andrew Gallant,Unlicense OR MIT,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+crates.io,winapi-x86_64-pc-windows-gnu,0.4.0,https://crates.io/crates/winapi-x86_64-pc-windows-gnu/0.4.0,Peter Atashian,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,window-vibrancy,0.8.1,https://crates.io/crates/window-vibrancy/0.8.1,Tauri Programme within The Commons Conservancy,Apache-2.0 OR MIT,Retain MIT copyright and permission notice
+crates.io,windows,0.62.2,https://crates.io/crates/windows/0.62.2,windows contributors (see upstream),MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,windows-collections,0.3.2,https://crates.io/crates/windows-collections/0.3.2,windows-collections contributors (see upstream),MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,windows-core,0.62.2,https://crates.io/crates/windows-core/0.62.2,windows-core contributors (see upstream),MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,windows-future,0.3.2,https://crates.io/crates/windows-future/0.3.2,windows-future contributors (see upstream),MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,windows-implement,0.60.2,https://crates.io/crates/windows-implement/0.60.2,windows-implement contributors (see upstream),MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,windows-interface,0.59.3,https://crates.io/crates/windows-interface/0.59.3,windows-interface contributors (see upstream),MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,windows-link,0.101.0,https://crates.io/crates/windows-link/0.101.0,windows-link contributors (see upstream),MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,windows-link,0.2.1,https://crates.io/crates/windows-link/0.2.1,windows-link contributors (see upstream),MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,windows-numerics,0.3.1,https://crates.io/crates/windows-numerics/0.3.1,windows-numerics contributors (see upstream),MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,windows-result,0.4.1,https://crates.io/crates/windows-result/0.4.1,windows-result contributors (see upstream),MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,windows-strings,0.5.1,https://crates.io/crates/windows-strings/0.5.1,windows-strings contributors (see upstream),MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,windows-sys,0.101.0,https://crates.io/crates/windows-sys/0.101.0,windows-sys contributors (see upstream),MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,windows-sys,0.45.0,https://crates.io/crates/windows-sys/0.45.0,Microsoft,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,windows-sys,0.61.2,https://crates.io/crates/windows-sys/0.61.2,windows-sys contributors (see upstream),MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,windows-targets,0.42.2,https://crates.io/crates/windows-targets/0.42.2,Microsoft,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,windows-threading,0.2.1,https://crates.io/crates/windows-threading/0.2.1,windows-threading contributors (see upstream),MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,windows-version,0.1.7,https://crates.io/crates/windows-version/0.1.7,windows-version contributors (see upstream),MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,windows_aarch64_gnullvm,0.42.2,https://crates.io/crates/windows_aarch64_gnullvm/0.42.2,Microsoft,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,windows_aarch64_msvc,0.42.2,https://crates.io/crates/windows_aarch64_msvc/0.42.2,Microsoft,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,windows_i686_gnu,0.42.2,https://crates.io/crates/windows_i686_gnu/0.42.2,Microsoft,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,windows_i686_msvc,0.42.2,https://crates.io/crates/windows_i686_msvc/0.42.2,Microsoft,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,windows_x86_64_gnu,0.42.2,https://crates.io/crates/windows_x86_64_gnu/0.42.2,Microsoft,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,windows_x86_64_gnullvm,0.42.2,https://crates.io/crates/windows_x86_64_gnullvm/0.42.2,Microsoft,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,windows_x86_64_msvc,0.42.2,https://crates.io/crates/windows_x86_64_msvc/0.42.2,Microsoft,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+crates.io,winnow,1.0.5,https://crates.io/crates/winnow/1.0.5,winnow contributors (see upstream),MIT,Retain MIT copyright and permission notice
+crates.io,winreg,0.56.0,https://crates.io/crates/winreg/0.56.0,Igor Shaula,MIT,Retain MIT copyright and permission notice
+crates.io,wit-bindgen,0.57.1,https://crates.io/crates/wit-bindgen/0.57.1,Alex Crichton,Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+crates.io,writeable,0.6.4,https://crates.io/crates/writeable/0.6.4,The ICU4X Project Developers,Unicode-3.0,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+crates.io,wry,0.58.2,https://crates.io/crates/wry/0.58.2,Tauri Programme within The Commons Conservancy,Apache-2.0 OR MIT,Retain MIT copyright and permission notice
+crates.io,x11,2.21.0,https://crates.io/crates/x11/2.21.0,"daggerbot, Erle Pereira, AltF02",MIT,Retain MIT copyright and permission notice
+crates.io,x11-dl,2.21.0,https://crates.io/crates/x11-dl/2.21.0,"daggerbot, Erle Pereira, AltF02",MIT,Retain MIT copyright and permission notice
+crates.io,yoke,0.8.4,https://crates.io/crates/yoke/0.8.4,Manish Goregaokar,Unicode-3.0,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+crates.io,yoke-derive,0.8.4,https://crates.io/crates/yoke-derive/0.8.4,Manish Goregaokar,Unicode-3.0,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+crates.io,zerofrom,0.1.8,https://crates.io/crates/zerofrom/0.1.8,The ICU4X Project Developers,Unicode-3.0,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+crates.io,zerofrom-derive,0.1.8,https://crates.io/crates/zerofrom-derive/0.1.8,Manish Goregaokar,Unicode-3.0,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+crates.io,zerotrie,0.2.5,https://crates.io/crates/zerotrie/0.2.5,The ICU4X Project Developers,Unicode-3.0,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+crates.io,zerovec,0.11.9,https://crates.io/crates/zerovec/0.11.9,The ICU4X Project Developers,Unicode-3.0,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+crates.io,zerovec-derive,0.11.7,https://crates.io/crates/zerovec-derive/0.11.7,Manish Goregaokar,Unicode-3.0,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+crates.io,zlib-rs,0.6.10,https://crates.io/crates/zlib-rs/0.6.10,zlib-rs contributors (see upstream),Zlib,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+crates.io,zmij,1.0.23,https://crates.io/crates/zmij/1.0.23,David Tolnay,MIT,Retain MIT copyright and permission notice
+npm,@babel/helper-string-parser,7.29.20,https://www.npmjs.com/package/@babel/helper-string-parser/v/7.29.20,The Babel Team,MIT,Retain MIT copyright and permission notice
+npm,@babel/helper-validator-identifier,7.29.20,https://www.npmjs.com/package/@babel/helper-validator-identifier/v/7.29.20,The Babel Team,MIT,Retain MIT copyright and permission notice
+npm,@babel/parser,7.29.21,https://www.npmjs.com/package/@babel/parser/v/7.29.21,The Babel Team,MIT,Retain MIT copyright and permission notice
+npm,@babel/types,7.29.20,https://www.npmjs.com/package/@babel/types/v/7.29.20,The Babel Team,MIT,Retain MIT copyright and permission notice
+npm,@biomejs/biome,2.6.11,https://www.npmjs.com/package/@biomejs/biome/v/2.6.11,Emanuele Stoppa,MIT OR Apache-2.0,Retain MIT copyright and permission notice
+npm,@biomejs/cli-android-arm64,2.6.11,https://www.npmjs.com/package/@biomejs/cli-android-arm64/v/2.6.11,@biomejs/cli-android-arm64 contributors (see upstream),MIT OR Apache-2.0,Retain MIT copyright and permission notice
+npm,@biomejs/cli-android-x64,2.6.11,https://www.npmjs.com/package/@biomejs/cli-android-x64/v/2.6.11,@biomejs/cli-android-x64 contributors (see upstream),MIT OR Apache-2.0,Retain MIT copyright and permission notice
+npm,@biomejs/cli-darwin-arm64,2.6.11,https://www.npmjs.com/package/@biomejs/cli-darwin-arm64/v/2.6.11,@biomejs/cli-darwin-arm64 contributors (see upstream),MIT OR Apache-2.0,Retain MIT copyright and permission notice
+npm,@biomejs/cli-darwin-x64,2.6.11,https://www.npmjs.com/package/@biomejs/cli-darwin-x64/v/2.6.11,@biomejs/cli-darwin-x64 contributors (see upstream),MIT OR Apache-2.0,Retain MIT copyright and permission notice
+npm,@biomejs/cli-linux-arm64,2.6.11,https://www.npmjs.com/package/@biomejs/cli-linux-arm64/v/2.6.11,@biomejs/cli-linux-arm64 contributors (see upstream),MIT OR Apache-2.0,Retain MIT copyright and permission notice
+npm,@biomejs/cli-linux-arm64-musl,2.6.11,https://www.npmjs.com/package/@biomejs/cli-linux-arm64-musl/v/2.6.11,@biomejs/cli-linux-arm64-musl contributors (see upstream),MIT OR Apache-2.0,Retain MIT copyright and permission notice
+npm,@biomejs/cli-linux-x64,2.6.11,https://www.npmjs.com/package/@biomejs/cli-linux-x64/v/2.6.11,@biomejs/cli-linux-x64 contributors (see upstream),MIT OR Apache-2.0,Retain MIT copyright and permission notice
+npm,@biomejs/cli-linux-x64-musl,2.6.11,https://www.npmjs.com/package/@biomejs/cli-linux-x64-musl/v/2.6.11,@biomejs/cli-linux-x64-musl contributors (see upstream),MIT OR Apache-2.0,Retain MIT copyright and permission notice
+npm,@biomejs/cli-win32-arm64,2.6.11,https://www.npmjs.com/package/@biomejs/cli-win32-arm64/v/2.6.11,@biomejs/cli-win32-arm64 contributors (see upstream),MIT OR Apache-2.0,Retain MIT copyright and permission notice
+npm,@biomejs/cli-win32-x64,2.6.11,https://www.npmjs.com/package/@biomejs/cli-win32-x64/v/2.6.11,@biomejs/cli-win32-x64 contributors (see upstream),MIT OR Apache-2.0,Retain MIT copyright and permission notice
+npm,@intlify/core-base,11.5.2,https://www.npmjs.com/package/@intlify/core-base/v/11.5.2,kazuya kawaguchi,MIT,Retain MIT copyright and permission notice
+npm,@intlify/devtools-types,11.5.2,https://www.npmjs.com/package/@intlify/devtools-types/v/11.5.2,kazuya kawaguchi,MIT,Retain MIT copyright and permission notice
+npm,@intlify/message-compiler,11.5.2,https://www.npmjs.com/package/@intlify/message-compiler/v/11.5.2,kazuya kawaguchi,MIT,Retain MIT copyright and permission notice
+npm,@intlify/shared,11.5.2,https://www.npmjs.com/package/@intlify/shared/v/11.5.2,kazuya kawaguchi,MIT,Retain MIT copyright and permission notice
+npm,@jridgewell/resolve-uri,3.1.3,https://www.npmjs.com/package/@jridgewell/resolve-uri/v/3.1.3,Justin Ridgewell,MIT,Retain MIT copyright and permission notice
+npm,@jridgewell/sourcemap-codec,1.6.0,https://www.npmjs.com/package/@jridgewell/sourcemap-codec/v/1.6.0,Justin Ridgewell,MIT,Retain MIT copyright and permission notice
+npm,@jridgewell/trace-mapping,0.3.31,https://www.npmjs.com/package/@jridgewell/trace-mapping/v/0.3.31,Justin Ridgewell,MIT,Retain MIT copyright and permission notice
+npm,@oxc-project/types,0.163.0,https://www.npmjs.com/package/@oxc-project/types/v/0.163.0,Boshen and oxc contributors,MIT,Retain MIT copyright and permission notice
+npm,@playwright/test,1.66.1,https://www.npmjs.com/package/@playwright/test/v/1.66.1,Microsoft Corporation,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+npm,@rolldown/binding-android-arm-eabi,1.5.1,https://www.npmjs.com/package/@rolldown/binding-android-arm-eabi/v/1.5.1,@rolldown/binding-android-arm-eabi contributors (see upstream),MIT,Retain MIT copyright and permission notice
+npm,@rolldown/binding-android-arm64,1.5.1,https://www.npmjs.com/package/@rolldown/binding-android-arm64/v/1.5.1,@rolldown/binding-android-arm64 contributors (see upstream),MIT,Retain MIT copyright and permission notice
+npm,@rolldown/binding-darwin-arm64,1.5.1,https://www.npmjs.com/package/@rolldown/binding-darwin-arm64/v/1.5.1,@rolldown/binding-darwin-arm64 contributors (see upstream),MIT,Retain MIT copyright and permission notice
+npm,@rolldown/binding-darwin-x64,1.5.1,https://www.npmjs.com/package/@rolldown/binding-darwin-x64/v/1.5.1,@rolldown/binding-darwin-x64 contributors (see upstream),MIT,Retain MIT copyright and permission notice
+npm,@rolldown/binding-freebsd-x64,1.5.1,https://www.npmjs.com/package/@rolldown/binding-freebsd-x64/v/1.5.1,@rolldown/binding-freebsd-x64 contributors (see upstream),MIT,Retain MIT copyright and permission notice
+npm,@rolldown/binding-linux-arm-gnueabihf,1.5.1,https://www.npmjs.com/package/@rolldown/binding-linux-arm-gnueabihf/v/1.5.1,@rolldown/binding-linux-arm-gnueabihf contributors (see upstream),MIT,Retain MIT copyright and permission notice
+npm,@rolldown/binding-linux-arm64-gnu,1.5.1,https://www.npmjs.com/package/@rolldown/binding-linux-arm64-gnu/v/1.5.1,@rolldown/binding-linux-arm64-gnu contributors (see upstream),MIT,Retain MIT copyright and permission notice
+npm,@rolldown/binding-linux-arm64-musl,1.5.1,https://www.npmjs.com/package/@rolldown/binding-linux-arm64-musl/v/1.5.1,@rolldown/binding-linux-arm64-musl contributors (see upstream),MIT,Retain MIT copyright and permission notice
+npm,@rolldown/binding-linux-ppc64-gnu,1.5.1,https://www.npmjs.com/package/@rolldown/binding-linux-ppc64-gnu/v/1.5.1,@rolldown/binding-linux-ppc64-gnu contributors (see upstream),MIT,Retain MIT copyright and permission notice
+npm,@rolldown/binding-linux-s390x-gnu,1.5.1,https://www.npmjs.com/package/@rolldown/binding-linux-s390x-gnu/v/1.5.1,@rolldown/binding-linux-s390x-gnu contributors (see upstream),MIT,Retain MIT copyright and permission notice
+npm,@rolldown/binding-linux-x64-gnu,1.5.1,https://www.npmjs.com/package/@rolldown/binding-linux-x64-gnu/v/1.5.1,@rolldown/binding-linux-x64-gnu contributors (see upstream),MIT,Retain MIT copyright and permission notice
+npm,@rolldown/binding-linux-x64-musl,1.5.1,https://www.npmjs.com/package/@rolldown/binding-linux-x64-musl/v/1.5.1,@rolldown/binding-linux-x64-musl contributors (see upstream),MIT,Retain MIT copyright and permission notice
+npm,@rolldown/binding-openharmony-arm64,1.5.1,https://www.npmjs.com/package/@rolldown/binding-openharmony-arm64/v/1.5.1,@rolldown/binding-openharmony-arm64 contributors (see upstream),MIT,Retain MIT copyright and permission notice
+npm,@rolldown/binding-wasm32-wasi,1.5.1,https://www.npmjs.com/package/@rolldown/binding-wasm32-wasi/v/1.5.1,@rolldown/binding-wasm32-wasi contributors (see upstream),MIT,Retain MIT copyright and permission notice
+npm,@rolldown/binding-win32-arm64-msvc,1.5.1,https://www.npmjs.com/package/@rolldown/binding-win32-arm64-msvc/v/1.5.1,@rolldown/binding-win32-arm64-msvc contributors (see upstream),MIT,Retain MIT copyright and permission notice
+npm,@rolldown/binding-win32-x64-msvc,1.5.1,https://www.npmjs.com/package/@rolldown/binding-win32-x64-msvc/v/1.5.1,@rolldown/binding-win32-x64-msvc contributors (see upstream),MIT,Retain MIT copyright and permission notice
+npm,@rolldown/pluginutils,1.1.2,https://www.npmjs.com/package/@rolldown/pluginutils/v/1.1.2,@rolldown/pluginutils contributors (see upstream),MIT,Retain MIT copyright and permission notice
+npm,@tauri-apps/cli,2.13.1,https://www.npmjs.com/package/@tauri-apps/cli/v/2.13.1,@tauri-apps/cli contributors (see upstream),Apache-2.0 OR MIT,Retain MIT copyright and permission notice
+npm,@tauri-apps/cli-darwin-arm64,2.13.1,https://www.npmjs.com/package/@tauri-apps/cli-darwin-arm64/v/2.13.1,@tauri-apps/cli-darwin-arm64 contributors (see upstream),Apache-2.0 OR MIT,Retain MIT copyright and permission notice
+npm,@tauri-apps/cli-darwin-x64,2.13.1,https://www.npmjs.com/package/@tauri-apps/cli-darwin-x64/v/2.13.1,@tauri-apps/cli-darwin-x64 contributors (see upstream),Apache-2.0 OR MIT,Retain MIT copyright and permission notice
+npm,@tauri-apps/cli-linux-arm-gnueabihf,2.13.1,https://www.npmjs.com/package/@tauri-apps/cli-linux-arm-gnueabihf/v/2.13.1,@tauri-apps/cli-linux-arm-gnueabihf contributors (see upstream),Apache-2.0 OR MIT,Retain MIT copyright and permission notice
+npm,@tauri-apps/cli-linux-arm64-gnu,2.13.1,https://www.npmjs.com/package/@tauri-apps/cli-linux-arm64-gnu/v/2.13.1,@tauri-apps/cli-linux-arm64-gnu contributors (see upstream),Apache-2.0 OR MIT,Retain MIT copyright and permission notice
+npm,@tauri-apps/cli-linux-arm64-musl,2.13.1,https://www.npmjs.com/package/@tauri-apps/cli-linux-arm64-musl/v/2.13.1,@tauri-apps/cli-linux-arm64-musl contributors (see upstream),Apache-2.0 OR MIT,Retain MIT copyright and permission notice
+npm,@tauri-apps/cli-linux-riscv64-gnu,2.13.1,https://www.npmjs.com/package/@tauri-apps/cli-linux-riscv64-gnu/v/2.13.1,@tauri-apps/cli-linux-riscv64-gnu contributors (see upstream),Apache-2.0 OR MIT,Retain MIT copyright and permission notice
+npm,@tauri-apps/cli-linux-x64-gnu,2.13.1,https://www.npmjs.com/package/@tauri-apps/cli-linux-x64-gnu/v/2.13.1,@tauri-apps/cli-linux-x64-gnu contributors (see upstream),Apache-2.0 OR MIT,Retain MIT copyright and permission notice
+npm,@tauri-apps/cli-linux-x64-musl,2.13.1,https://www.npmjs.com/package/@tauri-apps/cli-linux-x64-musl/v/2.13.1,@tauri-apps/cli-linux-x64-musl contributors (see upstream),Apache-2.0 OR MIT,Retain MIT copyright and permission notice
+npm,@tauri-apps/cli-win32-arm64-msvc,2.13.1,https://www.npmjs.com/package/@tauri-apps/cli-win32-arm64-msvc/v/2.13.1,@tauri-apps/cli-win32-arm64-msvc contributors (see upstream),Apache-2.0 OR MIT,Retain MIT copyright and permission notice
+npm,@tauri-apps/cli-win32-ia32-msvc,2.13.1,https://www.npmjs.com/package/@tauri-apps/cli-win32-ia32-msvc/v/2.13.1,@tauri-apps/cli-win32-ia32-msvc contributors (see upstream),Apache-2.0 OR MIT,Retain MIT copyright and permission notice
+npm,@tauri-apps/cli-win32-x64-msvc,2.13.1,https://www.npmjs.com/package/@tauri-apps/cli-win32-x64-msvc/v/2.13.1,@tauri-apps/cli-win32-x64-msvc contributors (see upstream),Apache-2.0 OR MIT,Retain MIT copyright and permission notice
+npm,@types/chai,5.2.3,https://www.npmjs.com/package/@types/chai/v/5.2.3,@types/chai contributors (see upstream),MIT,Retain MIT copyright and permission notice
+npm,@types/deep-eql,4.0.2,https://www.npmjs.com/package/@types/deep-eql/v/4.0.2,@types/deep-eql contributors (see upstream),MIT,Retain MIT copyright and permission notice
+npm,@types/estree,1.0.11,https://www.npmjs.com/package/@types/estree/v/1.0.11,@types/estree contributors (see upstream),MIT,Retain MIT copyright and permission notice
+npm,@types/node,26.6.12,https://www.npmjs.com/package/@types/node/v/26.6.12,@types/node contributors (see upstream),MIT,Retain MIT copyright and permission notice
+npm,@vitejs/plugin-vue,6.1.2,https://www.npmjs.com/package/@vitejs/plugin-vue/v/6.1.2,Evan You,MIT,Retain MIT copyright and permission notice
+npm,@vitest/mocker,5.1.2,https://www.npmjs.com/package/@vitest/mocker/v/5.1.2,@vitest/mocker contributors (see upstream),MIT,Retain MIT copyright and permission notice
+npm,@vitest/spy,5.1.2,https://www.npmjs.com/package/@vitest/spy/v/5.1.2,@vitest/spy contributors (see upstream),MIT,Retain MIT copyright and permission notice
+npm,@volar/language-core,2.4.34,https://www.npmjs.com/package/@volar/language-core/v/2.4.34,@volar/language-core contributors (see upstream),MIT,Retain MIT copyright and permission notice
+npm,@volar/language-service,2.4.34,https://www.npmjs.com/package/@volar/language-service/v/2.4.34,@volar/language-service contributors (see upstream),MIT,Retain MIT copyright and permission notice
+npm,@volar/source-map,2.4.34,https://www.npmjs.com/package/@volar/source-map/v/2.4.34,@volar/source-map contributors (see upstream),MIT,Retain MIT copyright and permission notice
+npm,@volar/typescript,2.4.34,https://www.npmjs.com/package/@volar/typescript/v/2.4.34,@volar/typescript contributors (see upstream),MIT,Retain MIT copyright and permission notice
+npm,@vue/compiler-core,3.5.48,https://www.npmjs.com/package/@vue/compiler-core/v/3.5.48,Evan You,MIT,Retain MIT copyright and permission notice
+npm,@vue/compiler-dom,3.5.48,https://www.npmjs.com/package/@vue/compiler-dom/v/3.5.48,Evan You,MIT,Retain MIT copyright and permission notice
+npm,@vue/compiler-sfc,3.5.48,https://www.npmjs.com/package/@vue/compiler-sfc/v/3.5.48,Evan You,MIT,Retain MIT copyright and permission notice
+npm,@vue/compiler-ssr,3.5.48,https://www.npmjs.com/package/@vue/compiler-ssr/v/3.5.48,Evan You,MIT,Retain MIT copyright and permission notice
+npm,@vue/devtools-api,6.6.4,https://www.npmjs.com/package/@vue/devtools-api/v/6.6.4,Guillaume Chau,MIT,Retain MIT copyright and permission notice
+npm,@vue/devtools-api,8.2.1,https://www.npmjs.com/package/@vue/devtools-api/v/8.2.1,webfansplz,MIT,Retain MIT copyright and permission notice
+npm,@vue/devtools-kit,8.2.1,https://www.npmjs.com/package/@vue/devtools-kit/v/8.2.1,webfansplz,MIT,Retain MIT copyright and permission notice
+npm,@vue/devtools-shared,8.2.1,https://www.npmjs.com/package/@vue/devtools-shared/v/8.2.1,webfansplz,MIT,Retain MIT copyright and permission notice
+npm,@vue/language-core,3.4.3,https://www.npmjs.com/package/@vue/language-core/v/3.4.3,@vue/language-core contributors (see upstream),MIT,Retain MIT copyright and permission notice
+npm,@vue/reactivity,3.5.48,https://www.npmjs.com/package/@vue/reactivity/v/3.5.48,Evan You,MIT,Retain MIT copyright and permission notice
+npm,@vue/runtime-core,3.5.48,https://www.npmjs.com/package/@vue/runtime-core/v/3.5.48,Evan You,MIT,Retain MIT copyright and permission notice
+npm,@vue/runtime-dom,3.5.48,https://www.npmjs.com/package/@vue/runtime-dom/v/3.5.48,Evan You,MIT,Retain MIT copyright and permission notice
+npm,@vue/server-renderer,3.5.48,https://www.npmjs.com/package/@vue/server-renderer/v/3.5.48,Evan You,MIT,Retain MIT copyright and permission notice
+npm,@vue/shared,3.5.48,https://www.npmjs.com/package/@vue/shared/v/3.5.48,Evan You,MIT,Retain MIT copyright and permission notice
+npm,alien-signals,3.2.1,https://www.npmjs.com/package/alien-signals/v/3.2.1,alien-signals contributors (see upstream),MIT,Retain MIT copyright and permission notice
+npm,assertion-error,2.0.1,https://www.npmjs.com/package/assertion-error/v/2.0.1,Jake Luer,MIT,Retain MIT copyright and permission notice
+npm,birpc,2.9.0,https://www.npmjs.com/package/birpc/v/2.9.0,Anthony Fu,MIT,Retain MIT copyright and permission notice
+npm,chai,6.3.0,https://www.npmjs.com/package/chai/v/6.3.0,Jake Luer,MIT,Retain MIT copyright and permission notice
+npm,csstype,3.2.4,https://www.npmjs.com/package/csstype/v/3.2.4,Fredrik Nicol,MIT,Retain MIT copyright and permission notice
+npm,detect-libc,2.1.2,https://www.npmjs.com/package/detect-libc/v/2.1.2,Lovell Fuller,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+npm,entities,7.0.1,https://www.npmjs.com/package/entities/v/7.0.1,Felix Boehm,BSD-2-Clause,"Include copyright, conditions and disclaimer; respect endorsement restrictions"
+npm,es-module-lexer,2.3.2,https://www.npmjs.com/package/es-module-lexer/v/2.3.2,Guy Bedford,MIT,Retain MIT copyright and permission notice
+npm,estree-walker,2.0.2,https://www.npmjs.com/package/estree-walker/v/2.0.2,Rich Harris,MIT,Retain MIT copyright and permission notice
+npm,estree-walker,3.0.3,https://www.npmjs.com/package/estree-walker/v/3.0.3,Rich Harris,MIT,Retain MIT copyright and permission notice
+npm,expect-type,1.4.0,https://www.npmjs.com/package/expect-type/v/1.4.0,expect-type contributors (see upstream),Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+npm,fdir,6.5.0,https://www.npmjs.com/package/fdir/v/6.5.0,thecodrr,MIT,Retain MIT copyright and permission notice
+npm,fsevents,2.3.3,https://www.npmjs.com/package/fsevents/v/2.3.3,fsevents contributors (see upstream),MIT,Retain MIT copyright and permission notice
+npm,hookable,5.5.3,https://www.npmjs.com/package/hookable/v/5.5.3,hookable contributors (see upstream),MIT,Retain MIT copyright and permission notice
+npm,lightningcss,1.33.0,https://www.npmjs.com/package/lightningcss/v/1.33.0,lightningcss contributors (see upstream),MPL-2.0,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+npm,lightningcss-android-arm64,1.33.0,https://www.npmjs.com/package/lightningcss-android-arm64/v/1.33.0,lightningcss-android-arm64 contributors (see upstream),MPL-2.0,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+npm,lightningcss-darwin-arm64,1.33.0,https://www.npmjs.com/package/lightningcss-darwin-arm64/v/1.33.0,lightningcss-darwin-arm64 contributors (see upstream),MPL-2.0,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+npm,lightningcss-darwin-x64,1.33.0,https://www.npmjs.com/package/lightningcss-darwin-x64/v/1.33.0,lightningcss-darwin-x64 contributors (see upstream),MPL-2.0,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+npm,lightningcss-freebsd-x64,1.33.0,https://www.npmjs.com/package/lightningcss-freebsd-x64/v/1.33.0,lightningcss-freebsd-x64 contributors (see upstream),MPL-2.0,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+npm,lightningcss-linux-arm-gnueabihf,1.33.0,https://www.npmjs.com/package/lightningcss-linux-arm-gnueabihf/v/1.33.0,lightningcss-linux-arm-gnueabihf contributors (see upstream),MPL-2.0,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+npm,lightningcss-linux-arm64-gnu,1.33.0,https://www.npmjs.com/package/lightningcss-linux-arm64-gnu/v/1.33.0,lightningcss-linux-arm64-gnu contributors (see upstream),MPL-2.0,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+npm,lightningcss-linux-arm64-musl,1.33.0,https://www.npmjs.com/package/lightningcss-linux-arm64-musl/v/1.33.0,lightningcss-linux-arm64-musl contributors (see upstream),MPL-2.0,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+npm,lightningcss-linux-x64-gnu,1.33.0,https://www.npmjs.com/package/lightningcss-linux-x64-gnu/v/1.33.0,lightningcss-linux-x64-gnu contributors (see upstream),MPL-2.0,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+npm,lightningcss-linux-x64-musl,1.33.0,https://www.npmjs.com/package/lightningcss-linux-x64-musl/v/1.33.0,lightningcss-linux-x64-musl contributors (see upstream),MPL-2.0,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+npm,lightningcss-win32-arm64-msvc,1.33.0,https://www.npmjs.com/package/lightningcss-win32-arm64-msvc/v/1.33.0,lightningcss-win32-arm64-msvc contributors (see upstream),MPL-2.0,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+npm,lightningcss-win32-x64-msvc,1.33.0,https://www.npmjs.com/package/lightningcss-win32-x64-msvc/v/1.33.0,lightningcss-win32-x64-msvc contributors (see upstream),MPL-2.0,Retain notices and license; review terms in THIRD_PARTY_NOTICES.md
+npm,magic-string,0.30.21,https://www.npmjs.com/package/magic-string/v/0.30.21,Rich Harris,MIT,Retain MIT copyright and permission notice
+npm,magic-string,1.5.1,https://www.npmjs.com/package/magic-string/v/1.5.1,Rich Harris,MIT,Retain MIT copyright and permission notice
+npm,muggle-string,0.4.1,https://www.npmjs.com/package/muggle-string/v/0.4.1,muggle-string contributors (see upstream),MIT,Retain MIT copyright and permission notice
+npm,nanoid,3.3.20,https://www.npmjs.com/package/nanoid/v/3.3.20,Andrey Sitnik,MIT,Retain MIT copyright and permission notice
+npm,napi-windows-process-start-time,0.1.0,https://www.npmjs.com/package/napi-windows-process-start-time/v/0.1.0,napi-windows-process-start-time contributors (see upstream),MIT,Retain MIT copyright and permission notice
+npm,nostics,1.4.0,https://www.npmjs.com/package/nostics/v/1.4.0,Anthony Fu,MIT,Retain MIT copyright and permission notice
+npm,obug,3.0.0,https://www.npmjs.com/package/obug/v/3.0.0,Kevin Deng,MIT,Retain MIT copyright and permission notice
+npm,path-browserify,1.0.1,https://www.npmjs.com/package/path-browserify/v/1.0.1,James Halliday,MIT,Retain MIT copyright and permission notice
+npm,perfect-debounce,2.1.0,https://www.npmjs.com/package/perfect-debounce/v/2.1.0,perfect-debounce contributors (see upstream),MIT,Retain MIT copyright and permission notice
+npm,picocolors,1.1.1,https://www.npmjs.com/package/picocolors/v/1.1.1,Alexey Raspopov,ISC,Preserve copyright and permission notice
+npm,picomatch,4.0.7,https://www.npmjs.com/package/picomatch/v/4.0.7,Jon Schlinkert,MIT,Retain MIT copyright and permission notice
+npm,pinia,4.1.1,https://www.npmjs.com/package/pinia/v/4.1.1,Eduardo San Martin Morote,MIT,Retain MIT copyright and permission notice
+npm,playwright,1.66.1,https://www.npmjs.com/package/playwright/v/1.66.1,Microsoft Corporation,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+npm,playwright-core,1.66.1,https://www.npmjs.com/package/playwright-core/v/1.66.1,Microsoft Corporation,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+npm,postcss,8.5.35,https://www.npmjs.com/package/postcss/v/8.5.35,Andrey Sitnik,MIT,Retain MIT copyright and permission notice
+npm,rolldown,1.5.1,https://www.npmjs.com/package/rolldown/v/1.5.1,rolldown contributors (see upstream),MIT,Retain MIT copyright and permission notice
+npm,source-map-js,1.3.0,https://www.npmjs.com/package/source-map-js/v/1.3.0,Valentin 7rulnik Semirulnik,BSD-3-Clause,"Include copyright, conditions and disclaimer; respect endorsement restrictions"
+npm,std-env,4.3.0,https://www.npmjs.com/package/std-env/v/4.3.0,std-env contributors (see upstream),MIT,Retain MIT copyright and permission notice
+npm,tinybench,6.2.5,https://www.npmjs.com/package/tinybench/v/6.2.5,tinybench contributors (see upstream),MIT,Retain MIT copyright and permission notice
+npm,tinyexec,1.6.0,https://www.npmjs.com/package/tinyexec/v/1.6.0,James Garbutt,MIT,Retain MIT copyright and permission notice
+npm,tinyglobby,0.2.17,https://www.npmjs.com/package/tinyglobby/v/0.2.17,Superchupu,MIT,Retain MIT copyright and permission notice
+npm,typescript,6.0.3,https://www.npmjs.com/package/typescript/v/6.0.3,Microsoft Corp.,Apache-2.0,"Include license, attribution, NOTICE if present and mark changes"
+npm,undici-types,8.9.0,https://www.npmjs.com/package/undici-types/v/8.9.0,undici-types contributors (see upstream),MIT,Retain MIT copyright and permission notice
+npm,vite,8.4.4,https://www.npmjs.com/package/vite/v/8.4.4,Evan You,MIT,Retain MIT copyright and permission notice
+npm,vitest,5.1.2,https://www.npmjs.com/package/vitest/v/5.1.2,Anthony Fu,MIT,Retain MIT copyright and permission notice
+npm,vscode-jsonrpc,10.0.2,https://www.npmjs.com/package/vscode-jsonrpc/v/10.0.2,Microsoft Corporation,MIT,Retain MIT copyright and permission notice
+npm,vscode-languageserver-protocol,3.18.7,https://www.npmjs.com/package/vscode-languageserver-protocol/v/3.18.7,Microsoft Corporation,MIT,Retain MIT copyright and permission notice
+npm,vscode-languageserver-textdocument,1.0.16,https://www.npmjs.com/package/vscode-languageserver-textdocument/v/1.0.16,Microsoft Corporation,MIT,Retain MIT copyright and permission notice
+npm,vscode-languageserver-types,3.18.6,https://www.npmjs.com/package/vscode-languageserver-types/v/3.18.6,Microsoft Corporation,MIT,Retain MIT copyright and permission notice
+npm,vscode-uri,3.2.0,https://www.npmjs.com/package/vscode-uri/v/3.2.0,Microsoft,MIT,Retain MIT copyright and permission notice
+npm,vue,3.5.48,https://www.npmjs.com/package/vue/v/3.5.48,Evan You,MIT,Retain MIT copyright and permission notice
+npm,vue-i18n,11.5.2,https://www.npmjs.com/package/vue-i18n/v/11.5.2,kazuya kawaguchi,MIT,Retain MIT copyright and permission notice
+npm,vue-tsc,3.4.3,https://www.npmjs.com/package/vue-tsc/v/3.4.3,vue-tsc contributors (see upstream),MIT,Retain MIT copyright and permission notice
+npm,why-is-node-running,3.2.1,https://www.npmjs.com/package/why-is-node-running/v/3.2.1,Mathias Buus,MIT,Retain MIT copyright and permission notice

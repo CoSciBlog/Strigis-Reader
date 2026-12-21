@@ -1,0 +1,41 @@
+# Third-party notices
+
+[The component inventory](docs/dependencies.csv) records version, source, upstream author or project, SPDX expression and redistribution notes for all 138 npm lock entries, 385 external Cargo packages and 80 resolved Maven runtime modules or constraints. This includes platform variants and build-only dependencies. Where metadata omits individual authors, project contributors are credited collectively. Upstream files govern copyright and licensing.
+
+Original Strigis code is licensed under [MIT](LICENSE). Third-party works retain their terms. Selected upstream texts are in [docs/licenses](docs/licenses/), including the Tauri template license and Gradle distribution license and NOTICE. No public binary distribution has been made.
+
+## Additional components and assets
+
+| Component and source | Version | Credit | SPDX | Obligations |
+| --- | --- | --- | --- | --- |
+| [Project artwork](assets/design/logo-01.png) and generated icon sizes | logo-01 | Supplied by project, artist unspecified | NOASSERTION | Preserve the asset. Confirm redistribution rights before publication |
+| [SQLite](https://www.sqlite.org/copyright.html) amalgamation bundled by libsqlite3-sys | 3.55.0 | SQLite authors | LicenseRef-SQLite-Public-Domain | Upstream public domain dedication, keep provenance |
+| [Gradle wrapper and scripts](https://github.com/gradle/gradle/tree/v9.9.2/gradle/wrapper) | 9.9.2 distribution and JAR | Gradle authors | Apache-2.0 | Include license and notices. Tauri template scripts retained, JAR aligned and distribution checksum added |
+| [Android Gradle Plugin](https://developer.android.com/build/releases/gradle-plugin) | 9.5.2 | Android Open Source Project | Apache-2.0 | Build tool, retain terms and notices if redistributed |
+| [Kotlin Gradle Plugin](https://github.com/JetBrains/kotlin) | 2.2.10 | JetBrains and contributors | Apache-2.0 | Build tool, retain terms and notices if redistributed |
+| [JUnit](https://github.com/junit-team/junit4) | 4.13.2 | JUnit contributors | EPL-1.0 | Test declaration only. Provide license and applicable sources if distributed |
+| [AndroidX Test](https://github.com/android/android-test) | ext:junit 1.1.4, espresso-core 3.5.0 | Android Open Source Project | Apache-2.0 | Test declarations only, retain license and notices |
+| [pnpm](https://github.com/pnpm/pnpm) | 11.25.0 | pnpm contributors | MIT | Tool, preserve copyright and permission notice |
+| [Node.js](https://nodejs.org/dist/v26.15.1/) | 26.15.1 | Node.js contributors | MIT | Development runtime only. Preserve bundled third-party terms if distributing |
+| [GitHub Actions](https://github.com/actions) | checkout 7.0.1, setup-node 7.2.0, setup-java 6.3.0 | GitHub and contributors | MIT | Hosted CI tools, retain notices if vendored |
+
+WebView2, Android WebView, JDK, SDK, NDK, MSVC and Windows SDK are external platform or development prerequisites governed by their vendors. No SDK, browser engine or JDK is included in source control. The Android scaffold comes from the Tauri CLI. Local changes include application identity, resources, manifest settings, version fallback, Gradle integrity checks and Jackson alignment.
+
+## Redistribution review
+
+- For MIT, ISC and BSD retain the respective copyright, permission, conditions and disclaimer texts. Observe BSD non-endorsement clauses. Where an OR expression permits MIT, use that option. For AND expressions meet both sets of terms.
+- For [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0), preserve attribution, license and applicable NOTICE files, identify changes and observe patent terms. Retain the LLVM exception where applicable.
+- For [MPL-2.0](https://www.mozilla.org/en-US/MPL/2.0/), retain notices, make the exact covered source files and modifications available and tell recipients how to obtain them. The CSV links to versioned packages. Rust packages include cssparser, cssparser-macros, dtoa-short, selectors and option-ext. Lightning CSS is frontend tooling. Do not extend the MIT grant to MPL files.
+- For Unicode-3.0 include the Unicode copyright and permission notice. For Zlib keep the notice, acknowledge origin and mark altered sources. Do not misrepresent authorship.
+- Before a public release, reconcile the packaged libraries against the inventory, collect full upstream notices and covered source for each shipped target, check artwork rights and review any new terms. A metadata audit alone cannot certify release compliance.
+
+## Refreshing the inventory
+
+After building Android, use PowerShell 7 and Python 3.11+ in the project root. The script reads Gradle resolution output, Cargo metadata and registry manifests and sends public package names and versions to OSV. It prints advisory IDs for review. It does not send application data.
+
+```powershell
+. ./scripts/environment.ps1
+New-Item -ItemType Directory -Force .tools | Out-Null
+./src-tauri/gen/android/gradlew.bat -p src-tauri/gen/android :app:dependencies --configuration universalDebugRuntimeClasspath --offline --console=plain *> .tools/gradle-deps.log
+python scripts/inventory.py
+```
