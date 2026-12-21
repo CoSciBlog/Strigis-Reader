@@ -400,9 +400,21 @@ pub async fn updates(app: tauri::AppHandle, request: Request) -> Result<Value> {
                 .store(true, Ordering::Relaxed);
             Ok(Value::Null)
         }
-        _ => tauri::async_runtime::spawn_blocking(move || run(app, request))
-            .await
-            .map_err(|_| "network")?,
+        _ => {
+            let downloading = matches!(request, Request::Download { .. });
+            let result = tauri::async_runtime::spawn_blocking(move || run(app, request))
+                .await
+                .map_err(|_| "network")?;
+            let event = match result.as_ref().err().copied() {
+                None | Some("cancelled" | "busy") => return result,
+                Some("access") => "update.access_denied",
+                Some("integrity") => "update.integrity_failed",
+                _ if downloading => "update.download_failed",
+                _ => "update.check_failed",
+            };
+            crate::diagnostics::journal::capture("error", event);
+            result
+        }
     }
 }
 

@@ -100,6 +100,7 @@ class StoragePlugin(private val activity: Activity) : Plugin(activity) {
                 "apk" -> "application/vnd.android.package-archive"
                 "csv" -> "text/csv"
                 "json" -> "application/json"
+                "log" -> "text/plain"
                 else -> "text/markdown"
             }
             putExtra(Intent.EXTRA_TITLE, args.getString("name"))

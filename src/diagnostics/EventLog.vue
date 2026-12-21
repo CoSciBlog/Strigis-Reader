@@ -52,7 +52,10 @@ let alive = true;
 onUnmounted(() => {
   alive = false;
 });
-async function run(action: "settings" | "delete" | "copy" | "logs" | "preview" | "save") {
+async function run(
+  action: "settings" | "delete" | "copy" | "logs" | "preview" | "save",
+  text = false,
+) {
   if (busy.value) return;
   busy.value = true;
   error.value = notice.value = "";
@@ -96,7 +99,7 @@ async function run(action: "settings" | "delete" | "copy" | "logs" | "preview" |
     if (action === "logs" || action === "save") {
       const saved = await command<boolean>(
         action,
-        action === "logs" ? { ids: [...ids.value] } : { ticket: preview.value?.ticket },
+        action === "logs" ? { ids: [...ids.value], text } : { ticket: preview.value?.ticket },
       );
       notice.value = t(saved ? "dev.saved" : "tools.errors.cancelled");
       if (saved) preview.value = undefined;
@@ -211,6 +214,22 @@ async function run(action: "settings" | "delete" | "copy" | "logs" | "preview" |
         {{ t("dev.selected", { n: ids.length }) }} · {{ t("dev.matches", { n: visible.length }) }}
       </p>
       <div class="rowbar">
+        <button
+          class="quiet"
+          type="button"
+          :disabled="!visible.length || busy"
+          @click="ids = visible.map((e) => e.id)"
+        >
+          {{ t("dev.selectMatches") }}
+        </button>
+        <button
+          class="quiet"
+          type="button"
+          :disabled="!ids.length || busy"
+          @click="run('logs', true)"
+        >
+          {{ t("dev.exportLog") }}
+        </button>
         <button class="quiet" type="button" :disabled="!ids.length || busy" @click="run('copy')">
           {{ t("dev.copy") }}
         </button>

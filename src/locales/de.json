@@ -148,6 +148,8 @@
     "copy": "Auswahl kopieren",
     "copied": "Bereinigte Einträge kopiert.",
     "export": "Auswahl als JSON speichern",
+    "exportLog": "Auswahl als Logdatei speichern",
+    "selectMatches": "Alle Treffer auswählen",
     "saved": "Datei gespeichert.",
     "deselect": "Auswahl aufheben",
     "prev": "Neuere Ereignisse",

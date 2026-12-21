@@ -83,6 +83,8 @@ pub enum Request {
     },
     Logs {
         ids: std::collections::BTreeSet<i64>,
+        #[serde(default)]
+        text: bool,
     },
     Preview {
         selection: support::Selection,
@@ -170,13 +172,19 @@ fn execute(app: &tauri::AppHandle, request: Request) -> Result<Value, &'static s
             journal::store()?.clear().map_err(|_| "database")?;
             performance::clear();
         }
-        Logs { ids } => {
+        Logs { ids, text } => {
             if ids.is_empty() {
                 return Err("invalid");
             }
             let entries = journal::store()?.entries(0).map_err(|_| "database")?;
-            let contents = serde_json::to_vec_pretty(&support::select(entries, &ids)?)
-                .map_err(|_| "invalid")?;
+            let selected = support::select(entries, &ids)?;
+            if text {
+                let contents = journal::store()?
+                    .text_log(&selected)
+                    .map_err(|_| "database")?;
+                return storage::save_data(app, "log", &contents).map(Value::Bool);
+            }
+            let contents = serde_json::to_vec_pretty(&selected).map_err(|_| "invalid")?;
             return storage::save_data(app, "logs", &contents).map(Value::Bool);
         }
         Preview { selection } => return support::preview(app, &c, selection),

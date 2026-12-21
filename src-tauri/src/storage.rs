@@ -159,7 +159,7 @@ pub(crate) fn save_data(
     content: &[u8],
 ) -> Result<bool, &'static str> {
     use std::io::Write;
-    let diagnostic = matches!(extension, "logs" | "zip");
+    let diagnostic = matches!(extension, "logs" | "log" | "zip");
     let extension = if extension == "logs" {
         "json"
     } else {

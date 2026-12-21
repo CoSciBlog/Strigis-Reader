@@ -81,6 +81,9 @@ async function setup(page: Page) {
             throw Error("disabled");
           }
           switch (r.op) {
+            case "logs":
+              body().logRequest = JSON.stringify(r);
+              return true;
             case "system":
               return {
                 built: 1700000000,
@@ -187,7 +190,18 @@ test("optional collection, sanitized exceptions, filtered selection and local ZI
   await page.getByRole("searchbox").fill("exception");
   await expect(page.locator(".event")).toHaveCount(1);
   await page.getByLabel("Subsystem").selectOption("ui");
-  await page.locator(".event input").check();
+  await expect(button(page, "Save selected as log file")).toBeDisabled();
+  await button(page, "Select all matches").click();
+  await button(page, "Save selected as log file").click();
+  await expect(page.locator("body")).toHaveAttribute(
+    "data-log-request",
+    JSON.stringify({ op: "logs", ids: [2], text: true }),
+  );
+  await button(page, "Save selected as JSON").click();
+  await expect(page.locator("body")).toHaveAttribute(
+    "data-log-request",
+    JSON.stringify({ op: "logs", ids: [2], text: false }),
+  );
   await button(page, "Copy selected").click();
   await expect(page.locator("body")).toHaveAttribute("data-copy", /ui.exception/);
   await section(page, "Support bundle");

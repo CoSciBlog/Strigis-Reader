@@ -148,6 +148,8 @@
     "copy": "Copy selected",
     "copied": "Sanitized entries copied.",
     "export": "Save selected as JSON",
+    "exportLog": "Save selected as log file",
+    "selectMatches": "Select all matches",
     "saved": "File saved.",
     "deselect": "Clear selection",
     "prev": "Newer events",

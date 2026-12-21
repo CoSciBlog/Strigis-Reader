@@ -95,7 +95,12 @@ fn subsystem(event: &str) -> Option<&'static str> {
         | "database.optimized"
         | "database.slow" => "database",
         "sync.failed" | "sync.completed" | "sync.started" => "synchronization",
-        "network.started" | "network.failed" => "network",
+        "network.started"
+        | "network.failed"
+        | "update.access_denied"
+        | "update.integrity_failed"
+        | "update.check_failed"
+        | "update.download_failed" => "network",
         "catalog.operation_failed" | "catalog.request" => "opds",
         "backup.operation_failed" | "backup.started" => "backup",
         "storage.failed" | "storage.ready" | "permission.missing" | "storage.maintenance" => {
@@ -129,6 +134,31 @@ pub(super) struct Journal {
     pub failed: bool,
 }
 impl Journal {
+    pub fn text_log(&self, entries: &[Entry]) -> rusqlite::Result<Vec<u8>> {
+        use std::fmt::Write;
+        let mut text = format!(
+            "Strigis Reader {} | {} {} | UTC\n",
+            env!("CARGO_PKG_VERSION"),
+            std::env::consts::OS,
+            std::env::consts::ARCH
+        );
+        let mut stamp = self
+            .db
+            .prepare_cached("SELECT strftime('%Y-%m-%dT%H:%M:%fZ', ? / 1000.0, 'unixepoch')")?;
+        for entry in entries.iter().rev() {
+            let at: String = stamp.query_row([entry.at], |row| row.get(0))?;
+            writeln!(
+                text,
+                "{at} [{}] {} {}",
+                entry.level.code(),
+                entry.subsystem,
+                entry.event
+            )
+            .expect("writing to string");
+        }
+        Ok(text.into_bytes())
+    }
+
     pub fn new(db: Connection) -> rusqlite::Result<Self> {
         db.execute_batch("PRAGMA journal_mode=WAL;
         PRAGMA synchronous=NORMAL;
@@ -271,6 +301,27 @@ pub fn hook() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn text_export_is_chronological_and_excludes_private_or_unselected_rows() {
+        let j = Journal::new(Connection::open_in_memory().unwrap()).unwrap();
+        j.db.execute_batch(
+            "INSERT INTO events(stamp,level,event) VALUES
+            (1000,'warn','update.access_denied'),(1100,'info','ui.mounted'),
+            (1200,'error','private token'),(2001,'error','update.integrity_failed')",
+        )
+        .unwrap();
+        let rows = j.entries(0).unwrap();
+        assert_eq!(rows.len(), 3);
+        let chosen = super::super::support::select(rows, &[1, 4].into()).unwrap();
+        let text = String::from_utf8(j.text_log(&chosen).unwrap()).unwrap();
+        assert_eq!(
+            text.lines().skip(1).collect::<Vec<_>>(),
+            [
+                "1970-01-01T00:00:01.000Z [warn] network update.access_denied",
+                "1970-01-01T00:00:02.001Z [error] network update.integrity_failed"
+            ]
+        );
+    }
     #[test]
     fn disabled_rotation_filter_restart_and_purge() {
         let dir = tempfile::tempdir().unwrap();
