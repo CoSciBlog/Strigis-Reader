@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.0-alpha.2 (unreleased)
+
+- Added responsive home, navigation and settings layouts, original owl icon variations, a launch screen and an offline lake illustration.
+- Added automatic or manual English and German language selection, a configurable start page, custom accents, interface density, font scaling, high contrast and reduced motion.
+- Migrated stage 1 preferences to a validated versioned document. Added reset confirmation and protection against overwriting newer documents.
+- Added local license texts and a diagnostics screen with version, build, source revision, runtime, masked paths and SQLite schema.
+- Added tests for navigation, localization, appearance, settings migration, responsive layouts and diagnostics privacy.
+
+The reader, library, catalog and sync areas describe future functionality. This build opens no books.
+
 ## 0.1.0-alpha.1 (unreleased)
 
 - Added the Strigis Reader launch window for Windows and the Android API 30+ scaffold.
