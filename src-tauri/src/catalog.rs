@@ -1,0 +1,406 @@
+use crate::{
+    database,
+    formats::{self, Metadata},
+    log,
+    scan::{self, Progress},
+    storage::{Native, Storage},
+};
+use base64::prelude::*;
+use rusqlite::{Connection, OptionalExtension, params};
+use serde::Deserialize;
+use serde_json::{Value, json};
+use std::{
+    io::Read,
+    path::PathBuf,
+    sync::{
+        Mutex,
+        atomic::{AtomicBool, Ordering},
+    },
+};
+use tauri::Manager;
+
+pub struct Catalog {
+    pub path: PathBuf,
+    pub progress: Mutex<Progress>,
+    pub cancel: AtomicBool,
+    writer: Mutex<()>,
+}
+impl Catalog {
+    pub fn new(path: PathBuf) -> Self {
+        Self {
+            path,
+            progress: Mutex::default(),
+            cancel: AtomicBool::new(false),
+            writer: Mutex::default(),
+        }
+    }
+    pub fn copies(&self) -> PathBuf {
+        self.path.with_file_name("books")
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(tag = "op", rename_all = "camelCase")]
+pub enum Request {
+    List,
+    Home,
+    Books {
+        library: String,
+    },
+    Details {
+        book: String,
+    },
+    Image {
+        id: String,
+    },
+    Create {
+        name: String,
+    },
+    Remove {
+        library: String,
+    },
+    Configure {
+        library: String,
+        recursive: bool,
+        copy: bool,
+    },
+    Scan {
+        library: String,
+        mode: Mode,
+    },
+    Relink {
+        file: String,
+    },
+    Status,
+    Cancel,
+    Save {
+        book: String,
+        data: Box<Metadata>,
+    },
+    Reset {
+        book: String,
+    },
+    Cover {
+        book: String,
+    },
+    Prefer {
+        book: String,
+        file: String,
+    },
+    Favorite {
+        books: Vec<String>,
+        enabled: bool,
+    },
+    Collection {
+        library: String,
+        name: String,
+    },
+    DeleteCollection {
+        id: String,
+    },
+    Assign {
+        books: Vec<String>,
+        collection: String,
+        enabled: bool,
+    },
+}
+#[derive(Clone, Copy, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub enum Mode {
+    Files,
+    Folder,
+    Refresh,
+}
+
+pub type Result<T> = std::result::Result<T, Failure>;
+#[derive(Debug)]
+pub struct Failure(pub &'static str);
+impl From<rusqlite::Error> for Failure {
+    fn from(_: rusqlite::Error) -> Self {
+        Self("database")
+    }
+}
+impl From<std::io::Error> for Failure {
+    fn from(e: std::io::Error) -> Self {
+        Self(match e.kind() {
+            std::io::ErrorKind::PermissionDenied => "permission",
+            std::io::ErrorKind::NotFound => "missing",
+            _ => "io",
+        })
+    }
+}
+pub fn id() -> String {
+    uuid::Uuid::new_v4().to_string()
+}
+
+#[tauri::command]
+pub async fn library(
+    app: tauri::AppHandle,
+    request: Request,
+) -> std::result::Result<Value, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app.state::<Catalog>();
+        let storage = app.state::<Native>();
+        state.handle(&*storage, request).map_err(|Failure(code)| {
+            log(
+                "warn",
+                match code {
+                    "permission" => "permission.missing",
+                    "database" => "database.failed",
+                    _ => "library.operation_failed",
+                },
+            );
+            code.to_owned()
+        })
+    })
+    .await
+    .map_err(|_| "io".to_owned())?
+}
+
+fn rows(db: &Connection, sql: &str, args: impl rusqlite::Params) -> Result<Value> {
+    let mut stmt = db.prepare(sql)?;
+    let list = stmt
+        .query_map(args, |r| r.get::<_, String>(0))?
+        .map(|s| serde_json::from_str(&s?).map_err(|_| Failure("database")))
+        .collect::<Result<Vec<Value>>>()?;
+    Ok(Value::Array(list))
+}
+fn books(db: &Connection, library: &str) -> Result<Value> {
+    let items = rows(db, include_str!("books.sql"), [library])?;
+    let collections = rows(
+        db,
+        "SELECT json_object('id',id,'name',name) FROM collections WHERE library=? ORDER BY name",
+        [library],
+    )?;
+    Ok(json!({"items":items,"collections":collections}))
+}
+fn insert_name(db: &Connection, library: Option<&str>, name: &str) -> Result<Value> {
+    let name = name.trim();
+    if name.is_empty() || name.len() > 512 {
+        return Err(Failure("name"));
+    }
+    let key = id();
+    let inserted = if let Some(lib) = library {
+        db.execute(
+            "INSERT OR IGNORE INTO collections VALUES(?,?,?)",
+            params![key, lib, name],
+        )?
+    } else {
+        db.execute(
+            "INSERT OR IGNORE INTO libraries(id,name) VALUES(?,?)",
+            params![key, name],
+        )?
+    };
+    if inserted == 0 {
+        return Err(Failure("name"));
+    }
+    Ok(json!(key))
+}
+
+pub fn index(db: &Connection, book: &str) -> Result<()> {
+    let raw:String=db.query_row("SELECT COALESCE(m.overrides,f.metadata) FROM books b JOIN files f ON f.id=b.preferred LEFT JOIN metadata m ON m.book=b.id WHERE b.id=?",[book],|r|r.get(0))?;
+    let meta: Metadata = serde_json::from_str(&raw).map_err(|_| Failure("database"))?;
+    db.execute("DELETE FROM authors WHERE book=?", [book])?;
+    db.execute("DELETE FROM tags WHERE book=?", [book])?;
+    db.execute("DELETE FROM series WHERE book=?", [book])?;
+    for name in meta
+        .author
+        .split(';')
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
+        db.execute("INSERT OR IGNORE INTO authors VALUES(?,?)", [book, name])?;
+    }
+    for tag in [meta.genres, meta.tags]
+        .iter()
+        .flat_map(|s| s.split([',', ';']))
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
+        db.execute("INSERT OR IGNORE INTO tags VALUES(?,?)", [book, tag])?;
+    }
+    if !meta.series.is_empty() {
+        db.execute(
+            "INSERT INTO series VALUES(?,?,?)",
+            params![book, meta.series, meta.number],
+        )?;
+    }
+    Ok(())
+}
+
+pub fn artwork(db: &Connection, book: &str, bytes: &[u8], manual: bool) -> Result<()> {
+    let jpeg = formats::thumbnail(bytes).ok_or(Failure("image"))?;
+    db.execute(
+        "DELETE FROM covers WHERE book=? AND manual=?",
+        params![book, manual],
+    )?;
+    db.execute(
+        "INSERT INTO covers(id,book,manual,jpeg) VALUES(?,?,?,?)",
+        params![id(), book, manual, jpeg],
+    )?;
+    if !manual {
+        db.execute("DELETE FROM covers WHERE id IN (SELECT id FROM (SELECT id,sum(length(jpeg)) OVER (ORDER BY rowid DESC) AS bytes FROM covers WHERE manual=0) WHERE bytes>33554432)",[])?;
+    }
+    log("info", "cover.generated");
+    Ok(())
+}
+
+impl Catalog {
+    pub fn handle(&self, storage: &dyn Storage, req: Request) -> Result<Value> {
+        use Request::*;
+        match req {
+            Status => return Ok(json!(*self.progress.lock().unwrap())),
+            Cancel => {
+                self.cancel.store(true, Ordering::Relaxed);
+                return Ok(Value::Null);
+            }
+            _ => {}
+        }
+        let mut db = database::open(&self.path)?;
+
+        match &req {
+            List => {
+                return rows(
+                    &db,
+                    "SELECT json_object('id',id,'name',name,'recursive',recursive,'copy',copy)
+                 FROM libraries ORDER BY name",
+                    [],
+                );
+            }
+            Home => {
+                let shelf = |favorites: bool| {
+                    rows(
+                        &db,
+                        "SELECT json_object('id',b.id,'library',b.library,
+                            'title',json_extract(coalesce(m.overrides,f.metadata),'$.title'))
+                     FROM books b JOIN files f ON f.id=b.preferred
+                     LEFT JOIN metadata m ON m.book=b.id
+                     WHERE NOT ? OR EXISTS(SELECT 1 FROM favorites WHERE book=b.id)
+                     ORDER BY b.rowid DESC LIMIT 4",
+                        [favorites],
+                    )
+                };
+                return Ok(json!({"favorites":shelf(true)?,"added":shelf(false)?}));
+            }
+            Books { library } => return books(&db, library),
+            Details { book } => {
+                let data:String=db.query_row(
+                    "SELECT coalesce(m.overrides,f.metadata) FROM books b JOIN files f ON f.id=b.preferred
+                     LEFT JOIN metadata m ON m.book=b.id WHERE b.id=?",[book],|r|r.get(0))?;
+                return serde_json::from_str(&data).map_err(|_| Failure("database"));
+            }
+            Image { id } => {
+                let v: Option<Vec<u8>> = db
+                    .query_row("SELECT jpeg FROM covers WHERE id=?", [id], |r| r.get(0))
+                    .optional()?;
+                return Ok(json!(v.map(|b| format!(
+                    "data:image/jpeg;base64,{}",
+                    BASE64_STANDARD.encode(b)
+                ))));
+            }
+            _ => {}
+        }
+        let _guard = self.writer.try_lock().map_err(|_| Failure("busy"))?;
+        match req {
+            Create { name } => return insert_name(&db, None, &name),
+            Collection { library, name } => return insert_name(&db, Some(&library), &name),
+            Remove { library } => {
+                db.execute("DELETE FROM libraries WHERE id=?", [library])?;
+            }
+            DeleteCollection { id } => {
+                db.execute("DELETE FROM collections WHERE id=?", [id])?;
+            }
+            Configure {
+                library,
+                recursive,
+                copy,
+            } => {
+                db.execute(
+                    "UPDATE libraries SET recursive=?,copy=? WHERE id=?",
+                    params![recursive, copy, library],
+                )?;
+            }
+            Scan { library, mode } => {
+                return scan::start(self, &mut db, storage, &library, mode, None);
+            }
+            Relink { file } => {
+                let (lib, digest): (String, String) = db.query_row(
+                    "SELECT library,fingerprint FROM files WHERE id=?",
+                    [file],
+                    |r| Ok((r.get(0)?, r.get(1)?)),
+                )?;
+                return scan::start(self, &mut db, storage, &lib, Mode::Files, Some(digest));
+            }
+            Save { book, data } => {
+                if !data.valid() {
+                    return Err(Failure("metadata"));
+                }
+                let tx = db.transaction()?;
+                tx.execute(
+                    "INSERT OR REPLACE INTO metadata VALUES(?,?)",
+                    params![book, json!(data).to_string()],
+                )?;
+                index(&tx, &book)?;
+                tx.commit()?;
+            }
+            Reset { book } => {
+                let tx = db.transaction()?;
+                tx.execute("DELETE FROM metadata WHERE book=?", [&book])?;
+                tx.execute("DELETE FROM covers WHERE book=? AND manual=1", [&book])?;
+                index(&tx, &book)?;
+                tx.commit()?;
+            }
+            Prefer { book, file } => {
+                let tx = db.transaction()?;
+                if tx.execute("UPDATE books SET preferred=?1 WHERE id=?2 AND EXISTS(SELECT 1 FROM files f JOIN editions e ON e.id=f.edition WHERE f.id=?1 AND e.book=?2)",params![file,book])?!=1{return Err(Failure("invalid"))}
+                index(&tx, &book)?;
+                tx.commit()?;
+            }
+            Cover { book } => {
+                if let Some(uri) = storage.pick("cover")?.first() {
+                    let mut buf = Vec::new();
+                    storage
+                        .open(uri)?
+                        .take(formats::IMAGE_LIMIT + 1)
+                        .read_to_end(&mut buf)?;
+                    let tx = db.transaction()?;
+                    artwork(&tx, &book, &buf, true).inspect_err(|_| log("warn", "cover.failed"))?;
+                    tx.commit()?;
+                }
+            }
+            Favorite { books, enabled } => {
+                let tx = db.transaction()?;
+                for book in books {
+                    tx.execute(
+                        if enabled {
+                            "INSERT OR IGNORE INTO favorites VALUES(?)"
+                        } else {
+                            "DELETE FROM favorites WHERE book=?"
+                        },
+                        [book],
+                    )?;
+                }
+                tx.commit()?;
+            }
+            Assign {
+                books,
+                collection,
+                enabled,
+            } => {
+                let tx = db.transaction()?;
+                for book in books {
+                    let sql = if enabled {
+                        "INSERT OR IGNORE INTO members SELECT c.id,b.id
+                         FROM collections c JOIN books b ON b.library=c.library WHERE c.id=? AND b.id=?"
+                    } else {
+                        "DELETE FROM members WHERE collection=? AND book=?"
+                    };
+                    tx.execute(sql, [&collection, &book])?;
+                }
+                tx.commit()?;
+            }
+            _ => unreachable!(),
+        }
+        Ok(Value::Null)
+    }
+}

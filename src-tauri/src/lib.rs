@@ -1,5 +1,9 @@
+mod catalog;
 mod database;
 mod diagnostics;
+mod formats;
+mod scan;
+mod storage;
 
 use tauri::Manager;
 
@@ -13,15 +17,37 @@ fn log(level: &str, event: &'static str) {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let result = tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![diagnostics::diagnostics])
+    let builder = tauri::Builder::default();
+    #[cfg(windows)]
+    let builder = builder.manage(storage::Native);
+    #[cfg(target_os = "android")]
+    let builder = builder.plugin(
+        tauri::plugin::Builder::<tauri::Wry>::new("storage")
+            .setup(|app, api| {
+                let handle = api.register_android_plugin(
+                    "io.github.cosciblog.strigisreader",
+                    "StoragePlugin",
+                )?;
+                app.manage(storage::Native(handle));
+                Ok(())
+            })
+            .build(),
+    );
+    let result = builder
+        .invoke_handler(tauri::generate_handler![
+            diagnostics::diagnostics,
+            catalog::library
+        ])
         .setup(|app| {
             let init = || -> Result<(), Box<dyn std::error::Error>> {
                 let dir = app.path().app_data_dir()?;
                 std::fs::create_dir_all(&dir)?;
                 let file = dir.join("strigis.sqlite3");
-                let mut db = rusqlite::Connection::open(&file)?;
-                database::migrate(&mut db)?;
+                let mut db = database::open(&file)?;
+                db.pragma_update(None, "journal_mode", "WAL")?;
+                database::migrate(&mut db)
+                    .inspect_err(|_| log("error", "database.migration_failed"))?;
+                app.manage(catalog::Catalog::new(file.clone()));
                 let schema = db.pragma_query_value(None, "user_version", |row| row.get(0))?;
                 app.manage(diagnostics::Diagnostics::new(
                     schema,
@@ -44,3 +70,6 @@ pub fn run() {
         std::process::exit(1);
     }
 }
+
+#[cfg(all(test, windows))]
+mod library_tests;

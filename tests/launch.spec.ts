@@ -92,7 +92,11 @@ test("navigation, preview boundaries, diagnostics and back", async ({ page }) =>
       await page.getByRole("dialog").getByRole("link", { name, exact: true }).click();
     } else await page.getByRole("link", { name, exact: true }).click();
     await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
-    if (name !== "About") await expect(page.getByText("Planned feature")).toBeVisible();
+    if (["Libraries", "Collections", "Favorites"].includes(name))
+      await expect(
+        page.getByText("Local libraries are available in the installed app."),
+      ).toBeVisible();
+    else if (name !== "About") await expect(page.getByText("Planned feature")).toBeVisible();
   }
   await expect(page.getByText(pkg.version, { exact: false }).first()).toBeVisible();
   await page.getByRole("link", { name: "Diagnostics" }).click();
@@ -179,7 +183,7 @@ test("all settings sections can be reached and deferred controls are labeled", a
     if (await back.isVisible()) await back.click();
     await sections.getByRole("link", { name: title, exact: true }).click();
     await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
-    if (!["Privacy", "Storage and cache", "About and licenses"].includes(title)) {
+    if (!["Library", "Privacy", "Storage and cache", "About and licenses"].includes(title)) {
       await expect(page.getByText("Planned feature")).toBeVisible();
     }
   }

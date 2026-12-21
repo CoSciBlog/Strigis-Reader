@@ -6,6 +6,7 @@ import mark from "../src-tauri/icons/128x128.png";
 import About from "./AboutView.vue";
 import { dateLabel } from "./format";
 import Home from "./HomeView.vue";
+import LibraryView from "./LibraryView.vue";
 import { pageOrder, pages, tabs, useRoute } from "./navigation";
 import Planned from "./PlannedFeature.vue";
 import { resolveLanguage, usePreferences } from "./preferences";
@@ -80,6 +81,11 @@ watch(
       </header>
       <p class="warning" v-if="prefs.issue" role="alert">{{ t(prefs.issue) }}</p>
       <Home v-if="route.page === 'home'" />
+      <LibraryView
+        v-else-if="['libraries', 'favorites', 'collections'].includes(route.page)"
+        :key="route.page"
+        :area="route.page"
+      />
       <Settings v-else-if="route.page === 'settings'" :category="route.category" />
       <About v-else-if="route.page === 'about'" />
       <Planned v-else :area="route.page" :icon="pages[route.page]" />

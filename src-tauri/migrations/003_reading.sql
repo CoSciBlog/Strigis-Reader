@@ -1,0 +1,19 @@
+CREATE TABLE reading_progress (
+ book TEXT PRIMARY KEY REFERENCES books ON DELETE CASCADE,
+ file TEXT REFERENCES files ON DELETE SET NULL,
+ locator TEXT NOT NULL, fraction REAL NOT NULL CHECK(fraction BETWEEN 0 AND 1),
+ updated INTEGER NOT NULL
+) STRICT;
+CREATE TABLE reading_sessions (
+ id TEXT PRIMARY KEY, book TEXT NOT NULL REFERENCES books ON DELETE CASCADE,
+ started INTEGER NOT NULL, ended INTEGER CHECK(ended>=started)
+) STRICT;
+CREATE TABLE annotations (
+ id TEXT PRIMARY KEY, book TEXT NOT NULL REFERENCES books ON DELETE CASCADE,
+ kind TEXT NOT NULL, locator TEXT NOT NULL, body TEXT NOT NULL, updated INTEGER NOT NULL
+) STRICT;
+CREATE TABLE sync_records (
+ provider TEXT NOT NULL, entity TEXT NOT NULL, entity_id TEXT NOT NULL,
+ revision TEXT NOT NULL, updated INTEGER NOT NULL,
+ PRIMARY KEY(provider,entity,entity_id)
+) STRICT;

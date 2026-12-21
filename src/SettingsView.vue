@@ -101,6 +101,10 @@ const percentage = computed(() =>
         </dialog>
       </div>
       <Diagnostics v-else-if="selected === 'developer'" />
+      <div v-else-if="selected === 'library'" class="panel options">
+        <p>{{ t("shelf.copyHint") }}</p>
+        <a class="action" href="#libraries">{{ t("shelf.config") }}</a>
+      </div>
       <About v-else-if="selected === 'licenses'" />
       <Planned v-else :area="selected" :icon="categories[selected]" />
     </section>

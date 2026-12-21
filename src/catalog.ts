@@ -1,0 +1,144 @@
+import { invoke } from "@tauri-apps/api/core";
+export interface Named {
+  id: string;
+  name: string;
+}
+export interface Library extends Named {
+  copy: number;
+  recursive: number;
+}
+export interface Location {
+  folder: string;
+  name: string;
+  managed: number;
+  missing: number;
+}
+export interface Edition {
+  id: string;
+  size: number;
+  format: string;
+  locations: Location[];
+}
+export const fields = [
+  "title",
+  "author",
+  "series",
+  "number",
+  "language",
+  "publisher",
+  "date",
+  "identifier",
+  "genres",
+  "tags",
+  "description",
+  "custom",
+] as const;
+export type Metadata = Record<(typeof fields)[number], string>;
+export interface Book
+  extends Pick<Metadata, "title" | "author" | "series" | "number" | "language"> {
+  id: string;
+  added: number;
+  preferred: string;
+  favorite: number;
+  cover: string | null;
+  tags: string[];
+  collections: string[];
+  files: Edition[];
+}
+export interface Results {
+  items: Book[];
+  collections: Named[];
+}
+export interface Progress {
+  busy: boolean;
+  cancelled: boolean;
+  visited: number;
+  added: number;
+  duplicates: number;
+  unchanged: number;
+  missing: number;
+  denied: number;
+  failed: number;
+  invalid: number;
+  unsupported: number;
+  artwork: number;
+}
+export type ScanMode = "files" | "folder" | "refresh";
+export type Action =
+  | { op: "create"; name: string }
+  | { op: "collection"; name: string; library: string }
+  | { op: "remove" | "books"; library: string }
+  | { op: "deleteCollection" | "image"; id: string }
+  | { op: "list" | "status" | "cancel" | "home" }
+  | { op: "scan"; library: string; mode: ScanMode }
+  | { op: "relink"; file: string }
+  | { op: "configure"; library: string; recursive: boolean; copy: boolean }
+  | { op: "save"; book: string; data: Metadata }
+  | { op: "prefer"; book: string; file: string }
+  | { op: "details" | "reset" | "cover"; book: string }
+  | { op: "favorite"; books: string[]; enabled: boolean }
+  | { op: "assign"; books: string[]; collection: string; enabled: boolean };
+export function catalog<T = void>(request: Action) {
+  return invoke<T>("library", { request });
+}
+export function missing(file: Edition) {
+  return file.locations.every((loc) => loc.missing);
+}
+export function formats(book: Book) {
+  return book.files.map((f) => f.format).join(" · ");
+}
+export function folders(book: Book) {
+  return book.files.flatMap((f) => f.locations.map((l) => l.folder || "/"));
+}
+export interface Filters {
+  search: string;
+  format: string;
+  collection: string;
+  folder: string;
+  sort: string;
+  favorite: boolean;
+  lost: boolean;
+  series: string;
+  tag: string;
+}
+export function selectBooks(books: Book[], filters: Filters, locale: string) {
+  const query = filters.search.trim().toLocaleLowerCase(locale);
+  const result = books.filter((book) => {
+    const { folder, format, favorite, lost, collection, series, tag } = filters;
+    return (
+      (!format || book.files.some((f) => f.format === format)) &&
+      (!favorite || book.favorite) &&
+      (!lost || book.files.some(missing)) &&
+      (!folder || folders(book).includes(folder)) &&
+      (!collection || book.collections.includes(collection)) &&
+      (!series || book.series === series) &&
+      (!tag || book.tags.includes(tag)) &&
+      (!query ||
+        [
+          book.title,
+          book.author,
+          book.series,
+          ...book.tags,
+          ...book.files.flatMap((f) => f.locations.map((l) => l.name)),
+        ]
+          .join(" ")
+          .toLocaleLowerCase(locale)
+          .includes(query))
+    );
+  });
+  const compare = new Intl.Collator(locale, { numeric: true, sensitivity: "base" }).compare;
+  if (filters.sort !== "added") {
+    result.sort((a, b) => {
+      if (filters.sort === "series") {
+        const order = compare(a.series, b.series) || compare(a.number, b.number);
+        if (order) return order;
+      }
+      if (filters.sort === "author") {
+        const order = compare(a.author, b.author);
+        if (order) return order;
+      }
+      return compare(a.title, b.title);
+    });
+  }
+  return result;
+}

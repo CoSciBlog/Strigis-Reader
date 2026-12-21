@@ -1,0 +1,68 @@
+CREATE TABLE libraries (
+ id TEXT PRIMARY KEY, name TEXT NOT NULL UNIQUE,
+ recursive INTEGER NOT NULL DEFAULT 1, copy INTEGER NOT NULL DEFAULT 0
+) STRICT;
+CREATE TABLE sources (
+ id TEXT PRIMARY KEY, library TEXT NOT NULL REFERENCES libraries ON DELETE CASCADE,
+ locator TEXT NOT NULL, label TEXT NOT NULL, directory INTEGER NOT NULL,
+ managed INTEGER NOT NULL, UNIQUE(library, locator)
+) STRICT;
+CREATE TABLE books (
+ id TEXT PRIMARY KEY, library TEXT NOT NULL REFERENCES libraries ON DELETE CASCADE,
+ added INTEGER NOT NULL DEFAULT (unixepoch()), preferred TEXT REFERENCES files ON DELETE SET NULL
+) STRICT;
+CREATE INDEX books_library ON books(library);
+CREATE TABLE editions (
+ id TEXT PRIMARY KEY, book TEXT NOT NULL REFERENCES books ON DELETE CASCADE,
+ identifier TEXT NOT NULL
+) STRICT;
+CREATE INDEX editions_book ON editions(book);
+CREATE TABLE files (
+ id TEXT PRIMARY KEY, library TEXT NOT NULL REFERENCES libraries ON DELETE CASCADE,
+ edition TEXT NOT NULL REFERENCES editions ON DELETE CASCADE,
+ fingerprint TEXT NOT NULL, format TEXT NOT NULL, size INTEGER NOT NULL,
+ grouping_key TEXT NOT NULL, work_key TEXT NOT NULL, metadata TEXT NOT NULL CHECK(json_valid(metadata)),
+ UNIQUE(library,fingerprint)
+) STRICT;
+CREATE INDEX files_edition ON files(edition);
+CREATE INDEX files_group ON files(library,grouping_key);
+CREATE INDEX files_work ON files(library,work_key);
+CREATE TABLE file_references (
+ source TEXT NOT NULL REFERENCES sources ON DELETE CASCADE,
+ locator TEXT NOT NULL, file TEXT NOT NULL REFERENCES files ON DELETE CASCADE,
+ folder TEXT NOT NULL, name TEXT NOT NULL, stamp INTEGER NOT NULL, size INTEGER NOT NULL,
+ missing INTEGER NOT NULL DEFAULT 0, generation TEXT NOT NULL,
+ PRIMARY KEY(source,locator)
+) STRICT;
+CREATE INDEX refs_file ON file_references(file);
+CREATE TABLE metadata (
+ book TEXT PRIMARY KEY REFERENCES books ON DELETE CASCADE,
+ overrides TEXT NOT NULL CHECK(json_valid(overrides))
+) STRICT;
+CREATE TABLE authors (
+ book TEXT NOT NULL REFERENCES books ON DELETE CASCADE,
+ name TEXT NOT NULL, PRIMARY KEY(book,name)
+) STRICT;
+CREATE TABLE series (
+ book TEXT PRIMARY KEY REFERENCES books ON DELETE CASCADE, name TEXT NOT NULL, number TEXT NOT NULL
+) STRICT;
+CREATE TABLE tags (
+ book TEXT NOT NULL REFERENCES books ON DELETE CASCADE,
+ name TEXT NOT NULL, PRIMARY KEY(book,name)
+) STRICT;
+CREATE TABLE favorites (book TEXT PRIMARY KEY REFERENCES books ON DELETE CASCADE) STRICT;
+CREATE TABLE collections (
+ id TEXT PRIMARY KEY, library TEXT NOT NULL REFERENCES libraries ON DELETE CASCADE,
+ name TEXT NOT NULL, UNIQUE(library,name)
+) STRICT;
+CREATE TABLE members (
+ collection TEXT NOT NULL REFERENCES collections ON DELETE CASCADE,
+ book TEXT NOT NULL REFERENCES books ON DELETE CASCADE, PRIMARY KEY(collection,book)
+) STRICT;
+CREATE INDEX members_book ON members(book);
+CREATE TABLE covers (
+ id TEXT PRIMARY KEY, book TEXT NOT NULL REFERENCES books ON DELETE CASCADE,
+ manual INTEGER NOT NULL, jpeg BLOB NOT NULL CHECK(length(jpeg)<=262144),
+ created INTEGER NOT NULL DEFAULT (unixepoch())
+) STRICT;
+CREATE INDEX covers_book ON covers(book,manual);

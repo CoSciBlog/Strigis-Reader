@@ -1,0 +1,456 @@
+use crate::{
+    catalog::{self, Catalog, Failure, Mode, Result, id},
+    formats::{Embedded, Metadata, MetadataProvider},
+    log,
+    storage::{Entry, Storage},
+};
+use rusqlite::{Connection, OptionalExtension, params};
+use serde::Serialize;
+use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
+use std::{
+    collections::HashSet,
+    io::{Read, Seek, Write},
+    sync::atomic::Ordering,
+};
+use tempfile::NamedTempFile;
+
+#[derive(Default, Serialize, Clone)]
+pub struct Progress {
+    busy: bool,
+    cancelled: bool,
+    visited: usize,
+    added: usize,
+    duplicates: usize,
+    unchanged: usize,
+    invalid: usize,
+    unsupported: usize,
+    denied: usize,
+    failed: usize,
+    missing: i64,
+    artwork: usize,
+}
+
+struct Root {
+    key: String,
+    uri: String,
+    folder: bool,
+    copy: bool,
+}
+struct Scan<'a> {
+    state: &'a Catalog,
+    db: &'a mut Connection,
+    storage: &'a dyn Storage,
+    lib: &'a str,
+    generation: String,
+    recursive: bool,
+    expected: Option<String>,
+    report: Progress,
+}
+
+pub fn start(
+    state: &Catalog,
+    db: &mut Connection,
+    storage: &dyn Storage,
+    lib: &str,
+    mode: Mode,
+    expected: Option<String>,
+) -> Result<Value> {
+    let (recursive, copy): (bool, bool) = db.query_row(
+        "SELECT recursive,copy FROM libraries WHERE id=?",
+        [lib],
+        |r| Ok((r.get(0)?, r.get(1)?)),
+    )?;
+    // Each completed entry is independently recoverable by refreshing its source.
+    db.pragma_update(None, "synchronous", "NORMAL")?;
+    state.cancel.store(false, Ordering::Relaxed);
+    let mut scan = Scan {
+        state,
+        db,
+        storage,
+        lib,
+        generation: id(),
+        recursive,
+        expected,
+        report: Progress {
+            busy: true,
+            ..Default::default()
+        },
+    };
+    scan.publish();
+    log("info", "scan.started");
+    let result = scan.run(mode, copy);
+    scan.report.busy = false;
+    scan.publish();
+    log(
+        "info",
+        if result.is_err() {
+            "scan.failed"
+        } else if scan.report.cancelled {
+            "scan.cancelled"
+        } else {
+            "scan.finished"
+        },
+    );
+    result?;
+    Ok(json!(scan.report))
+}
+
+impl Scan<'_> {
+    fn publish(&self) {
+        *self.state.progress.lock().unwrap() = self.report.clone()
+    }
+    fn check(&self) -> Result<()> {
+        if self.state.cancel.load(Ordering::Relaxed) {
+            return Err(Failure("cancelled"));
+        }
+        Ok(())
+    }
+    fn run(&mut self, mode: Mode, copy: bool) -> Result<()> {
+        let mut roots = Vec::new();
+        if mode == Mode::Refresh {
+            roots = self
+                .db
+                .prepare("SELECT id,locator,directory,managed FROM sources WHERE library=?")?
+                .query_map([self.lib], |r| {
+                    Ok(Root {
+                        key: r.get(0)?,
+                        uri: r.get(1)?,
+                        folder: r.get(2)?,
+                        copy: r.get(3)?,
+                    })
+                })?
+                .collect::<rusqlite::Result<_>>()?;
+        } else {
+            let folder = mode == Mode::Folder;
+            let operation = if self.expected.is_some() {
+                "relink"
+            } else if folder {
+                "folder"
+            } else {
+                "files"
+            };
+            let selected = self.storage.pick(operation)?;
+            if selected.is_empty() {
+                self.report.cancelled = true
+            }
+            for uri in selected {
+                let prior: Option<(String, bool)> = self
+                    .db
+                    .query_row(
+                        "SELECT id,managed FROM sources WHERE library=? AND locator=?",
+                        [self.lib, &uri],
+                        |r| Ok((r.get(0)?, r.get(1)?)),
+                    )
+                    .optional()?;
+                let (key, managed) = prior.unwrap_or_else(|| (id(), copy));
+                roots.push(Root {
+                    key,
+                    uri,
+                    folder,
+                    copy: managed,
+                });
+            }
+        }
+        for root in roots {
+            match self.walk(&root) {
+                Err(Failure("cancelled")) => {
+                    self.report.cancelled = true;
+                    break;
+                }
+                other => other?,
+            }
+        }
+        self.report.missing=self.db.query_row("SELECT count(*) FROM files f WHERE library=? AND NOT EXISTS(SELECT 1 FROM file_references WHERE file=f.id AND missing=0)",[self.lib],|r|r.get(0))?;
+        Ok(())
+    }
+
+    fn walk(&mut self, root: &Root) -> Result<()> {
+        let mut queue = vec![(root.uri.clone(), String::new())];
+        let mut seen = HashSet::new();
+        let mut complete = true;
+        let mut registered = false;
+        while let Some((uri, folder)) = queue.pop() {
+            self.check()?;
+            if !seen.insert(uri.clone()) {
+                continue;
+            }
+            let entries = match self.storage.list(&uri, root.folder) {
+                Ok(entries) => entries,
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
+                Err(_) => {
+                    self.report.denied += 1;
+                    log("warn", "permission.missing");
+                    complete = false;
+                    continue;
+                }
+            };
+            if !registered && self.expected.is_none() {
+                self.register(root)?;
+                registered = true;
+            }
+            for entry in entries {
+                self.check()?;
+                // Never re-import our own temporary files or managed copies.
+                if std::path::Path::new(&entry.locator).starts_with(self.state.copies()) {
+                    continue;
+                }
+                if entry.directory {
+                    if self.recursive && folder.len() < 4096 {
+                        queue.push((entry.locator, format!("{folder}{}/", entry.name)))
+                    } else if self.recursive {
+                        self.report.failed += 1;
+                        complete = false;
+                        log("warn", "scan.depth_limit");
+                    }
+                    continue;
+                }
+                self.report.visited += 1;
+                match self.process(root, &entry, &folder) {
+                    Ok(()) => {}
+                    Err(Failure("invalid")) => {
+                        self.report.invalid += 1;
+                        log("warn", "metadata.invalid")
+                    }
+                    Err(Failure("unsupported")) => {
+                        self.report.unsupported += 1;
+                        log("info", "scan.unsupported")
+                    }
+                    Err(Failure("permission")) => {
+                        self.report.denied += 1;
+                        log("warn", "permission.missing");
+                        complete = false
+                    }
+                    Err(Failure("io" | "missing")) => {
+                        self.report.failed += 1;
+                        complete = false;
+                        log("warn", "import.failed")
+                    }
+                    Err(e) => return Err(e),
+                }
+                self.publish();
+            }
+        }
+        self.check()?;
+        if complete {
+            // A shallow refresh cannot infer anything about descendants.
+            self.db.execute("UPDATE file_references SET missing=1 WHERE source=? AND generation<>? AND (? OR folder='') AND locator NOT LIKE 'managed:%'",params![root.key,self.generation,self.recursive])?;
+        }
+        if root.copy {
+            let mut stmt = self.db.prepare(
+                "SELECT locator FROM file_references WHERE source=? AND locator LIKE 'managed:%'",
+            )?;
+            for row in stmt.query_map([&root.key], |r| r.get::<_, String>(0))? {
+                self.check()?;
+                let locator = row?;
+                let missing = !self.state.copies().join(&locator[8..]).is_file();
+                self.db.execute(
+                    "UPDATE file_references SET missing=? WHERE source=? AND locator=?",
+                    params![missing, root.key, locator],
+                )?;
+            }
+        }
+        Ok(())
+    }
+
+    fn register(&self, root: &Root) -> Result<()> {
+        let label = if root.folder {
+            self.storage.label(&root.uri)
+        } else {
+            String::new()
+        };
+        self.db.execute(
+            "INSERT INTO sources VALUES(?,?,?,?,?,?) ON CONFLICT(library,locator) DO UPDATE SET label=excluded.label",
+            params![root.key, self.lib, root.uri, label, root.folder, root.copy],
+        )?;
+        Ok(())
+    }
+    fn process(&mut self, root: &Root, e: &Entry, folder: &str) -> Result<()> {
+        if self.expected.is_none() && e.stamp > 0 && e.size >= 0 {
+            let prior:Option<String>=self.db.query_row("SELECT fingerprint FROM file_references r JOIN files f ON f.id=r.file WHERE source=? AND locator=? AND stamp=? AND r.size=? AND missing=0",params![root.key,e.locator,e.stamp,e.size],|r|r.get(0)).optional()?;
+            if let Some(fp) = prior
+                && (!root.copy || self.state.copies().join(fp).is_file())
+            {
+                self.db.execute(
+                    "UPDATE file_references SET generation=? WHERE source=? AND locator=?",
+                    params![self.generation, root.key, e.locator],
+                )?;
+                self.report.unchanged += 1;
+                return Ok(());
+            }
+        }
+        let mut file = self.storage.open(&e.locator)?;
+        let mut temp = if root.copy || file.stream_position().is_err() {
+            let dir = self.state.copies();
+            std::fs::create_dir_all(&dir)?;
+            Some(NamedTempFile::new_in(&dir)?)
+        } else {
+            None
+        };
+        let mut hash = Sha256::new();
+        let mut size = 0i64;
+        let mut buf = vec![0; 65536];
+        loop {
+            self.check()?;
+            let n = file.read(&mut buf)?;
+            if n == 0 {
+                break;
+            }
+            size += n as i64;
+            hash.update(&buf[..n]);
+            if let Some(t) = temp.as_mut() {
+                t.write_all(&buf[..n])?;
+            }
+        }
+        if e.size >= 0 && e.size != size {
+            return Err(Failure("io"));
+        }
+        let fp = hash
+            .finalize()
+            .iter()
+            .fold(String::with_capacity(64), |mut out, b| {
+                use std::fmt::Write;
+                write!(out, "{b:02x}").unwrap();
+                out
+            });
+        if self.expected.as_ref().is_some_and(|s| s != &fp) {
+            return Err(Failure("mismatch"));
+        }
+        let existing: Option<String> = self
+            .db
+            .query_row(
+                "SELECT id FROM files WHERE library=? AND fingerprint=?",
+                [self.lib, &fp],
+                |r| r.get(0),
+            )
+            .optional()?;
+        let publication = if existing.is_none() {
+            let data = temp.as_mut().map_or(&mut file, NamedTempFile::as_file_mut);
+            let publication = Embedded.inspect(data, &e.name).map_err(Failure)?;
+            log("info", "metadata.read");
+            Some(publication)
+        } else {
+            None
+        };
+        self.check()?;
+        if root.copy
+            && let Some(tmp) = temp
+        {
+            let dest = self.state.copies().join(&fp);
+            if !dest.exists() {
+                tmp.as_file().sync_all()?;
+                tmp.persist_noclobber(dest).map_err(|e| e.error)?;
+            }
+        }
+        if self.expected.is_some() {
+            self.register(root)?;
+        }
+        let tx = self.db.transaction()?;
+        let key = if let Some(publication) = publication {
+            let data = &publication.data;
+            let (group, work) = identity(data);
+            // Prefer a shared identifier. Different editions may have distinct ISBNs.
+            let book: Option<String> = tx
+                .query_row(
+                    "SELECT e.book FROM files f JOIN editions e ON e.id=f.edition
+                 WHERE f.library=?1 AND (f.grouping_key=?2 OR (?3<>'' AND f.work_key=?3))
+                 AND NOT EXISTS(SELECT 1 FROM editions other JOIN files x ON x.edition=other.id
+                                WHERE other.book=e.book AND x.format=?4)
+                 ORDER BY f.grouping_key=?2 DESC, f.rowid LIMIT 1",
+                    params![self.lib, group, work, publication.format],
+                    |r| r.get(0),
+                )
+                .optional()?;
+            let new = book.is_none();
+            let book = book.unwrap_or_else(id);
+            if new {
+                tx.execute(
+                    "INSERT INTO books(id,library) VALUES(?,?)",
+                    [&book, self.lib],
+                )?;
+            }
+            let edition = id();
+            let key = id();
+            tx.execute(
+                "INSERT INTO editions VALUES(?,?,?)",
+                params![edition, book, data.identifier],
+            )?;
+            tx.execute(
+                "INSERT INTO files VALUES(?,?,?,?,?,?,?,?,?)",
+                params![
+                    key,
+                    self.lib,
+                    edition,
+                    fp,
+                    publication.format,
+                    size,
+                    group,
+                    work,
+                    json!(data).to_string()
+                ],
+            )?;
+            if new {
+                tx.execute("UPDATE books SET preferred=? WHERE id=?", [&key, &book])?;
+                catalog::index(&tx, &book)?;
+            }
+            if let Some(bytes) = publication.cover {
+                match catalog::artwork(&tx, &book, &bytes, false) {
+                    Err(Failure("image")) => {
+                        self.report.artwork += 1;
+                        log("warn", "cover.failed")
+                    }
+                    result => result?,
+                }
+            }
+            self.report.added += 1;
+            key
+        } else {
+            self.report.duplicates += 1;
+            log("info", "scan.duplicate");
+            existing.unwrap()
+        };
+        let reference = |uri: &str| {
+            tx.execute(
+                "INSERT OR REPLACE INTO file_references VALUES(?,?,?,?,?,?,?,0,?)",
+                params![
+                    root.key,
+                    uri,
+                    key,
+                    folder,
+                    e.name,
+                    e.stamp,
+                    size,
+                    self.generation
+                ],
+            )
+        };
+        reference(&e.locator)?;
+        if root.copy {
+            reference(&format!("managed:{fp}"))?;
+        }
+        tx.commit()?;
+        Ok(())
+    }
+}
+fn identity(data: &Metadata) -> (String, String) {
+    let norm = |s: &str| {
+        s.split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+            .to_lowercase()
+    };
+    let identifier = norm(&data.identifier).replace(['-', ' '], "");
+    let title = norm(&data.title);
+    let author = norm(&data.author);
+    let work = if author.is_empty() {
+        String::new()
+    } else {
+        json!([title, author]).to_string()
+    };
+    let group = if !identifier.is_empty() {
+        format!("id:{}", identifier.trim_start_matches("urn:isbn:"))
+    } else {
+        format!("work:{}", json!([title, author]))
+    };
+    (group, work)
+}

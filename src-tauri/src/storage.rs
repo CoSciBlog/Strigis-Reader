@@ -1,0 +1,124 @@
+use std::{fs::File, io};
+#[derive(Clone, serde::Deserialize, Debug)]
+pub struct Entry {
+    pub locator: String,
+    pub name: String,
+    pub directory: bool,
+    pub size: i64,
+    pub stamp: i64,
+}
+pub trait Storage {
+    fn label(&self, locator: &str) -> String {
+        if locator.starts_with("content:") {
+            return String::new();
+        }
+        std::path::Path::new(locator)
+            .file_name()
+            .map(|name| format!("{}/", name.to_string_lossy()))
+            .unwrap_or_default()
+    }
+    fn pick(&self, mode: &str) -> io::Result<Vec<String>>;
+    fn list(&self, locator: &str, directory: bool) -> io::Result<Vec<Entry>>;
+    fn open(&self, locator: &str) -> io::Result<File>;
+}
+
+#[cfg(windows)]
+pub struct Native;
+#[cfg(windows)]
+impl Native {
+    fn entry(path: &std::path::Path) -> io::Result<Entry> {
+        let m = path.symlink_metadata()?;
+        use std::os::windows::fs::MetadataExt;
+        if m.file_attributes() & 0x400 != 0 {
+            return Err(io::ErrorKind::InvalidInput.into());
+        }
+        Ok(Entry {
+            locator: path.to_string_lossy().into_owned(),
+            name: path
+                .file_name()
+                .unwrap_or_default()
+                .to_string_lossy()
+                .into_owned(),
+            directory: m.is_dir(),
+            size: m.len() as i64,
+            stamp: m.last_write_time() as i64,
+        })
+    }
+}
+#[cfg(windows)]
+impl Storage for Native {
+    fn pick(&self, mode: &str) -> io::Result<Vec<String>> {
+        let dialog = rfd::FileDialog::new();
+        let paths = match mode {
+            "folder" => dialog.pick_folder().into_iter().collect(),
+            "files" => dialog.pick_files().unwrap_or_default(),
+            _ => dialog.pick_file().into_iter().collect(),
+        };
+        Ok(paths
+            .into_iter()
+            .map(|p| p.to_string_lossy().into_owned())
+            .collect())
+    }
+    fn list(&self, path: &str, directory: bool) -> io::Result<Vec<Entry>> {
+        let root = Self::entry(path.as_ref())?;
+        if root.directory != directory {
+            return Err(io::ErrorKind::NotFound.into());
+        }
+        if !directory {
+            return Ok(vec![root]);
+        }
+        let mut result = Vec::new();
+        for child in std::fs::read_dir(path)? {
+            match Self::entry(&child?.path()) {
+                Ok(e) => result.push(e),
+                Err(e) if e.kind() == io::ErrorKind::InvalidInput => continue,
+                Err(e) => return Err(e),
+            }
+        }
+        Ok(result)
+    }
+    fn open(&self, path: &str) -> io::Result<File> {
+        File::open(path)
+    }
+}
+
+#[cfg(target_os = "android")]
+pub struct Native(pub tauri::plugin::PluginHandle<tauri::Wry>);
+#[cfg(target_os = "android")]
+impl Native {
+    fn invoke<T: serde::de::DeserializeOwned>(
+        &self,
+        cmd: &str,
+        args: serde_json::Value,
+    ) -> io::Result<T> {
+        self.0
+            .run_mobile_plugin(cmd, args)
+            .map_err(|_| io::ErrorKind::PermissionDenied.into())
+    }
+}
+#[cfg(target_os = "android")]
+impl Storage for Native {
+    fn label(&self, locator: &str) -> String {
+        self.invoke::<String>("label", serde_json::json!({"uri":locator}))
+            .map(|name| format!("{name}/"))
+            .unwrap_or_default()
+    }
+    fn pick(&self, mode: &str) -> io::Result<Vec<String>> {
+        self.invoke("pick", serde_json::json!({"mode":mode}))
+    }
+    fn list(&self, locator: &str, directory: bool) -> io::Result<Vec<Entry>> {
+        self.invoke(
+            "entries",
+            serde_json::json!({"uri":locator,"directory":directory}),
+        )
+    }
+    fn open(&self, locator: &str) -> io::Result<File> {
+        use std::os::fd::FromRawFd;
+        let fd: i32 = self.invoke("read", serde_json::json!({"uri":locator}))?;
+        if fd < 0 {
+            return Err(io::ErrorKind::NotFound.into());
+        }
+        // SAF plugin runs in this process and relinquishes sole ownership via detachFd().
+        Ok(unsafe { File::from_raw_fd(fd) })
+    }
+}

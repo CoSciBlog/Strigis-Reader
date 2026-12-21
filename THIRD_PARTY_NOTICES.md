@@ -1,8 +1,10 @@
 # Third-party notices
 
-[The component inventory](docs/dependencies.csv) records version, source, upstream author or project, SPDX expression and redistribution notes for all 140 npm lock entries, 385 external Cargo packages and 80 resolved Maven runtime modules or constraints. This includes platform variants and build-only dependencies. Where metadata omits individual authors, project contributors are credited collectively. Upstream files govern copyright and licensing.
+[The component inventory](docs/dependencies.csv) records version, source, upstream author or project, SPDX expression and redistribution notes for all 140 npm lock entries, 412 external Cargo packages and 80 resolved Maven runtime modules or constraints. This includes platform variants and build-only dependencies. Where metadata omits individual authors, project contributors are credited collectively. Upstream files govern copyright and licensing.
 
-Stage 2 uses [Lucide Vue](docs/licenses/lucide.txt) 1.94.0 under ISC, with additional MIT terms for icons derived from Feather, and [Tauri API](docs/licenses/tauri-api.txt) 2.13.0 under MIT. Preserve both icon notices. The in-app licenses section includes these texts offline.
+Stage 3 adds serde, uuid, sha2, zip, roxmltree, image, base64, tempfile and Windows-only rfd as direct Cargo dependencies. The inventory includes their exact versions and license terms. The test corpus is generated locally by the project from original strings and pixel data.
+
+The interface uses [Lucide Vue](docs/licenses/lucide.txt) 1.94.0 under ISC, with additional MIT terms for icons derived from Feather, and [Tauri API](docs/licenses/tauri-api.txt) 2.13.0 under MIT. Preserve both icon notices. The in-app licenses section includes these texts offline.
 
 Original Strigis code is licensed under [MIT](LICENSE). Third-party works retain their terms. Selected upstream texts are in [docs/licenses](docs/licenses/), including the Tauri template license and Gradle distribution license and NOTICE. No public binary distribution has been made.
 

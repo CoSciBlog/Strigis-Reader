@@ -1,0 +1,132 @@
+package io.github.cosciblog.strigisreader
+
+import android.app.Activity
+import android.content.Intent
+import android.net.Uri
+import android.provider.DocumentsContract
+import android.provider.DocumentsContract.Document
+import androidx.activity.result.ActivityResult
+import app.tauri.annotation.ActivityCallback
+import app.tauri.annotation.Command
+import app.tauri.annotation.TauriPlugin
+import app.tauri.plugin.Invoke
+import app.tauri.plugin.Plugin
+import java.io.FileNotFoundException
+import java.util.concurrent.Executors
+
+@TauriPlugin
+class StoragePlugin(private val activity: Activity) : Plugin(activity) {
+    private val worker = Executors.newSingleThreadExecutor()
+    private val resolver get() = activity.contentResolver
+
+    @Command
+    fun pick(invoke: Invoke) {
+        val mode = invoke.getArgs().getString("mode")
+        val intent = if (mode == "folder") {
+            Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
+        } else {
+            Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = "*/*"
+                putExtra(Intent.EXTRA_ALLOW_MULTIPLE, mode == "files")
+            }
+        }
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+        startActivityForResult(invoke, intent, "picked")
+    }
+
+    @ActivityCallback
+    fun picked(invoke: Invoke, result: ActivityResult) {
+        val intent = result.data
+        if (result.resultCode != Activity.RESULT_OK || intent == null) {
+            invoke.resolveObject(emptyList<String>())
+            return
+        }
+        try {
+            val uris = mutableSetOf<Uri>()
+            intent.data?.let { uris.add(it) }
+            intent.clipData?.let { clip ->
+                for (i in 0 until clip.itemCount) uris.add(clip.getItemAt(i).uri)
+            }
+            for (uri in uris) {
+                require(uri.scheme == "content")
+                if (invoke.getArgs().getString("mode") != "cover") {
+                    resolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+            }
+            invoke.resolveObject(uris.map { it.toString() })
+        } catch (_: Exception) {
+            invoke.reject("permission")
+        }
+    }
+
+    @Command
+    fun label(invoke: Invoke) {
+        worker.execute {
+            try {
+                val uri = Uri.parse(invoke.getArgs().getString("uri"))
+                val root = DocumentsContract.buildDocumentUriUsingTree(uri, DocumentsContract.getTreeDocumentId(uri))
+                resolver.query(root, arrayOf(Document.COLUMN_DISPLAY_NAME), null, null, null).use {
+                    if (it != null && it.moveToFirst()) invoke.resolveObject(it.getString(0))
+                    else invoke.reject("provider")
+                }
+            } catch (_: Exception) {
+                invoke.reject("permission")
+            }
+        }
+    }
+
+    @Command
+    fun entries(invoke: Invoke) {
+        worker.execute {
+            try {
+                val args = invoke.getArgs()
+                val uri = Uri.parse(args.getString("uri"))
+                val directory = args.getBoolean("directory")
+                val queryUri = if (directory) {
+                    val id = if (DocumentsContract.isDocumentUri(activity, uri))
+                        DocumentsContract.getDocumentId(uri) else DocumentsContract.getTreeDocumentId(uri)
+                    DocumentsContract.buildChildDocumentsUriUsingTree(uri, id)
+                } else uri
+                val fields = arrayOf(Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME,
+                    Document.COLUMN_MIME_TYPE, Document.COLUMN_SIZE, Document.COLUMN_LAST_MODIFIED)
+                val entries = mutableListOf<Map<String, Any>>()
+                val cursor = resolver.query(queryUri, fields, null, null, null) ?: error("provider")
+                cursor.use {
+                    while (it.moveToNext()) {
+                        val child = if (directory) DocumentsContract.buildDocumentUriUsingTree(uri, it.getString(0)) else uri
+                        entries.add(mapOf(
+                            "locator" to child.toString(), "name" to (it.getString(1) ?: ""),
+                            "directory" to (it.getString(2) == Document.MIME_TYPE_DIR),
+                            "size" to (if (it.isNull(3)) -1L else it.getLong(3)),
+                            "stamp" to (if (it.isNull(4)) 0L else it.getLong(4))
+                        ))
+                    }
+                    if (it.extras.getBoolean(DocumentsContract.EXTRA_LOADING)) error("loading")
+                }
+                invoke.resolveObject(entries)
+            } catch (_: FileNotFoundException) {
+                if (invoke.getArgs().getBoolean("directory")) invoke.reject("provider")
+                else invoke.resolveObject(emptyList<String>())
+            } catch (_: Exception) {
+                invoke.reject("permission")
+            }
+        }
+    }
+
+    @Command
+    fun read(invoke: Invoke) {
+        worker.execute {
+            try {
+                val uri = Uri.parse(invoke.getArgs().getString("uri"))
+                require(uri.scheme == "content")
+                val descriptor = resolver.openFileDescriptor(uri, "r") ?: error("provider")
+                invoke.resolveObject(descriptor.detachFd())
+            } catch (_: FileNotFoundException) {
+                invoke.resolveObject(-1)
+            } catch (_: Exception) {
+                invoke.reject("permission")
+            }
+        }
+    }
+}
