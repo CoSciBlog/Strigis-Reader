@@ -93,3 +93,15 @@ The test starts scripts/webdav-fixture.py on a random IPv4 loopback port. It cre
 Use `pnpm e2e tests/sync.spec.ts` after building for focused desktop and phone coverage. The browser test supplies a mock native bridge. Check the real app separately on a disposable device. Save a disabled encrypted account for a synthetic shelf with a generated secret and an unreachable loopback endpoint. Edit without entering credentials again. Enable an interval, restart, inspect JobScheduler, trigger the job, cancel a foreground request and confirm a sanitized event. Remove the account and confirm the scheduled job disappears.
 
 For release qualification use a dedicated HTTPS DAV collection and separate Nextcloud test account with app password. Exercise two installed clients, strong ETags, simultaneous PUTs, missing folders, revocation, expired certificates, captive networks and mobile policy. Stop transfers, examine server history for unwanted files and inspect diagnostics for private content. Do not use personal libraries or record credentials. See [stage 7 results](stages/07-synchronization.md).
+
+
+## Catalogs and recovery
+
+Run the full suites above, including the explicit loopback HTTPS test. The loopback server also requires authentication for a synthetic OPDS 2 feed and book, offers a redirect the client must reject and exercises a separate WebDAV backup object. Only the test HTTPS agent trusts the temporary certificate.
+
+- Rust tests cover Atom/OpenSearch, JSON navigation, query encoding, cross-origin rejection, unsafe XML, format mismatch, short and oversized transfers, cancellation, duplicate downloads, offline bytes and DPAPI. Inspect default exports for application secrets, book and path markers. Check that wrong credentials and malformed versions fail before any change, that a late conflict rolls back both records and safety copy, and that recovery retention is bounded.
+- After building, run `pnpm e2e tests/recovery.spec.ts`. Check the mocked bridge on desktop and phone, including hostile metadata shown as text, download cancellation and retry, default privacy, selective replacement confirmation, individual cache clearing and repository URLs.
+- On a disposable native profile, upgrade a populated schema 5 database. Save a synthetic catalog with an unreachable HTTPS endpoint and a generated login. Check offline messaging and remove the catalog. Create a local backup, preview it, replace only appearance, confirm one recovery point and reopen a saved file through the OS picker. Ensure previous book counts survive. Change cache limits, reload and verify persistence.
+- Before a public release use dedicated OPDS 1.x and 2.0 servers with direct download URLs, multiple file types and long feeds. Exercise interruption and cancellation on a slow connection. Verify real WebDAV contention, Android document providers, physical ARM64 storage pressure and Windows file picker behavior. Keep the fixture library and credentials separate from production data.
+
+See [stage 8 evidence](stages/08-catalogs-recovery.md) for which native checks ran.

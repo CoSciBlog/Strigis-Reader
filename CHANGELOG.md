@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-alpha.8 (unreleased)
+
+- Browse OPDS 1.x and 2.0 feeds, search, preview covers and download supported formats into local libraries. Catalog credentials use platform protection.
+- Select 12 backup categories, export locally or to WebDAV, verify and preview, then merge or replace matching records. Replace saves a recovery point first. See [backup privacy and limits](docs/BACKUP_FORMAT.md).
+- Review storage use, adjust cover and reader caches and clean up individual categories. SQLite upgrades to schema 6.
+- Updated About with credits, build details and links derived from the verified Git remote. Documented [extension boundaries](docs/EXTENSIONS.md) and [security review](docs/decisions/0007-catalogs-recovery.md).
+
 ## 0.1.0-alpha.7 (unreleased)
 
 - Added optional WebDAV and Nextcloud accounts with a connection test, protected credentials, manual and automatic sync, network restrictions and offline retry.

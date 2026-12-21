@@ -1,6 +1,6 @@
 # Feature matrix
 
-| Area | Stage 7 status | Boundary |
+| Area | Stage 8 status | Boundary |
 | --- | --- | --- |
 | Windows 11 | Built and launched | x64 debug, native diagnostics verified |
 | Android 11+ | Debug builds | API 36 x86_64 emulator exercised. Physical ARM64 validation pending |
@@ -12,11 +12,11 @@
 | Appearance | Implemented | System, light, dark, accent palette, custom hex color and two densities |
 | Accessibility | Partial | 85–150% text, motion reduction, high contrast, keyboard, focus and accessible names. Full assistive technology review pending |
 | General and advanced | Implemented | Start page, language, confirmed reset |
-| Storage and privacy | Information available | Local settings, privacy policy and diagnostics access. No cache controls yet |
-| Settings persistence | Implemented | WebView document v2, v1 migration, validation, future-version protection. Optional sync, settings file export pending |
+| Storage and privacy | Implemented | Database, thumbnails, text, temporary downloads, completed downloads, sync logs and backups. Clear generated covers, temporary downloads or logs separately. Download location choice when roots differ |
+| Settings persistence | Implemented | WebView document v2, v1 migration, validation, future-version protection. Optional sync and selective backup export |
 | Diagnostics | Implemented | Runtime and build facts, masked paths, schema, log level, uptime, local consistency checks and anonymous reading record counts |
-| About and licenses | Implemented | Version, disclosure, MIT text and selected upstream notices offline |
-| SQLite | Schema 5 | Transactional upgrades, separate works, editions, files, references, metadata, reading records, deletion markers, account bindings and pending changes |
+| About and licenses | Implemented | Logo, version, runtime, credits, AI disclosure, MIT text, offline notices and fixed repository, documentation and issue links |
+| SQLite | Schema 6 | Transactional upgrades, separate works, editions, files, references, metadata, reading records, deletion markers, account bindings, queues, feeds, recovery and storage policy |
 | Library sources | Implemented | Multiple libraries, file and folder selection, recursive refresh, incremental scans, cancellation, optional private copies, missing files and relinking |
 | Native file access | Windows and Android | Windows paths and Android SAF. Emulator tree grant survived process restart. More providers and revocation tests pending |
 | Discovery | Implemented | Grid, gallery, compact, detailed and folder views. Search, filters, sorting, series groups, favorites, collections and batch membership |
@@ -43,7 +43,9 @@
 | Categories and matching | Implemented | 14 categories. Exact file digest and format, manual edition links. Original files and covers excluded |
 | Scheduling | Platform dependent | Manual, startup, resume, close, intervals and queued retry. Windows while running, Android periodic jobs subject to OS constraints. WebView settings need the open app |
 | Conflict review and protection | Implemented | Revision checks, tombstones, compatible merges, DPAPI or Android Keystore and optional authenticated encryption. See [protocol limits](SYNC_PROTOCOL.md) |
-| OPDS, backups and extensions | Planned | No backup operations or additional cloud providers |
+| OPDS | 1.x and 2.0 subset | Named HTTPS feeds, Basic login, navigation, search templates, pagination, details, covers and cancellable direct downloads. Same origin only. No DRM, lending, OAuth or external CDNs |
+| Backup and restore | Implemented | [v1 format](BACKUP_FORMAT.md), 12 groups, local files, 1–20 on-device copies, manual WebDAV slot per profile and protection mode, optional encryption and recovery before replacement. Match books by file contents and format |
+| Extensions | Documented | [Compiled provider interfaces](EXTENSIONS.md). No runtime plugins, extra clouds, AI calls, PIN or biometric unlock |
 | Distribution | Development only | No public release, installer, portable build or signed release bundle |
 | PDF reflow, CBR, DJVU | Deferred | Outside initial format scope |
 

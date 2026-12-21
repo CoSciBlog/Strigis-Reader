@@ -2,13 +2,21 @@
 
 <img src="assets/design/logo-01.png" alt="Strigis Reader" width="220">
 
-Strigis Reader is an offline-first e-book and comic reader in development for Windows 11 and Android 11+. **0.1.0-alpha.7** adds optional WebDAV and Nextcloud synchronization with conflict review and client-side encryption. The interface supports English and German. Use **Settings → Accessibility** for larger interface text, high contrast and reduced motion.
+Strigis Reader is an offline-first e-book and comic reader in development for Windows 11 and Android 11+. **0.1.0-alpha.8** adds OPDS catalogs, selective backups and storage controls. The interface supports English and German. Use **Settings → Accessibility** for larger interface text, high contrast and reduced motion.
 
 Open **Libraries → New library** in the installed app. Choose **Add files** or **Add folder**. The default keeps files in place. To keep copies, change **Library settings** before adding sources. Select a book, choose the preferred format and press **Read**. Home offers a shortcut to resume a recent unfinished book.
 
-Read reflowable EPUB 2 and 3, UTF-8 TXT, FB2 text and a [limited DRM-free MOBI and AZW3 subset](docs/stages/04-reader.md). PDF and CBZ support single pages, spreads, vertical scrolling, zoom and manga direction. Use the arrow keys or tap the page edges to turn pages. Shift plus an arrow changes sections. Reading works without an account or a network connection. OPDS is planned.
+Read reflowable EPUB 2 and 3, UTF-8 TXT, FB2 text and a [limited DRM-free MOBI and AZW3 subset](docs/stages/04-reader.md). PDF and CBZ support single pages, spreads, vertical scrolling, zoom and manga direction. Use the arrow keys or tap the page edges to turn pages. Shift plus an arrow changes sections. Reading works without an account or a network connection.
 
 To sync, add the same books locally on both devices. In **Synchronization → Add account**, link one library to an existing HTTPS folder and a named profile. Start with **Test connection** before enabling transfers. Use the same profile name, encryption mode and, if encrypted, passphrase on both devices. Original files and covers stay local. See the [setup and recovery guide](docs/stages/07-synchronization.md) before sharing private reading data.
+
+## Catalogs and backups
+
+Use **OPDS catalogs → Add catalog** with a direct HTTPS feed address. Choose a book, format and destination library, then select **Download book**. Feed navigation, pagination, search and cover previews depend on the catalog. Only supported direct acquisitions on the same origin are offered. Books remain available locally when you disconnect.
+
+Open **Settings → Backup and restore** to keep a copy on this device, save a file or use an enabled WebDAV account. Choose categories and use encryption for sensitive data. Protect your passphrase separately. Keep your original books too. Backups exclude them. Preview a backup and match libraries before applying changes. See [restore instructions](docs/BACKUP_FORMAT.md).
+
+Use **Settings → Storage and cache** to review usage, trim generated covers, remove interrupted downloads or clear the sync log. Cache clearing preserves downloads, originals and custom covers.
 
 ## Personalize reading
 
@@ -37,7 +45,7 @@ For Android, run setup without `-DesktopOnly`, load the environment again and ru
 ## Project guides
 
 - [Product context](docs/PROJECT_CONTEXT.md), [roadmap](docs/ROADMAP.md) and [feature matrix](docs/FEATURE_MATRIX.md)
-- [Architecture](docs/ARCHITECTURE.md), [testing](docs/TESTING.md) and [stage 7 report](docs/stages/07-synchronization.md)
+- [Architecture](docs/ARCHITECTURE.md), [testing](docs/TESTING.md) and [stage 8 report](docs/stages/08-catalogs-recovery.md)
 - [Contributing](CONTRIBUTING.md), [security](SECURITY.md), [conduct](CODE_OF_CONDUCT.md) and [changelog](CHANGELOG.md)
 
 Original code uses the [MIT license](LICENSE). See [credits](CREDITS.md) and [third-party notices](THIRD_PARTY_NOTICES.md) for artwork and dependencies.

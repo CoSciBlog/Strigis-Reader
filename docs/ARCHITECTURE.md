@@ -1,6 +1,6 @@
 # Architecture
 
-Strigis Reader runs in a single Tauri 2 window. Windows enters through `src-tauri/src/main.rs`. Android's Kotlin activity hosts the same frontend and Rust library. Production assets are local, including illustrations, icons and license texts. The frontend has no general filesystem or credential retrieval API. Account operations use the scoped cloud command.
+Strigis Reader runs in a single Tauri 2 window. Windows enters through `src-tauri/src/main.rs`. Android's Kotlin activity hosts the same frontend and Rust library. Production assets are local, including illustrations, icons and license texts. The frontend has no general filesystem or credential retrieval API. Account, catalog and recovery operations use scoped native commands.
 
 ## Navigation and interface
 
@@ -14,7 +14,7 @@ A full sidebar becomes a narrow navigation rail below 64rem. Below 42rem a botto
 
 Pinia owns preferences. `src/preferences.ts` validates the portable version 2 document, ignores unknown fields and constrains interface text to 85–150% in 5% increments. The document is written to the WebView origin's localStorage under `strigis.preferences`. On first use, existing v1 language and theme choices migrate from `strigis.preferences.v1`. The legacy key is retained for rollback. Newer documents are read-protected against replacement. A storage error shows a localized warning. Reset requires confirmation.
 
-`settingsDocument` is the allowlist for sync and future export. Keep credentials, paths, build details and usage data outside it. Dev-server and packaged origins have separate storage. Only selected preferences enter a sync profile.
+`settingsDocument` is the allowlist for sync and backup. Keep credentials, paths, build details and usage data outside it. Dev-server and packaged origins have separate storage. Only selected preferences enter a sync profile.
 
 Locale files live in `src/locales`. To add a locale, copy en.json, translate each key including plural forms, and register it with its native name in messages.ts. Keep the key parity tests up to date. Automatic selection follows browser language changes, with English fallback. Intl formats the date and numbers. Vue I18n selects localized duration units. Product names, version identifiers and legal texts retain their original wording.
 
@@ -24,13 +24,13 @@ Rust opens the private strigis.sqlite3 database and applies ordered SQL files in
 
 The read-only `diagnostics` command returns a startup snapshot. It uses the actual SQLite schema, Rust target OS and architecture, Tauri and SQLite runtime versions, fixed info log level and the Git revision from build.rs. The filesystem prefix becomes $DATA plus the known application identifier or $APPDATA when the app root is platform-specific. A database filename is appended to that alias. No username or raw directory path crosses the bridge. The frontend adds the application version, milestone build number and elapsed WebView time. Browser preview explicitly excludes native fields.
 
-JSON events on stderr contain level, event and version only. Storage, migration, scan, permission, duplicate, import, metadata and artwork events use constant codes. Never attach raw upstream errors, titles, file names, identifiers or URIs. No persistent log collection, export or upload is configured.
+JSON events on stderr contain level, event and version only. Storage, migration, scan, permission, duplicate, import, metadata and artwork events use constant codes. Never attach raw upstream errors, titles, file names, identifiers or URIs. The optional sync feature retains bounded outcome records in SQLite. The app does not collect persistent console logs or upload diagnostics.
 
 ## Local catalog
 
 The Vue catalog client sends typed requests to the Rust library command. The WebView can request a picker or refer to catalog IDs. It cannot supply an arbitrary file path. Summaries contain relative display names and folder labels. SQLite stores private source locators, full original metadata, user overrides and JPEG thumbnails. Treat the database as private user data.
 
-Each library owns logical books identified by UUID. Editions belong to books and files belong to editions. File references record separate locations and scan generations. A SHA-256 digest of the complete byte stream identifies identical content within a library and allows future cross-device comparison. A second library may independently index the same file. For different formats, the grouping query prefers a normalized identifier, then a normalized title and author. With no identifier or author, matching titles can group files, including file-stem fallbacks. This heuristic may conflate unrelated works. Different content of the same format stays separate. Local UUIDs are stable across moves and are independent of cross-device matching.
+Each library owns logical books identified by UUID. Editions belong to books and files belong to editions. File references record separate locations and scan generations. A SHA-256 digest of the complete byte stream identifies identical content within a library and allows cross-device comparison. A second library may independently index the same file. For different formats, the grouping query prefers a normalized identifier, then a normalized title and author. With no identifier or author, matching titles can group files, including file-stem fallbacks. This heuristic may conflate unrelated works. Different content of the same format stays separate. Local UUIDs are stable across moves and are independent of cross-device matching.
 
 The preferred file supplies the base metadata. A manual edit saves a complete local override. Authors, tags and series are indexed again after saves, resets and changes of preferred file. Manual cover art takes precedence. Reset clears both local overrides. No code writes metadata into the user's book.
 
@@ -40,13 +40,13 @@ The preferred file supplies the base metadata. A manual edit saves a complete lo
 - A blocking worker serializes catalog mutations. Status, cancellation and reads remain available. SQLite uses foreign keys, a five-second busy timeout and WAL. Scans use NORMAL synchronous mode. An interruption can lose recent work after a power failure. Refresh can rebuild it from sources.
 - Refresh compares size and nonzero modification stamp. Unknown provider values force a new digest. Each valid file commits independently. Cancellation is checked between entries and 64 KiB reads. A pending provider call or decode must return first. Incomplete traversals skip missing-file reconciliation for that source. Shallow refresh leaves descendants alone.
 - A moved file with matching content gains a reference to the same file ID. Explicit relinking requires an exact digest match. A changed file may leave the former version marked missing. Imports use a private digest-named copy and preserve the original reference. Removing a library cascades through its database records. Original files and managed copies stay on disk.
-- The embedded provider reads bounded metadata locally. Archive members are read in memory and never unpacked into filesystem paths. XML uses a node limit and disallows DTD processing. The gallery fetches thumbnails by ID for one page of 24 results. Automatic JPEG storage is limited to 32 MiB across libraries. Manual replacements are kept separately. Evicted covers use a typographic fallback.
+- The embedded provider reads bounded metadata locally. Archive members are read in memory and never unpacked into filesystem paths. XML uses a node limit and disallows DTD processing. The gallery fetches thumbnails by ID for one page of 24 results. Automatic JPEG storage defaults to 32 MiB across libraries and is configurable from 1 to 256 MiB. Manual replacements are kept separately. Evicted covers use a typographic fallback.
 
 ## Reader
 
 The catalog opens the preferred file by book and file ID. The Rust reader checks membership, streams a private snapshot and matches its size and SHA-256 against the catalog before parsing. It prefers managed storage and can consume non-seekable Android streams. A mutex owns one session. A generation counter cancels superseded opens. The bridge accepts a session token and integer section or image index for subsequent reads. Close drops the snapshot. No book can supply a native command or a new file location.
 
-The typed adapter in `src/reader/types.ts` separates text blocks from fixed page canvases. The registry selects by detected format. The engine serializes progress writes, keeps up to three text sections and cancels superseded work. A viewport lays out CSS columns, a sliding vertical window or one or two fixed canvases. The Vue dialog exposes supported controls and current timing, cache, failure and capability data. Search walks sections on demand and returns up to 100 matches.
+The typed adapter in `src/reader/types.ts` separates text blocks from fixed page canvases. The registry selects by detected format. The engine serializes progress writes, keeps one to six text sections (three by default) and cancels superseded work. A viewport lays out CSS columns, a sliding vertical window or one or two fixed canvases. The Vue dialog exposes supported controls and current timing, cache, failure and capability data. Search walks sections on demand and returns up to 100 matches.
 
 Native code limits archive sizes, expansion, paths, XML and image decoding. The markup worker returns plain data. The viewport creates its own nodes with textContent and draws local bitmaps. It never mounts publisher HTML. PDF.js gets local bytes and a bundled worker. The packaged content policy restricts workers to the app origin, connections to IPC and disables frames, objects and forms. See [ADR 0003](decisions/0003-reader.md) and the [operating limits](stages/04-reader.md).
 
@@ -77,5 +77,17 @@ See [ADR 0004](decisions/0004-reading-controls.md) for platform contracts and [t
 Schema 5 adds cloud_profiles, cloud_queue, cloud_events and cloud_samples. A library owns at most one binding. The queue holds record keys and digests. Session projections retain fewer fields than complete sessions. A full session takes precedence by UUID in history and statistics.
 
 The Pinia cloud store coordinates visible lifecycle events, transport-independent account settings and review choices. The Rust worker reads allowlisted records, reconciles revisions, asks a provider to conditionally replace a bounded snapshot and rechecks local data inside an immediate transaction. It keeps network waits outside SQLite locks. WebView preferences use a second acknowledgement after application. Android jobs use the same Rust engine without a WebView. See [ADR 0006](decisions/0006-sync.md) and [protocol v1](SYNC_PROTOCOL.md).
+
+## Catalogs, backup and maintenance
+
+Schema 6 adds feeds, storage_policy, local_backups and restore_preferences. The frontend panels in `src/tools` use the opds, backup and storage_info commands. About uses project_link with a fixed page identifier. [ADR 0007](decisions/0007-catalogs-recovery.md) records limits, trust assumptions, the permission review and package boundaries.
+
+The Rust OPDS client separates saved endpoints and sealed logins from a transient registry of typed link tokens. The feed parser normalizes Atom or JSON without exposing a remote browsing surface. A native worker streams explicit downloads into temporary files. It checks size, format and reader preparation, hashes the contents, then uses the shared scanner index transaction. A download reference contains a storage root discriminator and a digest. The reader can open that private copy without the catalog or original server. A library refresh checks that it is present.
+
+Backups project only selected portable fields from the user settings and SQLite records. The native process verifies the envelope and retains the decoded document for preview. The UI supplies a ticket, target mapping, categories and policy. The native layer rechecks identities in the transaction, rejects duplicate destinations and makes a local safety snapshot before replacement. The transaction also stages pending preferences. The app validates and persists those in its own stores and acknowledges the ticket. An interrupted handoff can be retried on startup. See [backup v1](BACKUP_FORMAT.md) for merge, identity, retention and credential rules.
+
+Storage totals combine SQLite files, WAL and shared memory. Logical sizes for covers, backup payloads and serialized sync event estimates overlap the database total. The reader counts UTF-8 bytes of cached text only and releases it on close. Disk usage counts completed downloads and eligible temporary files under app-owned download roots. New downloads can use the local app data root where it differs. The storage command and download operation share an exclusion guard. Cleanup never accepts a path or a completed download as a target.
+
+See the [extension guide](EXTENSIONS.md) for reviewed integration points and future boundaries.
 
 See [foundation decisions](decisions/0001-foundation.md) and [interface decisions](decisions/0002-interface.md).

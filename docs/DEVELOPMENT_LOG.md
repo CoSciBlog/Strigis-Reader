@@ -1,5 +1,11 @@
 # Development log
 
+## 2026-12-21 · Stage 8 · 0.1.0-alpha.8
+
+Reviewed the project through stage 7 at e309053 and created codex/catalogs-and-recovery. Implemented same-origin OPDS feeds and direct downloads, [versioned backup and recovery](BACKUP_FORMAT.md), storage controls and project links. Schema 6 stores endpoints, policy, on-device copies and pending preferences. Reviewed [security boundaries](decisions/0007-catalogs-recovery.md), documented [extension interfaces](EXTENSIONS.md) and verified the origin against package configuration.
+
+On the upgraded API 36 emulator, created a 22-record backup, restored appearance, checked the recovery point, exported through Android's document picker and verified the file again. Fixed an ambiguous version label, clarified plaintext recovery storage, bounded merge lookup work and tightened cancellation and preview cleanup. All 42 Rust tests including the explicit HTTPS case, 24 Vitest and 62 browser tests passed. Built Windows x64 and Android ARM64 from c1525855216f. Verified the Windows UI, database consistency, APK contents and signature. See [the stage 8 report](stages/08-catalogs-recovery.md) for remaining server and device checks. No push or publication.
+
 ## 2026-12-21 · Stage 7 · 0.1.0-alpha.7
 
 Branched codex/webdav-sync from 4f51ba1. Implemented scoped WebDAV and Nextcloud accounts with OS-protected credentials, 14 category switches, foreground and Android job scheduling, offline retry, conditional replacement, per-record conflict review, explicit edition matching and optional encrypted snapshots. Schema 5 adds local account state, a digest queue, limited diagnostics and session projections. See [protocol v1](SYNC_PROTOCOL.md) and [ADR 0006](decisions/0006-sync.md).
