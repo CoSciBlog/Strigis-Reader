@@ -1,5 +1,6 @@
 mod catalog;
 mod database;
+mod device;
 mod diagnostics;
 mod formats;
 mod reader;
@@ -20,7 +21,9 @@ fn log(level: &str, event: &'static str) {
 pub fn run() {
     let builder = tauri::Builder::default().manage(reader::Reader::default());
     #[cfg(windows)]
-    let builder = builder.manage(storage::Native);
+    let builder = builder
+        .manage(storage::Native)
+        .manage(device::Desktop::default());
     #[cfg(target_os = "android")]
     let builder = builder.plugin(
         tauri::plugin::Builder::<tauri::Wry>::new("storage")
@@ -34,9 +37,26 @@ pub fn run() {
             })
             .build(),
     );
+    #[cfg(target_os = "android")]
+    let builder = builder.plugin(
+        tauri::plugin::Builder::<tauri::Wry>::new("reading")
+            .setup(|app, api| {
+                app.manage(device::Android(api.register_android_plugin(
+                    "io.github.cosciblog.strigisreader",
+                    "ReadingPlugin",
+                )?));
+                Ok(())
+            })
+            .build(),
+    );
     let result = builder
         .invoke_handler(tauri::generate_handler![
             diagnostics::diagnostics,
+            device::reader_device,
+            device::reader_event,
+            device::reader_voices,
+            device::reader_speak,
+            device::reader_silence,
             catalog::library,
             reader::open_reader,
             reader::reader_part,

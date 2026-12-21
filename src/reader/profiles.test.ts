@@ -1,0 +1,92 @@
+import { expect, test } from "vitest";
+import { cueIndex, cues, delay, recognition } from "./cues";
+import { fontLimit, validateFont } from "./font";
+import { Meter } from "./meter";
+import {
+  actionFor,
+  base,
+  defaultControls,
+  documentV1,
+  keyboard,
+  resolveProfile,
+  themes,
+} from "./profiles";
+
+test("book and format settings inherit live global values independently", () => {
+  const doc = documentV1({
+    version: 1,
+    layers: {
+      global: { size: 125, ...themes.dark },
+      EPUB: { weight: 700 },
+      "book-one": { size: 145 },
+      "book-two": { size: -1, paper: "url(bad)" },
+    },
+  });
+  expect(resolveProfile(doc, "EPUB", "book-one")).toMatchObject({
+    weight: 700,
+    size: 145,
+    paper: themes.dark.paper,
+  });
+  expect(resolveProfile(doc, "FB2", "book-two")).toMatchObject({
+    weight: 400,
+    size: 125,
+    paper: themes.dark.paper,
+  });
+  doc.layers.global = { size: 130 };
+  delete doc.layers["book-one"];
+  expect(resolveProfile(doc, "EPUB", "book-one")).toMatchObject({ weight: 700, size: 130 });
+  expect(() => documentV1({ version: 2 })).toThrow();
+});
+test("widgets and named profiles survive a round trip, rejecting invalid settings", () => {
+  const data = documentV1({
+    widgets: { clock: { visible: true, opacity: 50, place: "upper", size: 81, color: "#ffdd44" } },
+    saved: [{ name: "Lake", profile: { ...themes.sepia, voice: 0, group: 700 } }],
+  });
+  expect(documentV1(JSON.parse(JSON.stringify(data)))).toEqual(data);
+  expect(data.widgets.clock).toMatchObject({
+    opacity: 50,
+    place: "upper",
+    visible: true,
+    size: 14,
+  });
+  expect(data.saved[0]?.profile).toEqual(themes.sepia);
+});
+test("directional input remaps, preserves system chords and ignores unknown actions", () => {
+  expect(actionFor("ArrowLeft", defaultControls, true)).toBe("next");
+  const c = documentV1({ controls: { ArrowLeft: "last", padA: "noop", edge: 90 } }).controls;
+  expect(actionFor("ArrowLeft", c, true)).toBe("last");
+  expect(c.padA).toBe("next");
+  expect(c.edge).toBe(18);
+  expect(keyboard({ ctrlKey: true, code: "KeyF" } as KeyboardEvent)).toBeUndefined();
+});
+test("sentence and word positions share the flattened UTF-16 offsets", () => {
+  const list = [{ text: "Blue 🦉 water." }, { text: "Wind rises. Night falls." }];
+  const sentences = cues(list, false, 1, "en");
+  const words = cues(list, true, 1, "en");
+  expect(sentences.map((s) => s.text)).toEqual(["Blue 🦉 water.", "Wind rises.", "Night falls."]);
+  expect(words[cueIndex(words, sentences[1]?.offset ?? 0)]?.text).toBe("Wind");
+  const third = words[2];
+  if (!third) throw Error("Missing word");
+  expect(delay(third, base)).toBe(600);
+  expect(cues(list, true, 3, "en").map((c) => c.text)).toEqual([
+    "Blue 🦉 water.",
+    "Wind rises.",
+    "Night falls.",
+  ]);
+  expect(recognition("crane", "en")[1]).toBe("r");
+});
+test("meter waits for observed forward progress before estimating speed", () => {
+  const m = new Meter();
+  m.reset(0, [{ text: "one two three four" }]);
+  expect(m.measure(0, 0).speed).toBeUndefined();
+  expect(m.measure(8, 6)).toMatchObject({ speed: 20, remaining: 2 });
+});
+test("reject malformed and oversized font directories before browser decoding", () => {
+  expect(() => validateFont(new ArrayBuffer(fontLimit + 1))).toThrow();
+  const bytes = new ArrayBuffer(28),
+    v = new DataView(bytes);
+  v.setUint32(0, 0x10000);
+  v.setUint16(4, 1);
+  v.setUint32(24, 100);
+  expect(() => validateFont(bytes)).toThrow();
+});

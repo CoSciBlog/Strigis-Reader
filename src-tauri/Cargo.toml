@@ -1,6 +1,6 @@
 [package]
 name = "strigis-reader"
-version = "0.1.0-alpha.4"
+version = "0.1.0-alpha.5"
 description = "Offline-first book and comic reader"
 edition = "2024"
 license = "MIT"
@@ -27,4 +27,5 @@ base64 = "=0.23.1"
 tempfile = "=3.27.0"
 
 [target.'cfg(windows)'.dependencies]
+windows = { version = "=0.62.2", features = ["Media_Core", "Media_SpeechSynthesis", "Storage_Streams", "System_Display", "Win32_System_Power"] }
 rfd = { version = "=0.18.0", default-features = false }

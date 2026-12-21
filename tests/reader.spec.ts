@@ -64,6 +64,20 @@ async function launch(page: Page, format: string, legacy = false) {
             args: { request?: { op: string }; index: number; anchor: unknown; asset: boolean },
           ) {
             switch (cmd === "library" ? args.request?.op : cmd) {
+              case "reader_device":
+                document.body.dataset.screen = JSON.stringify(args);
+                return {};
+              case "reader_voices":
+                return [{ id: "local", language: "en-GB", name: "Test system voice" }];
+              case "reader_speak":
+                document.body.dataset.spoken = String(
+                  Number(document.body.dataset.spoken ?? 0) + 1,
+                );
+                await new Promise((resolve) => setTimeout(resolve, 200));
+                return new ArrayBuffer(16);
+              case "reader_silence":
+              case "reader_event":
+                return;
               case "home":
                 return { opened: [{ id: "id", library: "lib", title: "Islands", progress: 0.4 }] };
               case "list":
@@ -117,7 +131,7 @@ test("reflow, stable reopening, keyboard, search and rotation", async ({ page })
   await expect(page.locator(".leaf h2")).toHaveText("Departure");
   await capture(page, "epub");
   await page.keyboard.press("ArrowRight");
-  await expect(page.locator(".read-status small")).toContainText("Page 2 ");
+  await expect(page.locator("[data-widget=page]")).toHaveText("Page 2");
   await button(page, "Search in book").click();
   await page.getByRole("searchbox").last().fill("Marker 140");
   await page.locator(".reader-panel form button").click();
@@ -211,3 +225,178 @@ for (const [format, expected, legacy] of [
     await expect(page.locator(".reader-panel")).toContainText(format);
   });
 }
+
+test("custom profile, widget placement, focus mode and native fullscreen lifecycle", async ({
+  page,
+}) => {
+  await launch(page, "EPUB");
+  await button(page, "Reading settings").click();
+  await button(page, "Colors").click();
+  await button(page, "Sepia").click();
+  await expect(page.locator(".reader-stage")).toHaveCSS("background-color", "rgb(245, 229, 196)");
+  await page.getByText("My profiles", { exact: true }).click();
+  await page.getByRole("textbox", { name: "Profile name" }).fill("After dinner");
+  await button(page, "Save profile").click();
+  await button(page, "Dark").click();
+  await button(page, "After dinner").click();
+  await capture(page, "colors");
+  await button(page, "Widgets").click();
+  await page.getByRole("combobox", { name: "Widget", exact: true }).selectOption("clock");
+  await page.getByLabel("Visible", { exact: true }).check();
+  await page.getByRole("combobox", { name: "Position", exact: true }).selectOption("upper");
+  await button(page, "Close").click();
+  await expect(page.locator(".upper [data-widget=clock]")).toBeVisible();
+  await expect(page.locator("[data-widget=battery]")).toHaveCount(0);
+  await page.keyboard.press("f");
+  await expect(button(page, "Reading settings")).toBeHidden();
+  await button(page, "Show controls").click();
+  await button(page, "Reading tools").click();
+  await button(page, "Fullscreen").click();
+  await expect(page.locator("body")).toHaveAttribute("data-screen", /"full":true/);
+  await button(page, "Close").click();
+  await button(page, "Back to book details").click();
+  await expect(page.locator("body")).toHaveAttribute("data-screen", /"full":false/);
+  await page.reload();
+  await button(page, "Read EPUB").click();
+  await expect(page.locator(".reader-stage")).toHaveCSS("background-color", "rgb(245, 229, 196)");
+  await expect(page.locator(".upper [data-widget=clock]")).toBeVisible();
+});
+test("RSVP retains the exact word across close and reopen", async ({ page }) => {
+  await launch(page, "EPUB");
+  await page.keyboard.press("r");
+  await expect(page.locator(".flash")).toHaveText("Departure");
+  await button(page, "Next passage").click();
+  await button(page, "Next passage").click();
+  await expect(page.locator(".flash")).toHaveText("0.");
+  await capture(page, "rapid");
+  await button(page, "Stop").click();
+  await button(page, "Back to book details").click();
+  await button(page, "Read EPUB").click();
+  await expect(page.locator(".reader-stage .leaf")).toBeVisible();
+  await page.keyboard.press("r");
+  await expect(page.locator(".flash")).toHaveText("0.");
+  await button(page, "Play").click();
+  await expect(page.locator(".flash")).not.toHaveText("0.");
+  await button(page, "Pause").click();
+  await button(page, "Stop").click();
+  await expect(page.locator(".player")).toHaveCount(0);
+});
+test("local speech pause, skip, resume and stop discard obsolete playback", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.assign(window, {
+      AudioContext: class {
+        async resume() {}
+        async close() {}
+        async decodeAudioData() {
+          return {};
+        }
+        createBufferSource() {
+          return {
+            onended: () => {},
+            start() {
+              setTimeout(() => this.onended(), 500);
+            },
+            stop() {
+              this.onended();
+            },
+            connect() {},
+            disconnect() {},
+          };
+        }
+      },
+    });
+  });
+  await launch(page, "TXT");
+  await page.keyboard.press("t");
+  await expect(page.locator(".sentence")).toHaveText("Dunes");
+  await button(page, "Play").click();
+  await expect(page.locator("body")).toHaveAttribute("data-spoken", "1");
+  await button(page, "Pause").click();
+  await button(page, "Next passage").click();
+  await expect(page.locator(".sentence")).toContainText("shining tide");
+  await button(page, "Previous passage").click();
+  await button(page, "Play").click();
+  await expect(page.locator(".sentence")).toContainText("shining tide");
+  await button(page, "Stop").click();
+  await expect(page.locator(".player")).toHaveCount(0);
+  await expect(page.locator(".reader [role=alert]")).toHaveCount(0);
+});
+
+test("control remapping, reset and appearance inheritance in the active reader", async ({
+  page,
+}) => {
+  await launch(page, "EPUB");
+  await button(page, "Reading settings").click();
+  const scope = page.getByRole("combobox", { name: "Apply changes to" });
+  await scope.selectOption("global");
+  await button(page, "Colors").click();
+  await button(page, "Dark").click();
+  await scope.selectOption("EPUB");
+  await button(page, "Typography").click();
+  await page.getByRole("slider", { name: "Font weight" }).press("End");
+  await scope.selectOption("book-id");
+  await page.getByRole("slider", { name: "Text size" }).press("Home");
+  await expect(page.locator(".reader-stage")).toHaveCSS("font-weight", "900");
+  await expect(page.locator(".reader-stage")).toHaveCSS("background-color", "rgb(25, 27, 38)");
+  await button(page, "Controls").click();
+  await page.getByRole("combobox", { name: "Input device" }).selectOption("keys");
+  await page.getByRole("combobox", { name: "Right arrow" }).selectOption("nextChapter");
+  await button(page, "Close").click();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.locator(".leaf h2")).toHaveText("Landfall");
+  await button(page, "Reading settings").click();
+  await button(page, "Controls").click();
+  await button(page, "Reset all controls").click();
+  await button(page, "Close").click();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.locator("[data-widget=page]")).toHaveText("Page 2");
+});
+test("fixed readers hide speech and speed reading and handle simulated pinch", async ({ page }) => {
+  await launch(page, "CBZ");
+  await button(page, "Reading tools").click();
+  await expect(button(page, "Speed reading")).toHaveCount(0);
+  await expect(button(page, "Text-to-speech")).toHaveCount(0);
+  await button(page, "Close").click();
+  const stage = page.locator(".reader-stage");
+  await stage.evaluate((el) => {
+    for (const [type, span] of [
+      ["touchstart", 60],
+      ["touchmove", 120],
+    ] as const) {
+      const event = new Event(type, { cancelable: true });
+      Object.assign(event, {
+        touches: [
+          { clientX: 0, clientY: 0 },
+          { clientX: span, clientY: 0 },
+        ],
+      });
+      el.dispatchEvent(event);
+    }
+  });
+  await expect.poll(() => stage.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+  await button(page, "Reading settings").click();
+  await expect(page.getByRole("slider", { name: "Zoom" })).toHaveValue("2");
+});
+
+test("font import checks file bytes and optionally restores a private local font", async ({
+  page,
+}) => {
+  await page.goto("/#settings/reader");
+  await button(page, "Typography").click();
+  const file = page.locator(".studio input[type=file]");
+  await file.setInputFiles({
+    name: "broken.ttf",
+    mimeType: "font/ttf",
+    buffer: Buffer.from("invalid"),
+  });
+  await expect(page.locator(".studio [role=alert]")).toBeVisible();
+  if (!process.env.STRIGIS_TEST_FONT) return;
+  await file.setInputFiles(process.env.STRIGIS_TEST_FONT);
+  await expect(button(page, "Remove imported font")).toBeVisible();
+  await page.reload();
+  await button(page, "Typography").click();
+  await expect(button(page, "Remove imported font")).toBeVisible();
+  await expect(page.locator(".type-preview")).toHaveCSS("font-family", /StrigisLocal/);
+  await button(page, "Remove imported font").click();
+  await expect(button(page, "Remove imported font")).toHaveCount(0);
+});

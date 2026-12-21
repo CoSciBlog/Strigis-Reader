@@ -10,6 +10,7 @@ import { languageNames } from "./messages";
 import { type Category, categories } from "./navigation";
 import Planned from "./PlannedFeature.vue";
 import { densities, startPages, themes, usePreferences } from "./preferences";
+import Studio from "./reader/ReaderStudio.vue";
 
 const props = defineProps<{ category: Category | null }>();
 const selected = computed(() => props.category ?? "general");
@@ -105,6 +106,12 @@ const percentage = computed(() =>
         <p>{{ t("shelf.copyHint") }}</p>
         <a class="action" href="#libraries">{{ t("shelf.config") }}</a>
       </div>
+      <Studio
+        v-else-if="['reader', 'controls', 'speech'].includes(selected)"
+        :key="selected"
+        class="panel"
+        :section="selected === 'reader' ? undefined : selected"
+      />
       <About v-else-if="selected === 'licenses'" />
       <Planned v-else :area="selected" :icon="categories[selected]" />
     </section>

@@ -4,6 +4,8 @@ import {
   ArrowLeft,
   ChevronLeft,
   ChevronRight,
+  Ellipsis,
+  Eye,
   List,
   Search,
   SkipBack,
@@ -11,12 +13,28 @@ import {
   SlidersHorizontal,
   X,
 } from "@lucide/vue";
-import { computed, nextTick, onMounted, onUnmounted, reactive, ref, shallowRef } from "vue";
+import { computed, nextTick, onMounted, onUnmounted, reactive, ref, shallowRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { Engine } from "./engine";
 import type { Adapter, Anchor, Result, Settings } from "./types";
 import { Viewport } from "./viewport";
 import "./reader.css";
+import type { Cue } from "./cues";
+import { android, Device, voiceState, warn } from "./device";
+import { fontReady, localFont } from "./font";
+import { Meter } from "./meter";
+import {
+  actionFor,
+  type Input,
+  keyboard,
+  resolveProfile,
+  typography,
+  useReading,
+  type WidgetName,
+} from "./profiles";
+import Player from "./ReaderPlayer.vue";
+import Studio from "./ReaderStudio.vue";
+import Widgets from "./ReaderWidgets.vue";
 
 const props = defineProps<{ book: string; file: string; title: string }>();
 const emit = defineEmits<{ exit: [] }>();
@@ -53,9 +71,10 @@ const menus = computed(() =>
     { id: "find", icon: Search },
     { id: "layout", icon: SlidersHorizontal },
     { id: "metrics", icon: Activity },
+    { id: "tools", icon: Ellipsis },
   ].filter((item) => item.id !== "find" || adapter.value?.search),
 );
-const fits = ["screen", "width", "height"];
+
 const fixed = computed(() => Boolean(adapter.value?.page));
 const names = computed(
   () =>
@@ -88,13 +107,23 @@ function flush() {
 }
 function record() {
   if (!viewport || closing || loading.value || !viewport.sheet) return;
-  position = viewport.position();
+  position =
+    pinned !== undefined && position && position.key === adapter.value?.sections[index.value]?.key
+      ? { ...position }
+      : viewport.position();
+  if (pinned !== undefined && !fixed.value) position.offset = pinned;
+
+  stats.value = meter.measure(position.offset, elapsed.value);
   fraction.value = viewport.progress(position);
   chapter.value = position.ratio;
+  if (!fixed.value && stats.value.words) {
+    chapter.value = 1 - stats.value.remaining / stats.value.words;
+    if (pinned !== undefined) fraction.value = (index.value + chapter.value) / total.value;
+  }
   page.value = viewport.column + 1;
   pages.value = viewport.columns;
   clearTimeout(saveTimer);
-  saveTimer = window.setTimeout(flush, 300);
+  saveTimer = window.setTimeout(flush, mode.value === "rapid" ? 1000 : 300);
 }
 async function show(n: number, anchor?: Anchor, end = false) {
   if (!viewport || n < 0 || n >= total.value || closing) return;
@@ -103,7 +132,14 @@ async function show(n: number, anchor?: Anchor, end = false) {
   issue.value = "";
   try {
     if (!(await viewport.show(n, anchor, end)) || id !== renderId) return;
+    if (!fixed.value) {
+      const blocks = await engine.blocks(n, engine.controller.signal);
+      if (id !== renderId || closing) return;
+      meter.reset(n, blocks);
+    }
     index.value = n;
+    if (cue) viewport.follow(cue.offset, cue.text.length);
+    if (!mode.value) transition();
     target.value = n + 1;
     loading.value = false;
     record();
@@ -117,12 +153,15 @@ async function show(n: number, anchor?: Anchor, end = false) {
   }
 }
 function jump(n: number, offset = 0) {
+  if (n < 0 || n >= total.value) return;
+  pinned = offset || undefined;
   panel.value = "";
   engine.stopSearch();
   void show(n, { key: adapter.value?.sections[n]?.key ?? "", offset, ratio: 0 });
   root.value?.focus({ preventScroll: true });
 }
 function step(by: number) {
+  pinned = undefined;
   if (!viewport || !root.value) return;
   const el = root.value;
   if (viewport.vertical || (fixed.value && el.scrollHeight > el.clientHeight)) {
@@ -136,6 +175,7 @@ function step(by: number) {
   }
   if (!fixed.value && viewport.column + by >= 0 && viewport.column + by < viewport.columns) {
     viewport.moveColumn(viewport.column + by);
+    transition();
     record();
     return;
   }
@@ -144,13 +184,15 @@ function step(by: number) {
   void show(Math.max(0, next), undefined, by < 0);
 }
 function scroll() {
-  if (loading.value || closing) return;
+  if (loading.value || closing || mode.value) return;
   clearTimeout(scrollTimer);
   scrollTimer = window.setTimeout(() => {
     if (!viewport || loading.value || closing) return;
     const active = viewport.adjacent();
-    if (active !== index.value) void show(active, viewport.position(active));
-    else record();
+    if (active !== index.value) {
+      pinned = undefined;
+      void show(active, viewport.position(active));
+    } else record();
   }, 110);
 }
 function update() {
@@ -182,39 +224,289 @@ async function find() {
     revision.value++;
   }
 }
+const prefs = useReading();
+const format = ref("");
+const bookScope = `book-${props.book}`;
+const profile = computed(() => resolveProfile(prefs.data, format.value, bookScope));
+const controls = computed(() => prefs.data.controls);
+const focus = ref(false),
+  full = ref(false),
+  mode = ref("");
+const start = ref(0),
+  elapsed = ref(0),
+  battery = ref<number>();
+const meter = new Meter();
+const stats = ref({ remaining: 0, words: 0, speed: undefined as number | undefined });
+
+let pinned: number | undefined;
+let cue: Cue | undefined;
+let device: Device | undefined;
+let clock: number | undefined, gamepad: number | undefined;
+const stamp = ref(new Date());
+const values = computed(() => {
+  const w: Partial<Record<WidgetName, string>> = {};
+  const fmt = (n: number) => n.toLocaleString(locale.value);
+  w.title = props.title;
+  w.chapter = names.value[index.value];
+  w.position = `${fmt(index.value + 1)} / ${fmt(total.value)}`;
+  w.progress = percent(fraction.value);
+  w.clock = stamp.value.toLocaleTimeString(locale.value, { hour: "2-digit", minute: "2-digit" });
+  w.elapsed = new Date(elapsed.value * 1000).toISOString().slice(11, 19);
+  if (battery.value !== undefined) w.battery = percent(battery.value / 100);
+  if (fixed.value || options.layout === "paged") {
+    w.page = t("read.page", { n: fmt(fixed.value ? index.value + 1 : page.value) });
+    const current = prefs.data.widgets.page;
+    const count = prefs.data.widgets.pages;
+    const together =
+      current.visible &&
+      current.place === count.place &&
+      current.align === count.align &&
+      !count.label;
+    w.pages = `${together ? "/ " : ""}${fmt(fixed.value ? total.value : pages.value)}`;
+  }
+  if (!fixed.value) {
+    w.local = percent(chapter.value);
+    const { remaining, words, speed } = stats.value;
+    if (words) {
+      const mins = (n: number) =>
+        `≈ ${fmt(Math.ceil(n / (speed || profile.value.pace)))} ${t("studio.minute")}`;
+      w.chapterTime = mins(remaining);
+      w.bookTime = mins(remaining + words * (total.value - index.value - 1));
+      if (speed) w.speed = `${fmt(speed)} ${t("studio.unit")}`;
+    }
+  }
+  return w;
+});
+function syncOptions() {
+  const p = profile.value;
+  Object.assign(options, {
+    layout: fixed.value ? p.fixed : p.flow,
+    size: p.size,
+    fit: p.fit,
+    zoom: p.zoom,
+    rtl: p.rtl,
+  });
+}
+function deviceUpdate() {
+  if (!device || closing) return;
+  void device
+    .apply(
+      profile.value,
+      full.value,
+      controls.value.volume && !panel.value && !mode.value,
+      !document.hidden,
+    )
+    .then(() => {
+      battery.value = device?.battery.value;
+    });
+}
+function visibility() {
+  deviceUpdate();
+}
+async function shutdown() {
+  clearInterval(clock);
+  clearInterval(gamepad);
+  clearTimeout(tapTimer);
+  window.removeEventListener("volumeUp", volume);
+  window.removeEventListener("volumeDown", volume);
+  document.removeEventListener("visibilitychange", visibility);
+  CSS.highlights?.delete("spoken");
+  mode.value = "";
+  return device?.apply(profile.value, false, false, false);
+}
+watch(
+  () => [
+    profile.value.orientation,
+    profile.value.awake,
+    controls.value.volume,
+    full.value,
+    panel.value,
+    mode.value,
+  ],
+  deviceUpdate,
+);
+watch(
+  () =>
+    JSON.stringify([
+      typography(profile.value),
+      profile.value.flow,
+      profile.value.fixed,
+      profile.value.rtl,
+      profile.value.zoom,
+      profile.value.fit,
+      fontReady.value,
+    ]),
+  () => {
+    syncOptions();
+    if (viewport && !closing) update();
+  },
+  { flush: "post" },
+);
+function transition() {
+  const anim = profile.value.transition;
+  if (
+    anim === "instant" ||
+    document.documentElement.classList.contains("reduce") ||
+    matchMedia("(prefers-reduced-motion: reduce)").matches
+  )
+    return;
+  viewport?.sheet?.animate(
+    [
+      { opacity: 0.35, transform: anim === "slide" ? "translateX(12px)" : "none" },
+      { opacity: 1, transform: "none" },
+    ],
+    { duration: 160 },
+  );
+}
+function guide(item: Cue) {
+  cue = item;
+  pinned = item.offset;
+  viewport?.follow(item.offset, item.text.length);
+  record();
+  if (mode.value === "rapid" && performance.now() - lastSave > 3000) {
+    lastSave = performance.now();
+    flush();
+  }
+}
+let lastSave = 0;
+async function turn(n: number) {
+  cue = undefined;
+  pinned = undefined;
+  await show(n);
+  await nextTick();
+  return !closing && index.value === n && !issue.value;
+}
+function quit() {
+  mode.value = "";
+  cue = undefined;
+  CSS.highlights?.delete("spoken");
+  flush();
+  void nextTick().then(() => root.value?.focus({ preventScroll: true }));
+}
+function launch(kind: string) {
+  if (fixed.value || loading.value) return;
+  start.value = position?.offset ?? 0;
+  panel.value = "";
+  mode.value = kind;
+}
+function animateControls() {
+  let held: number[] = [];
+  gamepad = window.setInterval(() => {
+    if (
+      !controls.value.pad ||
+      !document.hasFocus() ||
+      document.hidden ||
+      panel.value ||
+      mode.value ||
+      !navigator.getGamepads
+    )
+      return;
+    try {
+      const pad = Array.from(navigator.getGamepads()).find((v) => v?.mapping === "standard");
+      const pressed = [0, 1, 14, 15].filter((i) => pad?.buttons[i]?.pressed);
+      for (const i of pressed)
+        if (!held.includes(i))
+          act(i === 0 ? "padA" : i === 1 ? "padB" : i === 14 ? "padLeft" : "padRight");
+      held = pressed;
+    } catch {
+      clearInterval(gamepad);
+      warn();
+      issue.value = t("studio.deviceError");
+    }
+  }, 80);
+}
+function volume(e: Event) {
+  if (controls.value.volume) act(e.type === "volumeUp" ? "volumeUp" : "volumeDown");
+}
+function act(input: Input) {
+  if (!adapter.value || mode.value || panel.value || closing || document.hidden) return false;
+  const action = actionFor(input, controls.value, options.rtl);
+  switch (action) {
+    case "next":
+      step(1);
+      break;
+    case "prev":
+      step(-1);
+      break;
+    case "nextChapter":
+      jump(index.value + 1);
+      break;
+    case "prevChapter":
+      jump(index.value - 1);
+      break;
+    case "first":
+      jump(0);
+      break;
+    case "last":
+      pinned = undefined;
+      void show(total.value - 1, undefined, true);
+      break;
+    case "focus":
+      focus.value = !focus.value;
+      break;
+    case "full":
+      full.value = !full.value;
+      break;
+    case "contents":
+    case "layout":
+      toggle(action);
+      break;
+    case "listen":
+    case "rapid":
+      if (fixed.value) return false;
+      launch(action);
+      break;
+    default:
+      return false;
+  }
+  return true;
+}
 function key(event: KeyboardEvent) {
   if (
     event.target instanceof HTMLInputElement ||
     event.target instanceof HTMLSelectElement ||
-    event.altKey ||
-    event.metaKey ||
-    event.ctrlKey
+    (event.code === "Space" && event.target instanceof HTMLButtonElement)
   )
     return;
-  let by = 0;
-  if (event.key === "ArrowLeft") by = options.rtl ? 1 : -1;
-  if (event.key === "ArrowRight") by = options.rtl ? -1 : 1;
-  if (event.key === "PageUp") by = -1;
-  if (
-    event.key === "PageDown" ||
-    (event.code === "Space" && !(event.target instanceof HTMLButtonElement))
-  )
-    by = 1;
-  if (by) {
-    event.preventDefault();
-    if (event.shiftKey) jump(index.value + by);
-    else step(by);
-  } else if (event.key === "Home") {
-    event.preventDefault();
-    jump(0);
-  } else if (event.key === "End") {
-    event.preventDefault();
-    void show(total.value - 1, undefined, true);
+  const input = keyboard(event);
+  if (input && act(input)) event.preventDefault();
+}
+let tapTimer: number | undefined;
+let tapped: { x: number; y: number } | undefined;
+let zoomStart = 0,
+  distance = 0;
+function pinch(e: TouchEvent) {
+  if (!fixed.value || !controls.value.pinch || e.touches.length !== 2) return;
+  const a = e.touches[0],
+    b = e.touches[1];
+  if (!a || !b) return;
+  const span = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+  if (e.type === "touchstart") {
+    distance = span;
+    zoomStart = profile.value.zoom;
+    pointer = undefined;
+    clearTimeout(tapTimer);
+    tapped = undefined;
+  } else if (distance) {
+    if (e.cancelable) e.preventDefault();
+    prefs.change(bookScope, {
+      zoom: Math.min(4, Math.max(1, Math.round(((zoomStart * span) / distance) * 4) / 4)),
+    });
   }
+}
+function mouse(e: MouseEvent) {
+  if ((e.button === 1 && act("middle")) || (e.button === 2 && act("secondary"))) e.preventDefault();
+}
+function cancel() {
+  if (mode.value) quit();
+  else if (panel.value) toggle(panel.value);
+  else if (focus.value) focus.value = false;
+  else if (full.value) full.value = false;
+  else void exit();
 }
 let pointer: { x: number; y: number; left: number; top: number } | undefined;
 function down(event: PointerEvent) {
-  if (!root.value || !event.isPrimary) return;
+  if (!root.value || !event.isPrimary || event.button !== 0) return;
   pointer = {
     x: event.clientX,
     y: event.clientY,
@@ -236,10 +528,26 @@ function up(event: PointerEvent) {
   if (root.value.scrollWidth > root.value.clientWidth + 1 || !window.getSelection()?.isCollapsed)
     return;
   if (Math.abs(dx) > 55 && Math.abs(dx) > 1.5 * Math.abs(dy))
-    step((dx < 0 ? 1 : -1) * (options.rtl ? -1 : 1));
+    act(dx < 0 ? "swipeLeft" : "swipeRight");
   else if (Math.abs(dx) + Math.abs(dy) < 8) {
     const at = (event.clientX - root.value.getBoundingClientRect().left) / root.value.clientWidth;
-    if (at < 0.18 || at > 0.82) step((at < 0.18 ? -1 : 1) * (options.rtl ? -1 : 1));
+    const edge = controls.value.edge / 100;
+    const input = at < edge ? "leftTap" : at > 1 - edge ? "rightTap" : "centerTap";
+    if (controls.value.doubleTap === "none") {
+      act(input);
+      return;
+    }
+    clearTimeout(tapTimer);
+    if (tapped && Math.hypot(event.clientX - tapped.x, event.clientY - tapped.y) < 32) {
+      tapped = undefined;
+      act("doubleTap");
+    } else {
+      tapped = { x: event.clientX, y: event.clientY };
+      tapTimer = window.setTimeout(() => {
+        tapped = undefined;
+        act(input);
+      }, 260);
+    }
   }
 }
 let lastWheel = 0;
@@ -254,7 +562,7 @@ function wheel(e: WheelEvent) {
     return;
   if (performance.now() - lastWheel > 280) {
     lastWheel = performance.now();
-    step(Math.sign(e.deltaY));
+    act(e.deltaY > 0 ? "wheelDown" : "wheelUp");
   }
 }
 async function exit() {
@@ -265,6 +573,7 @@ async function exit() {
   viewport?.dispose();
   observer?.disconnect();
   try {
+    await shutdown();
     await engine.close();
   } catch {
     issue.value = t("read.errors.database");
@@ -284,6 +593,8 @@ const metrics = computed(() => {
   return {
     format: engine.source.info.format,
     adapter: engine.active.name,
+    speech: t(fixed.value ? "studio.noText" : `studio.${voiceState.value}`),
+    device: t(android ? "studio.android" : "studio.windows"),
     open: Math.round(engine.openTime),
     render: Math.round(engine.renderTime),
     position: [index.value + 1, total.value, percent(fraction.value)].join(" / "),
@@ -305,17 +616,44 @@ onMounted(async () => {
   window.addEventListener("pagehide", flush);
   try {
     const restored = await engine.open();
+    if (closing) return;
     adapter.value = engine.active;
-    options.layout = engine.active.page ? "single" : "paged";
+    format.value = engine.source.info.format;
+    syncOptions();
+    pinned = restored.anchor?.offset || undefined;
+    index.value = restored.index;
+    device = new Device(engine.source.info.token, () => {
+      issue.value = t("studio.deviceError");
+    });
+    deviceUpdate();
+    window.addEventListener("volumeUp", volume);
+    window.addEventListener("volumeDown", volume);
+    document.addEventListener("visibilitychange", visibility);
+    animateControls();
+    clock = window.setInterval(() => {
+      if (document.hidden) return;
+      elapsed.value++;
+      stamp.value = new Date();
+      if (elapsed.value % 60 === 0 && prefs.data.widgets.battery.visible) deviceUpdate();
+    }, 1000);
+    if (profile.value.family === "imported")
+      try {
+        await localFont();
+      } catch {
+        warn();
+      }
     await nextTick();
     if (!root.value || closing) return;
     viewport = new Viewport(engine, root.value, options);
     await show(restored.index, restored.anchor ?? undefined);
     if (closing) return;
-    let initial = true;
+    let height = root.value.clientHeight;
+    let width = root.value.clientWidth;
     observer = new ResizeObserver(() => {
-      if (!initial) resize();
-      initial = false;
+      if (!root.value) return;
+      if (width !== root.value.clientWidth || height !== root.value.clientHeight) resize();
+      width = root.value.clientWidth;
+      height = root.value.clientHeight;
     });
     observer.observe(root.value);
     root.value.focus();
@@ -335,22 +673,18 @@ onUnmounted(() => {
   if (!closing) {
     flush();
     closing = true;
-    void engine.close().catch(error);
+    void shutdown()
+      .then(() => engine.close())
+      .catch(error);
   }
 });
 </script>
 <template>
-  <dialog
-    class="reader"
-    ref="dialog"
-    :aria-label="title"
-    @cancel.prevent="panel ? toggle(panel) : exit()"
-    @keydown="key"
-  >
-    <div class="reader-shell">
+  <dialog class="reader" ref="dialog" :aria-label="title" @cancel.prevent="cancel" @keydown="key">
+    <div class="reader-shell" :class="{ quiet: focus || !!mode }" :style="typography(profile)">
       <div class="reader-bar">
         <button type="button" :aria-label="t('read.back')" @click="exit"><ArrowLeft /></button>
-        <strong>{{ title }}</strong>
+        <Widgets place="header" :values="values" />
         <template v-if="adapter">
           <button
             type="button"
@@ -365,19 +699,62 @@ onUnmounted(() => {
           </button>
         </template>
       </div>
-      <div class="reading-area">
+      <div class="reading-area" :class="{ paper: !fixed }">
+        <button
+          type="button"
+          class="restore-ui"
+          v-if="focus && !mode"
+          :aria-label="t('studio.show')"
+          @click="focus = false"
+        >
+          <Eye />
+        </button>
         <section
           ref="root"
+          :inert="!!mode"
           class="reader-stage"
           tabindex="-1"
           :aria-label="t('read.content')"
           @scroll="scroll"
-          @pointerdown="down"
+          @touchstart="pinch"
+          @touchmove="pinch"
+          @auxclick="mouse"
+          @contextmenu="controls.secondary !== 'none' && $event.preventDefault()"
+          :style="{ filter: `brightness(${profile.brightness}%)` }"
+          @pointerdown="
+            pinned = undefined;
+            down($event);
+          "
           @pointermove="move"
           @pointerup="up"
           @pointercancel="pointer = undefined"
-          @wheel="wheel"
+          @wheel="
+            pinned = undefined;
+            wheel($event);
+          "
         ></section>
+        <div
+          class="veil"
+          :style="{
+            background: `rgba(255,132,22,${profile.warmth / 300})`,
+            boxShadow: `inset 0 0 0 200vmax rgba(0,0,0,${profile.dim / 100})`,
+          }"
+        ></div>
+        <Widgets v-if="!focus && !mode" place="upper" :values="values" />
+        <Widgets v-if="!focus && !mode" place="lower" :values="values" />
+        <Player
+          v-if="mode"
+          :key="mode"
+          :engine="engine"
+          :rapid="mode === 'rapid'"
+          :section="index"
+          :start="start"
+          :turn="turn"
+          :profile="profile"
+          @position="guide"
+          @quit="quit"
+          @change="prefs.change(bookScope, $event)"
+        />
         <p class="reader-message" role="status" v-if="loading">{{ t("read.loading") }}</p>
         <p class="reader-message" role="alert" v-if="issue">{{ issue }}</p>
         <aside v-if="panel && adapter" class="reader-panel">
@@ -429,54 +806,25 @@ onUnmounted(() => {
               <strong>{{ names[hit.index] }}</strong>{{ hit.excerpt }}
             </button>
           </template>
-          <template v-if="panel === 'layout'">
-            <label
-              >{{ t("read.mode")
-              }}<select v-model="options.layout" @change="update">
-                <option v-for="layout in adapter.layouts" :value="layout" :key="layout">
-                  {{ t(`read.${layout}`) }}
-                </option>
-              </select></label
+          <Studio v-if="panel === 'layout'" :format="format" :book="book" />
+          <template v-if="panel === 'tools'">
+            <button
+              type="button"
+              @click="
+                panel = '';
+                focus = true;
+              "
             >
-            <label
-              >{{ t("read.direction")
-              }}<select v-model="options.rtl" @change="update">
-                <option :value="false">{{ t("read.ltr") }}</option>
-                <option :value="true">{{ t(fixed ? "read.manga" : "read.rtl") }}</option>
-              </select></label
-            >
-            <template v-if="fixed">
-              <label
-                >{{ t("read.fit")
-                }}<select v-model="options.fit" @change="update">
-                  <option v-for="fit in fits" :key="fit" :value="fit">
-                    {{ t(`read.${fit}`) }}
-                  </option>
-                </select></label
-              >
-              <label
-                >{{ t("read.zoom") }} · {{ percent(options.zoom)
-                }}<input
-                  type="range"
-                  min="1"
-                  max="4"
-                  step=".25"
-                  v-model.number="options.zoom"
-                  @change="update"
-                ></label
-              >
+              {{ t("act.focus") }}
+            </button>
+            <button type="button" :aria-pressed="full" @click="full = !full">
+              {{ t("act.full") }}
+            </button>
+            <template v-if="!fixed">
+              <button type="button" @click="launch('listen')">{{ t("speech") }}</button>
+              <button type="button" @click="launch('rapid')">{{ t("studio.rapid") }}</button>
             </template>
-            <label v-else
-              >{{ t("read.size") }} · {{ percent(options.size / 100)
-              }}<input
-                type="range"
-                min="80"
-                max="200"
-                step="5"
-                v-model.number="options.size"
-                @change="update"
-              ></label
-            >
+            <p v-else>{{ t("studio.noText") }}</p>
           </template>
           <dl v-if="panel === 'metrics'">
             <template v-for="(v, k) in metrics" :key="k"
@@ -487,7 +835,12 @@ onUnmounted(() => {
         </aside>
       </div>
       <div class="reader-footer" v-if="adapter">
-        <progress :value="fraction" max="1" :aria-label="t('read.progress')"></progress>
+        <progress
+          v-if="prefs.data.widgets.progress.visible"
+          :value="fraction"
+          max="1"
+          :aria-label="t('read.progress')"
+        ></progress>
         <div class="reader-bar" :dir="options.rtl ? 'rtl' : 'ltr'">
           <button
             type="button"
@@ -501,15 +854,7 @@ onUnmounted(() => {
           <button type="button" :aria-label="t('read.prev')" @click="step(-1)">
             <ChevronLeft />
           </button>
-          <div class="read-status" dir="ltr">
-            <strong>{{ percent(fraction) }}</strong>
-            <span>{{ names[index] }} · {{ index + 1 }} / {{ total }}</span>
-            <small v-if="!fixed">{{
-              pages > 1
-                ? t("read.column", { n: page, count: pages })
-                : t("read.local", { n: percent(chapter) })
-            }}</small>
-          </div>
+          <div class="read-status" dir="ltr"><Widgets place="footer" :values="values" /></div>
           <button type="button" :aria-label="t('read.next')" @click="step(1)">
             <ChevronRight />
           </button>

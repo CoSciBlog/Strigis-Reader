@@ -1,0 +1,75 @@
+<script setup lang="ts">
+import { ref } from "vue";
+import { useI18n } from "vue-i18n";
+import { android } from "./device";
+import { actions, defaultControls, type Input, useReading } from "./profiles";
+
+const prefs = useReading();
+const { t, te } = useI18n();
+const groups: Record<string, Input[]> = {
+  touch: ["leftTap", "centerTap", "rightTap", "swipeLeft", "swipeRight", "doubleTap"],
+  keys: [
+    "ArrowLeft",
+    "ArrowRight",
+    "PageUp",
+    "PageDown",
+    "Space",
+    "Home",
+    "End",
+    "ShiftLeft",
+    "ShiftRight",
+    "KeyF",
+    "KeyM",
+    "KeyT",
+    "KeyR",
+  ],
+  mouse: ["wheelUp", "wheelDown", "middle", "secondary"],
+  ...(android ? { volume: ["volumeUp", "volumeDown"] as Input[] } : {}),
+  pad: ["padLeft", "padRight", "padA", "padB"],
+};
+const group = ref("touch");
+const taps = ["leftTap", "centerTap", "rightTap"] as const;
+</script>
+<template>
+  <label
+    >{{ t("studio.device")
+    }}<select v-model="group">
+      <option v-for="(_, k) in groups" :key="k" :value="k">{{ t(`studio.${k}`) }}</option>
+    </select></label
+  >
+  <template v-if="group === 'touch'">
+    <div
+      class="zones"
+      dir="ltr"
+      :style="{
+        gridTemplateColumns: `${prefs.data.controls.edge}% 1fr ${prefs.data.controls.edge}%`,
+      }"
+    >
+      <span v-for="k in taps" :key="k">{{ t(`act.${prefs.data.controls[k]}`) }}</span>
+    </div>
+    <label
+      >{{ t("studio.edge") }} · {{ prefs.data.controls.edge }}%<input
+        type="range"
+        v-model.number="prefs.data.controls.edge"
+        min="10"
+        max="40"
+      ></label
+    >
+    <label class="adjust"
+      >{{ t("studio.pinch") }}<input type="checkbox" v-model="prefs.data.controls.pinch"></label
+    >
+  </template>
+  <label class="adjust" v-if="group === 'pad' || group === 'volume'"
+    >{{ t("studio.enable") }}<input type="checkbox" v-model="prefs.data.controls[group]"></label
+  >
+  <p v-if="group === 'volume'">{{ t("studio.volumeHint") }}</p>
+  <label v-for="key in groups[group]" :key="key" class="adjust"
+    >{{ te(`input.${key}`) ? t(`input.${key}`) : key.replace(/^Key/, "")
+    }}<select v-model="prefs.data.controls[key]">
+      <option v-for="a in actions" :key="a" :value="a">{{ t(`act.${a}`) }}</option>
+    </select></label
+  >
+  <button type="button" @click="prefs.data.controls = { ...defaultControls }">
+    {{ t("studio.resetKeys") }}
+  </button>
+</template>

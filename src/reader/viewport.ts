@@ -151,12 +151,31 @@ export class Viewport {
       return true;
     });
   }
+  follow(offset: number, length: number) {
+    const sheet = this.sheet;
+    if (!sheet) return;
+    const target = this.restore(sheet, offset);
+    if (!target || target.firstChild?.nodeType !== Node.TEXT_NODE || !CSS.highlights) return;
+    const text = target.firstChild;
+    const start = Math.min(
+      text.textContent?.length ?? 0,
+      Math.max(0, offset - Number(target.dataset.start)),
+    );
+    const range = document.createRange();
+    range.setStart(text, start);
+    range.setEnd(text, Math.min(start + length, text.textContent?.length ?? 0));
+    CSS.highlights.set("spoken", new Highlight(range));
+  }
   private restore(sheet: HTMLElement, offset: number) {
-    let target = sheet.firstElementChild as HTMLElement | null;
-    for (const el of sheet.querySelectorAll<HTMLElement>("[data-start]")) {
-      if (Number(el.dataset.start) > offset) break;
-      target = el;
+    // Locate the active block without scanning the chapter on every RSVP tick.
+    let lo = 0,
+      hi = sheet.childElementCount;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (Number(sheet.children[mid]?.getAttribute("data-start")) <= offset) lo = mid + 1;
+      else hi = mid;
     }
+    const target = sheet.children[Math.max(0, lo - 1)] as HTMLElement | undefined;
     if (!target) return;
     const rect =
       target.firstChild?.nodeType === Node.TEXT_NODE
@@ -166,8 +185,9 @@ export class Viewport {
     if (this.vertical) this.root.scrollTop += rect.top - bounds.top - 8;
     else {
       const distance = this.step === 1 ? rect.left - bounds.left : bounds.right - rect.right;
-      this.moveColumn(Math.floor(distance / this.root.clientWidth));
+      this.moveColumn(this.column + Math.floor(distance / this.root.clientWidth));
     }
+    return target;
   }
   moveColumn(n: number) {
     this.column = Math.max(0, Math.min(n, this.columns - 1));

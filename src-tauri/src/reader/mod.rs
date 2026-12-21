@@ -319,6 +319,12 @@ impl Session {
 }
 
 impl Reader {
+    pub fn owns(&self, token: &str) -> bool {
+        self.session
+            .lock()
+            .is_ok_and(|s| s.as_ref().is_some_and(|s| s.token == token))
+    }
+
     fn open(
         &self,
         catalog: &Catalog,

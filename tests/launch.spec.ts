@@ -183,7 +183,7 @@ test("all settings sections can be reached and deferred controls are labeled", a
     if (await back.isVisible()) await back.click();
     await sections.getByRole("link", { name: title, exact: true }).click();
     await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
-    if (!["Library", "Privacy", "Storage and cache", "About and licenses"].includes(title)) {
+    if (["Synchronization", "Backup and restore"].includes(title)) {
       await expect(page.getByText("Planned feature")).toBeVisible();
     }
   }
