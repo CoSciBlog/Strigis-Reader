@@ -56,14 +56,64 @@ async function launch(page: Page, format: string, legacy = false) {
         },
       ];
       let anchor: unknown;
+      let marks: Record<string, unknown>[] = [];
+      let status = "reading";
+      let latest = 0.4;
       Object.assign(window, {
         isTauri: true,
         __TAURI_INTERNALS__: {
           async invoke(
             cmd: string,
-            args: { request?: { op: string }; index: number; anchor: unknown; asset: boolean },
+            args: {
+              request?: {
+                op: string;
+                mark?: Record<string, unknown>;
+                status?: string;
+                id?: string;
+              };
+              index: number;
+              anchor: unknown;
+              asset: boolean;
+            },
           ) {
             switch (cmd === "library" ? args.request?.op : cmd) {
+              case "activity": {
+                const r = args.request;
+                if (r?.op === "marks") {
+                  if (document.body.dataset.changed)
+                    return [
+                      {
+                        title: "Changed passage",
+                        id: "a",
+                        book: "id",
+                        file: "file",
+                        kind: "annotation",
+                        revision: 1,
+                        body: "Preserved",
+                        quote: "Different text",
+                        anchor: { key: "0", offset: 0, ratio: 0 },
+                        color: "mint",
+                      },
+                    ];
+                  return structuredClone(marks);
+                }
+                if (r?.op === "put" && r.mark) {
+                  const id = r.mark.id || crypto.randomUUID();
+                  marks = [
+                    { ...JSON.parse(JSON.stringify(r.mark)), id, revision: 1 },
+                    ...marks.filter((m) => m.id !== id),
+                  ];
+                }
+                if (r?.op === "remove") marks = marks.filter((m) => m.id !== r.id);
+                if (r?.op === "progress") return { status, latest, furthest: latest ? 0.7 : 0 };
+                if (r?.op === "status" && r.status) status = r.status;
+                if (r?.op === "reset") {
+                  latest = 0;
+                  status = "unread";
+                  anchor = null;
+                }
+                return;
+              }
               case "reader_device":
                 document.body.dataset.screen = JSON.stringify(args);
                 return {};
@@ -101,6 +151,7 @@ async function launch(page: Page, format: string, legacy = false) {
                 return content[args.index]?.slice().buffer;
               case "reader_save":
                 anchor = args.anchor;
+                document.body.dataset.checkpoint = JSON.stringify(args);
                 return;
               case "close_reader":
                 return;
@@ -399,4 +450,105 @@ test("font import checks file bytes and optionally restores a private local font
   await expect(page.locator(".type-preview")).toHaveCSS("font-family", /StrigisLocal/);
   await button(page, "Remove imported font").click();
   await expect(button(page, "Remove imported font")).toHaveCount(0);
+});
+
+test("select a real passage, annotate it, change layout and revisit the saved offset", async ({
+  page,
+}) => {
+  await launch(page, "EPUB");
+  const open = async () => {
+    await button(page, "Reading tools").click();
+    await button(page, "Bookmarks and notes").click();
+  };
+  await page
+    .locator(".leaf p")
+    .first()
+    .evaluate((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const selection = window.getSelection();
+      selection?.removeAllRanges();
+      selection?.addRange(range);
+    });
+  await open();
+  await button(page, "Annotation").click();
+  await page.getByLabel("Note text").fill("Return to the island");
+  await page.getByLabel("Highlight color").selectOption("mint");
+  await button(page, "Save").click();
+  await expect(page.locator(".notebook article")).toContainText("Return to the island");
+  await expect.poll(() => page.evaluate(() => CSS.highlights.get("mint")?.size)).toBe(1);
+  await button(page, "Bookmark").click();
+  await page.locator(".notebook form input").fill("Dawn");
+  await button(page, "Save").click();
+  await page.locator(".notebook input[type=search]").fill("island");
+  await page.locator(".notebook select").selectOption("annotation");
+  await expect(page.locator(".notebook article")).toHaveCount(1);
+  await capture(page, "notebook");
+  await button(page, "Edit").click();
+  await page.getByLabel("Note text").fill("Meet at dawn");
+  await button(page, "Save").click();
+  await expect(page.locator(".notebook article")).toHaveCount(2);
+  await button(page, "Close").click();
+  await button(page, "Next chapter").click();
+  await expect(page.locator(".leaf h2")).toHaveText("Landfall");
+  await page.setViewportSize({ width: 720, height: 540 });
+  await open();
+  await page
+    .locator(".notebook article")
+    .filter({ hasText: "Meet at dawn" })
+    .getByRole("button", { name: "Go to position" })
+    .click();
+  await expect(page.locator(".leaf h2")).toHaveText("Departure");
+  await expect.poll(() => page.evaluate(() => CSS.highlights.get("mint")?.size)).toBe(1);
+  await open();
+  await button(page, "Delete").first().click();
+  await button(page, "Delete permanently").click();
+  await expect(page.locator(".notebook article")).toHaveCount(1);
+});
+test("fixed pages offer bookmarks, progress reset requires confirmation", async ({ page }) => {
+  await launch(page, "CBZ");
+  await button(page, "Reading tools").click();
+  await button(page, "Bookmarks and notes").click();
+  await expect(button(page, "Bookmark")).toBeVisible();
+  await expect(button(page, "Highlight")).toHaveCount(0);
+  await button(page, "Back to book details").click();
+  const status = page.getByRole("combobox", { name: "Reading status" });
+  await status.selectOption("rereading");
+  await button(page, "Reset progress").click();
+  await button(page, "Cancel").click();
+  await expect(status).toHaveValue("rereading");
+  await button(page, "Reset progress").click();
+  await button(page, "Confirm reset").click();
+  await expect(status).toHaveValue("unread");
+});
+
+test("changed annotation stays available without painting unrelated text", async ({ page }) => {
+  await launch(page, "TXT");
+  await button(page, "Back to book details").click();
+  await page.evaluate(() => {
+    document.body.dataset.changed = "yes";
+  });
+  await button(page, "Read TXT").click();
+  await button(page, "Reading tools").click();
+  await button(page, "Bookmarks and notes").click();
+  await button(page, "Go to position").click();
+  await expect(page.locator(".notebook [role=alert]")).toContainText("text may have changed");
+  await expect(page.locator(".notebook article")).toContainText("Preserved");
+  expect(await page.evaluate(() => CSS.highlights.has("mint"))).toBe(false);
+});
+test("background and desktop shutdown drain the latest revision", async ({ page }) => {
+  await launch(page, "EPUB");
+  const saved = () =>
+    page.evaluate(() => JSON.parse(document.body.dataset.checkpoint ?? "{}").checkpoint);
+  await expect.poll(saved).toMatchObject({ state: "active" });
+  const first = await saved();
+  await button(page, "Next chapter").click();
+  await expect(page.locator(".leaf h2")).toHaveText("Landfall");
+  await page.evaluate(() => window.dispatchEvent(new Event("pagehide")));
+  await expect.poll(saved).toMatchObject({ id: first.id, section: 1, state: "background" });
+  await page.evaluate(() => window.dispatchEvent(new Event("pageshow")));
+  await page.evaluate(() => window.dispatchEvent(new Event("strigis-close")));
+  await expect(page.locator(".reader")).toHaveCount(0);
+  expect(await saved()).toMatchObject({ state: "closed", section: 1 });
+  expect((await saved()).id).not.toBe(first.id);
 });

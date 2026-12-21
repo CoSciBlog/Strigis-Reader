@@ -4,6 +4,7 @@ import { computed, onUnmounted, ref, watch, watchEffect } from "vue";
 import { useI18n } from "vue-i18n";
 import mark from "../src-tauri/icons/128x128.png";
 import About from "./AboutView.vue";
+import Dashboard from "./activity/ReadingDashboard.vue";
 import { dateLabel } from "./format";
 import Home from "./HomeView.vue";
 import LibraryView from "./LibraryView.vue";
@@ -81,6 +82,11 @@ watch(
       </header>
       <p class="warning" v-if="prefs.issue" role="alert">{{ t(prefs.issue) }}</p>
       <Home v-if="route.page === 'home'" />
+      <Dashboard
+        v-else-if="route.page === 'history' || route.page === 'statistics'"
+        :key="route.page"
+        :history="route.page === 'history'"
+      />
       <LibraryView
         v-else-if="['libraries', 'favorites', 'collections'].includes(route.page)"
         :key="route.page"

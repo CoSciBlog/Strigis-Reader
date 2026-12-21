@@ -1,3 +1,4 @@
+mod activity;
 mod catalog;
 mod database;
 mod device;
@@ -22,6 +23,7 @@ pub fn run() {
     let builder = tauri::Builder::default().manage(reader::Reader::default());
     #[cfg(windows)]
     let builder = builder
+        .on_window_event(reader::finish_before_close)
         .manage(storage::Native)
         .manage(device::Desktop::default());
     #[cfg(target_os = "android")]
@@ -52,6 +54,8 @@ pub fn run() {
     let result = builder
         .invoke_handler(tauri::generate_handler![
             diagnostics::diagnostics,
+            activity::activity,
+            storage::export_reading,
             device::reader_device,
             device::reader_event,
             device::reader_voices,
@@ -72,6 +76,7 @@ pub fn run() {
                 db.pragma_update(None, "journal_mode", "WAL")?;
                 database::migrate(&mut db)
                     .inspect_err(|_| log("error", "database.migration_failed"))?;
+                activity::recover(&db)?;
                 app.manage(catalog::Catalog::new(file.clone()));
                 let schema = db.pragma_query_value(None, "user_version", |row| row.get(0))?;
                 app.manage(diagnostics::Diagnostics::new(

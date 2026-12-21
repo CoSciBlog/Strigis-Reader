@@ -17,6 +17,7 @@ import {
 import { isTauri } from "@tauri-apps/api/core";
 import { computed, onMounted, onUnmounted, reactive, ref, shallowRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
+import BookProgress from "./activity/BookProgress.vue";
 import BookCover from "./BookCover.vue";
 import {
   type Action,
@@ -675,6 +676,7 @@ onUnmounted(stop);
             </button>
           </div>
           <p v-if="problem" role="alert">{{ problem }}</p>
+          <BookProgress v-if="!reading && !edit" :key="book.id" :book="book.id" />
           <form
             class="stack"
             v-if="edit && metadata"

@@ -1,0 +1,99 @@
+import type { Anchor, Section } from "../reader/types";
+import { colors, type Mark } from "./data";
+
+export interface Passage {
+  anchor: Anchor;
+  quote: string;
+}
+function edge(node: Node, offset: number) {
+  if (
+    node instanceof HTMLElement &&
+    node.hasAttribute("data-start") &&
+    node.firstChild?.nodeType === Node.TEXT_NODE
+  ) {
+    return {
+      sheet: node.parentElement,
+      at: Number(node.dataset.start) + (offset ? node.textContent.length : 0),
+    };
+  }
+  const block = node.parentElement;
+  if (node.nodeType !== Node.TEXT_NODE || !block?.hasAttribute("data-start")) return;
+  return { sheet: block.parentElement, at: Number(block.dataset.start) + offset };
+}
+function contents(sheet: Element, start: number, end: number) {
+  const range = new Range();
+  let first = false;
+  for (const block of sheet.children) {
+    const from = Number(block.getAttribute("data-start"));
+    if (from > end) break;
+    const node = block.firstChild;
+    if (node?.nodeType !== Node.TEXT_NODE) continue;
+    const limit = from + (node.textContent?.length ?? 0);
+    if (start >= from && start <= limit) {
+      range.setStart(node, start - from);
+      first = true;
+    }
+    if (first && end >= from && end <= limit) {
+      range.setEnd(node, end - from);
+      return range;
+    }
+  }
+}
+function quoteOf(range: Range) {
+  // Reflow blocks have one logical separator even when the OS copies two newlines.
+  const first = range.startContainer.parentElement;
+  const last = range.endContainer.parentElement;
+  if (!first || !last) return "";
+  if (first === last) return range.toString();
+  const parts = [first.textContent?.slice(range.startOffset)];
+  for (
+    let block = first.nextElementSibling;
+    block && block !== last;
+    block = block.nextElementSibling
+  ) {
+    if (block.querySelector("canvas")) return "";
+    parts.push(block.textContent ?? "");
+  }
+  parts.push(last.textContent?.slice(0, range.endOffset));
+  return parts.join("\n");
+}
+export function selection(root: HTMLElement, sections: Section[]): Passage | undefined {
+  const sel = window.getSelection();
+  if (!sel || sel.isCollapsed || !sel.rangeCount) return;
+  const r = sel.getRangeAt(0);
+  const a = edge(r.startContainer, r.startOffset);
+  const b = edge(r.endContainer, r.endOffset);
+  if (!a?.sheet || a.sheet !== b?.sheet || !root.contains(a.sheet) || b.at - a.at > 4096) return;
+  const section = sections[Number(a.sheet.dataset.index)];
+  const normalized = contents(a.sheet, a.at, b.at);
+  if (!normalized) return;
+  const quote = quoteOf(normalized);
+  if (section && quote.trim() && quote.length === b.at - a.at)
+    return { quote, anchor: { key: section.key, offset: a.at, ratio: 0 } };
+}
+export function clearPaint() {
+  for (const color of colors) CSS.highlights?.delete(color);
+}
+export function paint(root: HTMLElement, sections: Section[], marks: Mark[], file: string) {
+  clearPaint();
+  const failed = new Set<string>();
+  const layers = new Map<string, Highlight>();
+  for (const sheet of root.querySelectorAll<HTMLElement>(".leaf")) {
+    const section = sections[Number(sheet.dataset.index)];
+    for (const mark of marks) {
+      if (!mark.quote || mark.file !== file || mark.anchor.key !== section?.key) continue;
+      const start = mark.anchor.offset;
+      const r = contents(sheet, start, start + mark.quote.length);
+      if (!r || quoteOf(r) !== mark.quote) {
+        failed.add(mark.id);
+        continue;
+      }
+      if (!CSS.highlights) continue;
+      const layer = layers.get(mark.color) ?? new Highlight();
+      layer.add(r);
+      layers.set(mark.color, layer);
+    }
+  }
+  for (const [color, layer] of layers) CSS.highlights.set(color, layer);
+  return failed;
+}

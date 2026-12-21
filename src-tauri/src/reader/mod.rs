@@ -1,12 +1,13 @@
 mod archive;
 
+use crate::activity::Checkpoint;
 use crate::{
     catalog::{Catalog, id},
     database,
     storage::{Native, Storage},
 };
 use archive::Archive;
-use rusqlite::{OptionalExtension, params};
+use rusqlite::OptionalExtension;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -26,6 +27,50 @@ const MIB: u64 = 1024 * 1024;
 pub struct Reader {
     generation: AtomicU64,
     session: Mutex<Option<Session>>,
+    #[cfg(windows)]
+    closing: std::sync::atomic::AtomicBool,
+}
+
+// Give the WebView time to drain its ordered save queue on a normal window close.
+// Never block the UI thread, including when a native read holds the session lock.
+#[cfg(windows)]
+pub fn finish_before_close(window: &tauri::Window, event: &tauri::WindowEvent) {
+    let tauri::WindowEvent::CloseRequested { api, .. } = event else {
+        return;
+    };
+    let reader = window.state::<Reader>();
+    if reader.session.try_lock().is_ok_and(|s| s.is_none()) {
+        return;
+    }
+    let Some(webview) = window.get_webview_window(window.label()) else {
+        return;
+    };
+    api.prevent_close();
+    if reader.closing.swap(true, Ordering::AcqRel) {
+        return;
+    }
+    if webview
+        .eval("window.dispatchEvent(new Event('strigis-close'))")
+        .is_err()
+    {
+        crate::log("warn", "session.shutdown_failed");
+    }
+    tauri::async_runtime::spawn_blocking(move || {
+        for _ in 0..120 {
+            std::thread::sleep(std::time::Duration::from_millis(50));
+            if webview
+                .state::<Reader>()
+                .session
+                .try_lock()
+                .is_ok_and(|s| s.is_none())
+            {
+                let _ = webview.destroy();
+                return;
+            }
+        }
+        crate::log("warn", "session.shutdown_timeout");
+        let _ = webview.destroy();
+    });
 }
 struct Session {
     token: String,
@@ -54,9 +99,9 @@ struct Section {
 #[derive(Serialize, Deserialize, Debug)]
 #[serde(deny_unknown_fields)]
 pub struct Anchor {
-    key: String,
-    offset: u32,
-    ratio: f64,
+    pub key: String,
+    pub offset: u32,
+    pub ratio: f64,
 }
 
 fn xml(bytes: &[u8]) -> Result<roxmltree::Document<'_>> {
@@ -382,7 +427,14 @@ impl Reader {
         });
         Ok(info)
     }
-    fn save(&self, catalog: &Catalog, token: &str, anchor: Anchor, fraction: f64) -> Result<()> {
+    fn save(
+        &self,
+        catalog: &Catalog,
+        token: &str,
+        anchor: Anchor,
+        fraction: f64,
+        checkpoint: Checkpoint,
+    ) -> Result<()> {
         if anchor.key.len() > 2048
             || !(0.0..=1.0).contains(&anchor.ratio)
             || !(0.0..=1.0).contains(&fraction)
@@ -394,18 +446,13 @@ impl Reader {
             .as_ref()
             .filter(|s| s.token == token)
             .ok_or("cancelled")?;
-        let db = database::open(&catalog.path).map_err(|_| "database")?;
-        db.execute(
-            "INSERT OR REPLACE INTO reading_progress VALUES(?,?,?,?,unixepoch())",
-            params![
-                session.book,
-                session.file,
-                json!(anchor).to_string(),
-                fraction
-            ],
-        )
-        .map_err(|_| "database")?;
-        Ok(())
+        let mut db = database::open(&catalog.path).map_err(|_| "database")?;
+        checkpoint
+            .persist(&mut db, &session.book, &session.file, &anchor, fraction)
+            .map_err(|_| {
+                crate::log("warn", "progress.save_failed");
+                "database"
+            })
     }
 }
 #[tauri::command]
@@ -464,10 +511,16 @@ pub async fn reader_save(
     token: String,
     anchor: Anchor,
     fraction: f64,
+    checkpoint: Checkpoint,
 ) -> Result<()> {
     tauri::async_runtime::spawn_blocking(move || {
-        app.state::<Reader>()
-            .save(&app.state::<Catalog>(), &token, anchor, fraction)
+        app.state::<Reader>().save(
+            &app.state::<Catalog>(),
+            &token,
+            anchor,
+            fraction,
+            checkpoint,
+        )
     })
     .await
     .map_err(|_| "database")?
@@ -647,6 +700,7 @@ mod tests {
                         ratio: 0.4,
                     },
                     0.7,
+                    crate::activity::sample(),
                 )
                 .unwrap();
         }

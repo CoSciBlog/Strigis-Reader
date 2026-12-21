@@ -19,6 +19,10 @@ import { Engine } from "./engine";
 import type { Adapter, Anchor, Result, Settings } from "./types";
 import { Viewport } from "./viewport";
 import "./reader.css";
+import { clearPaint, type Passage, paint, selection } from "../activity/anchors";
+import { ReadingClock } from "../activity/clock";
+import { activity, diagnostic, type Mark } from "../activity/data";
+import Notebook from "../activity/ReaderNotebook.vue";
 import type { Cue } from "./cues";
 import { android, Device, voiceState, warn } from "./device";
 import { fontReady, localFont } from "./font";
@@ -101,9 +105,73 @@ function error(reason: unknown) {
   const key = `read.errors.${code}`;
   issue.value = t(te(key) ? key : "read.errors.invalid");
 }
+const tracker = new ReadingClock((point, data) => {
+  void engine.save(point.anchor, point.fraction, data).catch(error);
+});
+const marks = ref<Mark[]>([]);
+const passage = ref<Passage>();
+const markError = ref("");
+const current = ref<Anchor>();
+function capture() {
+  if (!panel.value && root.value && adapter.value?.selection)
+    passage.value = selection(root.value, adapter.value.sections);
+}
+function redraw() {
+  if (!root.value || !adapter.value || closing) return;
+  const missing = paint(root.value, adapter.value.sections, marks.value, props.file);
+  if (missing.size) {
+    diagnostic("anchor");
+    markError.value = t("journal.lost");
+  }
+}
+async function loadMarks() {
+  try {
+    marks.value = await activity("marks", { book: props.book });
+    markError.value = "";
+    redraw();
+  } catch {
+    markError.value = t("journal.error");
+  }
+}
+async function goMark(mark: Mark) {
+  const n = adapter.value?.sections.findIndex((s) => s.key === mark.anchor.key) ?? -1;
+  try {
+    if (n < 0 || mark.file !== props.file) throw Error();
+    if (!fixed.value) {
+      const text = (await engine.blocks(n, engine.controller.signal)).map((b) => b.text).join("\n");
+      if (mark.anchor.offset > text.length || !text.startsWith(mark.quote, mark.anchor.offset))
+        throw Error();
+    }
+    pinned = fixed.value ? undefined : mark.anchor.offset || undefined;
+    panel.value = "";
+    await show(n, mark.anchor);
+    if (!issue.value) diagnostic("restored");
+    root.value?.focus({ preventScroll: true });
+  } catch {
+    diagnostic("anchor");
+    markError.value = t(mark.file !== props.file ? "journal.other" : "journal.lost");
+  }
+}
+function interact() {
+  if (!document.hidden && !closing) tracker.interact();
+}
+function activityInput(event: Event) {
+  if (event.target instanceof Element && event.target.closest("[data-exit]")) return;
+  if (event instanceof KeyboardEvent && event.key === "Escape") return;
+  interact();
+}
+function background() {
+  if (closing) return;
+  record();
+  clearTimeout(saveTimer);
+  tracker.flush("background");
+}
+function foreground() {
+  if (!closing && !document.hidden) tracker.resume();
+}
 function flush() {
   clearTimeout(saveTimer);
-  if (position && !closing) engine.save(position, fraction.value).catch(error);
+  if (position && !closing) tracker.flush();
 }
 function record() {
   if (!viewport || closing || loading.value || !viewport.sheet) return;
@@ -118,10 +186,19 @@ function record() {
   chapter.value = position.ratio;
   if (!fixed.value && stats.value.words) {
     chapter.value = 1 - stats.value.remaining / stats.value.words;
-    if (pinned !== undefined) fraction.value = (index.value + chapter.value) / total.value;
+    fraction.value = (index.value + chapter.value) / total.value;
   }
   page.value = viewport.column + 1;
   pages.value = viewport.columns;
+  current.value = position;
+  tracker.move({
+    anchor: position,
+    fraction: fraction.value,
+    section: index.value,
+    word: stats.value.words - stats.value.remaining,
+    fixed: fixed.value,
+    mode: mode.value === "rapid" || mode.value === "listen" ? mode.value : options.layout,
+  });
   clearTimeout(saveTimer);
   saveTimer = window.setTimeout(flush, mode.value === "rapid" ? 1000 : 300);
 }
@@ -142,6 +219,7 @@ async function show(n: number, anchor?: Anchor, end = false) {
     if (!mode.value) transition();
     target.value = n + 1;
     loading.value = false;
+    redraw();
     record();
   } catch (e) {
     if (id === renderId) error(e);
@@ -301,6 +379,8 @@ function deviceUpdate() {
     });
 }
 function visibility() {
+  if (document.hidden) background();
+  else foreground();
   deviceUpdate();
 }
 async function shutdown() {
@@ -359,6 +439,7 @@ function transition() {
   );
 }
 function guide(item: Cue) {
+  interact();
   cue = item;
   pinned = item.offset;
   viewport?.follow(item.offset, item.text.length);
@@ -380,6 +461,7 @@ function quit() {
   mode.value = "";
   cue = undefined;
   CSS.highlights?.delete("spoken");
+  record();
   flush();
   void nextTick().then(() => root.value?.focus({ preventScroll: true }));
 }
@@ -420,6 +502,7 @@ function volume(e: Event) {
 }
 function act(input: Input) {
   if (!adapter.value || mode.value || panel.value || closing || document.hidden) return false;
+  interact();
   const action = actionFor(input, controls.value, options.rtl);
   switch (action) {
     case "next":
@@ -568,8 +651,16 @@ function wheel(e: WheelEvent) {
 async function exit() {
   if (closing) return;
   record();
-  flush();
+  tracker.flush("closed");
   closing = true;
+  try {
+    await engine.drain();
+  } catch {
+    closing = false;
+    issue.value = t("read.errors.database");
+    foreground();
+    return;
+  }
   viewport?.dispose();
   observer?.disconnect();
   try {
@@ -612,12 +703,15 @@ const metrics = computed(() => {
 });
 onMounted(async () => {
   dialog.value?.showModal();
-  document.addEventListener("visibilitychange", flush);
-  window.addEventListener("pagehide", flush);
+  window.addEventListener("pagehide", background);
+  window.addEventListener("strigis-close", exit);
+  window.addEventListener("pageshow", foreground);
+  if (document.hidden) background();
   try {
     const restored = await engine.open();
     if (closing) return;
     adapter.value = engine.active;
+    void loadMarks();
     format.value = engine.source.info.format;
     syncOptions();
     pinned = restored.anchor?.offset || undefined;
@@ -632,6 +726,7 @@ onMounted(async () => {
     animateControls();
     clock = window.setInterval(() => {
       if (document.hidden) return;
+      tracker.sample();
       elapsed.value++;
       stamp.value = new Date();
       if (elapsed.value % 60 === 0 && prefs.data.widgets.battery.visible) deviceUpdate();
@@ -668,10 +763,12 @@ onUnmounted(() => {
   clearTimeout(resizeTimer);
   clearTimeout(scrollTimer);
   clearTimeout(saveTimer);
-  document.removeEventListener("visibilitychange", flush);
-  window.removeEventListener("pagehide", flush);
+  clearPaint();
+  window.removeEventListener("pagehide", background);
+  window.removeEventListener("strigis-close", exit);
+  window.removeEventListener("pageshow", foreground);
   if (!closing) {
-    flush();
+    tracker.flush("closed");
     closing = true;
     void shutdown()
       .then(() => engine.close())
@@ -680,10 +777,21 @@ onUnmounted(() => {
 });
 </script>
 <template>
-  <dialog class="reader" ref="dialog" :aria-label="title" @cancel.prevent="cancel" @keydown="key">
+  <dialog
+    class="reader"
+    ref="dialog"
+    :aria-label="title"
+    @cancel.prevent="cancel"
+    @keydown="key"
+    @keydown.capture="activityInput"
+    @wheel.capture="interact"
+    @pointerdown.capture="activityInput"
+  >
     <div class="reader-shell" :class="{ quiet: focus || !!mode }" :style="typography(profile)">
       <div class="reader-bar">
-        <button type="button" :aria-label="t('read.back')" @click="exit"><ArrowLeft /></button>
+        <button type="button" data-exit :aria-label="t('read.back')" @click="exit">
+          <ArrowLeft />
+        </button>
         <Widgets place="header" :values="values" />
         <template v-if="adapter">
           <button
@@ -693,6 +801,9 @@ onUnmounted(() => {
             :title="t(`read.${menu.id}`)"
             :aria-label="t(`read.${menu.id}`)"
             :aria-pressed="panel === menu.id"
+            @pointerdown="capture"
+            @keydown.enter="capture"
+            @keydown.space="capture"
             @click="toggle(menu.id)"
           >
             <component :is="menu.icon" />
@@ -807,7 +918,24 @@ onUnmounted(() => {
             </button>
           </template>
           <Studio v-if="panel === 'layout'" :format="format" :book="book" />
+          <Notebook
+            v-if="panel === 'marks' && current"
+            :book="book"
+            :file="file"
+            :position="current"
+            :passage="passage"
+            :selectable="adapter.selection"
+            :marks="marks"
+            :names="names"
+            :keys="adapter.sections.map((s) => s.key)"
+            :failure="markError"
+            @refresh="loadMarks"
+            @jump="goMark"
+          />
           <template v-if="panel === 'tools'">
+            <button type="button" :disabled="!current" @click="toggle('marks')">
+              {{ t("read.marks") }}
+            </button>
             <button
               type="button"
               @click="

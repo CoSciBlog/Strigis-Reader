@@ -1,0 +1,81 @@
+import type { Session, Work } from "./data";
+export function midnight(date: Date, offset = 0) {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate() + offset);
+}
+export function localDay(date: Date) {
+  return [date.getFullYear(), date.getMonth() + 1, date.getDate()]
+    .map((n) => String(n).padStart(2, "0"))
+    .join("-");
+}
+export function uniqueSessions(records: Session[]) {
+  const versions = new Map<string, Session>();
+  for (const session of records) {
+    const old = versions.get(session.id);
+    if (!old || old.revision < session.revision) versions.set(session.id, session);
+  }
+  return [...versions.values()].sort((a, b) => a.started - b.started);
+}
+export function summarize(records: Session[], books: Work[], now = new Date()) {
+  const days: Record<string, number> = {};
+  const sessions = uniqueSessions(records);
+  const started = new Set(books.filter((b) => b.started != null).map((b) => b.id));
+  const today = midnight(now);
+  const week = midnight(now, -((now.getDay() + 6) % 7));
+  const month = new Date(now.getFullYear(), now.getMonth(), 1);
+  const year = new Date(now.getFullYear(), 0, 1);
+  const totals = { total: 0, today: 0, week: 0, month: 0, year: 0 };
+  let until = 0,
+    words = 0,
+    pages = 0,
+    timedText = 0;
+  for (const s of sessions) {
+    started.add(s.book);
+    const end = Math.min(s.ended, s.started + s.active, now.getTime());
+    let start = Math.max(s.started, until);
+    if (start >= end) continue;
+    // Merge overlapping devices before splitting at calendar boundaries.
+    until = end;
+    const duration = end - start;
+    const share = duration / s.active;
+    if (s.words > 0) {
+      words += s.words * share;
+      timedText += duration;
+    }
+    pages += s.pages * share;
+    while (start < end) {
+      const date = new Date(start);
+      const next = Math.min(end, midnight(date, 1).getTime());
+      const elapsed = next - start;
+      const key = localDay(date);
+      days[key] = (days[key] ?? 0) + elapsed;
+      totals.total += elapsed;
+      if (start >= today.getTime()) totals.today += elapsed;
+      if (start >= week.getTime()) totals.week += elapsed;
+      if (start >= month.getTime()) totals.month += elapsed;
+      if (start >= year.getTime()) totals.year += elapsed;
+      start = next;
+    }
+  }
+  let streak = 0;
+  let day = days[localDay(today)] ? today : midnight(today, -1);
+  while (days[localDay(day)]) {
+    streak++;
+    day = midnight(day, -1);
+  }
+  return {
+    ...totals,
+    days,
+    streak,
+    started: started.size,
+    completed: books.filter((b) => b.completed != null).length,
+    current: books.filter(
+      (b) => b.started != null && (b.status === "reading" || b.status === "rereading"),
+    ).length,
+    sessions: sessions.length,
+    average: sessions.length ? Math.round(totals.total / sessions.length) : 0,
+    words: Math.round(words),
+    pages: Math.round(pages),
+    wpm: timedText >= 10_000 ? Math.round((words * 60000) / timedText) : null,
+  };
+}
+export type Summary = ReturnType<typeof summarize>;

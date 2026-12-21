@@ -96,6 +96,8 @@ test("navigation, preview boundaries, diagnostics and back", async ({ page }) =>
       await expect(
         page.getByText("Local libraries are available in the installed app."),
       ).toBeVisible();
+    else if (["Reading history", "Statistics"].includes(name))
+      await expect(page.getByText("Reading data is available in the installed app.")).toBeVisible();
     else if (name !== "About") await expect(page.getByText("Planned feature")).toBeVisible();
   }
   await expect(page.getByText(pkg.version, { exact: false }).first()).toBeVisible();

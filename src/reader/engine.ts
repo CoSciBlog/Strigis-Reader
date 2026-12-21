@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import type { Checkpoint } from "../activity/clock";
 import { adapter } from "./registry";
 import {
   type Adapter,
@@ -125,11 +126,26 @@ export class Engine {
     check(signal);
     return hits;
   }
-  save(anchor: Anchor, fraction: number) {
+  save(anchor: Anchor, fraction: number, checkpoint: Checkpoint) {
     const token = this.source.info.token;
+    const data = { ...checkpoint, adapter: this.active.name };
+    const persist = () =>
+      invoke<void>("reader_save", { token, anchor, fraction, checkpoint: data });
     this.pending = this.pending
       .catch(() => {})
-      .then(() => invoke<void>("reader_save", { token, anchor, fraction }));
+      .then(async () => {
+        try {
+          await persist();
+        } catch (reason) {
+          if (reason !== "database") throw reason;
+          // The same session revision is safe to retry after an ambiguous failure.
+          await new Promise((resolve) => setTimeout(resolve, 200));
+          await persist();
+        }
+      });
+    return this.pending;
+  }
+  drain() {
     return this.pending;
   }
   async close() {

@@ -4,6 +4,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/001_initial.sql"),
     include_str!("../migrations/002_catalog.sql"),
     include_str!("../migrations/003_reading.sql"),
+    include_str!("../migrations/004_activity.sql"),
 ];
 
 pub fn open(path: &std::path::Path) -> rusqlite::Result<Connection> {
@@ -43,7 +44,7 @@ mod tests {
         migrate(&mut db)?;
         migrate(&mut db)?;
         let version: u32 = db.pragma_query_value(None, "user_version", |row| row.get(0))?;
-        assert_eq!(version, 3);
+        assert_eq!(version, 4);
         let value: String = db.query_row("SELECT value FROM settings", [], |row| row.get(0))?;
         assert_eq!(value, "de");
         Ok(())
@@ -58,11 +59,24 @@ mod tests {
             [],
         )?;
         db.execute("INSERT INTO books(id,library) VALUES ('book','lib')", [])?;
-        migrate(&mut db)?;
+        apply(&mut db, &MIGRATIONS[..3])?;
         db.execute(
             "INSERT INTO reading_progress VALUES ('book',NULL,'p',0.5,1)",
             [],
         )?;
+        migrate(&mut db)?;
+        assert_eq!(
+            db.query_row(
+                "SELECT locator,furthest,last_read FROM reading_progress",
+                [],
+                |row| Ok((
+                    row.get::<_, String>(0)?,
+                    row.get::<_, f64>(1)?,
+                    row.get::<_, i64>(2)?
+                ))
+            )?,
+            ("p".into(), 0.5, 1000)
+        );
         assert!(
             db.execute("UPDATE reading_progress SET fraction=2", [])
                 .is_err()

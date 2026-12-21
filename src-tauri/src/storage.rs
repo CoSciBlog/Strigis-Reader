@@ -122,3 +122,60 @@ impl Storage for Native {
         Ok(unsafe { File::from_raw_fd(fd) })
     }
 }
+
+#[tauri::command]
+pub async fn export_reading(
+    app: tauri::AppHandle,
+    extension: String,
+    content: String,
+) -> Result<bool, &'static str> {
+    if content.len() > 64 * 1024 * 1024 || !matches!(extension.as_str(), "json" | "csv" | "md") {
+        return Err("limit");
+    }
+    tauri::async_runtime::spawn_blocking(move || {
+        use std::io::Write;
+        let name = format!("strigis-reading.{extension}");
+        #[cfg(windows)]
+        let mut output = {
+            let _ = app;
+            let Some(path) = rfd::FileDialog::new()
+                .set_file_name(name)
+                .add_filter(&extension, [extension.as_str()].as_slice())
+                .save_file()
+            else {
+                return Ok(false);
+            };
+            if !path
+                .extension()
+                .is_some_and(|ext| ext.eq_ignore_ascii_case(&extension))
+            {
+                return Err("format");
+            }
+            File::create(path).map_err(|_| "access")?
+        };
+        #[cfg(target_os = "android")]
+        let mut output = {
+            use std::os::fd::FromRawFd;
+            use tauri::Manager;
+            let fd: i32 = app
+                .state::<Native>()
+                .invoke(
+                    "create",
+                    serde_json::json!({"name":name,"extension":extension}),
+                )
+                .map_err(|_| "access")?;
+            if fd < 0 {
+                return Ok(false);
+            }
+            // create detaches exactly one descriptor owned by this file.
+            unsafe { File::from_raw_fd(fd) }
+        };
+        output
+            .write_all(content.as_bytes())
+            .and_then(|_| output.flush())
+            .map_err(|_| "access")?;
+        Ok(true)
+    })
+    .await
+    .map_err(|_| "access")?
+}

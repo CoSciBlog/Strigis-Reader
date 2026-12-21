@@ -282,14 +282,20 @@ impl Catalog {
                 };
                 let opened = rows(
                     &db,
-                    "SELECT json_object('id',b.id,'library',b.library,'progress',p.fraction,
+                    "SELECT json_object('id',b.id,'library',b.library,'progress',p.fraction,'status',p.status,
                          'title',json_extract(coalesce(m.overrides,f.metadata),'$.title'))
                      FROM reading_progress p JOIN books b ON p.book=b.id JOIN files f ON f.id=p.file
                      LEFT JOIN metadata m ON m.book=b.id
-                     WHERE b.preferred=p.file ORDER BY p.updated DESC,p.rowid DESC LIMIT 4",
+                     WHERE b.preferred=p.file AND p.last_read IS NOT NULL ORDER BY p.last_read DESC,p.rowid DESC LIMIT 4",
                     [],
                 )?;
-                return Ok(json!({"favorites":shelf(true)?,"added":shelf(false)?,"opened":opened}));
+                let sessions: i64 =
+                    db.query_row("SELECT count(*) FROM reading_sessions", [], |row| {
+                        row.get(0)
+                    })?;
+                return Ok(
+                    json!({"favorites":shelf(true)?,"added":shelf(false)?,"opened":opened,"sessions":sessions}),
+                );
             }
             Books { library } => return books(&db, library),
             Details { book } => {

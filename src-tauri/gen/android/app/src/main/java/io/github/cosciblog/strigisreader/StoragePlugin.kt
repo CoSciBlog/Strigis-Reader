@@ -20,6 +20,39 @@ class StoragePlugin(private val activity: Activity) : Plugin(activity) {
     private val resolver get() = activity.contentResolver
 
     @Command
+    fun create(invoke: Invoke) {
+        val args = invoke.getArgs()
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = when (args.getString("extension")) {
+                "csv" -> "text/csv"
+                "json" -> "application/json"
+                else -> "text/markdown"
+            }
+            putExtra(Intent.EXTRA_TITLE, args.getString("name"))
+        }
+        startActivityForResult(invoke, intent, "created")
+    }
+
+    @ActivityCallback
+    fun created(invoke: Invoke, result: ActivityResult) {
+        val uri = result.data?.data
+        if (result.resultCode != Activity.RESULT_OK || uri == null) {
+            invoke.resolveObject(-1)
+            return
+        }
+        worker.execute {
+            try {
+                require(uri.scheme == "content")
+                val descriptor = resolver.openFileDescriptor(uri, "wt") ?: error("provider")
+                invoke.resolveObject(descriptor.detachFd())
+            } catch (_: Exception) {
+                invoke.reject("permission")
+            }
+        }
+    }
+
+    @Command
     fun pick(invoke: Invoke) {
         val mode = invoke.getArgs().getString("mode")
         val intent = if (mode == "folder") {

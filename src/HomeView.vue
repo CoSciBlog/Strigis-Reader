@@ -18,20 +18,37 @@ interface ShelfBook {
   library: string;
   title: string;
   progress?: number;
+  status?: string;
 }
+const sessions = ref(0);
 const shelves = ref<Record<string, ShelfBook[]>>({});
 const failure = ref(false);
 onMounted(async () => {
   if (!isTauri()) return;
   try {
-    shelves.value = await catalog<Record<string, ShelfBook[]>>({ op: "home" });
+    const snapshot = await catalog<{
+      sessions: number;
+      added: ShelfBook[];
+      opened: ShelfBook[];
+      favorites: ShelfBook[];
+    }>({ op: "home" });
+    sessions.value = snapshot.sessions;
+    shelves.value = {
+      added: snapshot.added,
+      opened: snapshot.opened,
+      favorites: snapshot.favorites,
+    };
   } catch {
     failure.value = true;
   }
 });
 
 const { t, locale } = useI18n();
-const recent = computed(() => shelves.value.opened?.find((item) => (item.progress ?? 1) < 1));
+const recent = computed(() =>
+  shelves.value.opened?.find(
+    (item) => !item.status || ["reading", "rereading"].includes(item.status),
+  ),
+);
 const sections = [
   { id: "opened", icon: BookOpen, empty: BookOpenText },
   { id: "added", icon: Library, empty: Library },
@@ -57,7 +74,10 @@ const sections = [
   <div class="shelves">
     <section v-for="shelf in sections" :key="shelf.id">
       <h2><component :is="shelf.icon" aria-hidden="true" />{{ t(shelf.id) }}</h2>
-      <div v-if="shelves[shelf.id]?.length" class="panel">
+      <a class="destination panel" v-if="shelf.id === 'stats' && sessions" href="#statistics"
+        >{{ t("journal.sessions") }} · {{ sessions.toLocaleString(locale) }}</a
+      >
+      <div v-else-if="shelves[shelf.id]?.length" class="panel">
         <a
           class="destination"
           v-for="item in shelves[shelf.id]"
