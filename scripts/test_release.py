@@ -1,7 +1,7 @@
 import json
 import unittest
 import struct
-from distribute import purl, verify_elf, verify_windows_revision, sbom
+from distribute import notice_bytes, notice_files, purl, verify_elf, verify_windows_revision, sbom
 from version import advance, check, order, ROOT
 
 
@@ -41,6 +41,16 @@ class ReleaseTests(unittest.TestCase):
             verify_elf(elf)
         struct.pack_into("<Q", elf, 112, 16384)
         verify_elf(elf)
+
+    def test_archive_credits(self):
+        files = notice_files()
+        credits = notice_bytes("CREDITS.md", files)
+        self.assertIn(b"](THIRD_PARTY_NOTICES.md)", credits)
+        self.assertIn(b"assets/design/logo-01.png", credits)
+        self.assertNotIn(b"](assets/design/", credits)
+        notices = notice_bytes("THIRD_PARTY_NOTICES.md", files)
+        self.assertIn(b"](docs/licenses/", notices)
+        self.assertNotIn(b"](docs/security_best_practices_report.md)", notices)
 
     def test_inventory(self):
         components = sbom("1.0.0")["components"]

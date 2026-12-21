@@ -93,13 +93,38 @@ def covered_sources():
         yield archive
 
 
-def add_notices(z):
-    for name in ("LICENSE", "CREDITS.md", "THIRD_PARTY_NOTICES.md", "docs/dependencies.csv",
-                 "RELEASE_NOTES.md"):
-        z.write(ROOT / name, name)
+def notice_files():
+    files = {name: ROOT / name for name in ("LICENSE", "CREDITS.md", "THIRD_PARTY_NOTICES.md",
+                                            "docs/dependencies.csv", "RELEASE_NOTES.md")}
     for path in sorted((ROOT / "docs/licenses").glob("*.txt")):
-        z.write(path, "docs/licenses/" + path.name)
-    z.write(ROOT / "src/generated/NOTICES.txt", "NOTICES.txt")
+        files["docs/licenses/" + path.name] = path
+    files["NOTICES.txt"] = ROOT / "src/generated/NOTICES.txt"
+    return files
+
+
+def notice_bytes(name, files):
+    source = files[name]
+    if name not in ("CREDITS.md", "THIRD_PARTY_NOTICES.md"):
+        return source.read_bytes()
+
+    def link(match):
+        label, target = match.groups()
+        if target.startswith("https://") or target in files:
+            return match[0]
+        if target.endswith("/") and any(p.startswith(target) for p in files):
+            return match[0]
+        # Source artwork and the security review live only in the checkout.
+        require((ROOT / target).is_file(), f"Unknown notice reference {target}")
+        return f"{label} (repository file `{target}`)"
+
+    text = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", link, source.read_text(encoding="utf-8"))
+    return text.encode("utf-8")
+
+
+def add_notices(z):
+    files = notice_files()
+    for name in files:
+        z.writestr(name, notice_bytes(name, files))
 
 
 def single(directory, pattern):
@@ -243,6 +268,9 @@ def main():
         for path in (portable, notices):
             with ZipFile(path) as z:
                 require(z.testzip() is None and "NOTICES.txt" in z.namelist(), "Invalid ZIP")
+                files = notice_files()
+                for name in files:
+                    require(z.read(name) == notice_bytes(name, files), f"Stale notice {name}")
                 if path == portable:
                     verify_windows_revision(z.read("Strigis-Reader.exe"), revision)
         for path in (apk, bundle, debug):
