@@ -28,6 +28,8 @@ $env:CARGO_HOME = "$PWD/.tools/package-cargo"
 python scripts/version.py
 python scripts/check-docs.py
 pnpm audit
+# Generate the local Tauri Gradle includes before invoking Gradle directly.
+pnpm android
 ./src-tauri/gen/android/gradlew.bat -p src-tauri/gen/android :app:dependencies --configuration universalReleaseRuntimeClasspath --console=plain *> .tools/gradle-deps.log
 python scripts/inventory.py
 git diff --exit-code -- docs/dependencies.csv

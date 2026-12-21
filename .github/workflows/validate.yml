@@ -52,10 +52,17 @@ jobs:
           python scripts/test_release.py
       - run: python scripts/check-docs.py
       - run: pnpm audit
+      # Tauri generates the machine-local Gradle includes during its first Android build.
+      # The release step rebuilds the APK after assembling the offline notices.
+      - name: Generate Android build inputs for Gradle
+        run: pnpm android
       - name: Resolve release dependencies and query OSV
         run: |
           ./src-tauri/gen/android/gradlew.bat -p src-tauri/gen/android :app:dependencies --configuration universalReleaseRuntimeClasspath --console=plain *> .tools/gradle-deps.log
-          if ($LASTEXITCODE) { exit 1 }
+          if ($LASTEXITCODE) {
+            Get-Content .tools/gradle-deps.log -Tail 60
+            exit 1
+          }
           python scripts/inventory.py
           if ($LASTEXITCODE) { exit 1 }
           git diff --exit-code -- docs/dependencies.csv
