@@ -56,6 +56,21 @@ export type Page = keyof typeof pages;
 export type Category = keyof typeof categories;
 export const pageOrder = Object.keys(pages) as Page[];
 export const tabs = ["home", "libraries", "settings"] as const;
+export function useNavigationLayout() {
+  const wide = matchMedia("(min-width: 64rem), (horizontal-viewport-segments: 2)");
+  const phone = matchMedia("(max-width: 41.99rem)");
+  const layout = (): "desktop" | "phone" | "tablet" =>
+    wide.matches ? "desktop" : phone.matches ? "phone" : "tablet";
+  const current = ref(layout());
+  const update = () => {
+    current.value = layout();
+  };
+  for (const media of [wide, phone]) {
+    media.addEventListener("change", update);
+    onUnmounted(() => media.removeEventListener("change", update));
+  }
+  return current;
+}
 export function parseRoute(hash: string, start: Page) {
   const [id, child] = hash.replace(/^#\/?/, "").split("/");
   const page = !id ? start : Object.hasOwn(pages, id) ? (id as Page) : "home";

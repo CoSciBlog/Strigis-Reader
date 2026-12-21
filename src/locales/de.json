@@ -430,6 +430,8 @@
   "settings": "Einstellungen",
   "about": "Über die App",
   "navigation": "Navigation",
+  "expandSidebar": "Seitenleiste ausklappen",
+  "collapseSidebar": "Seitenleiste einklappen",
   "more": "Mehr",
   "close": "Schließen",
   "skip": "Zum Inhalt",

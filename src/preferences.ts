@@ -69,6 +69,8 @@ export function settingsDocument(settings: Preferences) {
 }
 const key = "strigis.preferences";
 const legacy = "strigis.preferences.v1";
+const sidebarKey = "strigis.sidebar";
+const sidebarDefaults = { desktop: true, tablet: false };
 function object(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value))
     throw new Error("invalid settings");
@@ -92,6 +94,8 @@ export function loadSettings(storage: Pick<Storage, "getItem">) {
 export const usePreferences = defineStore("preferences", () => {
   const issue = ref<"storageError" | "futureVersion" | null>(null);
   const settings = ref<Preferences>({ ...defaults });
+  // These layout choices belong to this display, outside the sync and backup document.
+  const sidebar = ref({ ...sidebarDefaults });
   function save() {
     if (issue.value === "futureVersion") return;
     try {
@@ -106,12 +110,29 @@ export const usePreferences = defineStore("preferences", () => {
     settings.value = state.settings;
     if (state.future) issue.value = "futureVersion";
     if (state.migrated) save();
+    const saved = localStorage.getItem(sidebarKey);
+    if (saved) {
+      const layout = object(JSON.parse(saved));
+      sidebar.value = { desktop: layout.desktop !== false, tablet: layout.tablet === true };
+    }
   } catch {
-    issue.value = "storageError";
+    if (!issue.value) issue.value = "storageError";
   }
   watch(settings, save, { deep: true, flush: "sync" });
+  watch(
+    sidebar,
+    (layout) => {
+      try {
+        localStorage.setItem(sidebarKey, JSON.stringify(layout));
+      } catch {
+        if (!issue.value) issue.value = "storageError";
+      }
+    },
+    { deep: true, flush: "sync" },
+  );
   function reset() {
     settings.value = { ...defaults };
+    sidebar.value = { ...sidebarDefaults };
   }
-  return { settings, issue, reset };
+  return { settings, sidebar, issue, reset };
 });

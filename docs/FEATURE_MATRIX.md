@@ -6,7 +6,7 @@
 | Android 11+ | ARM64 packages | API 36 x86_64 emulator exercised. Physical ARM64 validation pending |
 | Branding | Implemented | Original logo in About, owl variation, icons and splash assets |
 | Home | Implemented | Recent additions, favorites, recently opened titles and session count. Continue the latest active book among four recent positions |
-| Navigation | Implemented | Sidebar, rail, bottom bar, More dialog, settings list and detail panes |
+| Navigation | Implemented | Collapsible sidebar and icon rail with separate desktop and tablet choices on each device. Phones have a dismissible side drawer and bottom shortcuts. Settings list and detail panes |
 | Phones, tablets and foldables | Responsive layout | Portrait and landscape browser tests, physical hinge and device testing pending |
 | Internationalization | Implemented | Automatic, German and English, fallback, localized dates, numbers and duration plurals |
 | Appearance | Implemented | System, light, dark, accent palette, custom hex color and two densities |

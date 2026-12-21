@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { CalendarDays, Menu, X } from "@lucide/vue";
+import { CalendarDays, Menu } from "@lucide/vue";
 import { computed, onErrorCaptured, onMounted, onUnmounted, ref, watch, watchEffect } from "vue";
 import { useI18n } from "vue-i18n";
-import mark from "../src-tauri/icons/128x128.png";
 import About from "./AboutView.vue";
+import AppSidebar from "./AppSidebar.vue";
 import { initialize, signal } from "./diagnostics/monitor";
 import CatalogView from "./tools/CatalogView.vue";
 import "./tools/panels.css";
@@ -11,7 +11,7 @@ import Dashboard from "./activity/ReadingDashboard.vue";
 import { dateLabel } from "./format";
 import Home from "./HomeView.vue";
 import LibraryView from "./LibraryView.vue";
-import { pageOrder, pages, tabs, useRoute } from "./navigation";
+import { pages, tabs, useNavigationLayout, useRoute } from "./navigation";
 import Planned from "./PlannedFeature.vue";
 import { resolveLanguage, usePreferences } from "./preferences";
 import Settings from "./SettingsView.vue";
@@ -65,7 +65,21 @@ onUnmounted(() => {
 const date = computed(() =>
   dateLabel(now.value, prefs.settings.language === "auto" ? systemLocale.value : locale.value),
 );
+const layout = useNavigationLayout();
+function toggleSidebar() {
+  const size = layout.value;
+  if (size !== "phone") prefs.sidebar[size] = !prefs.sidebar[size];
+}
 const menu = ref<HTMLDialogElement>();
+const menuOpen = ref(false);
+function openMenu() {
+  menu.value?.showModal();
+  menuOpen.value = true;
+}
+watch(layout, () => {
+  menu.value?.close();
+  menuOpen.value = false;
+});
 const main = ref<HTMLElement>();
 useTheme();
 watchEffect(() => {
@@ -87,28 +101,48 @@ watch(
 
 <template>
   <a href="#content" class="skip" @click.prevent="main?.focus()">{{ t("skip") }}</a>
-  <nav class="sidebar" :aria-label="t('navigation')">
-    <a class="brand" href="#home" :aria-label="t('app')">
-      <img :src="mark" alt=""><span>{{ t("app") }}</span>
-    </a>
-    <template v-for="id in pageOrder" :key="id">
-      <hr v-if="id === 'catalogs'">
-      <div v-if="id === 'settings'" class="spacer"></div>
-      <a
-        class="destination"
-        :href="`#${id}`"
-        :aria-current="route.page === id ? 'page' : undefined"
-        :title="t(id)"
-        :aria-label="t(id)"
-      >
-        <component :is="pages[id]" aria-hidden="true" /><span>{{ t(id) }}</span>
-      </a>
-    </template>
-  </nav>
+  <AppSidebar
+    v-if="layout !== 'phone'"
+    :page="route.page"
+    :expanded="prefs.sidebar[layout]"
+    @toggle="toggleSidebar"
+  />
+  <dialog
+    v-else
+    id="mobile-sidebar"
+    ref="menu"
+    class="nav-drawer"
+    :aria-label="t('navigation')"
+    @click.self="menu?.close()"
+    @keydown.esc.prevent="menu?.close()"
+    @close="menuOpen = false"
+  >
+    <AppSidebar
+      :page="route.page"
+      expanded
+      drawer
+      @toggle="menu?.close()"
+      @navigate="menu?.close()"
+    />
+  </dialog>
   <main id="content" tabindex="-1" ref="main">
     <div class="content">
       <header>
-        <h1>{{ t(route.page) }}</h1>
+        <div class="page-title">
+          <button
+            v-if="layout === 'phone'"
+            type="button"
+            class="nav-toggle"
+            aria-haspopup="dialog"
+            aria-controls="mobile-sidebar"
+            :aria-expanded="menuOpen"
+            :aria-label="t('expandSidebar')"
+            @click="openMenu"
+          >
+            <Menu aria-hidden="true" />
+          </button>
+          <h1>{{ t(route.page) }}</h1>
+        </div>
         <span v-if="route.page === 'home'" class="today"
           ><CalendarDays aria-hidden="true" />{{ date }}</span
         >
@@ -135,7 +169,7 @@ watch(
       <Planned v-else :area="route.page" :icon="pages[route.page]" />
     </div>
   </main>
-  <nav class="bottom" :aria-label="t('navigation')">
+  <nav v-if="layout === 'phone'" class="bottom" :aria-label="t('navigation')">
     <a
       v-for="id in tabs"
       :key="id"
@@ -149,28 +183,12 @@ watch(
       type="button"
       aria-haspopup="dialog"
       :aria-label="t('more')"
-      @click="menu?.showModal()"
+      aria-controls="mobile-sidebar"
+      :aria-expanded="menuOpen"
+      @click="openMenu"
       :class="{ active: !tabs.some((id) => id === route.page) }"
     >
       <Menu aria-hidden="true" /><span>{{ t("more") }}</span>
     </button>
   </nav>
-  <dialog ref="menu" :aria-label="t('navigation')" class="sheet">
-    <div class="sheet-title">
-      <strong>{{ t("navigation") }}</strong>
-      <button type="button" :aria-label="t('close')" @click="menu?.close()">
-        <X aria-hidden="true" />
-      </button>
-    </div>
-    <a
-      v-for="id in pageOrder"
-      :key="id"
-      class="destination"
-      :href="`#${id}`"
-      :aria-current="route.page === id ? 'page' : undefined"
-      @click="menu?.close()"
-    >
-      <component :is="pages[id]" aria-hidden="true" />{{ t(id) }}
-    </a>
-  </dialog>
 </template>

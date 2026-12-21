@@ -272,6 +272,8 @@
   "settings": "Settings",
   "about": "About",
   "navigation": "Navigation",
+  "expandSidebar": "Expand sidebar",
+  "collapseSidebar": "Collapse sidebar",
   "more": "More",
   "close": "Close",
   "skip": "Skip to content",
