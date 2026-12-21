@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.0-beta.1 (unreleased)
+
+- Enable developer mode in Advanced to view platform details, timings, reader state, database checks, synchronization health and local events. Monitoring starts off.
+- Review the exact contents of a support ZIP, export selected event codes or delete retained logs. No automatic uploads.
+- Rebuild a page, save and reopen the reader, refresh the local sync queue or confirm SQLite optimization.
+- Schema 7 tracks generated cover bytes and distinguishes connection tests from transfers. Repeated queue refreshes skip unchanged records. Older builds cannot open an upgraded database.
+- Added deterministic scale tests, native and browser regressions, a [device checklist](docs/ACCEPTANCE.md) and [beta verification report](docs/stages/09-beta.md). Windows x64 and Android ARM64 test packages use debug settings.
+
 ## 0.1.0-alpha.8 (unreleased)
 
 - Browse OPDS 1.x and 2.0 feeds, search, preview covers and download supported formats into local libraries. Catalog credentials use platform protection.

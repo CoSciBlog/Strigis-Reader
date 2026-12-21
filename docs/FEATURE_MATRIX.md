@@ -1,6 +1,6 @@
 # Feature matrix
 
-| Area | Stage 8 status | Boundary |
+| Area | Stage 9 status | Boundary |
 | --- | --- | --- |
 | Windows 11 | Built and launched | x64 debug, native diagnostics verified |
 | Android 11+ | Debug builds | API 36 x86_64 emulator exercised. Physical ARM64 validation pending |
@@ -11,12 +11,16 @@
 | Internationalization | Implemented | Automatic, German and English, fallback, localized dates, numbers and duration plurals |
 | Appearance | Implemented | System, light, dark, accent palette, custom hex color and two densities |
 | Accessibility | Partial | 85–150% text, motion reduction, high contrast, keyboard, focus and accessible names. Full assistive technology review pending |
-| General and advanced | Implemented | Start page, language, confirmed reset |
+| General and advanced | Implemented | Start page, language, confirmed reset and device-local developer switch (off by default) |
 | Storage and privacy | Implemented | Database, thumbnails, text, temporary downloads, completed downloads, sync logs and backups. Clear generated covers, temporary downloads or logs separately. Download location choice when roots differ |
 | Settings persistence | Implemented | WebView document v2, v1 migration, validation, future-version protection. Optional sync and selective backup export |
 | Diagnostics | Implemented | Runtime and build facts, masked paths, schema, log level, uptime, local consistency checks and anonymous reading record counts |
 | About and licenses | Implemented | Logo, version, runtime, credits, AI disclosure, MIT text, offline notices and fixed repository, documentation and issue links |
-| SQLite | Schema 6 | Transactional upgrades, separate works, editions, files, references, metadata, reading records, deletion markers, account bindings, queues, feeds, recovery and storage policy |
+| Developer dashboard | Opt-in | Build and platform facts, host resident memory, visible frame sample, reader and native operation timings, task activity, last reader snapshot and safe reload |
+| Event log and crash signals | Local | Five levels, 13 subsystems, filter, search, copy, export, retention and deletion. Best-effort panic and error codes only. No native dumps or telemetry |
+| Support ZIP | Manual | Exact JSON preview, selected events, optional settings and recent events, version and schema summary. Unencrypted. No automatic upload |
+| Database and sync tools | Implemented | Read-only integrity and counts, slow query classes, confirmed optimization, provider diagnostics, local queue refresh, test, run and retry. No SQL console |
+| SQLite | Schema 7 | Transactional upgrades, separate works, editions, files, references, metadata, reading records, deletion markers, account bindings, queues, feeds, recovery, storage policy, generated cover bytes and probe status |
 | Library sources | Implemented | Multiple libraries, file and folder selection, recursive refresh, incremental scans, cancellation, optional private copies, missing files and relinking |
 | Native file access | Windows and Android | Windows paths and Android SAF. Emulator tree grant survived process restart. More providers and revocation tests pending |
 | Discovery | Implemented | Grid, gallery, compact, detailed and folder views. Search, filters, sorting, series groups, favorites, collections and batch membership |
@@ -27,7 +31,7 @@
 | PDF | Fixed pages | PDF.js, outline labels and searchable text where available. No selection, XFA, annotations or OCR |
 | CBZ | Fixed pages | Natural sorting, JPEG, PNG, GIF and WebP decoded to static pages. No text search or selection |
 | Reader controls | Implemented | Text selection, pagination and font size for reflow. Single, spread, fit, zoom, pan and manga for fixed pages. Both support continuous scroll, direction, contents and jumps |
-| Progress and diagnostics | Implemented | Latest and furthest positions per work tied to files. Five statuses, manual completion, confirmed reset and reader metrics. No whole-process memory estimate |
+| Progress and diagnostics | Implemented | Latest and furthest positions per work tied to files. Five statuses, manual completion, confirmed reset and reader metrics. Host process only, separate WebView processes excluded |
 | Metadata and artwork | Implemented with limits | Local overrides, offline extraction, bounded thumbnails. See [format limits](stages/03-libraries.md) |
 | Bookmarks and notes | Implemented | All readable formats. Titles, editable text, search, type filters, jumps and confirmed deletion |
 | Highlights and annotations | Reflow only | Four colors, exact quote and section offset. Up to 4,096 UTF-16 units in one section. Inline paint requires CSS Custom Highlight support |
@@ -46,7 +50,7 @@
 | OPDS | 1.x and 2.0 subset | Named HTTPS feeds, Basic login, navigation, search templates, pagination, details, covers and cancellable direct downloads. Same origin only. No DRM, lending, OAuth or external CDNs |
 | Backup and restore | Implemented | [v1 format](BACKUP_FORMAT.md), 12 groups, local files, 1–20 on-device copies, manual WebDAV slot per profile and protection mode, optional encryption and recovery before replacement. Match books by file contents and format |
 | Extensions | Documented | [Compiled provider interfaces](EXTENSIONS.md). No runtime plugins, extra clouds, AI calls, PIN or biometric unlock |
-| Distribution | Development only | No public release, installer, portable build or signed release bundle |
+| Distribution | Beta debug builds | No public release, installer, portable build or signed release bundle |
 | PDF reflow, CBR, DJVU | Deferred | Outside initial format scope |
 
 See [project context](PROJECT_CONTEXT.md) for requirements and optional features. See [reading limits](stages/04-reader.md), [platform coverage](stages/05-reading-profiles.md) and [testing](TESTING.md) for verification scope.

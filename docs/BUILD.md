@@ -33,16 +33,16 @@ Use `-DesktopOnly` on both setup and validation to skip Android. Dot-source envi
 | `pnpm android` | src-tauri/gen/android/app/build/outputs/apk/universal/debug/app-universal-debug.apk |
 | `pnpm tauri android dev` | Interactive development on an authorized device or emulator |
 
-The APK task passes `--target aarch64`. Use `pnpm tauri android build --debug --apk --target x86_64` for an x86_64 emulator. Both commands write the same output path. When switching architectures check for stale generated libraries under app/src/main/jniLibs and verify the actual ABI with aapt2. A Windows symlink warning is harmless when Tauri confirms a successful copy. Leave system security settings intact. VersionName comes from Tauri. The Android versionCode also identifies the local milestone build on Windows. Stage 8 uses code 8. No release signing, installer, portable packaging or publishing is configured.
+The APK task passes `--target aarch64`. Use `pnpm tauri android build --debug --apk --target x86_64` for an x86_64 emulator. Both commands write the same output path. When switching architectures check for stale generated libraries under app/src/main/jniLibs and verify the actual ABI with aapt2. A Windows symlink warning is harmless when Tauri confirms a successful copy. Leave system security settings intact. VersionName comes from Tauri. The Android versionCode also identifies the local milestone build on Windows. Stage 9 uses code 9. No release signing, installer, portable packaging or publishing is configured.
 
-The first stage 8 startup upgrades the local database to schema 6. An older build will refuse to open that database. Use disposable profiles for rollback testing.
+The first stage 9 startup upgrades the local database to schema 7. An older build will refuse to open that database. Use disposable profiles for rollback testing.
 
 Installed offline voices are optional at runtime. Builds require no speech packs, network API keys or extra fonts. The Windows target enables speech, streams, display and power APIs on the existing windows crate. The Android manifest queries installed TTS services. No additional device permission is required.
 
-The Rust build script embeds the current Git commit when available. Diagnostics shows the revision at compilation time. A later documentation commit will have a different hash.
+The Rust build script embeds the current Git commit when available. The build timestamp is read from SOURCE_DATE_EPOCH in seconds when provided, otherwise from the build script clock. Diagnostics shows the revision at compilation time. A later documentation commit will have a different hash.
 
 To regenerate icons, run `pnpm tauri icon assets/design/icon.json -o .tools/stage2-icons`. Copy the generated icon.ico, icon.png, 32x32.png and 128x128.png to src-tauri/icons, and the contents of the generated android folder into src-tauri/gen/android/app/src/main/res. Keep the existing source artwork intact.
 
 Stage 7 uses the installed Android NDK and MSVC to build ring. No account, private key or server configuration is needed at build time. For the optional HTTPS test, install Python 3 and OpenSSL with support for `req -addext`. Android adds ACCESS_NETWORK_STATE for opt-in sync network policy and a JobService protected by BIND_JOB_SERVICE.
 
-Stage 8 reuses the platform pickers and network stack. The Windows build enables shell APIs for the fixed project links. No catalog, credentials or new permissions are required to build. See [testing](TESTING.md) and [the verification report](stages/08-catalogs-recovery.md).
+Stage 8 reuses the platform pickers and network stack. The Windows build enables shell APIs for the fixed project links. No catalog, credentials or new permissions are required to build. Stage 9 enables profiling and system APIs on existing crates. No additional device permissions are needed. For a fresh build, point CARGO_TARGET_DIR at a new directory for this shell and run the Gradle :app:clean task before building. Locate the Windows executable under that target directory. See [testing](TESTING.md) and [the beta report](stages/09-beta.md).

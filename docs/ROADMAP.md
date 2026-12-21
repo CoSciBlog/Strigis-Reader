@@ -1,6 +1,6 @@
 # Roadmap
 
-Stages 1 through 8 have defined briefs. The remaining order is a proposal. Each future stage needs its own acceptance criteria and verification before implementation.
+Stages 1 through 9 have defined briefs. Stage 10 remains a proposal. Each future stage needs its own acceptance criteria and verification before implementation.
 
 1. **Foundation** — Windows and Android shells, localization, database migrations, development and CI.
 2. **Interface and settings** — adaptable navigation and home, branding, appearance, accessibility, localization, preferences and diagnostics.
@@ -10,7 +10,7 @@ Stages 1 through 8 have defined briefs. The remaining order is a proposal. Each 
 6. **Reading data** — progress, bookmarks, highlights, notes, sessions, history, goals, statistics and exports.
 7. **Synchronization** — WebDAV and Nextcloud providers, accounts, conflict handling, encryption and offline queue.
 8. **Catalogs and recovery** — OPDS, backups, settings transfer, cache policies and provider extension points.
-9. **Reading fidelity and interaction** — broader document compatibility, physical-device validation, performance and accessibility.
+9. **Beta diagnostics and quality** — [local monitoring, support bundles, profiling and regression tests](stages/09-beta.md). [Physical-device and assistive technology checks](ACCEPTANCE.md) remain open.
 10. **Distribution** — accessibility and performance review, licensing, Windows packaging, Android APK and AAB, and authorized GitHub Releases.
 
 Optional integrations and deferred formats remain outside this schedule. See [the full product context](PROJECT_CONTEXT.md).

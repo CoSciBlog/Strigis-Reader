@@ -56,3 +56,8 @@ The outer UTF-8 JSON uses the [v1 envelope](SYNC_PROTOCOL.md). Its fields are `v
 The inner object has `kind` equal to `strigis-backup`, `version` equal to 1, `stamp` in UTC epoch milliseconds, a nonempty `categories` array, `common` for global records and `shelves` for library records. Each shelf has an id, name, optional definition, rows, optional config and optional login. Records use the [sync record schema](SYNC_PROTOCOL.md) with no tombstones. An authenticated login must match its disabled configuration. At most 2,000 shelves and 50,000 records are allowed. Large libraries can be split by category.
 
 Version 1 is the first supported file schema in this codebase. Reject unknown versions including 0 and 2, unknown groups, malformed or oversized data, unverified credentials and null records. Retry with a compatible app version, a correct passphrase or a verified earlier copy. Never edit version numbers to force acceptance. Future importers must decode historical versions independently and migrate in memory before applying changes.
+
+
+## Diagnostics separation
+
+The beta keeps backup format v1. The developer switch, diagnostic events, support previews, connection history and generated cover byte counter stay on the device. A support ZIP cannot restore a library. Use a Strigis backup and keep the original files separately.

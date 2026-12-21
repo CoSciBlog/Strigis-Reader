@@ -18,7 +18,7 @@ pnpm android
 
 - Biome checks formatting and lint. Use `pnpm format` and `cargo fmt --manifest-path src-tauri/Cargo.toml` for local edits.
 - Vitest covers preferences, legacy migration and future versions, version parity, locale formatting, route validation and accent contrast. Cargo tests cover repeat migrations, rollback, newer schemas and path redaction in diagnostics.
-- Playwright starts Vite preview on 127.0.0.1 port 4173. It runs twenty-eight scenarios each on desktop and phone, including every destination and settings section, German device language, manual selection, system and manual themes, text scaling, reset and damaged or newer documents. The main flow blocks non-preview requests and fails on page errors or console warnings. Set STRIGIS_SCREENSHOTS to an external directory to capture evidence. The preview labels native fields as unavailable. Library UI tests use a test-only IPC fixture with synthetic titles, exercise all five layouts, change preferred format, edit metadata, filter folders and apply batch favorites.
+- Playwright starts Vite preview on 127.0.0.1 port 4173. It runs 36 scenarios each on desktop and phone, including every destination and settings section, German device language, manual selection, system and manual themes, text scaling, reset and damaged or newer documents. The main flow blocks non-preview requests and fails on page errors or console warnings. Set STRIGIS_SCREENSHOTS to an external directory to capture evidence. The preview labels native fields as unavailable. Library UI tests use a test-only IPC fixture with synthetic titles, exercise all five layouts, change preferred format, edit metadata, filter folders and apply batch favorites.
 - Check layout at 320, 360, 768, 820, 1180 and 1440 CSS pixels. Verify localized labels and focus at 150% font scale. A simulated resize tests reflow only. Verify hinge behavior on dual-segment hardware separately.
 - Launch the Windows executable with the dev server stopped. Check the title, storage.ready event and schema version in the application data directory. On Android verify the APK with apksigner and inspect API, ABI and version with aapt2. On a dedicated test device verify offline startup, rotation, persistence, back navigation and screen reader access. Repeat on a tablet and foldable before making device compatibility claims.
 - CI runs the checks on Windows without release secrets. Review platform logs for warnings. Never commit device logs or diagnostic data.
@@ -105,3 +105,27 @@ Run the full suites above, including the explicit loopback HTTPS test. The loopb
 - Before a public release use dedicated OPDS 1.x and 2.0 servers with direct download URLs, multiple file types and long feeds. Exercise interruption and cancellation on a slow connection. Verify real WebDAV contention, Android document providers, physical ARM64 storage pressure and Windows file picker behavior. Keep the fixture library and credentials separate from production data.
 
 See [stage 8 evidence](stages/08-catalogs-recovery.md) for which native checks ran.
+
+
+## Beta diagnostics and performance
+
+Use a separate local profile. Keep test books, exports, credentials, screenshots and console output outside source control. The local HTTPS test prerequisites above also apply to this full run.
+
+```powershell
+. ./scripts/environment.ps1
+pnpm lint
+pnpm test
+pnpm build
+pnpm e2e --workers=3
+cargo fmt --manifest-path src-tauri/Cargo.toml --check
+cargo clippy --locked --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
+cargo test --locked --manifest-path src-tauri/Cargo.toml -- --include-ignored --test-threads=1 --nocapture
+pnpm audit
+```
+
+- Review the [license and OSV workflow](../THIRD_PARTY_NOTICES.md) after resolving the Android runtime graph. A successful script run still needs review of printed advisory IDs.
+- The full Rust run includes large, synthetic native profiles and the loopback integration. For a profile-only run, use `cargo test --locked --manifest-path src-tauri/Cargo.toml profile_ -- --ignored --test-threads=1 --nocapture`. Compare repeated runs in the same build configuration. The queue checks row writes and the cover tests check counts, eviction order and cascades. Elapsed times vary with machine load and have no pass threshold.
+- Reader workload fixtures generate large UTF-8 text, 400 EPUB chapters and 240 JPEGs in temporary files. Playwright generates a 1,000-page PDF for the real PDF.js adapter, advances 20 times and checks canvas count. The eight-hour unit fixture advances a synthetic clock. It does not measure eight hours of process memory.
+- Run `pnpm e2e tests/diagnostics.spec.ts tests/reader.spec.ts` for focused coverage. Playwright uses synthetic IPC, locale changes, keyboard activation, live filtering, maintenance and deletion guards, preview and save, and reader recovery. The performance screen samples real browser animation frames. Platform fields in this test are fixtures. The native tests and device checks verify those separately.
+- Exercise the disabled and re-enabled states on both platforms. Check a support ZIP with a ZIP integrity tool, parse diagnostics.json and compare with the preview. Search for planted markers and verify the event subset, counts, optional configuration and recent-events state. Never inspect a personal archive for this test.
+- Follow the [manual checklist](ACCEPTANCE.md) and record actual results independently. See the [stage report](stages/09-beta.md) and [security review](security_best_practices_report.md) for what was exercised.

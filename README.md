@@ -2,7 +2,7 @@
 
 <img src="assets/design/logo-01.png" alt="Strigis Reader" width="220">
 
-Strigis Reader is an offline-first e-book and comic reader in development for Windows 11 and Android 11+. **0.1.0-alpha.8** adds OPDS catalogs, selective backups and storage controls. The interface supports English and German. Use **Settings → Accessibility** for larger interface text, high contrast and reduced motion.
+Strigis Reader is an offline-first e-book and comic reader in development for Windows 11 and Android 11+. **0.1.0-beta.1** adds optional local diagnostics and reduces the work needed to maintain large libraries and sync queues. The interface supports English and German. Use **Settings → Accessibility** for larger interface text, high contrast and reduced motion.
 
 Open **Libraries → New library** in the installed app. Choose **Add files** or **Add folder**. The default keeps files in place. To keep copies, change **Library settings** before adding sources. Select a book, choose the preferred format and press **Read**. Home offers a shortcut to resume a recent unfinished book.
 
@@ -17,6 +17,14 @@ Use **OPDS catalogs → Add catalog** with a direct HTTPS feed address. Choose a
 Open **Settings → Backup and restore** to keep a copy on this device, save a file or use an enabled WebDAV account. Choose categories and use encryption for sensitive data. Protect your passphrase separately. Keep your original books too. Backups exclude them. Preview a backup and match libraries before applying changes. See [restore instructions](docs/BACKUP_FORMAT.md).
 
 Use **Settings → Storage and cache** to review usage, trim generated covers, remove interrupted downloads or clear the sync log. Cache clearing preserves downloads, originals and custom covers.
+
+## Troubleshoot a problem
+
+Developer mode is off by default. In the installed app, open **Settings → Advanced**, enable **Developer mode**, then choose **Diagnostics dashboard**. Restart with monitoring enabled to measure startup. Reproduce the problem and filter **Event log** by subsystem, level or event code. Inside a book, **Reader diagnostics** can rebuild the page or save the current position and reload.
+
+For a support request, select individual events and open **Support bundle**. Check the preview before saving. The ZIP is unencrypted and can reveal timestamps, software versions and library sizes. Keep it private. Strigis never sends it automatically. Delete retained events from the log viewer and disable monitoring in Advanced when done. See the [security guide](SECURITY.md) and [device checklist](docs/ACCEPTANCE.md).
+
+This is a test build. Back up important reading data before upgrading. Schema 7 prevents earlier builds from opening the upgraded database.
 
 ## Personalize reading
 
@@ -45,7 +53,7 @@ For Android, run setup without `-DesktopOnly`, load the environment again and ru
 ## Project guides
 
 - [Product context](docs/PROJECT_CONTEXT.md), [roadmap](docs/ROADMAP.md) and [feature matrix](docs/FEATURE_MATRIX.md)
-- [Architecture](docs/ARCHITECTURE.md), [testing](docs/TESTING.md) and [stage 8 report](docs/stages/08-catalogs-recovery.md)
+- [Architecture](docs/ARCHITECTURE.md), [testing](docs/TESTING.md) and [stage 9 report](docs/stages/09-beta.md)
 - [Contributing](CONTRIBUTING.md), [security](SECURITY.md), [conduct](CODE_OF_CONDUCT.md) and [changelog](CHANGELOG.md)
 
 Original code uses the [MIT license](LICENSE). See [credits](CREDITS.md) and [third-party notices](THIRD_PARTY_NOTICES.md) for artwork and dependencies.

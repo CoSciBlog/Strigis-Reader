@@ -22,9 +22,9 @@ Locale files live in `src/locales`. To add a locale, copy en.json, translate eac
 
 Rust opens the private strigis.sqlite3 database and applies ordered SQL files in one immediate transaction. SQLite user_version tracks the last successful migration. Newer schemas are rejected. Schema 1 retains the settings table. Schema 2 adds the catalog. Schema 3 reserves tables for reading progress, sessions, annotations and synchronization records. Per-library scan options live in SQLite. The SQLite schema and the preference document version evolve independently.
 
-The read-only `diagnostics` command returns a startup snapshot. It uses the actual SQLite schema, Rust target OS and architecture, Tauri and SQLite runtime versions, fixed info log level and the Git revision from build.rs. The filesystem prefix becomes $DATA plus the known application identifier or $APPDATA when the app root is platform-specific. A database filename is appended to that alias. No username or raw directory path crosses the bridge. The frontend adds the application version, milestone build number and elapsed WebView time. Browser preview explicitly excludes native fields.
+The read-only `diagnostics` command returns a startup snapshot. It uses the actual SQLite schema, Rust target OS and architecture, Tauri and SQLite runtime versions, default info log level and the Git revision from build.rs. The filesystem prefix becomes $DATA plus the known application identifier or $APPDATA when the app root is platform-specific. A database filename is appended to that alias. No username or raw directory path crosses the bridge. The frontend adds the application version, milestone build number and elapsed WebView time. Browser preview explicitly excludes native fields.
 
-JSON events on stderr contain level, event and version only. Storage, migration, scan, permission, duplicate, import, metadata and artwork events use constant codes. Never attach raw upstream errors, titles, file names, identifiers or URIs. The optional sync feature retains bounded outcome records in SQLite. The app does not collect persistent console logs or upload diagnostics.
+JSON events on stderr contain level, event and version only. Storage, migration, scan, permission, duplicate, import, metadata and artwork events use constant codes. Never attach raw upstream errors, titles, file names, identifiers or URIs. The optional sync feature retains bounded outcome records in SQLite. Console output is separate from the opt-in fixed-code journal described below. Neither stream is uploaded.
 
 ## Local catalog
 
@@ -91,3 +91,10 @@ Storage totals combine SQLite files, WAL and shared memory. Logical sizes for co
 See the [extension guide](EXTENSIONS.md) for reviewed integration points and future boundaries.
 
 See [foundation decisions](decisions/0001-foundation.md) and [interface decisions](decisions/0002-interface.md).
+
+
+## Developer diagnostics and scale
+
+The dashboard uses typed operations on a native worker. A local SQLite sidecar stores an independent policy and bounded fixed-code events. Monitoring never joins the portable settings, backup or sync records. A read-only catalog connection counts known tables and checks integrity. Optimization uses the catalog writer guard. A support ticket binds an exact JSON preview to a single native ZIP writer. See [ADR 0008](decisions/0008-diagnostics.md) for collection limits, lifecycle, timings and export policy.
+
+Migration 007 initializes a single generated-cover byte counter. Insert, update and delete triggers maintain it in the same transaction, including cascades. Eviction reads the oldest generated rows until the excess is covered. Manual art stays outside this budget. Cloud event rows distinguish a probe from a transfer. Refresh compares the profile's stored digests with enabled local changes, updates only changed entries and removes obsolete entries in enabled categories. Disabled categories retain their queue state.
