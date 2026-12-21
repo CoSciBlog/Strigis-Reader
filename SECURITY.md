@@ -16,3 +16,10 @@ Use synthetic data whenever possible. Review the exact JSON preview before savin
 Disable developer mode after reproduction. Disabling stops collection and keeps the existing entries. To remove them, use **Event log → Delete diagnostic logs** and confirm while monitoring is enabled. This clears diagnostic history, leaving sync history, reading data and any copies already exported untouched. Rotation and SQLite deletion do not guarantee forensic erasure. Secure the device and delete external copies separately.
 
 See [the beta security review](docs/security_best_practices_report.md), [diagnostic design](docs/decisions/0008-diagnostics.md) and [manual acceptance checklist](docs/ACCEPTANCE.md).
+
+
+## Distribution
+
+The local Windows beta is unsigned. The ARM64 debug APK uses a development identity. The release APK and AAB require secure production signing. Verify hashes against a trusted copy of the manifest. Hashes alone cannot authenticate a publisher. Before any authorized release, check the signing identities, final certificates, install and update behavior, package permissions and [release gates](docs/stages/10-release-report.md).
+
+Keep deployment secrets and keys outside the repository. CI has read-only source access and uses no signing secrets. Restrict tag creation and artifact access. A portable Data folder contains personal reading data, WebView state and protected credential blobs. Keep it on trusted storage. Never include a populated profile when distributing an executable.

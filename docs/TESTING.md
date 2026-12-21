@@ -129,3 +129,11 @@ pnpm audit
 - Run `pnpm e2e tests/diagnostics.spec.ts tests/reader.spec.ts` for focused coverage. Playwright uses synthetic IPC, locale changes, keyboard activation, live filtering, maintenance and deletion guards, preview and save, and reader recovery. The performance screen samples real browser animation frames. Platform fields in this test are fixtures. The native tests and device checks verify those separately.
 - Exercise the disabled and re-enabled states on both platforms. Check a support ZIP with a ZIP integrity tool, parse diagnostics.json and compare with the preview. Search for planted markers and verify the event subset, counts, optional configuration and recent-events state. Never inspect a personal archive for this test.
 - Follow the [manual checklist](ACCEPTANCE.md) and record actual results independently. See the [stage report](stages/09-beta.md) and [security review](security_best_practices_report.md) for what was exercised.
+
+## Distribution gates
+
+Run `python scripts/test_release.py` for precedence, version parity, tag rejection, archive credits, SBOM component identity, optimized Windows revisions and native alignment checks. Run `python scripts/check-docs.py` for local references and add --online to request the public URLs in reviewed documentation. Do not enable external requests for unreviewed contributions. Run actionlint against the pinned [workflow](../.github/workflows/validate.yml).
+
+Follow [RELEASING.md](RELEASING.md) in a clean checkout. On Windows, use an unused per-user installer slot on a disposable account. Verify a previous build first, record a catalog hash after closing, install the new version, exercise About and basic diagnostics, then uninstall with data preservation. Compare the closed catalog and inspect the uninstall entry. Extract the portable archive separately, switch languages, restart and verify the preference, Data folder and isolated WebView profile.
+
+Check APK and bundle manifests separately. Verify 16 KiB alignment and the debug signature. Confirm that production outputs are unsigned until a signing identity is explicitly configured. Use an emulator-specific build in a separate checkout if the test device cannot execute ARM64. Never stage its libraries with the release build. See [the final test record](stages/10-release-report.md) for execution limits.

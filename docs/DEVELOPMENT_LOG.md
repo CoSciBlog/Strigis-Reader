@@ -1,5 +1,11 @@
 # Development log
 
+## 2026-12-21 · Stage 10 · 0.1.0-beta.2
+
+Created codex/release-0.1.0-beta.2 from c65b8b5 after reviewing all nine previous stages. Chose a prerelease while physical hardware, service interoperability, accessibility, rights review and production signing remain open. Centralized SemVer and Android code 10, prepared per-user NSIS and portable builds, added Android package validation, local notices, CycloneDX output, checksum generation and a pinned, read-only tag workflow. Fixed PowerShell argument forwarding and verification of optimized Windows revision strings. Used a neutral project-local Cargo directory for the final packages.
+
+The [release report](stages/10-release-report.md) records 27 Vitest, 72 Edge, 50 Rust and six packaging tests, NSIS upgrades and uninstalls, the portable WebView2 launch, an x86_64 emulator upgrade, ARM64 package checks and the exact local file hashes. The [release guide](RELEASING.md) covers reproducible version changes, clean builds and manual signing. No production signing, push, publication or store submission. Stopped after stage 10.
+
 ## 2026-12-21 · Stage 9 · 0.1.0-beta.1
 
 Created codex/beta-diagnostics-qa after reviewing the project through 388f601. Implemented the [local developer dashboard](decisions/0008-diagnostics.md), optional error events, bounded event history, exact support ZIP preview and safer reader maintenance in bc46c0c1ca95. Schema 7 tracks generated cover bytes and separates connection probes from transfers. The 3,000-cover workload fell from 9.72 s to 0.25 s in the paired run. Five unchanged queue refreshes dropped from 30,030 row changes to zero. A narrow-screen review led to a native section selector.

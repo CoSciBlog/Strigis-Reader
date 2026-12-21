@@ -98,3 +98,10 @@ See [foundation decisions](decisions/0001-foundation.md) and [interface decision
 The dashboard uses typed operations on a native worker. A local SQLite sidecar stores an independent policy and bounded fixed-code events. Monitoring never joins the portable settings, backup or sync records. A read-only catalog connection counts known tables and checks integrity. Optimization uses the catalog writer guard. A support ticket binds an exact JSON preview to a single native ZIP writer. See [ADR 0008](decisions/0008-diagnostics.md) for collection limits, lifecycle, timings and export policy.
 
 Migration 007 initializes a single generated-cover byte counter. Insert, update and delete triggers maintain it in the same transaction, including cascades. Eviction reads the oldest generated rows until the excess is covered. Manual art stays outside this budget. Cloud event rows distinguish a probe from a transfer. Refresh compares the profile's stored digests with enabled local changes, updates only changed entries and removes obsolete entries in enabled categories. Disabled categories retain their queue state.
+
+
+## Distribution boundaries
+
+Installed Windows and Android builds use the OS application roots. The dedicated Windows ZIP build merges a [portable Tauri override](../src-tauri/tauri.portable.conf.json) that resolves Data against the executable directory. This also directs the WebView2 user-data directory into that root. Credential sealing stays bound to the current Windows user. No new key store, web origin, filesystem bridge or updater was added.
+
+Package versions are projected from [release.json](../release.json). The frontend reads the synchronized package and Android code. The Rust build script embeds Git revision and build epoch. The tag job validates the annotated ref and checkout. Packaging creates a local manifest, a dependency inventory, a source and notices ZIP and checksums. Registry data remains plain text in About. [Distribution procedure](RELEASING.md).

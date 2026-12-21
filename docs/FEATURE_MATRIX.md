@@ -1,9 +1,9 @@
 # Feature matrix
 
-| Area | Stage 9 status | Boundary |
+| Area | Stage 10 status | Boundary |
 | --- | --- | --- |
-| Windows 11 | Built and launched | x64 debug, native diagnostics verified |
-| Android 11+ | Debug builds | API 36 x86_64 emulator exercised. Physical ARM64 validation pending |
+| Windows 11 | Built and launched | x64, WebView2, native diagnostics and isolated portable profile |
+| Android 11+ | ARM64 packages | API 36 x86_64 emulator exercised. Physical ARM64 validation pending |
 | Branding | Implemented | Original logo in About, owl variation, icons and splash assets |
 | Home | Implemented | Recent additions, favorites, recently opened titles and session count. Continue the latest active book among four recent positions |
 | Navigation | Implemented | Sidebar, rail, bottom bar, More dialog, settings list and detail panes |
@@ -50,7 +50,9 @@
 | OPDS | 1.x and 2.0 subset | Named HTTPS feeds, Basic login, navigation, search templates, pagination, details, covers and cancellable direct downloads. Same origin only. No DRM, lending, OAuth or external CDNs |
 | Backup and restore | Implemented | [v1 format](BACKUP_FORMAT.md), 12 groups, local files, 1–20 on-device copies, manual WebDAV slot per profile and protection mode, optional encryption and recovery before replacement. Match books by file contents and format |
 | Extensions | Documented | [Compiled provider interfaces](EXTENSIONS.md). No runtime plugins, extra clouds, AI calls, PIN or biometric unlock |
-| Distribution | Beta debug builds | No public release, installer, portable build or signed release bundle |
+| Windows distribution | Local beta | Current-user NSIS installer and portable ZIP with adjacent Data folder. WebView2 required. Unsigned. No MSI or Windows ARM64 |
+| Android distribution | Local beta | ARM64 debug APK, unsigned production APK and AAB. API 30–37 baseline and target. No production key, store upload or physical ARM64 launch |
+| Release automation | Prepared | Central version tracker, tag guard, pinned CI, [release guide](RELEASING.md), SHA-256, CycloneDX inventory and third-party texts. Remote CI and publication pending |
 | PDF reflow, CBR, DJVU | Deferred | Outside initial format scope |
 
-See [project context](PROJECT_CONTEXT.md) for requirements and optional features. See [reading limits](stages/04-reader.md), [platform coverage](stages/05-reading-profiles.md) and [testing](TESTING.md) for verification scope.
+See [release verification](stages/10-release-report.md) for packaging limits. See [project context](PROJECT_CONTEXT.md) for requirements and optional features. See [reading limits](stages/04-reader.md), [platform coverage](stages/05-reading-profiles.md) and [testing](TESTING.md) for verification scope.

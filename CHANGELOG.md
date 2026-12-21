@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-beta.2 (prepared locally)
+
+- Added a per-user Windows x64 NSIS installer and separate portable ZIP with an adjacent Data folder.
+- Prepared an ARM64 Android debug APK and unsigned production APK and AAB for Android 11 or later. No store upload.
+- Centralized release versioning and added annotated tag checks, pinned CI, artifact checksums, a CycloneDX inventory, additional offline notices and covered Rust sources.
+- Added Windows and Android emulator screenshots, upgrade notes and a [release validation record](docs/stages/10-release-report.md). Catalog schema 7 and backup format v1 are unchanged since beta.1.
+
 ## 0.1.0-beta.1 (unreleased)
 
 - Enable developer mode in Advanced to view platform details, timings, reader state, database checks, synchronization health and local events. Monitoring starts off.

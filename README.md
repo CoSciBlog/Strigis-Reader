@@ -1,14 +1,68 @@
-# Strigis-Reader
+# Strigis Reader
 
-<img src="assets/design/logo-01.png" alt="Strigis Reader" width="220">
+<img src="assets/design/logo-01.png" alt="Strigis Reader owl and book" width="220">
 
-Strigis Reader is an offline-first e-book and comic reader in development for Windows 11 and Android 11+. **0.1.0-beta.1** adds optional local diagnostics and reduces the work needed to maintain large libraries and sync queues. The interface supports English and German. Use **Settings → Accessibility** for larger interface text, high contrast and reduced motion.
+Strigis Reader is an offline-first e-book and comic reader for Windows 11 x64 and Android 11 or later. Open your own files, adjust the page to suit your eyes and return to your place without an account. English and German are built in.
+
+**0.1.0-beta.2 is a locally prepared prerelease.** No public release or Play submission has been made. [Release notes](RELEASE_NOTES.md) · [Verification and known issues](docs/stages/10-release-report.md) · [Feature matrix](docs/FEATURE_MATRIX.md)
+
+![Home in the Windows portable build with a synthetic reading shelf](docs/screenshots/night.png)
+
+## Install a test build
+
+Use only a trusted build and compare its SHA-256 with the corresponding entry in SHA256SUMS.txt. The Windows builds are unsigned. The Android production artifacts require signing. Back up your reading data and originals before trying a new version.
+
+| Target | Installation |
+| --- | --- |
+| Windows 11 x64 | Close Strigis and run the per-user NSIS setup executable. Keep Microsoft Edge WebView2 Evergreen up to date. Setup may download it if missing. Uninstall through Installed apps. Leave profile deletion off to keep your data. |
+| Windows x64 portable | Extract the whole portable ZIP into a private, writable folder. Run Strigis-Reader.exe with WebView2 already installed. The adjacent Data folder includes your catalog and browser profile. Close the app before moving it. Protect this folder like a backup. |
+| Android 11+ ARM64 | Use an updated Android System WebView. The debug APK is for a trusted test device. A matching signing key is needed for in-place upgrades. The unsigned APK needs signing and verification. An AAB is a publishing input. |
+
+[Build and signing instructions](docs/RELEASING.md) cover local artifacts, prerequisites and upgrade paths. The portable and installed Windows editions keep separate profiles. Credentials protected by Windows may need re-entry on another device.
+
+## Create a library
 
 Open **Libraries → New library** in the installed app. Choose **Add files** or **Add folder**. The default keeps files in place. To keep copies, change **Library settings** before adding sources. Select a book, choose the preferred format and press **Read**. Home offers a shortcut to resume a recent unfinished book.
 
-Read reflowable EPUB 2 and 3, UTF-8 TXT, FB2 text and a [limited DRM-free MOBI and AZW3 subset](docs/stages/04-reader.md). PDF and CBZ support single pages, spreads, vertical scrolling, zoom and manga direction. Use the arrow keys or tap the page edges to turn pages. Shift plus an arrow changes sections. Reading works without an account or a network connection.
+Organize favorites, collections, tags and series. Browse folders, covers, grids or lists. Search and edit metadata without changing the source files. A book can have several file formats. Choose one in its details.
+
+![Windows library grid with original test titles](docs/screenshots/library.png)
+
+## Reading formats
+
+| DRM-free input | What to expect |
+| --- | --- |
+| EPUB 2 and 3 | Reflowable text, navigation and local raster images. Publisher scripts, CSS, SVG and fixed layout are excluded. |
+| PDF | Fixed pages, zoom, spreads, outlines and search when text is available. No reflow or OCR. |
+| CBZ | Naturally sorted static JPEG, PNG, GIF or WebP pages, including manga direction. |
+| TXT and FB2 | UTF-8 text. FB2 pictures and note links are unsupported. |
+| MOBI and AZW3 | Limited MOBI 6, dual MOBI and KF8 text with uncompressed or PalmDOC records. No HUFF/CDIC. |
+
+Tap the page edges or use the arrow keys to turn pages. Shift plus an arrow changes sections. See [verified reader subsets](docs/stages/04-reader.md). No DRM handling, CBR or DJVU. Files may index successfully and still exceed reader safety limits.
+
+![A synthetic short story open in the native Windows reader](docs/screenshots/reading.png)
+
+These screenshots show the running Windows beta.2 portable build. The [Android home screen](docs/screenshots/android.png) was captured in the x86_64 emulator test build. The books, names and story are original test fixtures.
+
+## Personalize reading
+
+Open **Settings → Reader** to set defaults for all books or one format. Inside a book, open **Reading settings** to override individual values, import a private font or save a named profile. Changes apply immediately. Controls and widgets are shared. Use **Reading tools** (the three dots) for fullscreen and distraction-free reading. Double-tap toggles the controls by default.
+
+For reflowable text choose **Text-to-speech** to use an installed offline voice or **Speed reading** for timed word groups. The gear opens playback options. Stopping either mode returns to the passage in the book. See [the reading guide](docs/stages/05-reading-profiles.md) for shortcuts and platform differences.
+
+## Keep track of reading
+
+Open **Reading tools → Bookmarks and notes** to save a point. Select a passage in reflowable text first to highlight or annotate it. Book details show the latest and furthest positions. Choose **Finished** there when you finish a book. Resetting progress requires confirmation.
+
+Open **Statistics** for active time, daily goals, a calendar and book or library filters. **Reading history** lists individual sessions. Both views offer local exports and confirmed history deletion. Exported files can contain private text. See [the data guide](docs/decisions/0005-reading-data.md) for what gets stored and how the estimates work.
+
+**Settings → Accessibility** offers text scaling, high contrast and reduced motion. The reader also supports custom typography, day, night and sepia presets, optional overlays and adjustable controls. Voice and device features depend on the operating system.
+
+## Synchronize selected data
 
 To sync, add the same books locally on both devices. In **Synchronization → Add account**, link one library to an existing HTTPS folder and a named profile. Start with **Test connection** before enabling transfers. Use the same profile name, encryption mode and, if encrypted, passphrase on both devices. Original files and covers stay local. See the [setup and recovery guide](docs/stages/07-synchronization.md) before sharing private reading data.
+
+Use Nextcloud or another WebDAV server that supports conditional writes and strong ETags. Choose only the categories you want to send. Review conflicts and unmatched editions before relying on another device. [Protocol and privacy](docs/SYNC_PROTOCOL.md).
 
 ## Catalogs and backups
 
@@ -24,21 +78,17 @@ Developer mode is off by default. In the installed app, open **Settings → Adva
 
 For a support request, select individual events and open **Support bundle**. Check the preview before saving. The ZIP is unencrypted and can reveal timestamps, software versions and library sizes. Keep it private. Strigis never sends it automatically. Delete retained events from the log viewer and disable monitoring in Advanced when done. See the [security guide](SECURITY.md) and [device checklist](docs/ACCEPTANCE.md).
 
-This is a test build. Back up important reading data before upgrading. Schema 7 prevents earlier builds from opening the upgraded database.
+| Symptom | First check |
+| --- | --- |
+| A title is missing or unreadable | Refresh the library, restore the original location or renew Android document access. Check the format limits above. |
+| The app cannot start | Verify WebView2 or Android System WebView and access to a writable profile. Use the same or a newer schema-compatible build. Avoid deleting the database. |
+| No speech voice | Install a local voice in the document language. Select a reflowable title. |
+| Sync waits or fails | Check HTTPS, the account, connectivity policy, server write permissions and strong ETags. Android may defer scheduled work. |
+| Android rejects an upgrade | Check ABI, code and signer. Back up all data before changing signing identities. |
 
-## Personalize reading
+## Development on Windows 11
 
-Open **Settings → Reader** to set defaults for all books or one format. Inside a book, open **Reading settings** to override individual values, import a private font or save a named profile. Changes apply immediately. Controls and widgets are shared. Use **Reading tools** (the three dots) for fullscreen and distraction-free reading. Double-tap toggles the controls by default.
-
-For reflowable text choose **Text-to-speech** to use an installed offline voice or **Speed reading** for timed word groups. The gear opens playback options. Stopping either mode returns to the passage in the book. See [the reading guide](docs/stages/05-reading-profiles.md) for shortcuts and platform differences.
-
-## Keep track of reading
-
-Open **Reading tools → Bookmarks and notes** to save a point. Select a passage in reflowable text first to highlight or annotate it. Book details show the latest and furthest positions. Choose **Finished** there when you finish a book. Resetting progress requires confirmation.
-
-Open **Statistics** for active time, daily goals, a calendar and book or library filters. **Reading history** lists individual sessions. Both views offer local exports and confirmed history deletion. Exported files can contain private text. See [the data guide](docs/decisions/0005-reading-data.md) for what gets stored and how the estimates work.
-
-## Start on Windows
+The single-window Tauri 2 application uses Vue, TypeScript, Pinia and Vue I18n. The Rust host owns SQLite, validation, storage and network operations. Android uses Kotlin for document grants, device services and jobs. Independent format adapters share a reader lifecycle. See [architecture](docs/ARCHITECTURE.md).
 
 Install the prerequisites in [BUILD.md](docs/BUILD.md), then run these commands in PowerShell from the repository root.
 
@@ -50,10 +100,12 @@ pnpm tauri dev
 
 For Android, run setup without `-DesktopOnly`, load the environment again and run `pnpm android`. The current debug APK targets ARM64. No account is required to use the app.
 
+Run `pnpm lint`, `pnpm test`, `pnpm build` and `pnpm e2e` before submitting changes. Follow [the test guide](docs/TESTING.md) for native integration and device checks. Branch from the intended base, keep translations aligned, add regression tests and submit only synthetic fixtures.
+
 ## Project guides
 
 - [Product context](docs/PROJECT_CONTEXT.md), [roadmap](docs/ROADMAP.md) and [feature matrix](docs/FEATURE_MATRIX.md)
-- [Architecture](docs/ARCHITECTURE.md), [testing](docs/TESTING.md) and [stage 9 report](docs/stages/09-beta.md)
+- [Architecture](docs/ARCHITECTURE.md), [testing](docs/TESTING.md) and [release preparation](docs/RELEASING.md)
 - [Contributing](CONTRIBUTING.md), [security](SECURITY.md), [conduct](CODE_OF_CONDUCT.md) and [changelog](CHANGELOG.md)
 
 Original code uses the [MIT license](LICENSE). See [credits](CREDITS.md) and [third-party notices](THIRD_PARTY_NOTICES.md) for artwork and dependencies.
