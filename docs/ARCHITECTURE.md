@@ -52,6 +52,18 @@ Native code limits archive sizes, expansion, paths, XML and image decoding. The 
 
 SQLite schema 3 stores the latest position per logical book and the specific file ID. Reflow anchors combine an EPUB member name or deterministic section key with a UTF-16 offset in the flattened blocks, including one separator per block. Fixed anchors use a PDF page or CBZ entry and a scroll ratio. Switching files starts the new format independently and saving replaces the previous position for that work. Percentage weights sections equally and varies with the viewport. It is never the sole locator. Writes are debounced for 300 ms and flushed on close or visibility changes.
 
+### Reading preferences and playback
+
+`src/reader/profiles.ts` defines validated ranges, choices and defaults for the version 1 document in `strigis.reading.v1`. Pinia resolves sparse overrides in global, detected format, then book UUID order. Named snapshots retain the effective settings at save time. Changes at a lower priority still apply to every field left unspecified. Resetting one layer deletes only that layer. The separate interface reset leaves reader preferences intact. A future document version blocks replacement.
+
+The shared reader settings component serves both the app settings screen and the active dialog. Typography uses CSS variables and reflows to the previous text offset. Column gaps use the reader container width to compensate for both margins. A locally chosen font stays in a separate IndexedDB store. Only a fixed family key enters the profile. No path, font bytes, utterances or reader telemetry enter the portable interface document.
+
+Widget settings and input bindings are shared. Readers expose mapped actions only while active. WebView input handlers skip modified keyboard chords and form fields. Native commands validate the active session token before applying device changes or speaking. The Android plugin uses a fixed hardware event name for each volume key. The window thread owns the Windows display request. Page dimming and warmth use compositing inside the reader.
+
+The playback component shares one cue list per active section. Sentence and word groups retain UTF-16 offsets. The viewport finds their blocks by binary search and uses a CSS highlight where supported. Advancing into a new section goes through the normal rendering path. Reading speed uses observed forward word movement and elapsed foreground time. The book time estimate projects current section length onto remaining sections. No background scan or additional reading history is required.
+
+See [ADR 0004](decisions/0004-reading-controls.md) for platform contracts and [the stage 5 guide](stages/05-reading-profiles.md) for supported combinations.
+
 ## Future boundaries
 
 Sync providers should receive only eligible reading data and metadata, with explicit conflict handling. Exclude book bytes, private locators, temporary snapshots and search terms.

@@ -1,5 +1,11 @@
 # Development log
 
+## 2026-12-21 · Stage 5 · 0.1.0-alpha.5
+
+Created codex/reading-profiles from the clean stage 4 branch at 3b56c67. Added layered reading preferences, private font import, widget placement, control mappings, reader-local lighting, fullscreen, screen awake, native offline narration and RSVP. The two playback modes reuse the reader's content offsets. The windows crate was already locked. Added its direct feature flags and MIT notice. Android gained a TTS service query without additional permissions.
+
+Verification found a Windows thread-affinity constraint and a phone restoration regression. Kept the display request on the UI thread, corrected column spacing and retained exact passage offsets. All 18 Rust, 16 Vitest and 44 Playwright cases passed. The native Windows test generated waveform audio. The API 36 emulator exercised hardware volume navigation, rotation, screen awake, battery and RSVP with a synthetic EPUB. It had no offline voice. See [the stage 5 report](stages/05-reading-profiles.md) for build revision 20d8b2531ae4, hashes and outstanding hardware checks. No push or publication.
+
 ## 2026-12-21 · Stage 4 · 0.1.0-alpha.4
 
 Created codex/reader-engine from stage 3 at 9163240. Tested engine candidates in Windows WebView2 and Android System WebView before integration. The Kindle probe exposed a dual-book parsing problem and a missing EXTH failure. The reader selects KF8 at a verified boundary and rejects unsupported legacy headers. Added the adapter contract, native snapshot and archive checks, reflow and fixed reading modes, in-book search, session diagnostics and local position restoration. Home now links to saved progress.

@@ -2,11 +2,17 @@
 
 <img src="assets/design/logo-01.png" alt="Strigis Reader" width="220">
 
-Strigis Reader is an offline-first e-book and comic reader in development for Windows 11 and Android 11+. **0.1.0-alpha.4** adds a reader with automatic position saving to the English and German interface. Choose **Personalize** to adjust the theme, accent and density. Use **Settings → Accessibility** for larger text, high contrast and reduced motion.
+Strigis Reader is an offline-first e-book and comic reader in development for Windows 11 and Android 11+. **0.1.0-alpha.5** adds reading profiles, configurable controls and widgets, offline narration and speed reading. The interface supports English and German. Use **Settings → Accessibility** for larger interface text, high contrast and reduced motion.
 
 Open **Libraries → New library** in the installed app. Choose **Add files** or **Add folder**. The default keeps files in place. To keep copies, change **Library settings** before adding sources. Select a book, choose the preferred format and press **Read**. Home offers a shortcut to resume a recent unfinished book.
 
-Read reflowable EPUB 2 and 3, UTF-8 TXT, FB2 text and a [limited DRM-free MOBI and AZW3 subset](docs/stages/04-reader.md). PDF and CBZ support single pages, spreads, vertical scrolling, zoom and manga direction. Use the arrow keys or tap the page edges to turn pages. Shift plus an arrow changes sections. Reading settings apply to the current session. OPDS and synchronization are planned. No account or network connection is required.
+Read reflowable EPUB 2 and 3, UTF-8 TXT, FB2 text and a [limited DRM-free MOBI and AZW3 subset](docs/stages/04-reader.md). PDF and CBZ support single pages, spreads, vertical scrolling, zoom and manga direction. Use the arrow keys or tap the page edges to turn pages. Shift plus an arrow changes sections. OPDS and synchronization are planned. No account or network connection is required.
+
+## Personalize reading
+
+Open **Settings → Reader** to set defaults for all books or one format. Inside a book, open **Reading settings** to override individual values, import a private font or save a named profile. Changes apply immediately. Controls and widgets are shared. Use **Reading tools** (the three dots) for fullscreen and distraction-free reading. Double-tap toggles the controls by default.
+
+For reflowable text choose **Text-to-speech** to use an installed offline voice or **Speed reading** for timed word groups. The gear opens playback options. Stopping either mode returns to the passage in the book. See [the reading guide](docs/stages/05-reading-profiles.md) for shortcuts and platform differences.
 
 ## Start on Windows
 
@@ -23,7 +29,7 @@ For Android, run setup without `-DesktopOnly`, load the environment again and ru
 ## Project guides
 
 - [Product context](docs/PROJECT_CONTEXT.md), [roadmap](docs/ROADMAP.md) and [feature matrix](docs/FEATURE_MATRIX.md)
-- [Architecture](docs/ARCHITECTURE.md), [testing](docs/TESTING.md) and [stage 4 report](docs/stages/04-reader.md)
+- [Architecture](docs/ARCHITECTURE.md), [testing](docs/TESTING.md) and [stage 5 report](docs/stages/05-reading-profiles.md)
 - [Contributing](CONTRIBUTING.md), [security](SECURITY.md), [conduct](CODE_OF_CONDUCT.md) and [changelog](CHANGELOG.md)
 
 Original code uses the [MIT license](LICENSE). See [credits](CREDITS.md) and [third-party notices](THIRD_PARTY_NOTICES.md) for artwork and dependencies.

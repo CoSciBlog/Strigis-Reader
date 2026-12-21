@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-alpha.5 (unreleased)
+
+- Added global defaults, format defaults, per-book overrides, four built-in palettes, named profiles, typography preview and private TTF or OTF import.
+- Added configurable header, footer and overlay widgets, distraction-free and fullscreen modes, page brightness, dimming, night warmth and an optional screen-awake request.
+- Added input mapping and reset, fixed-page pinch zoom, opt-in standard gamepad buttons and Android volume navigation and orientation requests.
+- Added offline system speech and timed single or grouped word reading linked to the saved book position. Both modes require reflowable text. See [stage 5 limits](docs/stages/05-reading-profiles.md).
+
 ## 0.1.0-alpha.4 (unreleased)
 
 - Added a local reader for reflowable EPUB 2 and 3, UTF-8 TXT, FB2 text, PDF and CBZ. Added limited DRM-free text reading for tested MOBI 6, dual MOBI and AZW3 files.

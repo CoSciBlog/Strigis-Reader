@@ -1,6 +1,6 @@
 # Feature matrix
 
-| Area | Stage 4 status | Boundary |
+| Area | Stage 5 status | Boundary |
 | --- | --- | --- |
 | Windows 11 | Built and launched | x64 debug, native diagnostics verified |
 | Android 11+ | Debug builds | API 36 x86_64 emulator exercised. Physical ARM64 validation pending |
@@ -29,10 +29,15 @@
 | Reader controls | Implemented | Text selection, pagination and font size for reflow. Single, spread, fit, zoom, pan and manga for fixed pages. Both support continuous scroll, direction, contents and jumps |
 | Progress and diagnostics | Implemented | One position per work tied to its file. Relative progress and reader metrics. No whole-process memory estimate |
 | Metadata and artwork | Implemented with limits | Local overrides, offline extraction, bounded thumbnails. See [format limits](stages/03-libraries.md) |
-| History and statistics | Planned | No reading sessions or metrics collected |
-| Reader, gestures and text-to-speech settings | Partial | Session layout controls, touch edges, swipes and keyboard navigation. Global profiles, gesture remapping and speech pending |
+| History and statistics | Planned | Only current-session timing and pace in memory. No long-term statistics |
+| Reading profiles | Implemented | Global, format and book layers. Four palettes, named snapshots, live preview, typography and one private TTF or OTF up to 5 MiB. Hyphenation depends on WebView dictionaries |
+| Reader widgets | Implemented | Thirteen widgets in header, footer or top and bottom overlays. Shared preferences. Estimated time and speed require reflow. Unknown values stay hidden |
+| Gestures and hardware | Implemented with platform limits | Adjustable tap zones, horizontal swipes, double tap, pinch on fixed pages, mapped keyboard and mouse controls. Android volume keys and standard gamepad buttons opt-in |
+| Reader display | Implemented | Distraction-free mode, fullscreen, local brightness, dimming, simulated warmth and optional screen awake. Android orientation requests are subject to device policy |
+| Offline text-to-speech | Reflow only | Installed Windows or offline Android voices, sentence playback, rate, pitch, sleep timer, optional advance. Resume restarts the current segment. Android audio output awaits testing on a device with a voice |
+| Speed reading | Reflow only | One to five words, adjustable timing, recognition point, colors, size and original content offsets |
 | OPDS, synchronization, backups and extensions | Planned | No accounts, network transfers or backup operations |
 | Distribution | Development only | No public release, installer, portable build or signed release bundle |
 | PDF reflow, CBR, DJVU | Deferred | Outside initial format scope |
 
-See [project context](PROJECT_CONTEXT.md) for requirements and optional features. See [reading limits](stages/04-reader.md) and [testing](TESTING.md) for verification scope.
+See [project context](PROJECT_CONTEXT.md) for requirements and optional features. See [reading limits](stages/04-reader.md), [platform coverage](stages/05-reading-profiles.md) and [testing](TESTING.md) for verification scope.
