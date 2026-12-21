@@ -1,7 +1,7 @@
 import json
 import unittest
 import struct
-from distribute import purl, verify_elf, sbom
+from distribute import purl, verify_elf, verify_windows_revision, sbom
 from version import advance, check, order, ROOT
 
 
@@ -18,6 +18,16 @@ class ReleaseTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 advance(old, "0.1.0", code)
         self.assertLess(order("0.1.0-rc.1"), order("0.1.0"))
+
+    def test_windows_revision(self):
+        revision = "0123456789ab"
+        inline = b"\x48\xb901234567\x48\x89\x08\xc7\x40\x0889ab"
+        verify_windows_revision(b"commit0123456789ab", revision)
+        verify_windows_revision(inline, revision)
+        for stale in (inline[:-1] + b"c", b"01234567unrelated89ab",
+                      inline.replace(b"\x40\x08", b"\x40\x09")):
+            with self.assertRaises(ValueError):
+                verify_windows_revision(stale, revision)
 
     def test_native_alignment(self):
         elf = bytearray(120)

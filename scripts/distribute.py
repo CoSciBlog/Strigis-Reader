@@ -108,6 +108,16 @@ def single(directory, pattern):
     return matches[0]
 
 
+def verify_windows_revision(exe, revision):
+    require(re.fullmatch(r"[0-9a-f]{12}", revision), "Invalid Windows revision")
+    value = revision.encode("ascii")
+    # The pinned x64 release compiler can inline this 12-byte string as
+    # mov rcx, imm64 / mov [rax], rcx / mov dword ptr [rax+8], imm32.
+    # Match the entire sequence, never two independent partial hashes.
+    inline = b"\x48\xb9" + value[:8] + b"\x48\x89\x08\xc7\x40\x08" + value[8:]
+    require(value in exe or inline in exe, "Stale portable executable")
+
+
 def verify_elf(lib):
     require(lib[:5] == b"\x7fELF\x02" and struct.unpack_from("<H", lib, 18)[0] == 183,
             "Expected ELF64 AArch64")
@@ -234,7 +244,7 @@ def main():
             with ZipFile(path) as z:
                 require(z.testzip() is None and "NOTICES.txt" in z.namelist(), "Invalid ZIP")
                 if path == portable:
-                    require(revision.encode() in z.read("Strigis-Reader.exe"), "Stale portable executable")
+                    verify_windows_revision(z.read("Strigis-Reader.exe"), revision)
         for path in (apk, bundle, debug):
             verify_mobile(path, record, revision, path == debug)
         data = "".join(f"{sha(path)}  {path.name}\n" for path in sorted(assets))
