@@ -2,8 +2,11 @@
 
 ## Unreleased
 
+## 0.1.0-beta.10 (private prerelease)
+
+- Refresh configured libraries in the background at launch. Disable this per library for manual updates from the three-dot menu. Cancellation stops the queue and completed entries remain available.
 - Save Nextcloud, WebDAV, FTP and SMB connections under Cloud and reuse them across libraries. Authenticated DAV connections can also initialize a separate synchronization account.
-- Back up your profile before starting this build. Schema 11 preserves existing network sources. Earlier builds cannot open an upgraded profile.
+- Back up your profile before starting this build. Schema 12 preserves existing network sources and enables startup refresh by default. Earlier builds cannot open an upgraded profile.
 - Choose a local or network folder when creating a library. Indexing begins after confirmation.
 - Use the three-dot menu on each library to edit its name and settings, manage sources, refresh or confirm removal.
 

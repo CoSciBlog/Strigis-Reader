@@ -4,7 +4,7 @@
 
 Strigis Reader is an offline-first e-book and comic reader for Windows 11 x64 and Android 11 or later. Open your own files, adjust the page to suit your eyes and return to your place without an account. English and German are built in.
 
-**Development build after 0.1.0-beta.9.** Back up your profile before upgrading to schema 11. Beta.9 cannot reopen an upgraded database. [Release notes](RELEASE_NOTES.md) · [Beta.9 verification](docs/stages/beta-9.md) · [Collection checks](docs/stages/collections.md) · [Library overview checks](docs/stages/library-overview.md) · [Previous release report](docs/stages/10-release-report.md) · [Feature matrix](docs/FEATURE_MATRIX.md)
+**0.1.0-beta.10 · private prerelease.** Back up your profile before upgrading to schema 12. Beta.9 cannot reopen an upgraded database. [Release notes](RELEASE_NOTES.md) · [Beta.9 verification](docs/stages/beta-9.md) · [Collection checks](docs/stages/collections.md) · [Library overview checks](docs/stages/library-overview.md) · [Previous release report](docs/stages/10-release-report.md) · [Feature matrix](docs/FEATURE_MATRIX.md)
 
 ![Home in the Windows portable build with a synthetic reading shelf](docs/screenshots/night.png)
 
@@ -23,6 +23,10 @@ Use only a trusted build and compare its SHA-256 with the corresponding entry in
 ## Save a log file
 
 Open **Settings → Advanced → Developer mode** in the regular app. Reproduce the problem and open **Diagnostics dashboard → Event log**. Filter by text, level or subsystem. Select individual events or **Select all matches**, then **Save selected as log file**. Review the file before sharing it. Timestamps use UTC. Turn monitoring off when done. Clear stored entries separately in the event log. No diagnostic upload runs automatically.
+
+## Refresh libraries
+
+Libraries with saved sources refresh once per launch. Open **Libraries → ⋮ → Edit library** and clear **Refresh automatically on startup** to update a library manually. Use **⋮ → Refresh library** at any time after the startup queue finishes or is cancelled. [Network folders](docs/NETWORK_FOLDERS.md) list filenames and directories on refresh and fetch book content on first open.
 
 ## Check for updates
 
