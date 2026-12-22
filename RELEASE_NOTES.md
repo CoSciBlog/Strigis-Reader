@@ -1,12 +1,13 @@
-# Strigis Reader 0.1.0-beta.4 · build 12
+# Strigis Reader 0.1.0-beta.5 · build 13
 
-**Private testing prerelease.** Back up the existing profile before opening it. Schema 8 is a forward-only upgrade from beta.2.
+**Private testing prerelease.** Schema 9 is a forward-only upgrade from beta.4. Back up your profile before trying this local build.
 
-## New in beta.4
+## New in beta.5
 
-- Install the signed ARM64 APK on Android 11 or later. This is the first build with the persistent Strigis Reader signing identity. No debug APK or unsigned Android files are included.
-- In Settings → Advanced, enable Developer mode, reproduce the issue and open Diagnostics dashboard → Event log. Filter the list, select individual events or all matches, then save a readable .log file or JSON. Turn monitoring off when done. Logs stay local and include fixed event codes for update failures.
-- Existing debug builds have a different signature. Before removing a debug installation, export and verify your backup and keep separate copies of your books. Removing the app erases private data and permissions. If the unsigned APK failed to install and there is no prior installation, just open the new APK.
+- Network folders now list supported files without downloading their contents. The filename is shown until first open, when Strigis validates the download, saves the book for offline use and reads its metadata and cover.
+- Library settings can remove a book's cached copies when you mark it Finished. This is off by default. Opening it again needs access to the source. Reading positions and notes stay in the catalog.
+- Existing managed imports, local files and OPDS downloads are preserved. Remote originals remain read-only. Source names and credentials stay on this device.
+- The Android package uses the same release certificate as beta.4.
 
 ## What you can try
 
@@ -30,7 +31,7 @@ Verify downloads against SHA256SUMS.txt. The Windows builds are unsigned. The An
 
 Close the app and back up your reading data and originals separately. Installed Windows builds reuse the existing user profile. Extract portable updates to a new directory and move the closed portable Data folder with the app. A change of Windows account, machine, file path or drive can require reauthentication or relinking. Keep the original until you verify the new copy. Removing the portable directory also removes the data inside it.
 
-Beta.4 uses schema 8 and backup format v1. Beta.2 cannot reopen a migrated database. Network connections are device-local. Reconnect them after a restore and retain separate copies of the original files. Android upgrades require the same package and signing identity and an increasing version code. Debug and release keys generally differ. Uninstalling for a key change can erase app-private data and grants.
+Beta.5 uses schema 9 and backup format v1. Beta.4 cannot reopen a migrated database. Network connections are device-local. Reconnect them after a restore and retain separate copies of the original files. Android upgrades require the same package and signing identity and an increasing version code. Debug and release keys generally differ. Uninstalling for a key change can erase app-private data and grants.
 
 ## Limitations and security
 

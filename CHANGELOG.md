@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-beta.5 (local)
+
+- Index network folder listings without fetching book contents. Download and validate a book at first open, cache it for offline use and show its availability in the library.
+- Add an optional per-library setting to remove cached network copies when a book is marked Finished. Preserve progress, annotations, managed imports and server originals.
+- Upgrade catalogs to schema 9. Back up the profile before upgrading. Earlier builds cannot read schema 9.
+
 ## 0.1.0-beta.4 (private prerelease)
 
 - Sign the ARM64 release APK with a persistent, pinned Android certificate. Keep debug and unsigned inputs out of the installation downloads.
