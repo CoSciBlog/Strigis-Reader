@@ -528,6 +528,9 @@
     "clear": "Clear filters",
     "none": "Deselect all",
     "all": "Select page",
+    "bookInfo": "Book information",
+    "markRead": "Mark as read",
+    "markUnread": "Mark as unread",
     "star": "Add to favorites",
     "unstar": "Remove from favorites",
     "target": "Target collection",
@@ -639,6 +642,7 @@
     "unavailable": "This library is no longer available."
   },
   "read": {
+    "backToBooks": "Back to books",
     "matches": "{count} match | {count} matches",
     "open": "Read {format}",
     "back": "Back to book details",

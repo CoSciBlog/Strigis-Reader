@@ -120,7 +120,22 @@ test("use the catalog, switch files and edit metadata", async ({ page }) => {
   await capture("grid");
   await search.fill("winter");
   await expect(page.locator("article")).toHaveCount(1);
-  await page.getByRole("button", { name: "A Map of Winter" }).click();
+  const actions = page.getByRole("button", { name: "Actions for A Map of Winter" });
+  await actions.press("ArrowDown");
+  await expect(page.getByRole("menuitem", { name: "Book information" })).toBeFocused();
+  await expect(page.getByRole("menuitem")).toHaveCount(5);
+  await capture("book-actions");
+  await page.keyboard.press("Escape");
+  await expect(actions).toBeFocused();
+  await actions.click();
+  await page.getByRole("menuitem", { name: "Remove from favorites" }).click();
+  await expect(page.locator("article .favorite-mark")).toHaveCount(0);
+  await actions.click();
+  await page.getByRole("menuitem", { name: "Add to favorites" }).click();
+  await expect(page.locator("article .favorite-mark")).toHaveCount(1);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await actions.click();
+  await page.getByRole("menuitem", { name: "Book information" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("button", { name: "PDF" }).click();
   await expect(dialog.getByRole("button", { name: "PDF" })).toHaveAttribute("aria-pressed", "true");
@@ -141,6 +156,12 @@ test("use the catalog, switch files and edit metadata", async ({ page }) => {
   for (const option of ["Compact list", "Cover gallery", "Detailed list", "Grid", "Folders"]) {
     await switchView(option);
     await capture(option.replaceAll(" ", "-"));
+    if (option !== "Folders") {
+      const trigger = page.getByRole("button", { name: "Actions for Polar Light" });
+      await trigger.click();
+      await expect(page.getByRole("menuitem", { name: "Mark as read" })).toBeInViewport();
+      await page.keyboard.press("Escape");
+    }
   }
   const path = page.getByRole("navigation", { name: "Folder path" });
   const openFolder = (name: string) =>
@@ -177,7 +198,7 @@ test("use the catalog, switch files and edit metadata", async ({ page }) => {
   await tide.check();
   await page.getByRole("checkbox", { name: "Select The Way Home" }).check();
   await page.getByRole("button", { name: "Add to favorites" }).first().click();
-  await expect(page.locator("article [aria-pressed=true]")).toHaveCount(2);
+  await expect(page.locator("article .favorite-mark")).toHaveCount(2);
   expect(errors).toEqual([]);
 });
 

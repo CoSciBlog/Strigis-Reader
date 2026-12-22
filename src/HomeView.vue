@@ -92,7 +92,7 @@ const sections = [
           class="destination"
           v-for="item in shelves[shelf.id]"
           :key="item.id"
-          :href="`#libraries/${item.library}/${item.id}`"
+          :href="`#libraries/${item.library}/${item.id}/read`"
           >{{ item.title }}
           <small v-if="item.progress !== undefined">{{
             item.progress.toLocaleString(locale, { style: "percent" })

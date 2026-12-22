@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import {
   ArrowUp,
+  BookCheck,
+  BookOpen,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -10,6 +12,8 @@ import {
   FolderTree,
   GalleryHorizontal,
   Heart,
+  HeartOff,
+  Info,
   LayoutGrid,
   List,
   ListFilter,
@@ -23,6 +27,7 @@ import { computed, nextTick, onMounted, onUnmounted, reactive, ref, shallowRef, 
 import { useI18n } from "vue-i18n";
 import ActionMenu from "./ActionMenu.vue";
 import BookProgress from "./activity/BookProgress.vue";
+import { activity } from "./activity/data";
 import BookCover from "./BookCover.vue";
 import CollectionOverview from "./CollectionOverview.vue";
 import {
@@ -77,7 +82,9 @@ const collections = computed(() => current.value?.collections ?? []);
 const books = shallowRef<Book[]>([]);
 const selected = ref<string[]>([]);
 const assign = ref("");
-const readingFile = ref("");
+const reading = shallowRef<{ book: Book; file: string }>();
+const marked = ref<{ id: string; status: "finished" | "unread" }>();
+let markTimer: number | undefined;
 const readerRevision = ref(0);
 const preferred = computed(() =>
   book.value?.files.find((file) => file.id === book.value?.preferred),
@@ -112,6 +119,7 @@ const filters = reactive({
   tag: "",
 });
 const view = ref<keyof typeof views>("grid");
+const coverLayout = computed(() => view.value === "grid" || view.value === "gallery");
 const roots = shallowRef<FolderRoot[]>([]);
 const byFolder = ref(false);
 const path = ref<string[]>([]);
@@ -228,7 +236,6 @@ watch(filters, () => {
   selected.value = [];
 });
 function chooseCollection(item: Book, event?: Event) {
-  if (inCollections) return;
   event?.preventDefault();
   if (busy.value) return;
   updatedCollection.value = undefined;
@@ -323,7 +330,7 @@ async function run(action: Action) {
     if (action.op === "assign") {
       membership.value = undefined;
       updatedCollection.value =
-        action.enabled && !inCollections
+        action.enabled && action.collection !== collection.value?.id
           ? collections.value.find((c) => c.id === action.collection)
           : undefined;
     }
@@ -374,6 +381,29 @@ function follow(resume = false) {
     }
   }, 350);
 }
+function openBook(item: Book, file = item.preferred, returnToInfo = false) {
+  const edition = item.files.find((entry) => entry.id === file);
+  if (!edition || missing(edition)) {
+    inspect(item);
+    return;
+  }
+  problem.value = "";
+  focused.value = returnToInfo ? item.id : "";
+  reading.value = { book: item, file };
+  details.value?.close();
+}
+function exitReader() {
+  reading.value = undefined;
+  if (book.value) details.value?.showModal();
+  else emit("refreshRecent");
+  void refreshBook();
+  void cloud.trigger("onClose", library.value);
+}
+function closeInfo() {
+  if (reading.value) return;
+  focused.value = "";
+  emit("refreshRecent");
+}
 function inspect(item: Book) {
   focused.value = item.id;
   problem.value = "";
@@ -415,8 +445,46 @@ async function refreshBook() {
     error(e);
   }
 }
-function favorite(item: Book) {
-  run({ op: "favorite", books: [item.id], enabled: !item.favorite });
+async function markBook(item: Book, status: "finished" | "unread") {
+  if (busy.value) return;
+  working.value = true;
+  problem.value = "";
+  marked.value = undefined;
+  window.clearTimeout(markTimer);
+  try {
+    await activity("status", { book: item.id, status });
+    marked.value = { id: item.id, status };
+    markTimer = window.setTimeout(() => {
+      marked.value = undefined;
+    }, 3000);
+  } catch (e) {
+    problem.value = t(e === "cacheCleanup" ? "journal.cacheCleanup" : "journal.error");
+  } finally {
+    emit("refreshRecent");
+    if (status === "finished" && current.value?.evictFinished) await load().catch(error);
+    working.value = false;
+  }
+}
+function bookActions(item: Book) {
+  const disabled = busy.value;
+  return [
+    { icon: Info, label: "shelf.bookInfo", run: () => inspect(item) },
+    { icon: BookCheck, label: "shelf.markRead", disabled, run: () => markBook(item, "finished") },
+    { icon: BookOpen, label: "shelf.markUnread", disabled, run: () => markBook(item, "unread") },
+    {
+      icon: Plus,
+      label: "shelf.assign",
+      disabled,
+      divider: true,
+      run: () => chooseCollection(item),
+    },
+    {
+      icon: item.favorite ? HeartOff : Heart,
+      label: item.favorite ? "shelf.unstar" : "shelf.star",
+      disabled,
+      run: () => run({ op: "favorite", books: [item.id], enabled: !item.favorite }),
+    },
+  ];
 }
 function availability(item: Book) {
   const file = item.files.find((f) => f.id === item.preferred);
@@ -430,14 +498,8 @@ onMounted(async () => {
     await load(requested, true);
     const item = books.value.find((b) => b.id === targetBook);
     if (item) {
-      inspect(item);
-      const edition = targetFile
-        ? item.files.find((entry) => entry.id === targetFile)
-        : preferred.value;
-      if (routeAction === "read" && edition && !missing(edition)) {
-        details.value?.close();
-        readingFile.value = edition.id;
-      }
+      if (routeAction === "read") openBook(item, targetFile, !!targetFile);
+      else inspect(item);
     }
     const status = await catalog<Progress>({ op: "status" });
     if (status.busy && !status.startup) {
@@ -455,7 +517,10 @@ watch(
     if (!overview && id && id === library.value) void load(id, true).catch(error);
   },
 );
-onUnmounted(stop);
+onUnmounted(() => {
+  stop();
+  window.clearTimeout(markTimer);
+});
 </script>
 <template>
   <div class="catalog">
@@ -796,15 +861,33 @@ onUnmounted(stop);
               <button
                 type="button"
                 class="record"
-                @click="inspect(item)"
+                @click="openBook(item)"
                 @keydown.shift.f10="chooseCollection(item, $event)"
-                :aria-haspopup="!inCollections ? 'dialog' : undefined"
+                aria-haspopup="dialog"
                 :aria-label="item.title"
+                :aria-description="item.favorite ? t('favorites') : undefined"
                 :title="item.title"
               >
-                <BookCover v-if="view !== 'compact'" :book="item" />
+                <span v-if="coverLayout" class="book-art">
+                  <BookCover :book="item" />
+                  <Heart
+                    v-if="item.favorite"
+                    class="favorite-mark"
+                    fill="currentColor"
+                    aria-hidden="true"
+                  />
+                </span>
+                <BookCover v-else-if="view === 'detailed'" :book="item" />
                 <span class="caption">
-                  <strong>{{ item.title }}</strong>
+                  <strong>
+                    <Heart
+                      v-if="!coverLayout && item.favorite"
+                      class="favorite-mark"
+                      fill="currentColor"
+                      aria-hidden="true"
+                    />
+                    {{ item.title }}
+                  </strong>
                   <span v-if="item.author">{{ item.author }}</span>
                   <span v-if="item.series">{{ item.series }} {{ item.number }}</span>
                   <small
@@ -831,16 +914,10 @@ onUnmounted(stop);
                   :aria-label="t('shelf.select', { title: item.title })"
                 ></label
               >
-              <button
-                type="button"
-                class="heart"
-                :disabled="busy"
-                :aria-pressed="!!item.favorite"
-                :aria-label="t(item.favorite ? 'shelf.unstar' : 'shelf.star')"
-                @click="favorite(item)"
-              >
-                <Heart :fill="item.favorite ? 'currentColor' : 'none'" />
-              </button>
+              <ActionMenu :name="item.title" :actions="bookActions(item)" />
+              <span v-if="marked?.id === item.id" class="status-badge" role="status">
+                {{ t(`journal.${marked.status}`) }}
+              </span>
             </article>
           </template>
         </div>
@@ -906,25 +983,16 @@ onUnmounted(stop);
         </form>
       </dialog>
       <ReaderView
-        v-if="readingFile && book"
+        v-if="reading"
         :key="readerRevision"
         @reload="readerRevision++"
-        :book="book.id"
-        :file="readingFile"
-        :title="book.title"
-        @exit="
-          readingFile = '';
-          details?.showModal();
-          refreshBook();
-          cloud.trigger('onClose', library);
-        "
+        :book="reading.book.id"
+        :file="reading.file"
+        :title="reading.book.title"
+        :back-label="t(book ? 'read.back' : 'read.backToBooks')"
+        @exit="exitReader"
       />
-      <dialog
-        ref="details"
-        class="book-info"
-        :aria-label="book?.title"
-        @close="!readingFile && emit('refreshRecent')"
-      >
+      <dialog ref="details" class="book-info" :aria-label="book?.title" @close="closeInfo">
         <section v-if="book" class="stack">
           <div class="tools">
             <h2 class="grow">{{ book.title }}</h2>
@@ -934,7 +1002,7 @@ onUnmounted(stop);
           </div>
           <p v-if="problem" role="alert">{{ problem }}</p>
           <BookProgress
-            v-if="!readingFile && !edit"
+            v-if="!reading && !edit"
             :key="book.id"
             :book="book.id"
             @finished="refreshBook"
@@ -972,10 +1040,7 @@ onUnmounted(stop);
                   class="action"
                   v-if="preferred"
                   :disabled="working || missing(preferred)"
-                  @click="
-                    details?.close();
-                    readingFile = preferred.id;
-                  "
+                  @click="openBook(book, preferred.id, true)"
                 >
                   {{ t("read.open", { format: preferred.format }) }}
                 </button>

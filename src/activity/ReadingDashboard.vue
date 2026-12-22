@@ -210,7 +210,7 @@ async function saveFile() {
           <li v-for="s in sessions.slice(0, limit)" :key="s.id">
             <BookOpen aria-hidden="true" />
             <div>
-              <a :href="`#libraries/${byId.get(s.book)?.library}/${s.book}`">{{
+              <a :href="`#libraries/${byId.get(s.book)?.library}/${s.book}/read`">{{
                 byId.get(s.book)?.title
               }}</a>
               <p>

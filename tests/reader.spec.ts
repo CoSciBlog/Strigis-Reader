@@ -2,7 +2,7 @@ import { gunzipSync } from "node:zlib";
 import { expect, type Page, test } from "@playwright/test";
 import fixtures from "./reader-books.json" with { type: "json" };
 
-async function launch(
+async function prepareReader(
   page: Page,
   format: string,
   legacy = false,
@@ -87,11 +87,28 @@ async function launch(
           collections: [],
           preferred: "file",
           files: [
+            ...(location.search.includes("editions")
+              ? [
+                  {
+                    id: "alternate",
+                    format: "PDF",
+                    size: 10,
+                    locations: [{ name: "alternate", folder: "", managed: 0, missing: 0 }],
+                  },
+                ]
+              : []),
             {
               id: "file",
               format,
               size: 100,
-              locations: [{ name: "island", folder: "", managed: 0, missing: 0 }],
+              locations: [
+                {
+                  name: "island",
+                  folder: "",
+                  managed: 0,
+                  missing: Number(location.search.includes("missing")),
+                },
+              ],
             },
           ],
         },
@@ -112,6 +129,7 @@ async function launch(
                 status?: string;
                 id?: string;
               };
+              file?: string;
               index: number;
               anchor: unknown;
               asset: boolean;
@@ -188,8 +206,10 @@ async function launch(
               case "books":
                 return { items, collections: [] };
               case "details":
+                document.body.dataset.details = "requested";
                 return { title: "Islands" };
               case "open_reader":
+                document.body.dataset.file = args.file;
                 document.body.dataset.opens = String(Number(document.body.dataset.opens ?? 0) + 1);
                 return {
                   token: "test",
@@ -216,6 +236,10 @@ async function launch(
     },
     { format, sample, legacy, developer, large },
   );
+}
+async function launch(...args: Parameters<typeof prepareReader>) {
+  await prepareReader(...args);
+  const [page, format] = args;
   await page.goto("/#libraries/lib/id");
   await page.getByRole("button", { name: `Read ${format}`, exact: true }).click();
   await expect(page.locator(".reader-stage .leaf").first()).toBeVisible({ timeout: 12000 });
@@ -229,6 +253,38 @@ async function capture(page: Page, name: string) {
       path: `${process.env.STRIGIS_SCREENSHOTS}/read-${test.info().project.name}-${name}.png`,
     });
 }
+test("book click opens the preferred file and returns to the filtered list", async ({ page }) => {
+  await prepareReader(page, "EPUB");
+  await page.goto("/?editions#libraries/lib");
+  await page.getByRole("searchbox").fill("Isla");
+  await button(page, "Islands").click();
+  await expect(page.locator(".leaf h2")).toHaveText("Departure");
+  await expect(page.locator("body")).toHaveAttribute("data-file", "file");
+  await expect(page.locator("body")).not.toHaveAttribute("data-details", "requested");
+  await button(page, "Back to books").click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("searchbox")).toHaveValue("Isla");
+  await expect(button(page, "Islands")).toBeFocused();
+  await page.getByRole("link", { name: "Home", exact: true }).click();
+  await page
+    .locator(".shelves")
+    .getByRole("link", { name: /Islands/ })
+    .click();
+  await expect(page.locator(".leaf h2")).toHaveText("Departure");
+  await expect(page.locator("body")).toHaveAttribute("data-opens", "2");
+});
+
+test("a missing preferred file offers the book information and alternative formats", async ({
+  page,
+}) => {
+  await prepareReader(page, "EPUB");
+  await page.goto("/?editions&missing#libraries/lib");
+  await button(page, "Islands").click();
+  await expect(button(page, "Read EPUB")).toBeDisabled();
+  await expect(button(page, "PDF")).toBeEnabled();
+  await expect(page.locator("body")).not.toHaveAttribute("data-opens", /.+/);
+});
+
 test("floating resume restores the latest anchor and works again on the same link", async ({
   page,
 }) => {

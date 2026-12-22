@@ -205,12 +205,12 @@
   align-self: center;
   margin-right: 0.25rem;
 }
-.folder-entry .action-menu > .chip {
+:is(.folder-entry, .results) .action-menu > .chip {
   padding: 0;
   border-color: transparent;
   background: transparent;
 }
-.folder-entry .action-menu > .chip:is(:hover, [aria-expanded="true"]) {
+:is(.folder-entry, .results) .action-menu > .chip:is(:hover, [aria-expanded="true"]) {
   background: var(--selected);
 }
 .folder-list.gallery .action-menu {
@@ -219,7 +219,8 @@
   right: 0.8rem;
   margin: 0;
 }
-.folder-list.gallery .action-menu > .chip {
+.folder-list.gallery .action-menu > .chip,
+.results:is(.grid, .gallery) .action-menu > .chip {
   background: var(--surface);
   box-shadow: 0 2px 6px #0002;
 }
@@ -439,7 +440,43 @@
   font-weight: 600;
   letter-spacing: 0.045em;
 }
-.heart,
+.book-art {
+  position: relative;
+  flex: none;
+  display: block;
+}
+.favorite-mark {
+  display: block;
+  color: var(--primary);
+}
+.caption .favorite-mark {
+  display: inline-block;
+  vertical-align: -0.15em;
+  width: 1em;
+  height: 1em;
+  margin-right: 0.25em;
+}
+.book-art .favorite-mark {
+  position: absolute;
+  bottom: 0.35rem;
+  right: 0.35rem;
+  background: var(--surface);
+  padding: 0.35rem;
+  border-radius: 50%;
+  width: 1.85rem;
+  height: 1.85rem;
+  box-shadow: 0 2px 6px #0002;
+}
+.status-badge {
+  position: absolute;
+  right: 0.35rem;
+  bottom: 0.35rem;
+  background: var(--ink);
+  color: var(--surface);
+  padding: 0.25rem 0.75rem;
+  border-radius: 2rem;
+  pointer-events: none;
+}
 .select-book {
   display: grid;
   place-items: center;
@@ -448,11 +485,8 @@
   flex: none;
   color: var(--primary);
   border-radius: 50%;
-}
-.select-book {
   order: -1;
 }
-.heart:hover,
 .select-book:hover {
   background: var(--surface);
 }
@@ -565,17 +599,19 @@
   align-self: stretch;
   flex: none;
 }
-.results:is(.grid, .gallery) :is(.heart, .select-book) {
+.results:is(.grid, .gallery) :is(.action-menu, .select-book) {
   position: absolute;
   top: 0.35rem;
-  background: var(--surface);
-  box-shadow: 0 2px 6px #0002;
 }
-.results:is(.grid, .gallery) .heart {
+.results:is(.grid, .gallery) .action-menu {
   right: 0.35rem;
+  background: var(--surface);
+  border-radius: 50%;
 }
 .results:is(.grid, .gallery) .select-book {
   left: 0.35rem;
+  background: var(--surface);
+  box-shadow: 0 2px 6px #0002;
 }
 .results.gallery .caption {
   display: none;
@@ -585,6 +621,9 @@
 }
 .results.compact article {
   padding: 0.1rem;
+}
+.results.compact .status-badge {
+  right: var(--tap);
 }
 
 .pages {

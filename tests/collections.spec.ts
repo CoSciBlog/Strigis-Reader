@@ -190,6 +190,11 @@ test("right-click, keyboard and touch details add library books to an existing c
   await byTitle("Filter").click();
   await expect(byTitle("Neue Sammlung")).toHaveCount(0);
   const target = page.getByRole("dialog", { name: "Zur Sammlung hinzufügen" });
+  await byTitle("Aktionen für Waldwege").click();
+  await page.getByRole("menuitem", { name: "Zur Sammlung hinzufügen" }).click();
+  await expect(target).toContainText("Waldwege");
+  await target.getByRole("button", { name: "Leseliste" }).click();
+  await expect(target).toHaveCount(0);
   await byTitle("Seewind").click({ button: "right" });
   await expect(target).toContainText("Seewind");
   await target.getByRole("button", { name: "Leseliste" }).click();
@@ -197,17 +202,22 @@ test("right-click, keyboard and touch details add library books to an existing c
   await byTitle("Seewind").press("Shift+F10");
   await expect(target.getByRole("button", { name: /Leseliste/ })).toBeDisabled();
   await page.keyboard.press("Escape");
-  await byTitle("Eiszeit").click();
+  await byTitle("Aktionen für Eiszeit").click();
+  await page.getByRole("menuitem", { name: "Buchinformationen" }).click();
   const details = page.getByRole("dialog", { name: "Eiszeit" });
   await details.getByRole("button", { name: "Zur Sammlung hinzufügen" }).click();
   await target.getByRole("button", { name: "Leseliste" }).click();
   await expect(details.getByRole("status")).toContainText("hinzugefügt");
   await details.getByRole("button", { name: "Schließen", exact: true }).click();
   await main.getByRole("link", { name: "Sammlung öffnen" }).click();
-  await expect(main.locator("article")).toHaveCount(2);
+  await expect(main.locator("article")).toHaveCount(3);
+  await expect(byTitle("Waldwege")).toBeVisible();
   await expect(byTitle("Seewind")).toBeVisible();
   await expect(byTitle("Eiszeit")).toBeVisible();
   await expect(main.getByRole("searchbox")).toHaveValue("");
+  await byTitle("Aktionen für Seewind").click();
+  await page.getByRole("menuitem", { name: "Zur Sammlung hinzufügen" }).click();
+  await expect(target.getByRole("button", { name: /Leseliste/ })).toBeDisabled();
 });
 
 test("collection shortcuts survive tablet rotation, a collapsed rail and a narrow drawer", async ({

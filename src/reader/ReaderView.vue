@@ -40,7 +40,7 @@ import Player from "./ReaderPlayer.vue";
 import Studio from "./ReaderStudio.vue";
 import Widgets from "./ReaderWidgets.vue";
 
-const props = defineProps<{ book: string; file: string; title: string }>();
+const props = defineProps<{ book: string; file: string; title: string; backLabel: string }>();
 
 import { lastReader, policy, signal } from "../diagnostics/monitor";
 
@@ -834,7 +834,7 @@ onUnmounted(() => {
   >
     <div class="reader-shell" :class="{ quiet: focus || !!mode }" :style="typography(profile)">
       <div class="reader-bar">
-        <button type="button" data-exit :aria-label="t('read.back')" @click="exit">
+        <button type="button" data-exit :aria-label="backLabel" @click="exit">
           <ArrowLeft />
         </button>
         <Widgets place="header" :values="values" />

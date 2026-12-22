@@ -686,6 +686,9 @@
     "clear": "Filter zurücksetzen",
     "none": "Auswahl aufheben",
     "all": "Seite auswählen",
+    "bookInfo": "Buchinformationen",
+    "markRead": "Als gelesen markieren",
+    "markUnread": "Als ungelesen markieren",
     "star": "Zu Favoriten hinzufügen",
     "unstar": "Aus Favoriten entfernen",
     "target": "Zielsammlung",
@@ -797,6 +800,7 @@
     "unavailable": "Diese Bibliothek ist nicht mehr verfügbar."
   },
   "read": {
+    "backToBooks": "Zurück zur Buchliste",
     "matches": "{count} Treffer | {count} Treffer",
     "open": "{format} lesen",
     "back": "Zurück zum Buch",

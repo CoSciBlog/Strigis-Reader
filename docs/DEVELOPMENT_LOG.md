@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-22 · Book actions and direct reading
+
+Selecting a book opens the preferred file and returns to the filtered list on exit. Missing files lead to book information for relinking or choosing another edition. Home shelf titles and reading history also link directly to the reader. All four library, favorite and collection layouts share the book menu for information, read and unread status, collection assignment and favorites. The status command preserves saved positions and honors optional network cache removal. Biome, Vue type checking, the frontend build, 35 unit tests and 76 desktop and phone browser scenarios passed. Browser checks used synthetic data and mocked native commands. No physical device was tested.
+
 ## 2026-12-22 · Folder actions
 
 Shared the accessible three-dot menu between libraries and folders in all four layouts. The collection picker shows the entire indexed subtree and the number of new members per collection. It skips existing members and duplicate file references, including cached network copies. This is a one-time assignment. Biome, Vue type checking, the frontend build, 35 unit tests and 28 desktop and phone browser scenarios passed. After refining popup positioning, all 14 library, overview and collection scenarios passed again, including a network folder without any collections.

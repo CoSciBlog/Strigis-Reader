@@ -247,7 +247,8 @@ test("marking a cached book Finished updates availability without closing its de
   await page.getByRole("link", { name: "Books", exact: true }).click();
   const card = page.locator("article").filter({ hasText: "Shore" });
   await expect(card).toContainText("Available offline");
-  await card.getByRole("button", { name: "Shore", exact: true }).click();
+  await card.getByRole("button", { name: "Actions for Shore" }).click();
+  await page.getByRole("menuitem", { name: "Book information" }).click();
   const details = page.getByRole("dialog");
   await expect(details.getByText("Available offline", { exact: true })).toBeVisible();
   const status = details.getByRole("combobox", { name: "Reading status" });
@@ -256,6 +257,33 @@ test("marking a cached book Finished updates availability without closing its de
   await expect(details.getByText("Downloads when opened")).toBeVisible();
   await expect(card).toContainText("Network folder");
   await expect(card).not.toContainText("Available offline");
+});
+
+test("book menu changes reading status and honors optional cache cleanup", async ({ page }) => {
+  await page.goto("/?cached#libraries");
+  await edit(page);
+  await page.getByRole("checkbox", { name: /Remove cached network copies/ }).check();
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await page.getByRole("link", { name: "Books", exact: true }).click();
+  const card = page.locator("article").filter({ hasText: "Shore" });
+  const actions = card.getByRole("button", { name: "Actions for Shore" });
+  await expect(card).toContainText("Available offline");
+  for (const [label, status] of [
+    ["Mark as read", "finished"],
+    ["Mark as unread", "unread"],
+  ] as const) {
+    await actions.click();
+    await page.getByRole("menuitem", { name: label }).click();
+    await expect(card.getByRole("status")).toHaveText(
+      status === "finished" ? "Finished" : "Unread",
+    );
+    await expect(card).toContainText("Network folder");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await actions.click();
+    await page.getByRole("menuitem", { name: "Book information" }).click();
+    await expect(page.getByRole("combobox", { name: "Reading status" })).toHaveValue(status);
+    await page.getByRole("dialog").getByRole("button", { name: "Close", exact: true }).click();
+  }
 });
 
 test("stage a network source and commit only when the new library is confirmed", async ({
@@ -289,7 +317,8 @@ test("an online EPUB shows a cover on the shelf and in details without becoming 
   const card = page.locator("article").filter({ hasText: "Shore" });
   await expect(card.locator(".jacket img")).toHaveJSProperty("naturalWidth", 300);
   await expect(card).toContainText("Network folder");
-  await card.getByRole("button", { name: "Shore", exact: true }).click();
+  await card.getByRole("button", { name: "Actions for Shore" }).click();
+  await page.getByRole("menuitem", { name: "Book information" }).click();
   const details = page.getByRole("dialog");
   await expect(details.locator(".jacket img")).toHaveJSProperty("naturalWidth", 300);
   await expect(details.getByText("Downloads when opened")).toBeVisible();

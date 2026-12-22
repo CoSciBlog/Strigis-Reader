@@ -69,6 +69,10 @@ test("statistics split at real local midnights across DST and export the selecte
     location.hash = "history";
   });
   await expect(page.locator(".log-list li")).toHaveCount(2);
+  await expect(page.getByRole("link", { name: "Book A", exact: true })).toHaveAttribute(
+    "href",
+    "#libraries/A/A/read",
+  );
   await page.getByRole("button", { name: "Delete history and statistics" }).click();
   await page.getByRole("button", { name: "Delete permanently" }).click();
   await expect(page.locator(".log-list li")).toHaveCount(0);

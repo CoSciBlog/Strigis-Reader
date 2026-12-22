@@ -44,9 +44,11 @@ Open the three-dot menu beside a library to add more files or folders, manage ne
 
 Open **Cloud → Add connection** to save a reusable login and optional base folder on this device. For Nextcloud or WebDAV you can omit `https://`. Strigis completes the address and checks folder access when you choose **Check and save**. Choose the saved login under **Cloud connection** when adding a network folder to any library. You can also use an authenticated Nextcloud or WebDAV login to create a separate synchronization account.
 
-For Nextcloud, HTTPS WebDAV, passive FTP or SMB, see [network folder setup](docs/NETWORK_FOLDERS.md). Refresh lists filenames without downloading books. Visible books can show [cover previews](docs/NETWORK_FOLDERS.md) before first open. Strigis stores the thumbnail separately from the offline book. The first open retrieves the file and reads metadata and artwork. Later opens work offline. To reclaim space, enable **Remove cached network copies when marked as Finished** in that library’s settings and set the status in the book details. Existing imports are preserved. FTP is unencrypted and requires explicit consent. SMB uses the Windows account or a compatible Android document provider.
+For Nextcloud, HTTPS WebDAV, passive FTP or SMB, see [network folder setup](docs/NETWORK_FOLDERS.md). Refresh lists filenames without downloading books. Visible books can show [cover previews](docs/NETWORK_FOLDERS.md) before first open. Strigis stores the thumbnail separately from the offline book. The first open retrieves the file and reads metadata and artwork. Later opens work offline. To reclaim space, enable **Remove cached network copies when marked as Finished** in that library’s settings and use **Mark as read** in the book’s three-dot menu. Existing imports are preserved. FTP is unencrypted and requires explicit consent. SMB uses the Windows account or a compatible Android document provider.
 
-Select a book, choose the preferred format and press **Read**. After you start reading, use the floating book button in the lower right to return to the last saved position. Home offers a shortcut to resume a recent unfinished book.
+Select a book to open its preferred file immediately. Closing the reader returns to the list with your search and folder intact. Use the book’s three-dot menu to open **Book information**, mark it as read or unread, add it to a collection or change its favorite status. A heart identifies favorites. Marking a book unread keeps the saved position. To change the preferred file, open **Book information** and choose a format. If the preferred file is missing, Strigis opens this dialog so you can select another file or relink the original.
+
+After you start reading, use the floating book button in the lower right to return to the last saved position. Home offers a shortcut to resume a recent unfinished book.
 
 Select the **Folders** icon beside the sorting control to browse by source. With one local or network folder, the library opens its contents directly. With multiple folders, choose a source first. Select the library name in the path to reach individually added files. The path above the results lets you jump back to any parent. Use the up arrow to go back one level. Select **Folders** again to show all matching books together.
 
@@ -60,7 +62,7 @@ Organize favorites, tags and series. Search and edit metadata without changing t
 
 Select **Collections** to create, rename or delete a collection. Pick a library when creating one. The arrow beside **Collections** expands a list of shortcuts with library names and book counts. On a phone, open the side menu first. New libraries start with no collections.
 
-Right-click a book in its library or focus it and press Shift+F10. Choose a collection from the list. On touch devices, open the book details and select **Add to collection**. A check mark identifies books already included.
+Right-click a book in its library or focus it and press Shift+F10. Choose a collection from the list. On touch devices, open the book’s three-dot menu and select **Add to collection**. A check mark identifies books already included.
 
 In folder view, open a folder’s three-dot menu and select **Add folder to collection**. Choose a collection in the same library. Each option shows how many books it will add. The action includes all indexed books in the folder and its subfolders, even when search, filters or pagination hide some of them. Existing members are skipped. The collection stays flat. Repeat the action to include books indexed later.
 
