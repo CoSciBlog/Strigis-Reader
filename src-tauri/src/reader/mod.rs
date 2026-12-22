@@ -9,6 +9,7 @@ use crate::{
     storage::{Native, Storage},
 };
 use archive::Archive;
+pub(crate) use archive::resolve as archive_path;
 use rusqlite::OptionalExtension;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};

@@ -3,6 +3,9 @@ from base64 import b64encode
 from hashlib import sha256
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import os
+import io
+import zipfile
+from urllib.parse import parse_qs, urlsplit
 import json
 from pathlib import Path
 import shutil
@@ -11,6 +14,18 @@ import subprocess
 import sys
 import tempfile
 import threading
+
+jacket = (Path(__file__).resolve().parents[1] / "src-tauri/icons/32x32.png").read_bytes()
+archive = io.BytesIO()
+with zipfile.ZipFile(archive, "w") as z:
+    z.writestr("mimetype", "application/epub+zip")
+    z.writestr("META-INF/container.xml", '<container><rootfile full-path="Book/main.opf"/></container>')
+    z.writestr("Book/main.opf", '<package><metadata><title>Fixture</title></metadata><manifest>'
+               '<item properties="cover-image" href="../Images/Book%20Cover.png"/></manifest></package>')
+    z.writestr("Images/Book Cover.png", jacket)
+    z.writestr("Book/chapter.txt", b"unrequested chapter " * 20000)
+publication = archive.getvalue()
+
 
 class DAV(BaseHTTPRequestHandler):
     items = {}
@@ -46,13 +61,14 @@ class DAV(BaseHTTPRequestHandler):
                 self.rfile.read(n)
                 if self.path != "/dav/" and not self.path.startswith("/remote.php/dav/files/"):
                     return self.send(404)
-                def row(suffix, kind):
+                def row(suffix, kind, size=None):
+                    length = "" if size is None else f"<d:getcontentlength>{size}</d:getcontentlength>"
                     return (f'<d:response><d:href>{self.path}{suffix}</d:href><d:propstat>'
-                            f'<d:prop><d:resourcetype>{kind}</d:resourcetype><d:getetag>"one"</d:getetag>'
+                            f'<d:prop>{length}<d:resourcetype>{kind}</d:resourcetype><d:getetag>"one"</d:getetag>'
                             '</d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>')
                 body = ('<d:multistatus xmlns:d="DAV:">' + row("", "<d:collection/>") +
                         row("B%C3%BCcher%20%231/", "<d:collection/>") +
-                        row("Jetty.txt", "") + '</d:multistatus>')
+                        row("Jetty.txt", "") + row("Shore.epub", "", len(publication)) + '</d:multistatus>')
                 return self.send(207, body.encode())
             self.send(207 if self.headers.get("Depth") == "0" else 400)
 
@@ -71,6 +87,29 @@ class DAV(BaseHTTPRequestHandler):
                 return self.send(200, content)
             return self.send(400)
         if not self.authorized():
+            return
+        if self.path.startswith("/index.php/core/preview.png?"):
+            if parse_qs(urlsplit(self.path).query).get("file") != ["/Shore.epub"]:
+                return self.send(404)
+            self.send_response(200)
+            self.send_header("Content-Type", "image/png")
+            self.send_header("Content-Length", str(len(jacket)))
+            self.end_headers()
+            self.wfile.write(jacket)
+            return
+        if self.path.endswith("/Shore.epub"):
+            requested = self.headers.get("Range", "")
+            if not requested.startswith("bytes="):
+                return self.send(400)
+            first, last = map(int, requested[6:].split("-"))
+            if not 0 <= first <= last < len(publication) or last - first > 65536:
+                return self.send(416)
+            self.send_response(206)
+            self.send_header("Content-Range", f"bytes {first}-{last}/{len(publication)}")
+            self.send_header("Content-Length", str(last - first + 1))
+            self.send_header("ETag", '"one"')
+            self.end_headers()
+            self.wfile.write(publication[first:last + 1])
             return
         if self.path.endswith("/Jetty.txt"):
             return self.send(200, b"The last boat left the jetty.")

@@ -1,5 +1,5 @@
-//! Catalog network paths without opening documents. Only a reader request can
-//! resolve the path to a provider handle and publish a validated cache entry.
+//! Index paths without opening documents. Preview requests store thumbnails only.
+//! Only a reader request may publish a validated book cache entry.
 use super::{Entry, Failure, Result, Storage, Transfer, id, load};
 use crate::{
     catalog::{self, Catalog},
@@ -40,6 +40,9 @@ pub fn index(
         if pending || !changed {
             tx.execute("UPDATE file_references SET generation=?,missing=0,stamp=?,size=? WHERE source=? AND locator=?",
                 params![generation,item.stamp,item.size,source,path])?;
+            if pending && changed {
+                tx.execute("DELETE FROM covers WHERE manual=0 AND book=(SELECT book FROM editions e JOIN files f ON f.edition=e.id WHERE f.id=?)",[&file])?;
+            }
             if pending {
                 tx.execute(
                     "UPDATE files SET size=? WHERE id=?",
@@ -106,7 +109,7 @@ fn prune(db: &Connection, source: &str) -> Result<()> {
         WHERE r.source=? AND r.missing=1 AND f.fingerprint LIKE 'pending:%'
         AND NOT EXISTS(SELECT 1 FROM editions x WHERE x.book=e.book AND x.id<>e.id)
         AND NOT EXISTS(SELECT 1 FROM metadata WHERE book=e.book)
-        AND NOT EXISTS(SELECT 1 FROM covers WHERE book=e.book)
+        AND NOT EXISTS(SELECT 1 FROM covers WHERE book=e.book AND manual=1)
         AND NOT EXISTS(SELECT 1 FROM favorites WHERE book=e.book)
         AND NOT EXISTS(SELECT 1 FROM members WHERE book=e.book)
         AND NOT EXISTS(SELECT 1 FROM reading_progress WHERE book=e.book))", [source])?;
@@ -153,16 +156,38 @@ struct Remote {
 }
 
 impl Remote {
-    // Re-resolve each component from the configured root. In particular, SAF
+    fn lookup(db: &Connection, book: &str, file: &str) -> Result<Option<Self>> {
+        db.query_row(
+        "SELECT r.source,f.library,r.folder,r.name,r.size,r.stamp,r.generation,f.fingerprint,f.format
+         FROM file_references r JOIN network_folders n ON n.source=r.source
+         JOIN files f ON f.id=r.file JOIN editions e ON e.id=f.edition
+         WHERE f.id=? AND e.book=? AND r.missing=0 AND r.locator LIKE 'remote:%' LIMIT 1",
+        [file,book], |r| Ok(Remote {source:r.get(0)?,library:r.get(1)?,folder:r.get(2)?,name:r.get(3)?,
+            size:r.get(4)?,stamp:r.get(5)?,generation:r.get(6)?,fingerprint:r.get(7)?,format:r.get(8)?}))
+        .optional().map_err(Into::into)
+    }
+
+    fn same_version(&self, other: &Self) -> bool {
+        // A refresh assigns a new scan generation even to unchanged files.
+        self.source == other.source
+            && self.folder == other.folder
+            && self.name == other.name
+            && self.size == other.size
+            && self.stamp == other.stamp
+            && self.fingerprint == other.fingerprint
+    }
+
+    // Re-resolve components from the configured root as needed. In particular, SAF
     // document IDs cannot be constructed by concatenating display names.
     fn resolve(
         &self,
         provider: &mut dyn super::Folder,
         cancelled: &dyn Fn() -> bool,
-    ) -> Result<Entry> {
-        let mut path = provider.root();
-        let mut names = self
-            .folder
+    ) -> Result<(Entry, Option<Entry>)> {
+        let direct = provider.directory(&self.folder)?;
+        let folders = if direct.is_some() { "" } else { &self.folder };
+        let mut path = direct.unwrap_or_else(|| provider.root());
+        let mut names = folders
             .split_terminator('/')
             .chain(std::iter::once(self.name.as_str()))
             .peekable();
@@ -176,7 +201,7 @@ impl Remote {
                 return Err(super::LIMIT);
             }
             let mut candidates = items
-                .into_iter()
+                .iter()
                 .filter(|e| e.name == name && e.directory == names.peek().is_some());
             let item = candidates.next().ok_or(Failure("changed"))?;
             if candidates.next().is_some() {
@@ -188,12 +213,61 @@ impl Remote {
                 {
                     return Err(Failure("changed"));
                 }
-                return Ok(item);
+                return Ok((item.clone(), super::preview::sidecar(&items, &item.name)));
             }
-            path = item.locator;
+            path.clone_from(&item.locator);
         }
         Err(super::LIST)
     }
+}
+
+fn existing(db: &Connection, book: &str) -> Result<Option<Vec<u8>>> {
+    Ok(db
+        .query_row(
+            "SELECT jpeg FROM covers WHERE book=? ORDER BY manual DESC LIMIT 1",
+            [book],
+            |r| r.get(0),
+        )
+        .optional()?)
+}
+
+pub fn preview(
+    db: &mut Connection,
+    storage: &dyn Storage,
+    book: &str,
+    file: &str,
+) -> Result<Option<Vec<u8>>> {
+    if let Some(bytes) = existing(db, book)? {
+        return Ok(Some(bytes));
+    }
+    let Some(remote) = Remote::lookup(db, book, file)? else {
+        return Ok(None);
+    };
+    let mut provider = load(db, storage, &remote.library, &remote.source)?;
+    let (item, sidecar) = remote.resolve(&mut *provider, &|| false)?;
+    let Some(jpeg) =
+        super::preview::thumbnail(&mut *provider, &item, sidecar.as_ref(), &remote.format)?
+    else {
+        return Ok(None);
+    };
+
+    // Never hold a write lock over network I/O. Ignore late responses if a
+    // refresh, disconnect, reader download or manual cover won the race.
+    let tx = db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
+    if let Some(bytes) = existing(&tx, book)? {
+        return Ok(Some(bytes));
+    }
+    if !tx.query_row(
+        "SELECT EXISTS(SELECT 1 FROM books WHERE id=? AND preferred=?)",
+        [book, file],
+        |r| r.get::<_, bool>(0),
+    )? || !Remote::lookup(&tx, book, file)?.is_some_and(|latest| remote.same_version(&latest))
+    {
+        return Ok(None);
+    }
+    catalog::store_artwork(&tx, book, &jpeg, false)?;
+    tx.commit()?;
+    Ok(Some(jpeg))
 }
 
 pub fn fetch(
@@ -215,16 +289,9 @@ pub fn fetch(
     } else {
         catalog.writer.try_lock().map_err(|_| Failure("busy"))?
     };
-    let remote = db.query_row(
-        "SELECT r.source,f.library,r.folder,r.name,r.size,r.stamp,r.generation,f.fingerprint,f.format
-         FROM file_references r JOIN network_folders n ON n.source=r.source
-         JOIN files f ON f.id=r.file JOIN editions e ON e.id=f.edition
-         WHERE f.id=? AND e.book=? AND r.missing=0 AND r.locator LIKE 'remote:%' LIMIT 1",
-        [file,book], |r| Ok(Remote {source:r.get(0)?,library:r.get(1)?,folder:r.get(2)?,name:r.get(3)?,
-            size:r.get(4)?,stamp:r.get(5)?,generation:r.get(6)?,fingerprint:r.get(7)?,format:r.get(8)?}))
-        .optional()?.ok_or(Failure("access"))?;
+    let remote = Remote::lookup(db, book, file)?.ok_or(Failure("access"))?;
     let mut provider = load(db, storage, &remote.library, &remote.source)?;
-    let item = remote.resolve(&mut *provider, cancelled)?;
+    let (item, _) = remote.resolve(&mut *provider, cancelled)?;
     let dir = catalog.network_cache();
     ensure_private(&dir)?;
     let mut tmp = tempfile::Builder::new()

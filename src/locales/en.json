@@ -454,7 +454,7 @@
     "nested": "Books in subfolders will be listed when you add this folder.",
     "found": "No supported files here | One supported file here | {count} supported files here",
     "name": "Display name (optional)",
-    "offline": "“{library}” lists filenames first. Opening a book downloads it and keeps a copy for offline reading.",
+    "offline": "“{library}” lists filenames first. Visible covers load separately. Opening a book downloads it and keeps a copy for offline reading.",
     "deep": "Subfolders are included.",
     "shallow": "Subfolders are excluded.",
     "saved": "Refreshing “{library}” checks these folders for new books.",

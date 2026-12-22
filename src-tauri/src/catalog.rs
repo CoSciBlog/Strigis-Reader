@@ -95,6 +95,10 @@ pub enum Request {
     Details {
         book: String,
     },
+    NetworkCover {
+        book: String,
+        file: String,
+    },
     Image {
         id: String,
     },
@@ -350,8 +354,15 @@ pub fn index(db: &Connection, book: &str) -> Result<()> {
     Ok(())
 }
 
+fn image_data(bytes: Option<Vec<u8>>) -> Value {
+    json!(bytes.map(|b| format!("data:image/jpeg;base64,{}", BASE64_STANDARD.encode(b))))
+}
+
 pub fn artwork(db: &Connection, book: &str, bytes: &[u8], manual: bool) -> Result<()> {
     let jpeg = formats::thumbnail(bytes).ok_or(Failure("image"))?;
+    store_artwork(db, book, &jpeg, manual)
+}
+pub(crate) fn store_artwork(db: &Connection, book: &str, jpeg: &[u8], manual: bool) -> Result<()> {
     db.execute(
         "DELETE FROM covers WHERE book=? AND manual=?",
         params![book, manual],
@@ -521,14 +532,15 @@ impl Catalog {
                      LEFT JOIN metadata m ON m.book=b.id WHERE b.id=?",[book],|r|r.get(0))?;
                 return serde_json::from_str(&data).map_err(|_| Failure("database"));
             }
+            NetworkCover { book, file } => {
+                let image = network::cache::preview(&mut db, storage, book, file)?;
+                return Ok(image_data(image));
+            }
             Image { id } => {
                 let v: Option<Vec<u8>> = db
                     .query_row("SELECT jpeg FROM covers WHERE id=?", [id], |r| r.get(0))
                     .optional()?;
-                return Ok(json!(v.map(|b| format!(
-                    "data:image/jpeg;base64,{}",
-                    BASE64_STANDARD.encode(b)
-                ))));
+                return Ok(image_data(v));
             }
             _ => {}
         }

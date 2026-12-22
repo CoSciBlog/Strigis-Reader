@@ -22,7 +22,7 @@ fn safe(name: &str) -> bool {
             .all(|segment| segment != ".." && segment != ".")
 }
 
-fn resolve(base: &str, link: &str) -> Option<String> {
+pub(crate) fn resolve(base: &str, link: &str) -> Option<String> {
     let path = link.split(['#', '?']).next()?.replace("%20", " ");
     if path.starts_with('/') || path.contains([':', '\\']) {
         return None;

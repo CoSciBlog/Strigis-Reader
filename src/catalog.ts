@@ -136,6 +136,7 @@ export type Action =
   | { op: "collection"; name: string; library: string }
   | { op: "remove" | "books"; library: string }
   | { op: "deleteCollection" | "image"; id: string }
+  | { op: "networkCover"; book: string; file: string }
   | { op: "list" | "status" | "cancel" | "cancelStartup" | "home" | "resume" }
   | { op: "scan"; library: string; mode: ScanMode | "startup" }
   | { op: "relink"; file: string }

@@ -79,6 +79,16 @@ impl Folder for Share<'_> {
             .list(location, true)
             .map_err(|_| Failure("networkSmb"))
     }
+    fn range(&mut self, item: &Entry, offset: u64, buf: &mut [u8]) -> Result<()> {
+        use std::io::{Seek, SeekFrom};
+        let mut file = self
+            .storage
+            .open(&item.locator)
+            .map_err(|_| Failure("networkSmb"))?;
+        file.seek(SeekFrom::Start(offset))?;
+        file.read_exact(buf)?;
+        Ok(())
+    }
     fn fetch(&mut self, location: &str, transfer: &mut Transfer<'_>) -> Result<()> {
         transfer.receive(
             self.storage

@@ -71,6 +71,21 @@ impl Folder for Ftp {
         stream.finish().map_err(|_| IO)?;
         parse(location, &data)
     }
+    fn range(&mut self, item: &Entry, offset: u64, buf: &mut [u8]) -> Result<()> {
+        if offset != 0 {
+            self.client
+                .resume_transfer(usize::try_from(offset).map_err(|_| LIMIT)?)
+                .map_err(|_| IO)?;
+        }
+        let mut stream = self.client.retr_as_stream(&item.locator).map_err(|_| IO)?;
+        stream.read_exact(buf)?;
+        if offset + buf.len() as u64 == item.size as u64 {
+            stream.finish().map_err(|_| IO)?;
+        } else {
+            self.client.abort(stream).map_err(|_| IO)?;
+        }
+        Ok(())
+    }
     fn fetch(&mut self, location: &str, transfer: &mut Transfer<'_>) -> Result<()> {
         let mut stream = self.client.retr_as_stream(location).map_err(|_| IO)?;
         transfer.receive(&mut stream)?;

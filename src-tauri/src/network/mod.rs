@@ -5,6 +5,7 @@ pub(crate) mod connections;
 use connections::{Input, Reference};
 mod dav;
 mod ftp;
+mod preview;
 mod smb;
 #[cfg(test)]
 mod tests;
@@ -63,8 +64,15 @@ struct Record {
 
 pub trait Folder {
     fn root(&self) -> String;
+    fn directory(&self, _folder: &str) -> Result<Option<String>> {
+        Ok(None)
+    }
     fn list(&mut self, location: &str) -> Result<Vec<Entry>>;
     fn fetch(&mut self, location: &str, transfer: &mut Transfer<'_>) -> Result<()>;
+    fn range(&mut self, item: &Entry, offset: u64, buf: &mut [u8]) -> Result<()>;
+    fn server_preview(&self, _item: &Entry) -> Result<Option<Vec<u8>>> {
+        Ok(None)
+    }
 }
 
 pub struct Transfer<'a> {

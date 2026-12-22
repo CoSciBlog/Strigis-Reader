@@ -8,11 +8,22 @@ pub(super) struct Dav {
     pub(super) agent: Agent,
     root: Url,
     auth: Option<String>,
+    preview: Option<(Url, String)>,
 }
 
 impl Dav {
     pub(super) fn new(config: &Config) -> Result<Self> {
         let mut root = config.url("https")?;
+        let preview = if config.provider == Kind::Nextcloud {
+            let mut url = root.clone();
+            url.path_segments_mut()
+                .map_err(|_| BAD)?
+                .pop_if_empty()
+                .extend(["index.php", "core", "preview.png"]);
+            Some((url, config.path.trim_matches('/').to_owned()))
+        } else {
+            None
+        };
         {
             let mut path = root.path_segments_mut().map_err(|_| BAD)?;
             path.pop_if_empty();
@@ -32,10 +43,11 @@ impl Dav {
             agent: crate::sync::dav::agent(90),
             root,
             auth,
+            preview,
         })
     }
 
-    fn request(&self, location: &str, list: bool) -> Result<ureq::http::Response<ureq::Body>> {
+    fn checked(&self, location: &str) -> Result<Url> {
         let url = Url::parse(location).map_err(|_| LIST)?;
         if !url.as_str().starts_with(self.root.as_str())
             || url.query().is_some()
@@ -43,12 +55,33 @@ impl Dav {
         {
             return Err(LIST);
         }
-        let mut req = Request::builder()
-            .method(if list { "PROPFIND" } else { "GET" })
-            .uri(location);
+        Ok(url)
+    }
+
+    fn send(
+        &self,
+        mut req: ureq::http::request::Builder,
+        data: &[u8],
+    ) -> Result<ureq::http::Response<ureq::Body>> {
         if let Some(auth) = &self.auth {
             req = req.header("Authorization", auth)
         }
+        self.agent
+            .run(req.body(data).map_err(|_| BAD)?)
+            .map_err(|e| match e {
+                ureq::Error::Rustls(_) | ureq::Error::Tls(_) => Failure("networkTls"),
+                ureq::Error::Io(err) if err.get_ref().is_some_and(|e| e.is::<rustls::Error>()) => {
+                    Failure("networkTls")
+                }
+                _ => IO,
+            })
+    }
+
+    fn request(&self, location: &str, list: bool) -> Result<ureq::http::Response<ureq::Body>> {
+        self.checked(location)?;
+        let mut req = Request::builder()
+            .method(if list { "PROPFIND" } else { "GET" })
+            .uri(location);
         let data: &[u8] = if list {
             req = req
                 .header("Depth", "1")
@@ -57,16 +90,7 @@ impl Dav {
         } else {
             b""
         };
-        let response = self
-            .agent
-            .run(req.body(data).map_err(|_| BAD)?)
-            .map_err(|e| match e {
-                ureq::Error::Rustls(_) | ureq::Error::Tls(_) => Failure("networkTls"),
-                ureq::Error::Io(err) if err.get_ref().is_some_and(|e| e.is::<rustls::Error>()) => {
-                    Failure("networkTls")
-                }
-                _ => IO,
-            })?;
+        let response = self.send(req, data)?;
         match (list, response.status().as_u16()) {
             (true, 207) | (false, 200) => Ok(response),
             (_, 401 | 403) => Err(AUTH),
@@ -80,6 +104,20 @@ impl Folder for Dav {
     fn root(&self) -> String {
         self.root.to_string()
     }
+    // DAV locators are paths. Avoid listing each ancestor for every jacket.
+    fn directory(&self, folder: &str) -> Result<Option<String>> {
+        let mut url = self.root.clone();
+        {
+            let mut path = url.path_segments_mut().map_err(|_| BAD)?;
+            path.pop_if_empty();
+            for name in folder.split_terminator('/') {
+                component(name)?;
+                path.push(name);
+            }
+            path.push("");
+        }
+        Ok(Some(url.into()))
+    }
     fn list(&mut self, location: &str) -> Result<Vec<Entry>> {
         let mut response = self.request(location, true)?;
         parse(
@@ -87,6 +125,84 @@ impl Folder for Dav {
             &listing(response.body_mut().as_reader())?,
         )
     }
+    fn range(&mut self, item: &Entry, offset: u64, buf: &mut [u8]) -> Result<()> {
+        self.checked(&item.locator)?;
+        let end = offset + buf.len() as u64 - 1;
+        let req = Request::builder()
+            .uri(&item.locator)
+            .header("Accept-Encoding", "identity")
+            .header("Range", format!("bytes={offset}-{end}"));
+        let mut response = self.send(req, &[])?;
+        // Never consume an entire book if the server ignores Range.
+        let expected = format!("bytes {offset}-{end}/{}", item.size);
+        if response.status() != 206
+            || response
+                .headers()
+                .get("Content-Range")
+                .and_then(|v| v.to_str().ok())
+                != Some(expected.as_str())
+        {
+            return Err(IO);
+        }
+        if item.stamp != 0
+            && let Some(tag) = response.headers().get("ETag").and_then(|v| v.to_str().ok())
+            && stamp(tag) != item.stamp
+        {
+            return Err(Failure("changed"));
+        }
+        response.body_mut().as_reader().read_exact(buf)?;
+        Ok(())
+    }
+
+    fn server_preview(&self, item: &Entry) -> Result<Option<Vec<u8>>> {
+        let Some((endpoint, base)) = &self.preview else {
+            return Ok(None);
+        };
+        let checked = self.checked(&item.locator)?;
+        let parts = segments(&checked)?;
+        let relative = parts
+            .get(segments(&self.root)?.len()..)
+            .ok_or(LIST)?
+            .join("/");
+        let file = if base.is_empty() {
+            format!("/{relative}")
+        } else {
+            format!("/{base}/{relative}")
+        };
+        let mut url = endpoint.clone();
+        url.query_pairs_mut().extend_pairs([
+            ("file", file.as_str()),
+            ("x", "240"),
+            ("y", "360"),
+            ("a", "true"),
+            ("forceIcon", "0"),
+            ("mimeFallback", "0"),
+        ]);
+        let mut response = self.send(Request::builder().uri(url.as_str()), &[])?;
+        if response.status() == 404 {
+            return Ok(None);
+        }
+        if response.status() != 200
+            || !response
+                .headers()
+                .get("Content-Type")
+                .is_some_and(|v| v.as_bytes().starts_with(b"image/"))
+        {
+            return Err(IO);
+        }
+        let mut data = Vec::new();
+        let limit = 1024 * 1024;
+        response
+            .body_mut()
+            .as_reader()
+            .take(limit + 1)
+            .read_to_end(&mut data)?;
+        if data.len() as u64 > limit {
+            return Err(LIMIT);
+        }
+        Ok(Some(data))
+    }
+
     fn fetch(&mut self, location: &str, transfer: &mut Transfer<'_>) -> Result<()> {
         transfer.receive(self.request(location, false)?.body_mut().as_reader())
     }

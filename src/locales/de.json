@@ -612,7 +612,7 @@
     "nested": "Bücher in Unterordnern werden beim Hinzufügen erfasst.",
     "found": "Keine unterstützten Dateien in diesem Ordner | Eine unterstützte Datei in diesem Ordner | {count} unterstützte Dateien in diesem Ordner",
     "name": "Anzeigename (optional)",
-    "offline": "„{library}“ übernimmt zunächst nur Dateinamen. Beim ersten Öffnen lädt Strigis das Buch herunter und speichert es zum Offline-Lesen.",
+    "offline": "„{library}“ übernimmt zunächst nur Dateinamen. Sichtbare Cover lädt Strigis separat. Beim ersten Öffnen lädt Strigis das Buch herunter und speichert es zum Offline-Lesen.",
     "deep": "Unterordner werden mit durchsucht.",
     "shallow": "Unterordner sind ausgeschlossen.",
     "saved": "Beim Aktualisieren von „{library}“ sucht Strigis in diesen Ordnern nach neuen Büchern.",

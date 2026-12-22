@@ -17,8 +17,17 @@ test.beforeEach(async ({ page }) => {
     const network: NetworkSource[] = [];
     let evictFinished = false;
     let status: Status = "reading";
-    const remote = { name: "Shore.txt", folder: "North/", managed: 0, missing: 0, remote: 1 };
-    const locations: Location[] = [remote, { ...remote, managed: 1, remote: 0, cached: 1 }];
+    const online = location.search.includes("online");
+    const remote = {
+      name: online ? "Shore.epub" : "Shore.txt",
+      folder: "North/",
+      managed: 0,
+      missing: 0,
+      remote: 1,
+    };
+    const locations: Location[] = online
+      ? [remote]
+      : [remote, { ...remote, managed: 1, remote: 0, cached: 1 }];
     const book: Book = {
       id: "shore",
       title: "Shore",
@@ -32,7 +41,7 @@ test.beforeEach(async ({ page }) => {
       cover: null,
       tags: [],
       collections: [],
-      files: [{ id: "file", size: 1024, format: "TXT", locations }],
+      files: [{ id: "file", size: 1024, format: online ? "EPUB" : "TXT", locations }],
     };
     Object.assign(window, {
       isTauri: true,
@@ -85,7 +94,15 @@ test.beforeEach(async ({ page }) => {
               evictFinished = r.evictFinished;
               return;
             case "books":
-              return { items: location.search.includes("cached") ? [book] : [], collections: [] };
+              return {
+                items: online || location.search.includes("cached") ? [book] : [],
+                collections: [],
+              };
+            case "networkCover":
+              if (r.book !== book.id || r.file !== book.preferred) throw Error("wrong preview");
+              document.body.dataset.preview = r.book;
+              if (location.search.includes("offline")) throw "networkIo";
+              return document.createElement("canvas").toDataURL();
             case "details":
               return { title: book.title, tags: "" };
             case "status":
@@ -263,4 +280,23 @@ test("stage a network source and commit only when the new library is confirmed",
   await expect(page.locator("body")).toHaveAttribute("data-created", "Travel");
   await expect(page.locator("body")).toHaveAttribute("data-scan", "new");
   expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain("synthetic-value");
+});
+
+test("an online EPUB shows a cover on the shelf and in details without becoming offline", async ({
+  page,
+}) => {
+  await page.goto("/?online#libraries/lib");
+  const card = page.locator("article").filter({ hasText: "Shore" });
+  await expect(card.locator(".jacket img")).toHaveJSProperty("naturalWidth", 300);
+  await expect(card).toContainText("Network folder");
+  await card.getByRole("button", { name: "Shore", exact: true }).click();
+  const details = page.getByRole("dialog");
+  await expect(details.locator(".jacket img")).toHaveJSProperty("naturalWidth", 300);
+  await expect(details.getByText("Downloads when opened")).toBeVisible();
+});
+
+test("an unavailable preview keeps an online title readable", async ({ page }) => {
+  await page.goto("/?online&offline#libraries/lib");
+  await expect(page.locator("body")).toHaveAttribute("data-preview", "shore");
+  await expect(page.locator("article .jacket strong")).toHaveText("Shore");
 });

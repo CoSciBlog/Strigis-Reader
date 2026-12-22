@@ -1,6 +1,6 @@
 # Network folders
 
-A library can combine local files, directories and several read-only network folders. Each network folder belongs to one library on this device. Connecting or refreshing lists supported filenames, sizes and available revision information. Book content is downloaded when you open it. There is no upload, periodic polling or remote delete. [Reading data synchronization](SYNC_PROTOCOL.md) has its own settings.
+A library can combine local files, directories and several read-only network folders. Each network folder belongs to one library on this device. Connecting or refreshing lists supported filenames, sizes and available revision information. Strigis downloads the complete book when you open it. There is no upload, periodic polling or remote delete. [Reading data synchronization](SYNC_PROTOCOL.md) has its own settings.
 
 ## Enter a Nextcloud or WebDAV address
 
@@ -40,6 +40,16 @@ On Android 17 and later, use **Allow local network access** for a server on your
 In **Libraries**, select the library name, then the **Folders** icon next to sorting. Cloud icons identify connected network sources. Each source opens separately, even if its display name matches another source. Open a child folder or choose an earlier segment in the path. Switching between grid, covers or lists keeps the current folder. Only opening a book can trigger a book download.
 
 Folder navigation reads the local catalog. Refresh with subfolders enabled for an up-to-date listing that includes empty folders. Older catalogs can display the paths of indexed books immediately. A cancelled scan may show only some books. A previously indexed path may remain visible for missing books or saved copies. See the [verification report](stages/library-folders.md).
+
+## Covers before opening a book
+
+The shelf and book details can show a cover while the book still says **Network folder**. Strigis requests missing previews as books enter the visible area, including on metered networks and when startup refresh is disabled. Your server can see those requests. Strigis keeps a small JPEG in the local cover cache. **Available offline** still means the book itself is accessible locally.
+
+- In any network folder, place an image such as `Shore.epub.jpg` or `Shore.jpg` beside `Shore.epub`. A single-book directory can also use `cover.jpg`. Supported image extensions include JPG, JPEG, PNG, GIF and WebP.
+- Nextcloud can supply a [server preview](https://github.com/nextcloud/server/blob/master/core/Controller/PreviewController.php) when available.
+- For EPUB and CBZ, Strigis can also read selected parts of the archive for the embedded cover or first comic image. This requires a known file size and support for partial reads. A server or Android document provider may restrict this.
+
+If none of these options works, the title stays visible. Revisit the shelf after reconnecting to retry. Clearing the cover cache removes generated previews. A refresh discards a pending book's generated preview if its size or revision changes. Manually assigned covers take priority.
 
 ## Reading and freeing space
 

@@ -2,30 +2,46 @@
 import { BookOpen } from "@lucide/vue";
 import { ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
-import { type Book, catalog } from "./catalog";
+import { type Book, catalog, networkState } from "./catalog";
+import { observeCover } from "./networkCover";
 
 const props = defineProps<{ book: Book }>();
 const { t } = useI18n();
 const image = ref<string | null>();
 const failed = ref(false);
+const jacket = ref<HTMLElement>();
 watch(
-  () => props.book.cover,
-  async (id) => {
+  [jacket, () => props.book, () => props.book.cover, () => props.book.preferred],
+  async ([element, book], _, cleanup) => {
+    if (!element) return;
     image.value = null;
     failed.value = false;
-    if (!id) return;
+    const file = book.files.find((f) => f.id === book.preferred);
+    if (!book.cover) {
+      if (file && networkState(file) === "remote") {
+        cleanup(
+          observeCover(element, book.id, file.id, (value) => {
+            image.value = value;
+          }),
+        );
+      }
+      return;
+    }
+    let stale = false;
+    cleanup(() => {
+      stale = true;
+    });
     try {
-      const result = await catalog<string | null>({ op: "image", id });
-      if (id === props.book.cover) image.value = result;
+      const result = await catalog<string | null>({ op: "image", id: book.cover });
+      if (!stale) image.value = result;
     } catch {
-      failed.value = true;
+      if (!stale) failed.value = true;
     }
   },
-  { immediate: true },
 );
 </script>
 <template>
-  <span class="jacket" :data-tone="book.id.charCodeAt(0) % 5">
+  <span ref="jacket" class="jacket" :data-tone="book.id.charCodeAt(0) % 5">
     <img v-if="image" :src="image" alt="" loading="lazy">
     <template v-else>
       <BookOpen aria-hidden="true" />

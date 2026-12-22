@@ -29,6 +29,11 @@ pub(crate) fn exercise_dav(agent: ureq::Agent, base: &str, user: &str, password:
         assert_eq!(entries[0].name, "Bücher #1");
         assert!(entries[0].directory);
         assert!(entries[0].locator.ends_with("B%C3%BCcher%20%231/"));
+        assert_eq!(
+            client.directory("Bücher #1/").unwrap().unwrap(),
+            entries[0].locator
+        );
+        assert!(client.directory("../").is_err());
         let mut data = Vec::new();
         let mut remaining = 100;
         client
@@ -39,6 +44,14 @@ pub(crate) fn exercise_dav(agent: ureq::Agent, base: &str, user: &str, password:
             .unwrap();
         assert_eq!(data, b"The last boat left the jetty.");
         assert!(client.list("https://elsewhere.invalid/").is_err());
+        assert!(client.range(&entries[1], 0, &mut [0; 2]).is_err());
+        let expected = crate::formats::thumbnail(include_bytes!("../../icons/32x32.png")).unwrap();
+        let preview = client.server_preview(&entries[2]).unwrap();
+        assert_eq!(preview.is_some(), kind == Kind::Nextcloud);
+        let jpeg = super::preview::thumbnail(&mut client, &entries[2], None, "EPUB")
+            .unwrap()
+            .unwrap();
+        assert_eq!(jpeg, expected);
     }
 }
 
@@ -116,12 +129,17 @@ fn passive_ftp_download_and_directory_listing() {
         let commands = BufReader::new(socket.try_clone().unwrap());
         socket.write_all(b"220 Ready\r\n").unwrap();
         let mut data = None;
+        let mut offset = 0;
         for line in commands.lines() {
             let line = line.unwrap();
             match line.as_str() {
                 "USER anonymous" => socket.write_all(b"331 Password\r\n").unwrap(),
                 "PASS anonymous@" => socket.write_all(b"230 OK\r\n").unwrap(),
                 "TYPE I" => socket.write_all(b"200 OK\r\n").unwrap(),
+                "REST 2" => {
+                    offset = 2;
+                    socket.write_all(b"350 Restart accepted\r\n").unwrap();
+                }
                 "PASV" => {
                     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
                     let port = listener.local_addr().unwrap().port();
@@ -141,11 +159,11 @@ fn passive_ftp_download_and_directory_listing() {
                     if line.starts_with("MLSD") {
                         channel.write_all(b"Type=pdir; ..\r\nType=dir; New Books\r\nType=file;Size=5;Modify=20260101120000; See.txt\r\n").unwrap()
                     } else {
-                        channel.write_all(b"Water").unwrap()
+                        channel.write_all(&b"Water"[offset..]).unwrap()
                     }
                     drop(channel);
                     socket.write_all(b"226 Complete\r\n").unwrap();
-                    if line.starts_with("RETR") {
+                    if line.starts_with("RETR") && offset != 0 {
                         break;
                     }
                 }
@@ -168,6 +186,9 @@ fn passive_ftp_download_and_directory_listing() {
     )
     .unwrap();
     assert_eq!(data, b"Water");
+    let mut tail = [0; 3];
+    ftp.range(&list[1], 2, &mut tail).unwrap();
+    assert_eq!(&tail, b"ter");
     worker.join().unwrap();
 }
 
@@ -534,6 +555,78 @@ fn smb_system_source_survives_refresh_failures_and_disconnect() {
     assert!(another().is_ok());
     storage.offline.store(false, Ordering::Relaxed);
     assert!(open().is_ok());
+    // Reading a cover must not create a book download, even for an archive.
+    let comic = storage.base.join("Comic.cbz");
+    let icon = include_bytes!("../../icons/32x32.png");
+    {
+        let mut zip = zip::ZipWriter::new(fs::File::create(&comic).unwrap());
+        let opts = zip::write::SimpleFileOptions::default()
+            .compression_method(zip::CompressionMethod::Stored);
+        zip.start_file("01.png", opts).unwrap();
+        zip.write_all(icon).unwrap();
+        zip.start_file("02.png", opts).unwrap();
+        zip.write_all(&vec![0; 256 * 1024]).unwrap();
+        zip.finish().unwrap();
+    }
+    assert_eq!(refresh()["added"], 1);
+    let list = || {
+        op(Request::Books {
+            library: library.clone(),
+        })
+    };
+    let online = || {
+        list()["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|b| b["title"] == "Comic")
+            .unwrap()
+            .clone()
+    };
+    let item = online();
+    let book = item["id"].as_str().unwrap();
+    let file = item["preferred"].as_str().unwrap();
+    let preview = || {
+        op(Request::NetworkCover {
+            book: book.into(),
+            file: file.into(),
+        })
+    };
+    assert!(item["cover"].is_null());
+    let image = preview();
+    assert!(
+        image
+            .as_str()
+            .unwrap()
+            .starts_with("data:image/jpeg;base64,")
+    );
+    assert!(online()["cover"].is_string());
+    let locations = online()["files"][0]["locations"].clone();
+    assert_eq!(locations.as_array().unwrap().len(), 1);
+    assert_eq!(locations[0]["remote"], 1);
+    assert!(
+        db.query_row(
+            "SELECT fingerprint LIKE 'pending:%' FROM files WHERE id=?",
+            [file],
+            |r| r.get::<_, bool>(0)
+        )
+        .unwrap()
+    );
+    assert_eq!(fs::read_dir(catalog.network_cache()).unwrap().count(), 1);
+    storage.offline.store(true, Ordering::Relaxed);
+    assert_eq!(preview(), image);
+    storage.offline.store(false, Ordering::Relaxed);
+    fs::write(&comic, b"replacement").unwrap();
+    refresh();
+    assert!(online()["cover"].is_null());
+    fs::write(storage.base.join("cover.png"), icon).unwrap();
+    assert!(preview().is_null()); // ambiguous generic sidecar in a multi-book folder
+    fs::write(storage.base.join("Comic.cbz.png"), icon).unwrap();
+    assert_eq!(preview(), image);
+    fs::remove_file(comic).unwrap();
+    refresh();
+    assert_eq!(list()["items"].as_array().unwrap().len(), 2);
+
     fs::write(storage.base.join("broken.epub"), "not a book").unwrap();
     assert_eq!(refresh()["added"], 1);
     let shelf = op(Request::Books {

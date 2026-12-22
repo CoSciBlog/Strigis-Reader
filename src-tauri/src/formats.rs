@@ -109,12 +109,17 @@ fn entry<R: Read + Seek>(zip: &mut ZipArchive<R>, name: &str, max: u64) -> Optio
     bounded(file, max)
 }
 
-fn archive(file: &mut std::fs::File) -> Option<Publication> {
+pub(crate) fn archive<R: Read + Seek>(file: &mut R) -> Option<Publication> {
     // Bound central directory allocation before opening ZIP. Reject ZIP64 and split archives.
-    let size = file.metadata().ok()?.len();
-    file.seek(SeekFrom::Start(size.saturating_sub(65557)))
-        .ok()?;
-    let buf = bounded(&mut *file, 65557)?;
+    let size = file.seek(SeekFrom::End(0)).ok()?;
+    // Most archives have no comment. Keep the first seek small for range readers.
+    file.seek(SeekFrom::Start(size.saturating_sub(1024))).ok()?;
+    let mut buf = bounded(&mut *file, 1024)?;
+    if size > 1024 && !buf.windows(4).any(|v| v == b"PK\x05\x06") {
+        file.seek(SeekFrom::Start(size.saturating_sub(65557)))
+            .ok()?;
+        buf = bounded(&mut *file, 65557)?;
+    }
     let end = &buf[buf.windows(4).rposition(|v| v == b"PK\x05\x06")?..];
     if end.get(4..8)? != [0; 4]
         || u16::from_le_bytes(end.get(10..12)?.try_into().ok()?) > 20000
@@ -160,12 +165,7 @@ fn archive(file: &mut std::fs::File) -> Option<Publication> {
             })
             .and_then(|n| n.attribute("href"))
             .and_then(|href| {
-                let base = path.rsplit_once('/').map_or("", |(dir, _)| dir);
-                let name = if base.is_empty() {
-                    href.to_owned()
-                } else {
-                    format!("{base}/{href}")
-                };
+                let name = crate::reader::archive_path(path, href)?;
                 entry(&mut z, &name, IMAGE_LIMIT)
             });
         let data = Metadata {

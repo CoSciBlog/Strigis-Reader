@@ -26,7 +26,7 @@ Open **Settings → Advanced → Developer mode** in the regular app. Reproduce 
 
 ## Refresh libraries
 
-Libraries with saved sources refresh once per launch. Open **Libraries → ⋮ → Edit library** and clear **Refresh automatically on startup** to update a library manually. Use **⋮ → Refresh library** at any time after the startup queue finishes or is cancelled. [Network folders](docs/NETWORK_FOLDERS.md) list filenames and directories on refresh and fetch book content on first open.
+Libraries with saved sources refresh once per launch. Open **Libraries → ⋮ → Edit library** and clear **Refresh automatically on startup** to update a library manually. Use **⋮ → Refresh library** at any time after the startup queue finishes or is cancelled. [Network folders](docs/NETWORK_FOLDERS.md) list filenames and directories on refresh and download the complete book on first open.
 
 ## Check for updates
 
@@ -44,7 +44,7 @@ Open the three-dot menu beside a library to add more files or folders, manage ne
 
 Open **Cloud → Add connection** to save a reusable login and optional base folder on this device. For Nextcloud or WebDAV you can omit `https://`. Strigis completes the address and checks folder access when you choose **Check and save**. Choose the saved login under **Cloud connection** when adding a network folder to any library. You can also use an authenticated Nextcloud or WebDAV login to create a separate synchronization account.
 
-For Nextcloud, HTTPS WebDAV, passive FTP or SMB, see [network folder setup](docs/NETWORK_FOLDERS.md). Refresh lists filenames without downloading books. The first open retrieves the file and reads metadata and artwork. Later opens work offline. To reclaim space, enable **Remove cached network copies when marked as Finished** in that library’s settings and set the status in the book details. Existing imports are preserved. FTP is unencrypted and requires explicit consent. SMB uses the Windows account or a compatible Android document provider.
+For Nextcloud, HTTPS WebDAV, passive FTP or SMB, see [network folder setup](docs/NETWORK_FOLDERS.md). Refresh lists filenames without downloading books. Visible books can show [cover previews](docs/NETWORK_FOLDERS.md) before first open. Strigis stores the thumbnail separately from the offline book. The first open retrieves the file and reads metadata and artwork. Later opens work offline. To reclaim space, enable **Remove cached network copies when marked as Finished** in that library’s settings and set the status in the book details. Existing imports are preserved. FTP is unencrypted and requires explicit consent. SMB uses the Windows account or a compatible Android document provider.
 
 Select a book, choose the preferred format and press **Read**. After you start reading, use the floating book button in the lower right to return to the last saved position. Home offers a shortcut to resume a recent unfinished book.
 
