@@ -222,19 +222,30 @@ fn smb_system_source_survives_refresh_failures_and_disconnect() {
     let mut db = database::open(&catalog.path).unwrap();
     database::migrate(&mut db).unwrap();
     let op = |r| catalog.handle(&storage, r).unwrap();
-    let library = op(Request::Create { name: "A".into() })
-        .as_str()
-        .unwrap()
-        .to_string();
     let config = || config(Kind::Smb, "smb://nas/Shelf");
     let preview = browse(&storage, &config()).unwrap();
     assert_eq!(preview["folders"], json!(["Gedichte"]));
+    let create = || Request::CreateWithSource {
+        name: "A".into(),
+        source: crate::catalog::InitialSource::Network {
+            name: "Share".into(),
+            config: Box::new(config()),
+        },
+    };
+    storage.offline.store(true, Ordering::Relaxed);
+    assert!(catalog.handle(&storage, create()).is_err());
+    assert_eq!(op(Request::List), json!([]));
+    storage.offline.store(false, Ordering::Relaxed);
+    let library = op(create()).as_str().unwrap().to_string();
     let connect = || Request::ConnectNetwork {
         library: library.clone(),
         name: "Share".into(),
         config: Box::new(config()),
     };
-    let report = op(connect());
+    let report = op(Request::Scan {
+        library: library.clone(),
+        mode: Mode::Refresh,
+    });
     assert_eq!(report["added"], 1);
     assert_eq!(report["unsupported"], 1);
     assert!(matches!(
@@ -314,6 +325,7 @@ fn smb_system_source_survives_refresh_failures_and_disconnect() {
     finish();
     assert!(path.exists());
     op(Request::Configure {
+        name: "A".into(),
         library: library.clone(),
         recursive: true,
         copy: false,

@@ -4,10 +4,10 @@ A library can combine local files, directories and several read-only network fol
 
 ## Connect a folder
 
-1. Open **Libraries**. Find the destination library or create one. On its card, check the subfolder option in **Library settings**. The copy setting applies to local sources only.
-2. Select **Network folders** on the same card. If a folder is already connected, choose **Add another source**. Select the provider and follow the instructions below. Use only a server or share you trust.
+1. Open **Libraries**. For a new library, select **New library**, enter its name and choose **Add network folder**. New libraries include subfolders by default.
+2. For an existing library, open its three-dot menu. **Edit library** contains the subfolder option. Choose **Network folders** from the menu, then **Add another source** if already connected. Select a provider and follow the instructions below. Use only a server or share you trust.
 3. Optionally enter a subfolder such as `Books/Travel` with plain names separated by slashes. Choose **Browse folders**. Select a child folder to enter it. **Up one level** returns towards the starting server address. The count covers recognized filename extensions in the displayed directory before validation.
-4. Check the destination library and whether subfolders are included. Give the source a recognizable display name. Choose **Add folder** to save the connection and start indexing. Android SMB uses the system picker instead.
+4. Check the destination library and whether subfolders are included. Give the source a recognizable display name. For a new library, choose **Use selection**, then **Create library**. For an existing library, choose **Add folder**. Android SMB opens the system picker when you confirm.
 5. Use **Refresh** in the library to check all sources again. Cancellation keeps indexed entries. A blocked OS or network call must return before cancellation can finish. Refresh after an interruption.
 
 | Provider | Address and access |

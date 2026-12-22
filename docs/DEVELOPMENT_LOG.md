@@ -1,5 +1,11 @@
 # Development log
 
+## 2026-12-22 · Library editor · Unreleased
+
+On `codex/library-editor`, moved local and network source selection into creation. Each library now has a three-dot menu. The editor saves its name and settings in one operation. A new library and its optional first source are committed together before indexing. See the [editor report](stages/library-editor.md) for behavior, screenshots and remaining device checks.
+
+All 66 Rust tests, 30 Vitest checks and 102 Edge cases passed. The Windows test build succeeded. No Android device test or publication.
+
 ## 2026-12-22 · Private distribution · 0.1.0-beta.9
 
 Created `codex/release-0.1.0-beta.9` from 9ae8360. Build 17 at 9eba5d4a26e2 combines the collection overview, the persistent sidebar logo and the book detail progress bar. No schema or dependency changes were needed. The [release report](stages/beta-9.md) records package checks and outstanding device testing.

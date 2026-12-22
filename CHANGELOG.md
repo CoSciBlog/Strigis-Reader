@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Choose a local or network folder when creating a library. Indexing begins after confirmation.
+- Use the three-dot menu on each library to edit its name and settings, manage sources, refresh or confirm removal.
+
 ## 0.1.0-beta.9 (private prerelease)
 
 - Show a reading progress bar in book details with the latest saved percentage and a separate furthest position after backtracking.

@@ -1,6 +1,16 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import type { Status } from "../src/activity/data";
 import type { Action, Book, Location, NetworkSource } from "../src/catalog";
+
+async function menu(page: Page, german = false) {
+  await page
+    .getByRole("button", { name: german ? "Aktionen für Books" : "Actions for Books" })
+    .click();
+}
+async function edit(page: Page) {
+  await menu(page);
+  await page.getByRole("menuitem", { name: "Edit library" }).click();
+}
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -56,6 +66,18 @@ test.beforeEach(async ({ page }) => {
                   systemSmb: location.search.includes("android"),
                 },
               ];
+            case "createWithSource":
+              if (
+                r.source.kind !== "network" ||
+                r.source.config.path !== "Nord" ||
+                r.source.config.password !== "synthetic-value"
+              )
+                throw Error("network");
+              document.body.dataset.created = r.name;
+              return "new";
+            case "scan":
+              document.body.dataset.scan = r.library;
+              return { busy: false, visited: 2 };
             case "configure":
               evictFinished = r.evictFinished;
               return;
@@ -97,7 +119,8 @@ test("browse a network directory, index, reopen and disconnect without retaining
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/#libraries");
-  const button = page.getByRole("button", { name: /Network folders/ });
+  const button = page.getByRole("menuitem", { name: /Network folders/ });
+  await menu(page);
   await button.click();
   const sheet = page.getByRole("dialog");
   await sheet.getByLabel("Server address").fill("https://cloud.example");
@@ -117,12 +140,15 @@ test("browse a network directory, index, reopen and disconnect without retaining
   await sheet.getByLabel("Display name (optional)").fill("North");
   await sheet.getByRole("button", { name: "Add folder" }).click();
   await expect(sheet).not.toBeVisible();
-  await page.getByText("Library settings", { exact: true }).click();
+  await edit(page);
   const evict = page.getByRole("checkbox", { name: /Remove cached network copies/ });
   await expect(evict).not.toBeChecked();
   await evict.check();
-  await expect(evict).toBeEnabled();
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await edit(page);
   await expect(evict).toBeChecked();
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await menu(page);
   await button.click();
   await expect(sheet.getByText("North", { exact: true })).toBeVisible();
   await sheet.getByText("Add another source").click();
@@ -141,7 +167,8 @@ test("German provider switching, error handling, FTP consent and the system fold
   await page.addInitScript(() => Object.defineProperty(navigator, "language", { value: "de-DE" }));
   await page.goto("/?android#libraries");
   const sheet = page.getByRole("dialog");
-  await page.getByRole("button", { name: "Netzwerkordner" }).click();
+  await menu(page, true);
+  await page.getByRole("menuitem", { name: "Netzwerkordner" }).click();
   const provider = sheet.locator("select");
   await provider.selectOption("webdav");
   await sheet.getByLabel("Serveradresse").fill("https://server.bad");
@@ -164,7 +191,8 @@ test("German provider switching, error handling, FTP consent and the system fold
   await expect(sheet.getByLabel("Serveradresse")).toHaveCount(0);
   await sheet.getByRole("button", { name: "SMB-Ordner auswählen" }).click();
   await expect(sheet).not.toBeVisible();
-  await page.getByRole("button", { name: /Netzwerkordner/ }).click();
+  await menu(page, true);
+  await page.getByRole("menuitem", { name: /Netzwerkordner/ }).click();
   await expect(sheet.getByText("SMB", { exact: true }).first()).toBeVisible();
 });
 
@@ -189,10 +217,10 @@ test("marking a cached book Finished updates availability without closing its de
   page,
 }) => {
   await page.goto("/?cached#libraries");
-  await page.getByText("Library settings", { exact: true }).click();
+  await edit(page);
   const evict = page.getByRole("checkbox", { name: /Remove cached network copies/ });
   await evict.check();
-  await expect(evict).toBeEnabled();
+  await page.getByRole("button", { name: "Save changes" }).click();
   await page.getByRole("link", { name: "Books", exact: true }).click();
   const card = page.locator("article").filter({ hasText: "Shore" });
   await expect(card).toContainText("Available offline");
@@ -205,4 +233,28 @@ test("marking a cached book Finished updates availability without closing its de
   await expect(details.getByText("Downloads when opened")).toBeVisible();
   await expect(card).toContainText("Network folder");
   await expect(card).not.toContainText("Available offline");
+});
+
+test("stage a network source and commit only when the new library is confirmed", async ({
+  page,
+}) => {
+  await page.goto("/#libraries");
+  const create = page.getByRole("dialog", { name: "New library" });
+  const sheet = page.getByRole("dialog", { name: "Network folders" });
+  await page.getByRole("button", { name: "New library" }).click();
+  await create.getByRole("textbox").fill("Travel");
+  await create.getByRole("button", { name: "Add network folder" }).click();
+  await sheet.getByLabel("Server address").fill("https://cloud.example");
+  await sheet.getByLabel("Username").fill("demo");
+  await sheet.getByLabel("Password", { exact: true }).fill("synthetic-value");
+  await sheet.getByRole("button", { name: "Browse folders" }).click();
+  await sheet.getByRole("button", { name: "Nord" }).click();
+  await sheet.getByRole("button", { name: "Use selection" }).click();
+  await expect(sheet).not.toBeVisible();
+  await expect(create).toContainText("Nord");
+  await expect(page.locator("body")).not.toHaveAttribute("data-created", /.+/);
+  await create.getByRole("button", { name: "Create library" }).click();
+  await expect(page.locator("body")).toHaveAttribute("data-created", "Travel");
+  await expect(page.locator("body")).toHaveAttribute("data-scan", "new");
+  expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain("synthetic-value");
 });

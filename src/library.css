@@ -261,11 +261,6 @@
   min-height: var(--tap);
   width: fit-content;
 }
-.catalog .config p {
-  font-size: 0.92rem;
-  color: var(--secondary);
-  margin-top: 0.6rem;
-}
 .catalog .search {
   flex: 1 1 17rem;
   flex-wrap: nowrap;
@@ -543,28 +538,6 @@
   .catalog {
     gap: 0.55rem;
   }
-  .catalog .tools.sources {
-    display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 0.45rem;
-  }
-  .sources > button {
-    grid-column: span 2;
-  }
-  .sources > .network-source {
-    grid-column: span 4;
-    max-width: 100%;
-  }
-  .sources .chip,
-  .sources .action {
-    padding: 0.45rem;
-    gap: 0.3rem;
-    line-height: 1.15;
-    font-size: 0.9rem;
-  }
-  .sources > button:nth-child(-n + 2) {
-    grid-column: span 3;
-  }
   .catalog .browsing .chip span {
     display: none;
   }
@@ -589,9 +562,6 @@
   .results.grid,
   .results.gallery {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .catalog .tools.sources > button {
-    grid-column: 1 / -1;
   }
   .catalog .browsing select {
     flex-basis: 100%;

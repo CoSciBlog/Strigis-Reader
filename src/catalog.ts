@@ -27,6 +27,8 @@ export interface NetworkConfig {
   password: string;
   allowPlainFtp: boolean;
 }
+export type InitialSource =
+  { kind: "folder"; ticket: string } | { kind: "network"; name: string; config: NetworkConfig };
 export interface FolderRoot extends Named {
   network: number;
   paths: string[];
@@ -110,7 +112,9 @@ export type Action =
   | { op: "connectNetwork"; library: string; name: string; config: NetworkConfig }
   | { op: "disconnectNetwork"; library: string; source: string }
   | { op: "create"; name: string }
-  | { op: "rename"; library: string; name: string }
+  | { op: "pickFolder" }
+  | { op: "discardFolder"; ticket: string }
+  | { op: "createWithSource"; name: string; source: InitialSource }
   | { op: "renameCollection"; id: string; name: string }
   | { op: "collectionBooks"; library: string; id: string }
   | { op: "candidates"; id: string }
@@ -120,7 +124,14 @@ export type Action =
   | { op: "list" | "status" | "cancel" | "home" | "resume" }
   | { op: "scan"; library: string; mode: ScanMode }
   | { op: "relink"; file: string }
-  | { op: "configure"; library: string; recursive: boolean; copy: boolean; evictFinished: boolean }
+  | {
+      op: "configure";
+      library: string;
+      name: string;
+      recursive: boolean;
+      copy: boolean;
+      evictFinished: boolean;
+    }
   | { op: "save"; book: string; data: Metadata }
   | { op: "prefer"; book: string; file: string }
   | { op: "details" | "reset" | "cover"; book: string }

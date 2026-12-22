@@ -97,9 +97,7 @@ const extraFields = [
 ] as const;
 const edit = ref(false);
 const modal = ref<HTMLDialogElement>();
-const intent = ref<
-  "create" | "rename" | "collection" | "remove" | "renameCollection" | "deleteCollection"
->("create");
+const intent = ref<"collection" | "remove" | "renameCollection" | "deleteCollection">("collection");
 const name = ref("");
 const filters = reactive({
   search: "",
@@ -268,6 +266,15 @@ async function load(id = library.value, reusePending = false) {
     assign.value = collections.value[0]?.id ?? "";
   page.value = Math.min(page.value, Math.max(0, Math.ceil(entries.value / count) - 1));
 }
+async function librarySaved(scanId?: string) {
+  problem.value = "";
+  try {
+    await load();
+    if (scanId) await run({ op: "scan", library: scanId, mode: "refresh" });
+  } catch (e) {
+    error(e);
+  }
+}
 async function run(action: Action) {
   if (busy.value) return;
   busy.value = true;
@@ -314,11 +321,6 @@ async function run(action: Action) {
 }
 function confirm() {
   switch (intent.value) {
-    case "create":
-      return run({ op: "create", name: name.value });
-    case "rename":
-      if (editing.value) return run({ op: "rename", library: editing.value.id, name: name.value });
-      return;
     case "remove":
       if (editing.value) return run({ op: "remove", library: editing.value.id });
       return;
@@ -491,7 +493,9 @@ onUnmounted(stop);
         :progress="progress"
         :problem="problem"
         :submit="run"
-        @manage="show"
+        @remove="show('remove', $event)"
+        @saved="librarySaved"
+        @error="error"
         @clear="problem = ''"
       />
       <section v-else-if="loaded && inCollections && !collection" class="welcome panel">

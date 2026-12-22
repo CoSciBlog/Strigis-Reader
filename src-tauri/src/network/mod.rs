@@ -238,13 +238,13 @@ pub fn browse(storage: &dyn Storage, config: &Config) -> Result<Value> {
     Ok(json!({"folders":folders,"books":count}))
 }
 
-pub fn connect(
-    db: &mut Connection,
-    storage: &dyn Storage,
-    library: &str,
-    name: &str,
+pub struct ConnectionDraft {
+    name: String,
     config: Config,
-) -> Result<String> {
+}
+
+// Finish system pickers and network calls before starting a catalog write transaction.
+pub fn prepare(storage: &dyn Storage, name: &str, config: Config) -> Result<ConnectionDraft> {
     let name = name.trim();
     if component(name).is_err() || name.len() > 160 {
         return Err(Failure("name"));
@@ -268,6 +268,19 @@ pub fn connect(
     if client.list(&client.root())?.len() > PAGE_LIMIT {
         return Err(LIMIT);
     }
+    Ok(ConnectionDraft {
+        name: name.into(),
+        config,
+    })
+}
+
+pub fn connect(
+    tx: &rusqlite::Transaction<'_>,
+    storage: &dyn Storage,
+    library: &str,
+    draft: ConnectionDraft,
+) -> Result<String> {
+    let ConnectionDraft { name, config } = draft;
     let source = id();
     let key = serde_json::to_vec(&(
         config.provider,
@@ -288,7 +301,6 @@ pub fn connect(
         config,
     };
     let sealed = storage.vault(true, &serde_json::to_string(&record).map_err(|_| BAD)?)?;
-    let tx = db.transaction()?;
     if tx.execute(
         "INSERT OR IGNORE INTO sources VALUES(?,?,?,?,1,1)",
         params![source, library, locator, format!("{name}/")],
@@ -300,7 +312,6 @@ pub fn connect(
         "INSERT INTO network_folders VALUES(?,?,?)",
         params![source, provider.as_str(), sealed],
     )?;
-    tx.commit()?;
     Ok(source)
 }
 

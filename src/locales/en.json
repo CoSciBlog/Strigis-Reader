@@ -590,7 +590,17 @@
       "busy": "A library operation is in progress. Try again when it finishes.",
       "invalid": "Some files could not be validated. Check for damaged, encrypted or oversized books."
     },
-    "rename": "Rename library",
+    "editLibrary": "Edit library",
+    "actionsFor": "Actions for {name}",
+    "chooseFolder": "Choose folder",
+    "addNetwork": "Add network folder",
+    "sourceLabel": "Source (optional)",
+    "clearSource": "Clear selection",
+    "localFolder": "Local folder",
+    "selectSource": "Use selection",
+    "createLibrary": "Create library",
+    "creating": "Creating library…",
+    "smbOnCreate": "Choose the SMB folder in the system picker when you create the library.",
     "overview": "All libraries",
     "librariesCount": "{count} library | {count} libraries",
     "unavailable": "This library is no longer available."

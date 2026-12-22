@@ -19,12 +19,20 @@ use std::{
 };
 use tauri::Manager;
 
+struct PickedFolder {
+    ticket: String,
+    uri: String,
+    label: String,
+}
+
 pub struct Catalog {
     pub path: PathBuf,
     pub local: PathBuf,
     pub progress: Mutex<Progress>,
     pub cancel: AtomicBool,
     pub writer: Mutex<()>,
+    // Only the native picker can supply a locator. The webview gets a single-use ticket.
+    pending_folder: Mutex<Option<PickedFolder>>,
 }
 impl Catalog {
     pub fn new(path: PathBuf) -> Self {
@@ -37,6 +45,7 @@ impl Catalog {
             progress: Mutex::default(),
             cancel: AtomicBool::new(false),
             writer: Mutex::default(),
+            pending_folder: Mutex::default(),
         }
     }
     pub fn network_cache(&self) -> PathBuf {
@@ -82,15 +91,20 @@ pub enum Request {
     Create {
         name: String,
     },
-    Rename {
-        library: String,
+    PickFolder,
+    DiscardFolder {
+        ticket: String,
+    },
+    CreateWithSource {
         name: String,
+        source: InitialSource,
     },
     Remove {
         library: String,
     },
     Configure {
         library: String,
+        name: String,
         recursive: bool,
         copy: bool,
         #[serde(rename = "evictFinished", default)]
@@ -158,6 +172,17 @@ pub enum Request {
         books: Vec<String>,
         collection: String,
         enabled: bool,
+    },
+}
+#[derive(Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum InitialSource {
+    Folder {
+        ticket: String,
+    },
+    Network {
+        name: String,
+        config: Box<network::Config>,
     },
 }
 #[derive(Clone, Deserialize, PartialEq)]
@@ -248,7 +273,7 @@ fn valid_name(name: &str) -> Result<&str> {
     Ok(name)
 }
 
-fn insert_name(db: &Connection, library: Option<&str>, name: &str) -> Result<Value> {
+fn insert_name(db: &Connection, library: Option<&str>, name: &str) -> Result<String> {
     let name = valid_name(name)?;
     let key = id();
     let inserted = if let Some(lib) = library {
@@ -265,7 +290,7 @@ fn insert_name(db: &Connection, library: Option<&str>, name: &str) -> Result<Val
     if inserted == 0 {
         return Err(Failure("name"));
     }
-    Ok(json!(key))
+    Ok(key)
 }
 
 pub fn index(db: &Connection, book: &str) -> Result<()> {
@@ -320,6 +345,24 @@ impl Catalog {
     pub fn handle(&self, storage: &dyn Storage, req: Request) -> Result<Value> {
         use Request::*;
         match req {
+            PickFolder => {
+                let _guard = self.writer.try_lock().map_err(|_| Failure("busy"))?;
+                let Some(uri) = storage.pick("folder")?.into_iter().next() else {
+                    return Ok(Value::Null);
+                };
+                let ticket = id();
+                let label = storage.label(&uri);
+                let result = json!({"ticket":ticket,"label":label.trim_end_matches('/')});
+                *self.pending_folder.lock().unwrap() = Some(PickedFolder { ticket, uri, label });
+                return Ok(result);
+            }
+            DiscardFolder { ticket } => {
+                self.pending_folder
+                    .lock()
+                    .unwrap()
+                    .take_if(|folder| folder.ticket == ticket);
+                return Ok(Value::Null);
+            }
             Status => return Ok(json!(*self.progress.lock().unwrap())),
             Cancel => {
                 self.cancel.store(true, Ordering::Relaxed);
@@ -431,17 +474,39 @@ impl Catalog {
         }
         let _guard = self.writer.try_lock().map_err(|_| Failure("busy"))?;
         match req {
-            Create { name } => return insert_name(&db, None, &name),
-            Collection { library, name } => return insert_name(&db, Some(&library), &name),
-            Rename { library, name } => {
+            Create { name } => return insert_name(&db, None, &name).map(Value::String),
+            Collection { library, name } => {
+                return insert_name(&db, Some(&library), &name).map(Value::String);
+            }
+            CreateWithSource { name, source } => {
                 let name = valid_name(&name)?;
-                if db.execute(
-                    "UPDATE OR IGNORE libraries SET name=? WHERE id=?",
-                    params![name, library],
-                )? == 0
-                {
-                    return Err(Failure("name"));
-                }
+                let library = match source {
+                    InitialSource::Folder { ticket } => {
+                        let mut pending = self.pending_folder.lock().unwrap();
+                        let folder = pending
+                            .as_ref()
+                            .filter(|folder| folder.ticket == ticket)
+                            .ok_or(Failure("cancelled"))?;
+                        let tx = db.transaction()?;
+                        let library = insert_name(&tx, None, name)?;
+                        tx.execute(
+                            "INSERT INTO sources VALUES(?,?,?,?,1,0)",
+                            params![id(), library, folder.uri, folder.label],
+                        )?;
+                        tx.commit()?;
+                        *pending = None;
+                        library
+                    }
+                    InitialSource::Network { name: label, config } => {
+                        let draft = network::prepare(storage, &label, *config)?;
+                        let tx = db.transaction()?;
+                        let library = insert_name(&tx, None, name)?;
+                        network::connect(&tx, storage, &library, draft)?;
+                        tx.commit()?;
+                        library
+                    }
+                };
+                return Ok(Value::String(library));
             }
             Remove { library } => {
                 db.execute("DELETE FROM libraries WHERE id=?", [library])?;
@@ -460,14 +525,17 @@ impl Catalog {
             }
             Configure {
                 library,
+                name,
                 recursive,
                 copy,
                 evict_finished,
             } => {
-                db.execute(
-                    "UPDATE libraries SET recursive=?,copy=?,evict_finished=? WHERE id=?",
-                    params![recursive, copy, evict_finished, library],
-                )?;
+                if db.execute(
+                    "UPDATE OR IGNORE libraries SET name=?,recursive=?,copy=?,evict_finished=? WHERE id=?",
+                    params![valid_name(&name)?, recursive, copy, evict_finished, library],
+                )? == 0 {
+                    return Err(Failure("name"));
+                }
             }
             Scan { library, mode } => {
                 return scan::start(self, &mut db, storage, &library, mode, None);
@@ -479,7 +547,10 @@ impl Catalog {
                 name,
                 config,
             } => {
-                let source = network::connect(&mut db, storage, &library, &name, *config)?;
+                let draft = network::prepare(storage, &name, *config)?;
+                let tx = db.transaction()?;
+                let source = network::connect(&tx, storage, &library, draft)?;
+                tx.commit()?;
                 return scan::start(
                     self,
                     &mut db,

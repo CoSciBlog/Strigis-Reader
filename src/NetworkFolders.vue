@@ -13,13 +13,18 @@ import {
 } from "./catalog";
 
 const props = defineProps<{
-  library: Library;
+  library?: Library;
+  draftName?: string;
+  systemSmb?: boolean;
   busy: boolean;
   progress?: Progress;
-  problem: string;
-  submit: (action: Action) => Promise<void>;
+  problem?: string;
+  submit?: (action: Action) => Promise<void>;
 }>();
-const emit = defineEmits<{ clear: [] }>();
+const emit = defineEmits<{
+  clear: [];
+  select: [name: string, config: NetworkConfig];
+}>();
 const { t, te, locale } = useI18n();
 const labelId = useId();
 const dialog = ref<HTMLDialogElement>();
@@ -41,8 +46,10 @@ const listing = ref<{ folders: string[]; books: number }>();
 const panel = ref<HTMLElement>();
 const removing = ref<NetworkSource>();
 const adding = ref(true);
-const saved = computed(() => props.library.network ?? []);
-const system = computed(() => form.provider === "smb" && props.library.systemSmb);
+const saved = computed(() => props.library?.network ?? []);
+const recursive = computed(() => props.library?.recursive ?? true);
+const systemSmb = computed(() => props.library?.systemSmb ?? props.systemSmb);
+const system = computed(() => form.provider === "smb" && systemSmb.value);
 const parts = computed(() => form.path.split("/").filter(Boolean));
 const ready = computed(
   () =>
@@ -129,36 +136,37 @@ async function grant() {
     failure(e);
   }
 }
+function open() {
+  reset();
+  dialog.value?.showModal();
+}
+defineExpose({ open });
 async function connect() {
   if (!ready.value) return;
   if (!listing.value && !system.value) return inspect(form.path);
+  const displayName = name.value.trim() || suggested.value;
+  if (!props.library || !props.submit) {
+    emit("select", displayName, { ...form });
+    dialog.value?.close();
+    return;
+  }
   await props.submit({
     op: "connectNetwork",
     library: props.library.id,
-    name: name.value.trim() || suggested.value,
+    name: displayName,
     config: { ...form },
   });
   await nextTick();
   if (!props.problem) dialog.value?.close();
 }
 async function remove(source: string) {
+  if (!props.library || !props.submit) return;
   await props.submit({ op: "disconnectNetwork", library: props.library.id, source });
   await nextTick();
   if (!props.problem) reset();
 }
 </script>
 <template>
-  <button
-    type="button"
-    class="chip network-source"
-    :disabled="busy"
-    @click="
-      reset();
-      dialog?.showModal();
-    "
-  >
-    <Cloud />{{ t("net.title") }}<span v-if="saved.length">({{ saved.length }})</span>
-  </button>
   <dialog
     ref="dialog"
     class="network-dialog"
@@ -191,7 +199,7 @@ async function remove(source: string) {
           </button>
         </div>
       </template>
-      <template v-else-if="!adding">
+      <template v-else-if="!adding && library">
         <p>{{ t("net.saved", { library: library.name }) }}</p>
         <div v-for="source of saved" :key="source.id" class="tools network-row">
           <Folder />
@@ -263,13 +271,7 @@ async function remove(source: string) {
               <label v-if="form.provider === 'ftp'" class="network-plain"
                 ><input type="checkbox" v-model="form.allowPlainFtp">{{ t("net.plain") }}</label
               >
-              <button
-                type="button"
-                v-if="library.systemSmb"
-                class="chip"
-                :disabled="access"
-                @click="grant"
-              >
+              <button type="button" v-if="systemSmb" class="chip" :disabled="access" @click="grant">
                 {{ t(access ? "net.granted" : "net.grant") }}
               </button>
             </template>
@@ -306,7 +308,7 @@ async function remove(source: string) {
             >
               <p role="status">
                 {{
-                  !listing.books && listing.folders.length && library.recursive
+                  !listing.books && listing.folders.length && recursive
                     ? t("net.nested")
                     : t("net.found", { count: listing.books }, listing.books)
                 }}
@@ -326,8 +328,8 @@ async function remove(source: string) {
             }}<input type="text" v-model="name" maxlength="100" :placeholder="suggested"></label
           >
           <p v-if="listing || system" class="network-hint">
-            {{ t("net.offline", { library: library.name }) }}
-            {{ t(library.recursive ? "net.deep" : "net.shallow") }}
+            {{ t("net.offline", { library: library?.name || draftName || t("shelf.create") }) }}
+            {{ t(recursive ? "net.deep" : "net.shallow") }}
           </p>
         </fieldset>
         <div v-if="busy" class="tools" role="status">
@@ -353,13 +355,15 @@ async function remove(source: string) {
           <button class="action" type="submit" :disabled="!ready">
             {{
               t(
-                system
-                  ? "net.pick"
-                  : loading
-                    ? "net.loading"
-                    : listing
-                      ? "net.connect"
-                      : "net.browse",
+                !library && (system || listing)
+                  ? "shelf.selectSource"
+                  : system
+                    ? "net.pick"
+                    : loading
+                      ? "net.loading"
+                      : listing
+                        ? "net.connect"
+                        : "net.browse",
               )
             }}
           </button>

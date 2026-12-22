@@ -34,9 +34,9 @@ Choose **Download update** and keep the view open. The app checks the size and S
 
 ## Create a library
 
-Open **Libraries** from the sidebar or bottom bar. The overview lists each library and its book count. Select **New library**, enter a unique name and confirm. Use the pencil to rename a library. The trash button asks for confirmation before removing local catalog and reading data. Original files and imported copies remain on disk.
+Open **Libraries** from the sidebar or bottom bar. The overview lists each library and its book count. Select **New library**, enter a unique name and optionally use **Choose folder** or **Add network folder**. Confirm with **Create library** to save the library and index the selected source. You can also start with an empty library.
 
-Use **Add files**, **Add folder** or **Network folders** on the desired library’s card. Expand **Library settings** on the same card to configure recursive scans, copies of new local sources and cleanup of finished network books. The default keeps local files in place. Select the library name to open it. **All libraries** returns to the overview.
+Open the three-dot menu beside a library to add more files or folders, manage network connections or refresh the index. **Edit library** lets you change its name, include subfolders, copy new local sources into app storage or clear cached copies of finished network books. Select **Save changes** to apply your choices. **Remove library** asks for confirmation before removing local catalog and reading data. Original files and imported copies remain on disk. Select the library name to open it. **All libraries** returns to the overview.
 
 For Nextcloud, HTTPS WebDAV, passive FTP or SMB, see [network folder setup](docs/NETWORK_FOLDERS.md). Refresh lists filenames without downloading books. The first open retrieves the file and reads metadata and artwork. Later opens work offline. To reclaim space, enable **Remove cached network copies when marked as Finished** in that library’s settings and set the status in the book details. Existing imports are preserved. FTP is unencrypted and requires explicit consent. SMB uses the Windows account or a compatible Android document provider.
 

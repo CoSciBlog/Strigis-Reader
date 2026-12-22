@@ -24,7 +24,7 @@ test("manage libraries in the German overview and browse a shelf without import 
           if (cmd !== "library") return null;
           switch (r.op) {
             case "list":
-              return libraries;
+              return structuredClone(libraries);
             case "status":
               return { busy: false };
             case "books":
@@ -33,18 +33,29 @@ test("manage libraries in the German overview and browse a shelf without import 
             case "scan":
               document.body.dataset.scan = `${r.library}/${r.mode}`;
               return { busy: false, visited: 1, added: 1 };
+            case "pickFolder":
+              return { ticket: "local", label: "Bücher" };
+            case "discardFolder":
+              document.body.dataset.discard = r.ticket;
+              return;
+            case "createWithSource":
+              if (r.source.kind !== "folder" || r.source.ticket !== "local") throw Error("folder");
+              document.body.dataset.source = r.source.ticket;
+              libraries.push({ id: "three", name: r.name, bookCount: 0, copy: 0, recursive: 1 });
+              return "three";
             case "create":
               libraries.push({ id: "three", name: r.name, bookCount: 0, copy: 0, recursive: 1 });
               return "three";
             case "configure": {
+              if (libraries.some((l) => l.name === r.name && l.id !== r.library)) throw "name";
               const row = libraries.find((l) => l.id === r.library);
-              if (row) row.recursive = Number(r.recursive);
-              return;
-            }
-            case "rename": {
-              if (libraries.some((l) => l.name === r.name)) throw "name";
-              const row = libraries.find((l) => l.id === r.library);
-              if (row) row.name = r.name;
+              if (row)
+                Object.assign(row, {
+                  name: r.name,
+                  recursive: Number(r.recursive),
+                  copy: Number(r.copy),
+                  evictFinished: Number(r.evictFinished),
+                });
               return;
             }
             case "remove":
@@ -74,23 +85,56 @@ test("manage libraries in the German overview and browse a shelf without import 
     await page.screenshot({
       path: `${process.env.STRIGIS_SCREENSHOTS}/overview-${info.project.name}.png`,
     });
-  await row.getByRole("button", { name: "Dateien hinzufügen" }).click();
+  const kebab = row.getByRole("button", { name: "Aktionen für Sachbücher" });
+  const action = (name: string) => page.getByRole("menuitem", { name });
+  await expect(row.getByRole("button")).toHaveCount(1);
+  await expect(page.getByText("Bibliothekseinstellungen")).toHaveCount(0);
+  await kebab.click();
+  await expect(action("Bibliothek bearbeiten")).toBeFocused();
+  if (process.env.STRIGIS_SCREENSHOTS)
+    await page.screenshot({
+      path: `${process.env.STRIGIS_SCREENSHOTS}/menu-${info.project.name}.png`,
+    });
+  await page.keyboard.press("End");
+  await expect(action("Bibliothek entfernen")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(kebab).toBeFocused();
+  await kebab.click();
+  await page.getByRole("heading", { name: "Bibliotheken" }).click();
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  await kebab.click();
+  await action("Dateien hinzufügen").click();
   await expect(page.locator("body")).toHaveAttribute("data-scan", "two/files");
-  await row.getByRole("button", { name: "Ordner hinzufügen" }).click();
+  await kebab.click();
+  await action("Ordner hinzufügen").click();
   await expect(page.locator("body")).toHaveAttribute("data-scan", "two/folder");
-  await row.getByText("Bibliothekseinstellungen").click();
-  const recursive = row.getByRole("checkbox", { name: "Unterordner einbeziehen" });
-  await recursive.uncheck();
-  await expect(recursive).toBeEnabled();
-  await expect(recursive).not.toBeChecked();
-  await row.getByRole("button", { name: "Bibliothek umbenennen" }).click();
+  await kebab.click();
+  await action("Bibliothek bearbeiten").click();
+  await expect(dialog.getByText("Bibliothekseinstellungen")).toBeVisible();
+  const recursive = dialog.getByRole("checkbox", { name: "Unterordner einbeziehen" });
   const input = dialog.getByRole("textbox");
   await expect(input).toHaveValue("Sachbücher");
+  await recursive.uncheck();
+  await input.fill("Nicht speichern");
+  await dialog.getByRole("button", { name: "Abbrechen" }).click();
+  await kebab.click();
+  await action("Bibliothek bearbeiten").click();
+  await expect(recursive).toBeChecked();
+  await expect(input).toHaveValue("Sachbücher");
+  if (process.env.STRIGIS_SCREENSHOTS)
+    await page.screenshot({
+      path: `${process.env.STRIGIS_SCREENSHOTS}/edit-${info.project.name}.png`,
+    });
+  await recursive.uncheck();
   await input.fill("Romane");
-  await dialog.getByRole("button", { name: "Bibliothek umbenennen" }).click();
+  await button("Änderungen speichern").click();
   await expect(dialog.getByRole("alert")).toBeVisible();
   await input.fill("Fachbücher");
-  await dialog.getByRole("button", { name: "Bibliothek umbenennen" }).click();
+  await button("Änderungen speichern").click();
+  await button("Aktionen für Fachbücher").click();
+  await action("Bibliothek bearbeiten").click();
+  await expect(recursive).not.toBeChecked();
+  await dialog.getByRole("button", { name: "Abbrechen" }).click();
   await expect(link("Fachbücher")).toHaveAttribute("href", "#libraries/two");
   await link("Fachbücher").click();
   await expect(page.getByRole("searchbox")).toBeVisible();
@@ -100,14 +144,31 @@ test("manage libraries in the German overview and browse a shelf without import 
   ).toHaveCount(0);
   await link("Bibliotheken").click();
   await button("Neue Bibliothek").click();
+  await expect(button("Netzwerkordner hinzufügen")).toBeVisible();
+  await expect(dialog.getByRole("checkbox")).toHaveCount(0);
+  if (process.env.STRIGIS_SCREENSHOTS)
+    await page.screenshot({
+      path: `${process.env.STRIGIS_SCREENSHOTS}/create-${info.project.name}.png`,
+    });
+  await button("Ordner auswählen").click();
+  await expect(dialog).toContainText("Bücher");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("body")).toHaveAttribute("data-discard", "local");
+  await expect(rows).toHaveCount(2);
+  await button("Neue Bibliothek").click();
   await input.fill("Test");
-  await dialog.getByRole("button", { name: "Neue Bibliothek" }).click();
+  await button("Ordner auswählen").click();
+  await button("Bibliothek erstellen").click();
+  await expect(page.locator("body")).toHaveAttribute("data-source", "local");
+  await expect(page.locator("body")).toHaveAttribute("data-scan", "three/refresh");
   await expect(rows).toHaveCount(3);
-  const remove = rows.last().getByRole("button", { name: "Bibliothek entfernen" });
+  const remove = action("Bibliothek entfernen");
+  await button("Aktionen für Test").click();
   await remove.click();
   await expect(dialog).toContainText("Test");
   await dialog.getByRole("button", { name: "Abbrechen" }).click();
   await expect(rows).toHaveCount(3);
+  await button("Aktionen für Test").click();
   await remove.click();
   await dialog.getByRole("button", { name: "Bibliothek entfernen" }).click();
   await expect(rows).toHaveCount(2);

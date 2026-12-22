@@ -748,7 +748,17 @@
       "busy": "Ein Bibliotheksvorgang läuft. Versuche es danach erneut.",
       "invalid": "Einige Dateien konnten nicht geprüft werden. Prüfe, ob Bücher beschädigt, verschlüsselt oder zu groß sind."
     },
-    "rename": "Bibliothek umbenennen",
+    "editLibrary": "Bibliothek bearbeiten",
+    "actionsFor": "Aktionen für {name}",
+    "chooseFolder": "Ordner auswählen",
+    "addNetwork": "Netzwerkordner hinzufügen",
+    "sourceLabel": "Quelle (optional)",
+    "clearSource": "Auswahl entfernen",
+    "localFolder": "Lokaler Ordner",
+    "selectSource": "Auswahl übernehmen",
+    "createLibrary": "Bibliothek erstellen",
+    "creating": "Bibliothek wird erstellt …",
+    "smbOnCreate": "Den SMB-Ordner wählst du beim Erstellen im Systemdialog aus.",
     "overview": "Alle Bibliotheken",
     "librariesCount": "{count} Bibliothek | {count} Bibliotheken",
     "unavailable": "Diese Bibliothek ist nicht mehr verfügbar."

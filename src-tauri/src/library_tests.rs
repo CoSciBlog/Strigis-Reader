@@ -155,6 +155,7 @@ fn managed_files_and_independent_libraries() {
         .handle(
             &Native,
             Configure {
+                name: "棚".into(),
                 library: lib.clone(),
                 recursive: false,
                 evict_finished: false,
@@ -629,7 +630,10 @@ fn overview_renames_in_place_and_removes_only_the_selected_library() {
     })
     .unwrap();
     let rename = |name: &str| {
-        action(Rename {
+        action(Configure {
+            recursive: false,
+            copy: true,
+            evict_finished: true,
             library: env.lib.clone(),
             name: name.into(),
         })
@@ -637,6 +641,16 @@ fn overview_renames_in_place_and_removes_only_the_selected_library() {
     for name in [" ", " Second ", &"x".repeat(513)] {
         assert_eq!(rename(name).unwrap_err().0, "name");
     }
+    let unchanged = action(List).unwrap();
+    let row = unchanged
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|r| r["id"] == env.lib)
+        .unwrap();
+    assert_eq!(row["recursive"], 1);
+    assert_eq!(row["copy"], 0);
+    assert_eq!(row["evictFinished"], 0);
     rename("  Bücherregal  ").unwrap();
     let list = action(List).unwrap();
     let shelf = list
@@ -647,6 +661,9 @@ fn overview_renames_in_place_and_removes_only_the_selected_library() {
         .unwrap();
     assert_eq!(shelf["name"], "Bücherregal");
     assert_eq!(shelf["bookCount"], 1);
+    assert_eq!(shelf["recursive"], 0);
+    assert_eq!(shelf["copy"], 1);
+    assert_eq!(shelf["evictFinished"], 1);
     assert_eq!(before, env.books());
     action(Remove {
         library: env.lib.clone(),
@@ -657,4 +674,50 @@ fn overview_renames_in_place_and_removes_only_the_selected_library() {
     assert_eq!(remaining[0]["id"], other);
     assert_eq!(remaining[0]["bookCount"], 0);
     assert_eq!(fs::read_to_string(original).unwrap(), "A story");
+}
+
+#[test]
+fn picking_a_folder_is_private_cancellable_and_single_use() {
+    let env = Fixture::new();
+    let pick = || env.state.handle(&Pick(env.source()), PickFolder).unwrap();
+    let action = |r| env.state.handle(&Native, r);
+    let create = |choice: &Value, name: &str| {
+        action(
+            serde_json::from_value(json!({
+                "op":"createWithSource", "name":name,
+                "source":{"kind":"folder", "ticket":choice["ticket"]}
+            }))
+            .unwrap(),
+        )
+    };
+    let first = pick();
+    assert_eq!(first["label"], "Bücher");
+    assert!(
+        !first
+            .to_string()
+            .contains(env.dir.path().file_name().unwrap().to_str().unwrap())
+    );
+    action(DiscardFolder {
+        ticket: first["ticket"].as_str().unwrap().to_owned(),
+    })
+    .unwrap();
+    assert_eq!(create(&first, "Unused").unwrap_err().0, "cancelled");
+    let selection = pick();
+    assert_eq!(create(&selection, "棚").unwrap_err().0, "name");
+    assert_eq!(action(List).unwrap().as_array().unwrap().len(), 1);
+    fs::write(env.dir.path().join("Bücher/example.txt"), "A story").unwrap();
+    let library = create(&selection, "New")
+        .unwrap()
+        .as_str()
+        .unwrap()
+        .to_owned();
+    assert_eq!(create(&selection, "Again").unwrap_err().0, "cancelled");
+    assert_eq!(action(List).unwrap().as_array().unwrap().len(), 2);
+    let report = action(Scan {
+        library,
+        mode: Mode::Refresh,
+    })
+    .unwrap();
+    assert_eq!(report["added"], 1);
+    assert_eq!(env.books(), json!([]));
 }

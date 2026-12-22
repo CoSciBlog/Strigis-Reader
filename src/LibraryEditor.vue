@@ -1,0 +1,220 @@
+<script setup lang="ts">
+import { Cloud, Folder, Settings2, X } from "@lucide/vue";
+import { onMounted, onUnmounted, ref, shallowRef } from "vue";
+import { useI18n } from "vue-i18n";
+import { catalog, type InitialSource, type Library, type NetworkConfig } from "./catalog";
+import NetworkFolders from "./NetworkFolders.vue";
+
+const props = defineProps<{ library?: Library; systemSmb: boolean }>();
+const emit = defineEmits<{ close: []; saved: [scanId?: string]; error: [error: unknown] }>();
+const { t, te } = useI18n();
+const dialog = ref<HTMLDialogElement>();
+const network = ref<InstanceType<typeof NetworkFolders>>();
+const name = ref(props.library?.name ?? "");
+const options = ref({
+  recursive: !!props.library?.recursive,
+  copy: !!props.library?.copy,
+  evictFinished: !!props.library?.evictFinished,
+});
+const source = shallowRef<InitialSource>();
+const folderLabel = ref("");
+const busy = ref(false);
+const problem = ref("");
+const title = props.library ? "shelf.editLibrary" : "shelf.create";
+
+function failure(e: unknown) {
+  const key = `shelf.errors.${String(e)}`;
+  problem.value = t(te(key) ? key : "shelf.errors.io");
+}
+function clearSource() {
+  if (source.value?.kind === "folder") {
+    catalog({ op: "discardFolder", ticket: source.value.ticket }).catch((e) => emit("error", e));
+  }
+  source.value = undefined;
+  problem.value = "";
+}
+async function pickFolder() {
+  busy.value = true;
+  problem.value = "";
+  try {
+    const folder = await catalog<{ ticket: string; label: string } | null>({ op: "pickFolder" });
+    if (!folder) return;
+    source.value = { kind: "folder", ticket: folder.ticket };
+    folderLabel.value = folder.label || t("shelf.localFolder");
+  } catch (e) {
+    failure(e);
+  } finally {
+    busy.value = false;
+  }
+}
+function selectNetwork(label: string, config: NetworkConfig) {
+  problem.value = "";
+  source.value = { kind: "network", name: label, config };
+}
+async function save() {
+  if (busy.value || !name.value.trim()) return;
+  busy.value = true;
+  problem.value = "";
+  try {
+    let scanId: string | undefined;
+    if (props.library) {
+      await catalog({
+        op: "configure",
+        library: props.library.id,
+        name: name.value,
+        ...options.value,
+      });
+    } else if (source.value) {
+      scanId = await catalog<string>({
+        op: "createWithSource",
+        name: name.value,
+        source: source.value,
+      });
+      source.value = undefined;
+    } else {
+      await catalog({ op: "create", name: name.value });
+    }
+    dialog.value?.close();
+    emit("saved", scanId);
+  } catch (e) {
+    failure(e);
+  } finally {
+    busy.value = false;
+  }
+}
+onMounted(() => dialog.value?.showModal());
+onUnmounted(clearSource);
+</script>
+<template>
+  <dialog
+    ref="dialog"
+    class="library-editor"
+    :aria-label="t(title)"
+    @cancel="busy && $event.preventDefault()"
+    @close="emit('close')"
+  >
+    <form class="stack" @submit.prevent="save">
+      <h2>{{ t(title) }}</h2>
+      <label class="stack"
+        >{{ t("shelf.name") }}
+        <input type="text" v-model="name" required maxlength="100" :disabled="busy">
+      </label>
+      <section v-if="library" class="library-options stack">
+        <h3><Settings2 aria-hidden="true" />{{ t("shelf.config") }}</h3>
+        <div v-for="(_, key) in options" :key="key">
+          <label
+            ><input type="checkbox" v-model="options[key]" :disabled="busy">
+            {{ t(`shelf.${key}`) }}
+          </label>
+          <p v-if="key !== 'recursive'">
+            {{ t(key === "copy" ? "shelf.copyHint" : "shelf.cacheHint") }}
+          </p>
+        </div>
+      </section>
+      <section v-else class="stack">
+        <span>{{ t("shelf.sourceLabel") }}</span>
+        <template v-if="!source">
+          <button type="button" class="chip" :disabled="busy" @click="pickFolder">
+            <Folder aria-hidden="true" />{{ t("shelf.chooseFolder") }}
+          </button>
+          <button type="button" class="chip" :disabled="busy" @click="network?.open()">
+            <Cloud aria-hidden="true" />{{ t("shelf.addNetwork") }}
+          </button>
+        </template>
+        <div v-else class="panel tools choice">
+          <Folder v-if="source.kind === 'folder'" aria-hidden="true" />
+          <Cloud v-else aria-hidden="true" />
+          <strong class="grow">{{ source.kind === "folder" ? folderLabel : source.name }}</strong>
+          <button
+            type="button"
+            class="chip"
+            :aria-label="t('shelf.clearSource')"
+            :title="t('shelf.clearSource')"
+            :disabled="busy"
+            @click="clearSource"
+          >
+            <X />
+          </button>
+        </div>
+        <p v-if="systemSmb && source?.kind === 'network' && source.config.provider === 'smb'">
+          {{ t("shelf.smbOnCreate") }}
+        </p>
+      </section>
+      <p v-if="problem" role="alert" class="warning">{{ problem }}</p>
+      <div class="tools footer">
+        <button type="button" class="chip" :disabled="busy" @click="dialog?.close()">
+          {{ t("cancel") }}
+        </button>
+        <button type="submit" class="action" :disabled="busy || !name.trim()">
+          {{
+            t(library ? "shelf.save" : busy && source ? "shelf.creating" : "shelf.createLibrary")
+          }}
+        </button>
+      </div>
+    </form>
+  </dialog>
+  <NetworkFolders
+    v-if="!library"
+    ref="network"
+    :busy="busy"
+    :draft-name="name.trim()"
+    :system-smb="systemSmb"
+    @select="selectNetwork"
+  />
+</template>
+<style scoped>
+.library-editor {
+  width: min(31rem, 94vw);
+  max-height: 90dvh;
+  overflow-wrap: anywhere;
+}
+.library-editor label.stack,
+section.stack {
+  gap: 0.5rem;
+}
+.library-editor h3,
+.library-options label {
+  display: flex;
+  gap: 0.55rem;
+  align-items: center;
+}
+.library-options label {
+  align-items: flex-start;
+}
+.library-options input {
+  flex: none;
+  margin: 0.2rem 0 0;
+}
+.library-editor p:not(.warning) {
+  font-size: 0.9rem;
+  color: var(--secondary);
+}
+.library-editor .library-options p {
+  margin: 0.25rem 0 0 1.7rem;
+}
+.library-editor section > .chip {
+  justify-content: flex-start;
+  flex-wrap: nowrap;
+  text-align: left;
+}
+section svg {
+  color: var(--primary);
+}
+.choice {
+  padding: 0.5rem;
+}
+.footer {
+  justify-content: flex-end;
+  border-top: 1px solid var(--line);
+  padding-top: var(--gap);
+}
+@media (max-width: 440px) {
+  .library-editor {
+    padding: 1rem;
+  }
+  .footer button {
+    flex-grow: 1;
+    justify-content: center;
+  }
+}
+</style>

@@ -1,18 +1,12 @@
 <script setup lang="ts">
-import {
-  ChevronRight,
-  Files,
-  FolderPlus,
-  LibraryBig,
-  Pencil,
-  Plus,
-  RefreshCw,
-  Settings2,
-  Trash2,
-} from "@lucide/vue";
+import { ChevronRight, LibraryBig, Plus } from "@lucide/vue";
+import { computed, nextTick, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import type { Action, Library, Progress } from "./catalog";
+import LibraryActions from "./LibraryActions.vue";
+import LibraryEditor from "./LibraryEditor.vue";
 import NetworkFolders from "./NetworkFolders.vue";
+import { android } from "./reader/device";
 
 const props = defineProps<{
   libraries: Library[];
@@ -21,27 +15,27 @@ const props = defineProps<{
   progress?: Progress;
   submit: (action: Action) => Promise<void>;
 }>();
-defineEmits<{
-  manage: [action: "create" | "rename" | "remove", library?: Library];
+const emit = defineEmits<{
+  remove: [library: Library];
+  saved: [scanId?: string];
   clear: [];
+  error: [error: unknown];
 }>();
 const { t } = useI18n();
-const settings = ["recursive", "copy", "evictFinished"] as const;
-function configure(library: Library, field: (typeof settings)[number], event: Event) {
-  void props.submit({
-    op: "configure",
-    library: library.id,
-    recursive: !!library.recursive,
-    copy: !!library.copy,
-    evictFinished: !!library.evictFinished,
-    [field]: (event.target as HTMLInputElement).checked,
-  });
+const editor = ref<{ library?: Library }>();
+const network = ref<InstanceType<typeof NetworkFolders>>();
+const networkId = ref<string>();
+const target = computed(() => props.libraries.find((lib) => lib.id === networkId.value));
+async function showNetwork(id: string) {
+  networkId.value = id;
+  await nextTick();
+  network.value?.open();
 }
 </script>
 <template>
   <div class="tools">
     <strong class="grow">{{ t("shelf.librariesCount", libraries.length) }}</strong>
-    <button type="button" class="action" :disabled="busy" @click="$emit('manage', 'create')">
+    <button type="button" class="action" :disabled="busy" @click="editor = {}">
       <Plus aria-hidden="true" />{{ t("shelf.create") }}
     </button>
   </div>
@@ -61,89 +55,33 @@ function configure(library: Library, field: (typeof settings)[number], event: Ev
           </div>
           <ChevronRight aria-hidden="true" />
         </a>
-        <button
-          type="button"
-          class="chip"
-          :disabled="busy"
-          :title="t('shelf.rename')"
-          :aria-label="t('shelf.rename')"
-          @click="$emit('manage', 'rename', item)"
-        >
-          <Pencil aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          class="chip"
-          :disabled="busy"
-          :title="t('shelf.remove')"
-          :aria-label="t('shelf.remove')"
-          @click="$emit('manage', 'remove', item)"
-        >
-          <Trash2 aria-hidden="true" />
-        </button>
-      </div>
-      <div class="tools sources">
-        <button
-          type="button"
-          class="chip"
-          :disabled="busy"
-          @click="submit({ op: 'scan', library: item.id, mode: 'files' })"
-        >
-          <Files aria-hidden="true" />{{ t("shelf.files") }}
-        </button>
-        <button
-          type="button"
-          class="chip"
-          :disabled="busy"
-          @click="submit({ op: 'scan', library: item.id, mode: 'folder' })"
-        >
-          <FolderPlus aria-hidden="true" />{{ t("shelf.folderAdd") }}
-        </button>
-        <NetworkFolders
+        <LibraryActions
           :library="item"
           :busy="busy"
-          :progress="progress"
-          :problem="problem"
-          :submit="submit"
-          @clear="$emit('clear')"
+          @edit="editor = { library: item }"
+          @remove="emit('remove', item)"
+          @network="showNetwork(item.id)"
+          @scan="submit({ op: 'scan', library: item.id, mode: $event })"
         />
-        <button
-          type="button"
-          class="chip"
-          :disabled="busy"
-          :title="t('shelf.refresh')"
-          :aria-label="t('shelf.refresh')"
-          @click="submit({ op: 'scan', library: item.id, mode: 'refresh' })"
-        >
-          <RefreshCw />
-        </button>
       </div>
-      <details class="config">
-        <summary><Settings2 aria-hidden="true" />{{ t("shelf.config") }}</summary>
-        <div class="stack">
-          <label v-for="field in settings" :key="field">
-            <input
-              type="checkbox"
-              :checked="!!item[field]"
-              :disabled="busy"
-              @change="configure(item, field, $event)"
-            >
-            {{ t(`shelf.${field}`) }}
-          </label>
-        </div>
-        <p>{{ t("shelf.copyHint") }}</p>
-        <p>{{ t("shelf.cacheHint") }}</p>
-      </details>
     </li>
   </ul>
+  <LibraryEditor
+    v-if="editor"
+    :library="editor.library"
+    :system-smb="libraries[0]?.systemSmb ?? android"
+    @close="editor = undefined"
+    @saved="emit('saved', $event)"
+    @error="emit('error', $event)"
+  />
+  <NetworkFolders
+    v-if="target"
+    ref="network"
+    :library="target"
+    :busy="busy"
+    :progress="progress"
+    :problem="problem"
+    :submit="submit"
+    @clear="emit('clear')"
+  />
 </template>
-<style scoped>
-.sources {
-  border-top: 1px solid var(--line);
-  padding-top: 0.85rem;
-}
-.config .stack {
-  gap: 0.4rem;
-  margin-block: 0.4rem;
-}
-</style>

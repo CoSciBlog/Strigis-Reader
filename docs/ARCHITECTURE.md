@@ -46,7 +46,9 @@ The preferred file supplies the base metadata. A manual edit saves a complete lo
 
 ### Library overview
 
-The sidebar and bottom tab open `#libraries`. This route loads only the list operation with a per-library count of logical books. `LibraryOverview.vue` binds source actions, configuration and confirmation targets to each stable library ID. The native rename operation uses the same name validation and database uniqueness constraint as creation and updates only the library name. A library ID, its book IDs and its source credentials survive a rename.
+The sidebar and bottom tab open `#libraries`. This route loads only the list operation with a per-library count of logical books. `LibraryOverview.vue` binds source actions, configuration and confirmation targets to each stable library ID. The three-dot menu opens the library editor, source actions or the confirmation dialog. A single native update validates the name and saves all three settings together. A library ID, its book IDs and its source credentials survive a rename.
+
+`LibraryEditor.vue` stages one optional initial source. The local picker returns a display label and a single-use ticket. Its locator stays in native memory and cancellation discards the ticket. Network configuration stays in the dialog until confirmation. Creation registers the source and library in one transaction, using the existing platform vault for network credentials. The normal refresh runs after commit, so the user can resume an interrupted scan. Empty libraries and subsequent source additions remain supported.
 
 `#libraries/{library}` opens a shelf. Existing book and reader links keep their additional path segments. An invalid library ID shows a return link without opening an unrelated library. Favorites retains a library selector. File import, directory import and network source management are exclusive to the overview.
 
