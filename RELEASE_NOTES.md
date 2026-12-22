@@ -1,20 +1,19 @@
-# Strigis Reader 0.1.0-beta.13 · build 21
+# Strigis Reader 0.1.0-beta.14 · build 22
 
-**Private testing prerelease.** Back up your profile before upgrading. Schema 13 cannot be opened with beta.12. Existing sync accounts are paused so you can review sharing across all libraries.
+**Private testing prerelease.** Beta.14 uses the same database schema as beta.13. Back up your profile before upgrading. Existing reading preferences, accent color and sidebar choices are retained.
 
-## Synchronization
+## A faster route to your books
 
-- Choose an existing folder on Nextcloud or HTTPS WebDAV with **Browse folders** or enter the sync path directly. Use the same destination and encryption mode on both devices. Edit, enable and save one account to resume synchronization.
-- Pick the categories you want in a compact checklist. Reading progress, bookmarks and highlights are preselected for new accounts. Original book files and covers stay local.
-- Sync runs on startup, resume, opening and closing books, every minute of visible reading, and when bookmarks or highlights change. Windows waits up to six seconds at exit. Android attempts a final sync when the app goes into the background. Use **Sync now** before switching devices if connectivity is unreliable.
-- Books need matching content hashes. Open a network book to establish its identity. Duplicate copies across libraries are skipped to protect independent reading positions. Empty collections stay local. Existing accounts keep their remote filenames. For a legacy custom profile name, set up a new destination on both devices to pair with a fresh installation.
+- Open **Quick jump** in the header or press Ctrl+K. Search for a page, setting, library or collection. Move with the arrow keys, press Enter to open or Escape to dismiss. Matching ignores case and diacritics. Book searches stay in the library.
+- Resume from the Home banner with your current title and progress. When there is no active book, open your libraries directly. Select a shelf heading to see more.
+- See progress or finished status in all four library layouts. Marking a book unread hides the indicator and preserves the saved position. Remove individual active filters without reopening the filter panel.
+- On narrow screens the sort icon opens the list of sort choices. On desktops with a mouse, hover or focus a cover to reveal its selection box. Touch layouts keep it visible.
 
-## Library and reader
+## Appearance and accessibility
 
-- Open books directly. The three-dot menu offers book information, read and unread status, collections and favorites. File sizes are shown in MB.
-- A single source opens at its contents. All four layouts apply to folders. Use the folder menu to add the books in a whole subtree to a collection.
-- Refresh from the library overview menu. Select books individually for batch actions.
-- The ARM64 APK uses version code 21 and the existing release certificate.
+- Updated navigation groups, spacing, typography, dialogs, primary actions, reader tools, settings, statistics and connection panels. Reader page themes remain independent.
+- Custom accent contrast is checked across selected states, surfaces and backgrounds. The phone toolbar leaves more room for books. The settings categories stay within reach on wide screens.
+- The ARM64 APK uses version code 22 and the existing release certificate.
 
 ## What you can try
 
@@ -38,7 +37,7 @@ Verify downloads against SHA256SUMS.txt. The Windows builds are unsigned. The An
 
 Close the app and back up your reading data and originals separately. Installed Windows builds reuse the existing user profile. Extract portable updates to a new directory and move the closed portable Data folder with the app. A change of Windows account, machine, file path or drive can require reauthentication or relinking. Keep the original until you verify the new copy. Removing the portable directory also removes the data inside it.
 
-Beta.13 upgrades schema 12 to 13 and retains backup format v1. Restore the original profile backup to roll back. Network connections are device-local. Reconnect them after a restore and retain separate copies of the original files. Android upgrades require the same package and signing identity and an increasing version code. Debug and release keys generally differ. Uninstalling for a key change can erase app-private data and grants.
+Beta.14 uses schema 13 and backup format v1. When upgrading from beta.12 or earlier, edit and enable a sync account to confirm sharing across all libraries. Restore the original profile backup to roll back. Network connections are device-local. Reconnect them after a restore and retain separate copies of the original files. Android upgrades require the same package and signing identity and an increasing version code. Debug and release keys generally differ. Uninstalling for a key change can erase app-private data and grants.
 
 ## Limitations and security
 

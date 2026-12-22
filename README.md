@@ -4,9 +4,15 @@
 
 Strigis Reader is an offline-first e-book and comic reader for Windows 11 x64 and Android 11 or later. Open your own files, adjust the page to suit your eyes and return to your place without an account. English and German are built in.
 
-**0.1.0-beta.13 · private prerelease.** Back up your profile before upgrading to schema 13. Beta.12 cannot reopen the upgraded database. [Release notes](RELEASE_NOTES.md) · [Beta.13 verification](docs/stages/beta-13.md) · [Cover preview checks](docs/stages/network-covers.md) · [Collection checks](docs/stages/collections.md) · [Library overview checks](docs/stages/library-overview.md) · [Previous release report](docs/stages/10-release-report.md) · [Feature matrix](docs/FEATURE_MATRIX.md)
+**0.1.0-beta.14 · private prerelease.** Schema 13 is unchanged from beta.13. Back up your profile before upgrading. [Release notes](RELEASE_NOTES.md) · [Beta.13 verification](docs/stages/beta-13.md) · [Cover preview checks](docs/stages/network-covers.md) · [Collection checks](docs/stages/collections.md) · [Library overview checks](docs/stages/library-overview.md) · [Previous release report](docs/stages/10-release-report.md) · [Feature matrix](docs/FEATURE_MATRIX.md)
 
 ![Home in the Windows portable build with a synthetic reading shelf](docs/screenshots/night.png)
+
+## Navigate your reading space
+
+Use **Quick jump** or Ctrl+K to find a page, library, collection or setting. Use the arrow keys and Enter or select a result directly. Press Escape to return. The lookup stays on your device. Search for individual books inside a library.
+
+The Home banner resumes the active book. The shelf headings link to history, libraries, favorites and statistics. Each library layout shows saved progress and completed titles. Remove one filter using its × button or clear all. With a mouse, hover or focus a cover to select it. Touch layouts keep selection controls visible.
 
 ## Install a test build
 
