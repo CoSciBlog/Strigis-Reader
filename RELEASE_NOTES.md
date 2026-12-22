@@ -1,18 +1,13 @@
-# Strigis Reader 0.1.0-beta.10 · build 18
+# Strigis Reader 0.1.0-beta.11 · build 19
 
-**Private testing prerelease.** Close Strigis and back up your profile before upgrading. Beta.10 migrates the catalog to schema 12. Earlier versions cannot reopen the upgraded database.
+**Private testing prerelease.** Beta.11 uses the same catalog schema as beta.10. Back up your profile before upgrading from beta.9 or earlier.
 
-## Library refresh
+## Nextcloud and WebDAV addresses
 
-- Strigis now checks libraries with local or network sources in the background once per launch. You can browse and read while it works. Cancel stops the queue after the current operation returns. An unavailable server does not prevent subsequent libraries from refreshing.
-- For manual updates only, open **Libraries → ⋮ → Edit library** and clear **Refresh automatically on startup** for that library. Select **Refresh library** in the same three-dot menu whenever needed.
-- Network refresh lists files and folders. Books are still downloaded only when opened. A startup check can contact a saved server, including on a metered connection. Existing and new libraries default to automatic refresh.
-
-## Library setup and Cloud
-
-- Choose a local or network folder when creating a library. The three-dot menu in Libraries groups editing, source management, refresh and confirmed removal.
-- Under **Cloud**, save Nextcloud, WebDAV, FTP and SMB connections for multiple libraries on this device. Existing direct connections remain available. An authenticated DAV login can also initialize a separate synchronization account with explicit consent.
-- Android ARM64 uses version code 18 and the existing release certificate.
+- Enter a host such as `cloud.example.org` in Cloud or when adding a network folder. Strigis adds `https://` when you leave the field or submit. Ports, installation paths and the separate subfolder are preserved.
+- **Browse folders** and **Check and save** check the selected folder over HTTPS. Failed checks leave the form open for correction. Plain HTTP is rejected and TLS errors never trigger a cleartext retry.
+- New synchronization accounts also accept a host without a prefix. Use **Test connection** to check a sync account. Existing connections, FTP and SMB are unchanged.
+- The Android ARM64 APK uses version code 19 and the existing release certificate.
 
 ## What you can try
 
@@ -36,7 +31,7 @@ Verify downloads against SHA256SUMS.txt. The Windows builds are unsigned. The An
 
 Close the app and back up your reading data and originals separately. Installed Windows builds reuse the existing user profile. Extract portable updates to a new directory and move the closed portable Data folder with the app. A change of Windows account, machine, file path or drive can require reauthentication or relinking. Keep the original until you verify the new copy. Removing the portable directory also removes the data inside it.
 
-Beta.10 uses schema 12 and retains backup format v1. Restore the original profile backup to roll back. Network connections are device-local. Reconnect them after a restore and retain separate copies of the original files. Android upgrades require the same package and signing identity and an increasing version code. Debug and release keys generally differ. Uninstalling for a key change can erase app-private data and grants.
+Beta.10 and beta.11 use schema 12 and retain backup format v1. Restore the original profile backup to roll back. Network connections are device-local. Reconnect them after a restore and retain separate copies of the original files. Android upgrades require the same package and signing identity and an increasing version code. Debug and release keys generally differ. Uninstalling for a key change can erase app-private data and grants.
 
 ## Limitations and security
 

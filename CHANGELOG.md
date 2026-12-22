@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.1.0-beta.11 (private prerelease)
+
+- Complete bare Nextcloud and WebDAV hosts with HTTPS in Cloud, library network folders and new synchronization accounts. Keep the port, installation path and credentials when completing the address.
+- Check folder access before saving a connection. Explain why an explicit HTTP address cannot be used.
+
 ## 0.1.0-beta.10 (private prerelease)
 
 - Refresh configured libraries in the background at launch. Disable this per library for manual updates from the three-dot menu. Cancellation stops the queue and completed entries remain available.

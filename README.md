@@ -4,7 +4,7 @@
 
 Strigis Reader is an offline-first e-book and comic reader for Windows 11 x64 and Android 11 or later. Open your own files, adjust the page to suit your eyes and return to your place without an account. English and German are built in.
 
-**0.1.0-beta.10 · private prerelease.** Back up your profile before upgrading to schema 12. Beta.9 cannot reopen an upgraded database. [Release notes](RELEASE_NOTES.md) · [Beta.10 verification](docs/stages/beta-10.md) · [Collection checks](docs/stages/collections.md) · [Library overview checks](docs/stages/library-overview.md) · [Previous release report](docs/stages/10-release-report.md) · [Feature matrix](docs/FEATURE_MATRIX.md)
+**0.1.0-beta.11 · private prerelease.** Schema 12 is unchanged from beta.10. Back up older profiles before upgrading. Beta.9 cannot reopen an upgraded database. [Release notes](RELEASE_NOTES.md) · [Beta.10 verification](docs/stages/beta-10.md) · [Collection checks](docs/stages/collections.md) · [Library overview checks](docs/stages/library-overview.md) · [Previous release report](docs/stages/10-release-report.md) · [Feature matrix](docs/FEATURE_MATRIX.md)
 
 ![Home in the Windows portable build with a synthetic reading shelf](docs/screenshots/night.png)
 
@@ -42,7 +42,7 @@ Open **Libraries** from the sidebar or bottom bar. The overview lists each libra
 
 Open the three-dot menu beside a library to add more files or folders, manage network connections or refresh the index. **Edit library** lets you change its name, include subfolders, copy new local sources into app storage or clear cached copies of finished network books. Select **Save changes** to apply your choices. **Remove library** asks for confirmation before removing local catalog and reading data. Original files and imported copies remain on disk. Select the library name to open it. **All libraries** returns to the overview.
 
-Open **Cloud → Add connection** to save a reusable login and optional base folder on this device. Choose it under **Cloud connection** when adding a network folder to any library. You can also use an authenticated Nextcloud or WebDAV login to create a separate synchronization account.
+Open **Cloud → Add connection** to save a reusable login and optional base folder on this device. For Nextcloud or WebDAV you can omit `https://`. Strigis completes the address and checks folder access when you choose **Check and save**. Choose the saved login under **Cloud connection** when adding a network folder to any library. You can also use an authenticated Nextcloud or WebDAV login to create a separate synchronization account.
 
 For Nextcloud, HTTPS WebDAV, passive FTP or SMB, see [network folder setup](docs/NETWORK_FOLDERS.md). Refresh lists filenames without downloading books. The first open retrieves the file and reads metadata and artwork. Later opens work offline. To reclaim space, enable **Remove cached network copies when marked as Finished** in that library’s settings and set the status in the book details. Existing imports are preserved. FTP is unencrypted and requires explicit consent. SMB uses the Windows account or a compatible Android document provider.
 
