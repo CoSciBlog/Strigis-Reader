@@ -196,3 +196,36 @@ test("right-click, keyboard and touch details add library books to an existing c
   await expect(byTitle("Eiszeit")).toBeVisible();
   await expect(main.getByRole("searchbox")).toHaveValue("");
 });
+
+test("collection shortcuts survive tablet rotation, a collapsed rail and a narrow drawer", async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await page.goto("/?existing#libraries/l2");
+  await expect(page.locator(".sidebar.rail")).toBeVisible();
+  await page.getByRole("button", { name: "Seitenleiste ausklappen" }).click();
+  const toggle = page.getByRole("button", { name: /Sammlungen ein-/ });
+  await toggle.click();
+  const row = page.locator("#collection-links a").filter({ hasText: "Leseliste" });
+  await expect(row).toContainText("Romane");
+  await row.click();
+  await expect(page.getByRole("main").getByRole("heading", { name: "Leseliste" })).toBeVisible();
+  await expect(row).toHaveAttribute("aria-current", "page");
+  await page.setViewportSize({ width: 1180, height: 820 });
+  await expect(row).toBeVisible();
+  await page.setViewportSize({ width: 320, height: 680 });
+  await page.getByRole("button", { name: "Mehr", exact: true }).click();
+  await expect(row).toBeVisible();
+  await expect(row).toHaveAttribute("aria-current", "page");
+  await page
+    .locator("#sidebar-links")
+    .getByRole("link", { name: "Sammlungen", exact: true })
+    .click();
+  await expect(page.getByRole("main").getByRole("button", { name: "Neue Sammlung" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  if (process.env.STRIGIS_SCREENSHOTS)
+    await page.screenshot({
+      path: `${process.env.STRIGIS_SCREENSHOTS}/collections-${info.project.name}-narrow.png`,
+      animations: "disabled",
+    });
+});
