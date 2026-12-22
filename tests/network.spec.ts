@@ -4,6 +4,7 @@ import type { Action, NetworkSource } from "../src/catalog";
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     const network: NetworkSource[] = [];
+    let evictFinished = false;
     Object.assign(window, {
       isTauri: true,
       __TAURI_INTERNALS__: {
@@ -17,10 +18,14 @@ test.beforeEach(async ({ page }) => {
                   name: "Books",
                   copy: 0,
                   recursive: 1,
+                  evictFinished: Number(evictFinished),
                   network,
                   systemSmb: location.search.includes("android"),
                 },
               ];
+            case "configure":
+              evictFinished = r.evictFinished;
+              return;
             case "books":
               return { items: [], collections: [] };
             case "status":
@@ -51,7 +56,7 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test("browse a network directory, import, reopen and disconnect without retaining passwords", async ({
+test("browse a network directory, index, reopen and disconnect without retaining passwords", async ({
   page,
 }) => {
   const errors: string[] = [];
@@ -64,6 +69,8 @@ test("browse a network directory, import, reopen and disconnect without retainin
   await sheet.getByLabel("Username").fill("demo");
   await sheet.getByLabel("Password", { exact: true }).fill("synthetic-value");
   await sheet.getByRole("button", { name: "Browse folders" }).click();
+  await expect(sheet.getByText(/Books in subfolders/)).toBeVisible();
+  await expect(sheet.getByText(/Opening a book downloads it/)).toBeVisible();
   await sheet.getByRole("button", { name: "Bücher & Meer" }).click();
   await expect(sheet.getByRole("textbox", { name: "Subfolder", exact: true })).toHaveValue(
     "Bücher & Meer",
@@ -75,6 +82,12 @@ test("browse a network directory, import, reopen and disconnect without retainin
   await sheet.getByLabel("Display name (optional)").fill("North");
   await sheet.getByRole("button", { name: "Add folder" }).click();
   await expect(sheet).not.toBeVisible();
+  await page.getByText("Library settings", { exact: true }).click();
+  const evict = page.getByRole("checkbox", { name: /Remove cached network copies/ });
+  await expect(evict).not.toBeChecked();
+  await evict.check();
+  await expect(evict).toBeEnabled();
+  await expect(evict).toBeChecked();
   await button.click();
   await expect(sheet.getByText("North", { exact: true })).toBeVisible();
   await sheet.getByText("Add another source").click();

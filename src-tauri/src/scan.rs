@@ -48,7 +48,6 @@ struct Scan<'a> {
     recursive: bool,
     expected: Option<String>,
     report: Progress,
-    remaining: u64,
 }
 
 pub fn start(
@@ -79,7 +78,6 @@ pub fn start(
             busy: true,
             ..Default::default()
         },
-        remaining: network::SCAN_LIMIT,
     };
     scan.publish();
     log("info", "scan.started");
@@ -213,7 +211,7 @@ impl Scan<'_> {
             if entries > 50_000 || items.len() > network::PAGE_LIMIT {
                 return Err(Failure("networkLimit"));
             }
-            for mut item in items {
+            for item in items {
                 self.check()?;
                 network::component(&item.name)?;
                 if item.directory {
@@ -230,23 +228,27 @@ impl Scan<'_> {
                     self.report.unsupported += 1;
                     continue;
                 }
-                let path =
-                    std::mem::replace(&mut item.locator, format!("network:{folder}{}", item.name));
-                match self.process(root, &item, &folder, Some((&mut *provider, &path))) {
-                    Ok(()) => {}
-                    Err(Failure("invalid" | "unsupported")) => self.report.invalid += 1,
-                    Err(Failure("fileLimit")) => {
-                        self.report.failed += 1;
-                        self.report.network_error = Some("fileLimit");
-                    }
-                    Err(e) => return Err(e),
+                if item.size > network::FILE_LIMIT as i64 {
+                    self.report.failed += 1;
+                    self.report.network_error = Some("fileLimit");
+                } else if network::cache::index(
+                    self.db,
+                    self.lib,
+                    &root.key,
+                    &folder,
+                    &item,
+                    &self.generation,
+                )? {
+                    self.report.added += 1;
+                } else {
+                    self.report.unchanged += 1;
                 }
                 self.publish();
             }
         }
         self.check()?;
-        // Only forget revision hints after a complete listing. Local copies survive.
-        self.db.execute("DELETE FROM file_references WHERE source=? AND locator LIKE 'network:%' AND generation<>? AND (? OR folder='')",params![root.key,self.generation,self.recursive])?;
+        // Only reconcile absent paths after a complete listing. Cached copies survive.
+        network::cache::reconcile(self.db, &root.key, &self.generation, self.recursive)?;
         Ok(())
     }
 
@@ -279,6 +281,7 @@ impl Scan<'_> {
                 // Never re-import our own temporary files or managed copies.
                 if [
                     self.state.copies(),
+                    self.state.network_cache(),
                     self.state.downloads(true),
                     self.state.downloads(false),
                 ]
@@ -298,7 +301,7 @@ impl Scan<'_> {
                     continue;
                 }
                 self.report.visited += 1;
-                match self.process(root, &entry, &folder, None) {
+                match self.process(root, &entry, &folder) {
                     Ok(()) => {}
                     Err(Failure("invalid")) => {
                         self.report.invalid += 1;
@@ -333,12 +336,20 @@ impl Scan<'_> {
     fn check_copies(&self, root: &Root) -> Result<()> {
         if root.copy {
             let mut stmt = self.db.prepare(
-                "SELECT locator FROM file_references WHERE source=? AND locator LIKE 'managed:%'",
+                "SELECT locator FROM file_references WHERE source=? AND (locator LIKE 'managed:%' OR locator LIKE 'cache:%')",
             )?;
             for row in stmt.query_map([&root.key], |r| r.get::<_, String>(0))? {
                 self.check()?;
                 let locator = row?;
-                let missing = !self.state.copies().join(&locator[8..]).is_file();
+                let missing = if let Some(fp) = locator.strip_prefix("cache:") {
+                    !self
+                        .state
+                        .network_cache()
+                        .join(fp.split(':').next().unwrap_or_default())
+                        .is_file()
+                } else {
+                    !self.state.copies().join(&locator[8..]).is_file()
+                };
                 self.db.execute(
                     "UPDATE file_references SET missing=? WHERE source=? AND locator=?",
                     params![missing, root.key, locator],
@@ -360,13 +371,7 @@ impl Scan<'_> {
         )?;
         Ok(())
     }
-    fn process(
-        &mut self,
-        root: &Root,
-        e: &Entry,
-        folder: &str,
-        remote: Option<(&mut dyn network::Folder, &str)>,
-    ) -> Result<()> {
+    fn process(&mut self, root: &Root, e: &Entry, folder: &str) -> Result<()> {
         if self.expected.is_none() && e.stamp > 0 && e.size >= 0 {
             let prior:Option<String>=self.db.query_row("SELECT fingerprint FROM file_references r JOIN files f ON f.id=r.file WHERE source=? AND locator=? AND stamp=? AND r.size=? AND missing=0",params![root.key,e.locator,e.stamp,e.size],|r|r.get(0)).optional()?;
             if let Some(fp) = prior
@@ -380,25 +385,13 @@ impl Scan<'_> {
                 return Ok(());
             }
         }
-        let downloaded = remote.is_some();
-        let (mut file, mut temp) = if let Some((provider, path)) = remote {
+        let mut file = self.storage.open(&e.locator)?;
+        let mut temp = if root.copy || file.stream_position().is_err() {
             let dir = self.state.copies();
             std::fs::create_dir_all(&dir)?;
-            let mut tmp = NamedTempFile::new_in(dir)?;
-            let mut transfer =
-                network::Transfer::new(&mut tmp, &self.state.cancel, &mut self.remaining, e.size)?;
-            provider.fetch(path, &mut transfer)?;
-            (tmp.reopen()?, Some(tmp))
+            Some(NamedTempFile::new_in(&dir)?)
         } else {
-            let mut file = self.storage.open(&e.locator)?;
-            let temp = if root.copy || file.stream_position().is_err() {
-                let dir = self.state.copies();
-                std::fs::create_dir_all(&dir)?;
-                Some(NamedTempFile::new_in(&dir)?)
-            } else {
-                None
-            };
-            (file, temp)
+            None
         };
         let mut hash = Sha256::new();
         let mut size = 0i64;
@@ -411,21 +404,14 @@ impl Scan<'_> {
             }
             size += n as i64;
             hash.update(&buf[..n]);
-            if !downloaded && let Some(t) = temp.as_mut() {
+            if let Some(t) = temp.as_mut() {
                 t.write_all(&buf[..n])?;
             }
         }
         if e.size >= 0 && e.size != size {
             return Err(Failure("io"));
         }
-        let fp = hash
-            .finalize()
-            .iter()
-            .fold(String::with_capacity(64), |mut out, b| {
-                use std::fmt::Write;
-                write!(out, "{b:02x}").unwrap();
-                out
-            });
+        let fp = fingerprint(hash);
         if self.expected.as_ref().is_some_and(|s| s != &fp) {
             return Err(Failure("mismatch"));
         }
@@ -492,7 +478,17 @@ impl Scan<'_> {
         Ok(())
     }
 }
-fn identity(data: &Metadata) -> (String, String) {
+pub(crate) fn fingerprint(hash: Sha256) -> String {
+    hash.finalize()
+        .iter()
+        .fold(String::with_capacity(64), |mut out, b| {
+            use std::fmt::Write;
+            write!(out, "{b:02x}").unwrap();
+            out
+        })
+}
+
+pub(crate) fn identity(data: &Metadata) -> (String, String) {
     let norm = |s: &str| {
         s.split_whitespace()
             .collect::<Vec<_>>()

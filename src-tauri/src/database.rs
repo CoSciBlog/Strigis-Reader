@@ -9,6 +9,7 @@ pub const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/006_recovery.sql"),
     include_str!("../migrations/007_cover_usage.sql"),
     include_str!("../migrations/008_network_folders.sql"),
+    include_str!("../migrations/009_network_cache.sql"),
 ];
 
 pub fn open(path: &std::path::Path) -> rusqlite::Result<Connection> {
@@ -49,9 +50,33 @@ mod tests {
         migrate(&mut db)?;
         migrate(&mut db)?;
         let version: u32 = db.pragma_query_value(None, "user_version", |row| row.get(0))?;
-        assert_eq!(version, 8);
+        assert_eq!(version, 9);
         let value: String = db.query_row("SELECT value FROM settings", [], |row| row.get(0))?;
         assert_eq!(value, "de");
+        Ok(())
+    }
+
+    #[test]
+    fn network_cache_upgrade_preserves_legacy_imports() -> rusqlite::Result<()> {
+        let mut db = Connection::open_in_memory()?;
+        apply(&mut db, &MIGRATIONS[..8])?;
+        db.execute_batch(
+            "INSERT INTO libraries(id,name) VALUES('l','Shelf');
+            INSERT INTO books(id,library) VALUES('b','l');
+            INSERT INTO editions VALUES('e','b','');
+            INSERT INTO files VALUES('f','l','e','abc','TXT',32,'','','{}');
+            INSERT INTO sources VALUES('s','l','network:key','Share/',1,1);
+            INSERT INTO network_folders VALUES('s','webdav','sealed');
+            INSERT INTO file_references VALUES('s','managed:abc','f','','book.txt',1,32,0,'old'),
+                ('s','network:book.txt','f','','book.txt',1,32,0,'old')",
+        )?;
+        migrate(&mut db)?;
+        assert_eq!(
+            db.query_row("SELECT evict_finished FROM libraries", [], |r| r
+                .get::<_, i64>(0))?,
+            0
+        );
+        assert_eq!(db.query_row("SELECT count(*) FROM file_references WHERE locator IN ('managed:abc','remote:book.txt')",[],|r|r.get::<_,i64>(0))?,2);
         Ok(())
     }
 

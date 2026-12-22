@@ -106,7 +106,8 @@ function error(reason: unknown) {
   if (closing || (reason instanceof DOMException && reason.name === "AbortError")) return;
   const code = reason instanceof Error ? reason.message : String(reason);
   const key = `read.errors.${code}`;
-  issue.value = t(te(key) ? key : "read.errors.invalid");
+  const libraryError = `shelf.errors.${code}`;
+  issue.value = t(te(key) ? key : te(libraryError) ? libraryError : "read.errors.invalid");
 }
 const tracker = new ReadingClock((point, data) => {
   void engine.save(point.anchor, point.fraction, data).catch(error);

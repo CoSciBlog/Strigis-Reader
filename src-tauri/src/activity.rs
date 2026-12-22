@@ -275,21 +275,36 @@ fn handle(db: &mut Connection, request: Request) -> Result<Value> {
     Ok(result)
 }
 
+pub(crate) fn apply(
+    catalog: &Catalog,
+    request: Request,
+) -> std::result::Result<Value, &'static str> {
+    let finished = match &request {
+        Request::Status { book, status } if status == "finished" => Some(book.clone()),
+        _ => None,
+    };
+    let mut db = database::open(&catalog.path).map_err(|_| "database")?;
+    let result = handle(&mut db, request).map_err(|_| {
+        log("warn", "activity.failed");
+        "database"
+    })?;
+    if let Some(book) = finished {
+        crate::network::cache::evict_finished(catalog, &mut db, &book).map_err(|_| {
+            log("warn", "network.eviction_failed");
+            "cacheCleanup"
+        })?;
+    }
+    Ok(result)
+}
+
 #[tauri::command]
 pub async fn activity(
     app: tauri::AppHandle,
     request: Request,
 ) -> std::result::Result<Value, &'static str> {
-    tauri::async_runtime::spawn_blocking(move || {
-        database::open(&app.state::<Catalog>().path)
-            .and_then(|mut db| handle(&mut db, request))
-            .map_err(|_| {
-                log("warn", "activity.failed");
-                "database"
-            })
-    })
-    .await
-    .map_err(|_| "database")?
+    tauri::async_runtime::spawn_blocking(move || apply(&app.state::<Catalog>(), request))
+        .await
+        .map_err(|_| "database")?
 }
 
 #[cfg(test)]

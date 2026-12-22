@@ -198,23 +198,34 @@ fn snapshot(
     size: u64,
     cancel: &impl Fn() -> bool,
 ) -> Result<File> {
-    let mut stmt=db.prepare("SELECT locator FROM file_references WHERE file=? AND missing=0 AND locator NOT LIKE 'network:%' ORDER BY locator LIKE 'managed:%' DESC").map_err(|_|"database")?;
+    let mut stmt=db.prepare("SELECT locator FROM file_references WHERE file=? AND missing=0 AND locator NOT LIKE 'network:%' AND locator NOT LIKE 'remote:%' ORDER BY locator LIKE 'managed:%' DESC").map_err(|_|"database")?;
     let refs = stmt
         .query_map([file], |r| r.get::<_, String>(0))
         .map_err(|_| "database")?;
     let mut error = "access";
     for item in refs {
         let locator = item.map_err(|_| "database")?;
+        let cached = locator == format!("cache:{fp}:{file}");
         let input = if let Some(path) = catalog.downloaded(&locator) {
             File::open(path)
+        } else if cached {
+            File::open(catalog.network_cache().join(fp))
         } else if locator == format!("managed:{fp}") {
             File::open(catalog.copies().join(fp))
         } else {
             storage.open(&locator)
         };
         let Ok(mut input) = input else { continue };
-        let mut temp =
-            tempfile::tempfile_in(catalog.path.parent().ok_or("access")?).map_err(|_| "access")?;
+        // The network cache is app-private and only replaced atomically.
+        // Reuse its verified file handle without writing another full copy.
+        let mut temp = if cached {
+            None
+        } else {
+            Some(
+                tempfile::tempfile_in(catalog.path.parent().ok_or("access")?)
+                    .map_err(|_| "access")?,
+            )
+        };
         let mut buf = vec![0; 128 * 1024];
         let mut total = 0;
         let mut hash = Sha256::new();
@@ -231,18 +242,14 @@ fn snapshot(
                 break;
             }
             hash.update(&buf[..n]);
-            temp.write_all(&buf[..n]).map_err(|_| "access")?;
+            if let Some(temp) = &mut temp {
+                temp.write_all(&buf[..n]).map_err(|_| "access")?;
+            }
         }
-        if total == size
-            && hash
-                .finalize()
-                .iter()
-                .map(|b| format!("{b:02x}"))
-                .collect::<String>()
-                == fp
-        {
-            temp.rewind().map_err(|_| "access")?;
-            return Ok(temp);
+        if total == size && crate::scan::fingerprint(hash) == fp {
+            let mut verified = temp.unwrap_or(input);
+            verified.rewind().map_err(|_| "access")?;
+            return Ok(verified);
         }
         error = "changed";
     }
@@ -377,7 +384,7 @@ impl Reader {
             .is_ok_and(|s| s.as_ref().is_some_and(|s| s.token == token))
     }
 
-    fn open(
+    pub(crate) fn open(
         &self,
         catalog: &Catalog,
         storage: &dyn Storage,
@@ -385,7 +392,7 @@ impl Reader {
         file: String,
         ticket: u64,
     ) -> Result<Value> {
-        let db = database::open(&catalog.path).map_err(|_| "database")?;
+        let mut db = database::open(&catalog.path).map_err(|_| "database")?;
         let (format,fp,size):(String,String,i64)=db.query_row("SELECT f.format,f.fingerprint,f.size FROM files f JOIN editions e ON f.edition=e.id WHERE f.id=? AND e.book=?",[&file,&book],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?))).map_err(|_|"access")?;
         let limit = match format.as_str() {
             "PDF" => 64,
@@ -393,11 +400,8 @@ impl Reader {
             "MOBI" | "AZW3" => 24,
             _ => 512,
         };
-        if size <= 0 || size as u64 > limit * MIB {
+        if size == 0 || size > (limit * MIB) as i64 {
             return Err("limit");
-        }
-        if fp.len() != 64 || !fp.bytes().all(|c| c.is_ascii_hexdigit()) {
-            return Err("invalid");
         }
         let cancelled = || self.generation.load(Ordering::Acquire) != ticket;
         let mut active = self.session.lock().map_err(|_| "cancelled")?;
@@ -405,9 +409,45 @@ impl Reader {
             return Err("cancelled");
         }
         *active = None;
-        let snapshot = snapshot(catalog, storage, &db, &file, &fp, size as u64, &cancelled)?;
+        let digest = fp.split(':').next().ok_or("invalid")?;
+        let local = if fp.starts_with("pending:") {
+            Err("access")
+        } else if digest.len() == 64 && digest.bytes().all(|c| c.is_ascii_hexdigit()) && size > 0 {
+            snapshot(
+                catalog,
+                storage,
+                &db,
+                &file,
+                digest,
+                size as u64,
+                &cancelled,
+            )
+        } else {
+            return Err("invalid");
+        };
+        let (snapshot, size) = match local {
+            Ok(data) => (data, size as u64),
+            Err(error @ ("access" | "changed")) => {
+                let remote:bool = db.query_row("SELECT EXISTS(SELECT 1 FROM file_references WHERE file=? AND missing=0 AND locator LIKE 'remote:%')",
+                    [&file],|r| r.get(0)).map_err(|_| "database")?;
+                if !remote {
+                    return Err(error);
+                }
+                crate::network::cache::fetch(
+                    catalog,
+                    storage,
+                    &mut db,
+                    &book,
+                    &file,
+                    limit * MIB,
+                    &cancelled,
+                )
+                .map_err(|e| e.0)?
+            }
+            Err(error) => return Err(error),
+        };
         let parsing = crate::diagnostics::performance::time("parse");
-        let (source, sections) = prepare(snapshot, &format, size as u64)?;
+        let (source, sections) = prepare(snapshot, &format, size)?;
         drop(parsing);
         if cancelled() {
             return Err("cancelled");

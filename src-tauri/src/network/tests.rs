@@ -2,6 +2,7 @@ use super::*;
 use crate::storage::Native;
 use std::io::{BufRead, BufReader};
 use std::net::TcpListener;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 fn config(provider: Kind, server: &str) -> Config {
     Config {
@@ -33,7 +34,7 @@ pub(crate) fn exercise_dav(agent: ureq::Agent, base: &str, user: &str, password:
         client
             .fetch(
                 &entries[1].locator,
-                &mut Transfer::new(&mut data, &AtomicBool::new(false), &mut remaining, -1).unwrap(),
+                &mut Transfer::new(&mut data, &|| false, &mut remaining, -1).unwrap(),
             )
             .unwrap();
         assert_eq!(data, b"The last boat left the jetty.");
@@ -63,14 +64,15 @@ fn validate_addresses_names_and_limits() {
     assert!(ftp.validate().is_err());
     let mut data = Vec::new();
     let mut remaining = 5;
-    let cancel = AtomicBool::new(false);
+    let stopped = AtomicBool::new(false);
+    let cancel = || stopped.load(Ordering::Relaxed);
     assert!(Transfer::new(&mut data, &cancel, &mut remaining, FILE_LIMIT as i64 + 1).is_err());
     let mut transfer = Transfer::new(&mut data, &cancel, &mut remaining, -1).unwrap();
     assert_eq!(
         transfer.receive(&b"123456"[..]).unwrap_err().0,
         "networkLimit"
     );
-    cancel.store(true, Ordering::Relaxed);
+    stopped.store(true, Ordering::Relaxed);
     assert_eq!(transfer.receive(&b"1"[..]).unwrap_err().0, "cancelled");
     assert!(data.is_empty());
 }
@@ -139,7 +141,7 @@ fn passive_ftp_download_and_directory_listing() {
     let mut limit = 500;
     ftp.fetch(
         &list[1].locator,
-        &mut Transfer::new(&mut data, &AtomicBool::new(false), &mut limit, 5).unwrap(),
+        &mut Transfer::new(&mut data, &|| false, &mut limit, 5).unwrap(),
     )
     .unwrap();
     assert_eq!(data, b"Water");
@@ -157,6 +159,7 @@ fn smb_system_source_survives_refresh_failures_and_disconnect() {
     struct Mapped {
         base: std::path::PathBuf,
         offline: AtomicBool,
+        opens: std::sync::atomic::AtomicUsize,
     }
     impl Storage for Mapped {
         fn vault(&self, seal: bool, data: &str) -> Result<String> {
@@ -178,6 +181,10 @@ fn smb_system_source_survives_refresh_failures_and_disconnect() {
         }
         fn open(&self, location: &str) -> io::Result<fs::File> {
             assert!(std::path::Path::new(location).starts_with(&self.base));
+            self.opens.fetch_add(1, Ordering::Relaxed);
+            if self.offline.load(Ordering::Relaxed) {
+                return Err(io::ErrorKind::NotConnected.into());
+            }
             Native.open(location)
         }
     }
@@ -203,6 +210,7 @@ fn smb_system_source_survives_refresh_failures_and_disconnect() {
     let storage = Mapped {
         base: temp.path().join("share"),
         offline: AtomicBool::new(false),
+        opens: Default::default(),
     };
     let original = storage.base.join("Gedichte/Am Ufer.txt");
     fs::create_dir_all(original.parent().unwrap()).unwrap();
@@ -247,8 +255,118 @@ fn smb_system_source_survives_refresh_failures_and_disconnect() {
         })
     };
     assert_eq!(refresh()["unchanged"], 1);
+    assert_eq!(storage.opens.load(Ordering::Relaxed), 0);
+    assert!(!catalog.network_cache().exists());
+    let books = op(Request::Books {
+        library: library.clone(),
+    });
+    let item = &books["items"][0];
+    assert_eq!(item["title"], "Am Ufer");
+    assert_eq!(item["files"][0]["locations"][0]["remote"], 1);
+    let book = item["id"].as_str().unwrap().to_string();
+    let file = item["preferred"].as_str().unwrap().to_string();
+    let open =
+        || crate::reader::Reader::default().open(&catalog, &storage, book.clone(), file.clone(), 0);
+    storage.offline.store(true, Ordering::Relaxed);
+    assert_eq!(open().unwrap_err(), "networkSmb");
+    storage.offline.store(false, Ordering::Relaxed);
+    assert_eq!(open().unwrap()["format"], "TXT");
+    let fp: String = db
+        .query_row("SELECT fingerprint FROM files", [], |r| r.get(0))
+        .unwrap();
+    let path = catalog.network_cache().join(&fp);
+    assert_eq!(fs::read_to_string(&path).unwrap(), words);
+    assert_eq!(storage.opens.load(Ordering::Relaxed), 1);
+    assert_eq!(refresh()["unchanged"], 1);
+    storage.offline.store(true, Ordering::Relaxed);
+    assert!(open().is_ok());
+    crate::activity::sample()
+        .persist(
+            &mut db,
+            &book,
+            &file,
+            &crate::reader::Anchor {
+                key: "0".into(),
+                offset: 12,
+                ratio: 0.4,
+            },
+            0.4,
+        )
+        .unwrap();
+    let finish = || {
+        crate::activity::apply(
+            &catalog,
+            crate::activity::Request::Status {
+                book: book.clone(),
+                status: "finished".into(),
+            },
+        )
+        .unwrap()
+    };
+    finish();
+    assert!(path.exists());
+    op(Request::Configure {
+        library: library.clone(),
+        recursive: true,
+        copy: false,
+        evict_finished: true,
+    });
+    assert_eq!(op(Request::List)[0]["evictFinished"], 1);
+    finish();
+    assert!(!path.exists());
+    assert!(original.is_file());
+    assert_eq!(open().unwrap_err(), "networkSmb");
+    storage.offline.store(false, Ordering::Relaxed);
+    assert_eq!(open().unwrap()["anchor"]["offset"], 12);
+    assert_eq!(storage.opens.load(Ordering::Relaxed), 2);
     fs::write(storage.base.join("duplicate.txt"), &words).unwrap();
-    assert_eq!(refresh()["duplicates"], 1);
+    assert_eq!(refresh()["added"], 1);
+    assert_eq!(storage.opens.load(Ordering::Relaxed), 2);
+    // Two separately indexed paths may resolve to the same content. Finishing
+    // one must leave the other path usable offline.
+    let duplicate = op(Request::Books {
+        library: library.clone(),
+    });
+    let duplicate = duplicate["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|b| b["title"] == "duplicate")
+        .unwrap();
+    let another = || {
+        crate::reader::Reader::default().open(
+            &catalog,
+            &storage,
+            duplicate["id"].as_str().unwrap().into(),
+            duplicate["preferred"].as_str().unwrap().into(),
+            0,
+        )
+    };
+    assert!(another().is_ok());
+    finish();
+    assert!(path.exists());
+    storage.offline.store(true, Ordering::Relaxed);
+    assert!(another().is_ok());
+    storage.offline.store(false, Ordering::Relaxed);
+    assert!(open().is_ok());
+    fs::write(storage.base.join("broken.epub"), "not a book").unwrap();
+    assert_eq!(refresh()["added"], 1);
+    let shelf = op(Request::Books {
+        library: library.clone(),
+    });
+    let broken = &shelf["items"][0];
+    assert!(
+        crate::reader::Reader::default()
+            .open(
+                &catalog,
+                &storage,
+                broken["id"].as_str().unwrap().into(),
+                broken["preferred"].as_str().unwrap().into(),
+                0
+            )
+            .is_err()
+    );
+    assert_eq!(fs::read_dir(catalog.network_cache()).unwrap().count(), 1);
     storage.offline.store(true, Ordering::Relaxed);
     let failed = refresh();
     assert_eq!(failed["networkError"], "networkSmb");
@@ -258,17 +376,16 @@ fn smb_system_source_survives_refresh_failures_and_disconnect() {
         source,
     });
     assert_eq!(op(Request::List)[0]["network"], json!([]));
+    finish();
+    assert!(open().is_ok());
     assert_eq!(refresh()["failed"], 0);
     let books = op(Request::Books {
         library: library.clone(),
     });
-    assert_eq!(books["items"].as_array().unwrap().len(), 1);
+    assert_eq!(books["items"].as_array().unwrap().len(), 2);
     assert_eq!(books["items"][0]["files"][0]["locations"][0]["managed"], 1);
-    let fp: String = db
-        .query_row("SELECT fingerprint FROM files", [], |r| r.get(0))
-        .unwrap();
     assert_eq!(
-        fs::read_to_string(catalog.copies().join(fp)).unwrap(),
+        fs::read_to_string(catalog.network_cache().join(fp)).unwrap(),
         words
     );
     assert!(original.is_file());

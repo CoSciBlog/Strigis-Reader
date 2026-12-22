@@ -134,6 +134,9 @@ fn manage(c: &Catalog, db: &mut Connection, request: Request) -> Result<Value> {
         },
     }
     let (mut downloads, mut temporary) = disk_usage(&c.downloads(false), db, clear)?;
+    let (cached, partial) = disk_usage(&c.network_cache(), db, clear)?;
+    downloads += cached;
+    temporary += partial;
     if alternate {
         let (d, t) = disk_usage(&c.downloads(true), db, clear)?;
         downloads += d;

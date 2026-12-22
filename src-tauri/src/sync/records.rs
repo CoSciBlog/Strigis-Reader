@@ -27,7 +27,7 @@ fn hint(raw: String) -> String {
 }
 pub fn files(db: &Connection, p: &Profile) -> Result<BTreeMap<String, File>> {
     db.prepare("SELECT f.id,b.id,f.fingerprint,f.format,f.work_key,e.identifier,coalesce(json_extract(coalesce(m.overrides,f.metadata),'$.title'),''),b.preferred=f.id
-      FROM files f JOIN editions e ON e.id=f.edition JOIN books b ON b.id=e.book LEFT JOIN metadata m ON m.book=b.id WHERE b.library=? AND f.library=b.library").db()?
+      FROM files f JOIN editions e ON e.id=f.edition JOIN books b ON b.id=e.book LEFT JOIN metadata m ON m.book=b.id WHERE b.library=? AND f.library=b.library AND length(f.fingerprint)=64").db()?
       .query_map([&p.library],|r|{
           let id:String=r.get(0)?;
           Ok((id.clone(),File{id,book:r.get(1)?,identity:Identity{fingerprint:r.get(2)?,format:r.get(3)?,work:hint(r.get(4)?),identifier:hint(r.get(5)?)},title:r.get(6)?,preferred:r.get(7)?}))

@@ -116,6 +116,7 @@ fn managed_files_and_independent_libraries() {
             Configure {
                 library: lib.clone(),
                 recursive: false,
+                evict_finished: false,
                 copy: true,
             },
         )

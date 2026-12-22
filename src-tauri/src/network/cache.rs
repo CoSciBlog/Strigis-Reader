@@ -1,0 +1,353 @@
+//! Catalog network paths without opening documents. Only a reader request can
+//! resolve the path to a provider handle and publish a validated cache entry.
+use super::{Entry, Failure, Result, Storage, Transfer, id, load};
+use crate::{
+    catalog::{self, Catalog},
+    formats::{Embedded, Metadata, MetadataProvider},
+    maintenance::ensure_private,
+};
+use rusqlite::{Connection, OptionalExtension, params};
+use std::{fs::File, io::Seek};
+
+pub fn index(
+    db: &mut Connection,
+    library: &str,
+    source: &str,
+    folder: &str,
+    item: &Entry,
+    generation: &str,
+) -> Result<bool> {
+    let path = format!("remote:{folder}{}", item.name);
+    let tx = db.transaction()?;
+    let prior = tx
+        .query_row(
+            "SELECT r.file, r.stamp, r.size, f.fingerprint LIKE 'pending:%'
+         FROM file_references r JOIN files f ON f.id=r.file WHERE r.source=? AND r.locator=?",
+            params![source, path],
+            |r| {
+                Ok((
+                    r.get::<_, String>(0)?,
+                    r.get::<_, i64>(1)?,
+                    r.get::<_, i64>(2)?,
+                    r.get::<_, bool>(3)?,
+                ))
+            },
+        )
+        .optional()?;
+    if let Some((file, stamp, size, pending)) = prior {
+        let changed = (stamp != 0 && item.stamp != 0 && stamp != item.stamp)
+            || (size >= 0 && item.size >= 0 && size != item.size);
+        if pending || !changed {
+            tx.execute("UPDATE file_references SET generation=?,missing=0,stamp=?,size=? WHERE source=? AND locator=?",
+                params![generation,item.stamp,item.size,source,path])?;
+            if pending {
+                tx.execute(
+                    "UPDATE files SET size=? WHERE id=?",
+                    params![item.size, file],
+                )?;
+            }
+            tx.commit()?;
+            return Ok(false);
+        }
+        // A new revision must never inherit an old file's positions or annotations.
+        tx.execute(
+            "DELETE FROM file_references WHERE source=? AND locator=?",
+            params![source, path],
+        )?;
+    }
+    let (stem, ext) = item.name.rsplit_once('.').ok_or(super::LIST)?;
+    let data = Metadata {
+        title: if stem.trim().is_empty() {
+            item.name.clone()
+        } else {
+            stem.into()
+        },
+        ..Metadata::default()
+    };
+    let (book, edition, file) = (id(), id(), id());
+    tx.execute(
+        "INSERT INTO books(id,library) VALUES(?,?)",
+        params![book, library],
+    )?;
+    tx.execute(
+        "INSERT INTO editions VALUES(?,?,'')",
+        params![edition, book],
+    )?;
+    tx.execute(
+        "INSERT INTO files VALUES(?,?,?,?,?,?,'','',?)",
+        params![
+            file,
+            library,
+            edition,
+            format!("pending:{file}"),
+            ext.to_ascii_uppercase(),
+            item.size,
+            serde_json::json!(data).to_string()
+        ],
+    )?;
+    tx.execute(
+        "UPDATE books SET preferred=? WHERE id=?",
+        params![file, book],
+    )?;
+    tx.execute(
+        "INSERT INTO file_references VALUES(?,?,?,?,?,?,?,0,?)",
+        params![
+            source, path, file, folder, item.name, item.stamp, item.size, generation
+        ],
+    )?;
+    tx.commit()?;
+    Ok(true)
+}
+
+// Keep user edits, progress and previously downloaded files even after disconnect.
+fn prune(db: &Connection, source: &str) -> Result<()> {
+    db.execute("DELETE FROM books WHERE id IN (
+        SELECT e.book FROM file_references r JOIN files f ON f.id=r.file JOIN editions e ON e.id=f.edition
+        WHERE r.source=? AND r.missing=1 AND f.fingerprint LIKE 'pending:%'
+        AND NOT EXISTS(SELECT 1 FROM editions x WHERE x.book=e.book AND x.id<>e.id)
+        AND NOT EXISTS(SELECT 1 FROM metadata WHERE book=e.book)
+        AND NOT EXISTS(SELECT 1 FROM covers WHERE book=e.book)
+        AND NOT EXISTS(SELECT 1 FROM favorites WHERE book=e.book)
+        AND NOT EXISTS(SELECT 1 FROM members WHERE book=e.book)
+        AND NOT EXISTS(SELECT 1 FROM reading_progress WHERE book=e.book))", [source])?;
+    Ok(())
+}
+
+pub fn reconcile(
+    db: &mut Connection,
+    source: &str,
+    generation: &str,
+    recursive: bool,
+) -> Result<()> {
+    let tx = db.transaction()?;
+    tx.execute("UPDATE file_references SET missing=1 WHERE source=? AND locator LIKE 'remote:%' AND generation<>? AND (? OR folder='')",
+        params![source,generation,recursive])?;
+    prune(&tx, source)?;
+    tx.commit()?;
+    Ok(())
+}
+
+pub fn forget(db: &Connection, source: &str) -> Result<()> {
+    db.execute(
+        "UPDATE file_references SET missing=1 WHERE source=? AND locator LIKE 'remote:%'",
+        [source],
+    )?;
+    prune(db, source)?;
+    db.execute(
+        "DELETE FROM file_references WHERE source=? AND locator LIKE 'remote:%'",
+        [source],
+    )?;
+    Ok(())
+}
+
+struct Remote {
+    source: String,
+    library: String,
+    folder: String,
+    name: String,
+    size: i64,
+    stamp: i64,
+    generation: String,
+    fingerprint: String,
+    format: String,
+}
+
+impl Remote {
+    // Re-resolve each component from the configured root. In particular, SAF
+    // document IDs cannot be constructed by concatenating display names.
+    fn resolve(
+        &self,
+        provider: &mut dyn super::Folder,
+        cancelled: &dyn Fn() -> bool,
+    ) -> Result<Entry> {
+        let mut path = provider.root();
+        let mut names = self
+            .folder
+            .split_terminator('/')
+            .chain(std::iter::once(self.name.as_str()))
+            .peekable();
+        while let Some(name) = names.next() {
+            if cancelled() {
+                return Err(Failure("cancelled"));
+            }
+            super::component(name)?;
+            let items = provider.list(&path)?;
+            if items.len() > super::PAGE_LIMIT {
+                return Err(super::LIMIT);
+            }
+            let mut candidates = items
+                .into_iter()
+                .filter(|e| e.name == name && e.directory == names.peek().is_some());
+            let item = candidates.next().ok_or(Failure("changed"))?;
+            if candidates.next().is_some() {
+                return Err(super::LIST);
+            }
+            if !item.directory {
+                if (self.stamp != 0 && item.stamp != 0 && self.stamp != item.stamp)
+                    || (self.size >= 0 && item.size >= 0 && self.size != item.size)
+                {
+                    return Err(Failure("changed"));
+                }
+                return Ok(item);
+            }
+            path = item.locator;
+        }
+        Err(super::LIST)
+    }
+}
+
+pub fn fetch(
+    catalog: &Catalog,
+    storage: &dyn Storage,
+    db: &mut Connection,
+    book: &str,
+    file: &str,
+    limit: u64,
+    cancelled: &dyn Fn() -> bool,
+) -> Result<(File, u64)> {
+    let _guard = catalog.writer.try_lock().map_err(|_| Failure("busy"))?;
+    let remote = db.query_row(
+        "SELECT r.source,f.library,r.folder,r.name,r.size,r.stamp,r.generation,f.fingerprint,f.format
+         FROM file_references r JOIN network_folders n ON n.source=r.source
+         JOIN files f ON f.id=r.file JOIN editions e ON e.id=f.edition
+         WHERE f.id=? AND e.book=? AND r.missing=0 AND r.locator LIKE 'remote:%' LIMIT 1",
+        [file,book], |r| Ok(Remote {source:r.get(0)?,library:r.get(1)?,folder:r.get(2)?,name:r.get(3)?,
+            size:r.get(4)?,stamp:r.get(5)?,generation:r.get(6)?,fingerprint:r.get(7)?,format:r.get(8)?}))
+        .optional()?.ok_or(Failure("access"))?;
+    let mut provider = load(db, storage, &remote.library, &remote.source)?;
+    let item = remote.resolve(&mut *provider, cancelled)?;
+    let dir = catalog.network_cache();
+    ensure_private(&dir)?;
+    let mut tmp = tempfile::Builder::new()
+        .prefix(".strigis-")
+        .rand_bytes(16)
+        .suffix(".part")
+        .tempfile_in(&dir)?;
+    let mut budget = limit.min(super::FILE_LIMIT);
+    let expected = if item.size >= 0 {
+        item.size
+    } else {
+        remote.size
+    };
+    if expected > budget as i64 {
+        return Err(Failure("limit"));
+    }
+    let mut transfer = Transfer::new(&mut tmp, cancelled, &mut budget, expected)?;
+    provider.fetch(&item.locator, &mut transfer)?;
+    let fp = crate::scan::fingerprint(transfer.digest);
+    let size = tmp.as_file().metadata()?.len();
+    if size == 0 || (expected >= 0 && expected as u64 != size) {
+        return Err(super::IO);
+    }
+    if !remote.fingerprint.starts_with("pending:")
+        && remote.fingerprint.split(':').next() != Some(&fp)
+    {
+        return Err(Failure("changed"));
+    }
+    tmp.rewind()?;
+    let publication = Embedded
+        .inspect(tmp.as_file_mut(), &remote.name)
+        .map_err(Failure)?;
+    if publication.format != remote.format {
+        return Err(Failure("invalid"));
+    }
+    crate::reader::validate_download(tmp.reopen()?, publication.format, size).map_err(Failure)?;
+    if cancelled() {
+        return Err(Failure("cancelled"));
+    }
+    let tx = db.transaction()?;
+    let (group, work) = crate::scan::identity(&publication.data);
+    // Identical paths from distinct sources may already have independent user
+    // data. Preserve their IDs and expose only one canonical digest to sync.
+    let duplicate: bool = tx.query_row(
+        "SELECT EXISTS(SELECT 1 FROM files WHERE library=? AND fingerprint=? AND id<>?)",
+        params![remote.library, fp, file],
+        |r| r.get(0),
+    )?;
+    let identity = if duplicate {
+        format!("{fp}:{file}")
+    } else {
+        fp.clone()
+    };
+    tx.execute(
+        "UPDATE files SET fingerprint=?, size=?, grouping_key=?, work_key=?, metadata=? WHERE id=?",
+        params![
+            identity,
+            size as i64,
+            group,
+            work,
+            serde_json::json!(publication.data).to_string(),
+            file
+        ],
+    )?;
+    tx.execute(
+        "UPDATE editions SET identifier=? WHERE id=(SELECT edition FROM files WHERE id=?)",
+        params![publication.data.identifier, file],
+    )?;
+    catalog::index(&tx, book)?;
+    if let Some(bytes) = publication.cover {
+        match catalog::artwork(&tx, book, &bytes, false) {
+            Err(Failure("image")) => crate::log("warn", "cover.failed"),
+            other => other?,
+        }
+    }
+    tx.execute(
+        "INSERT OR REPLACE INTO file_references VALUES(?,?,?,?,?,?,?,0,?)",
+        params![
+            remote.source,
+            format!("cache:{fp}:{file}"),
+            file,
+            remote.folder,
+            remote.name,
+            item.stamp,
+            size as i64,
+            remote.generation
+        ],
+    )?;
+    tmp.as_file().sync_all()?;
+    if cancelled() {
+        return Err(Failure("cancelled"));
+    }
+    let mut input = tmp.persist(dir.join(&fp)).map_err(|e| e.error)?;
+    input.rewind()?;
+    tx.commit()?;
+    crate::log("info", "network.cached");
+    Ok((input, size))
+}
+
+pub fn evict_finished(catalog: &Catalog, db: &mut Connection, book: &str) -> Result<()> {
+    let _guard = catalog.writer.lock().map_err(|_| Failure("busy"))?;
+    let tx = db.transaction()?;
+    let cached = tx.prepare(
+        "SELECT r.source,r.locator FROM file_references r JOIN files f ON f.id=r.file
+         JOIN editions e ON e.id=f.edition JOIN libraries l ON l.id=f.library
+         JOIN network_folders n ON n.source=r.source JOIN reading_progress p ON p.book=e.book
+         WHERE e.book=? AND p.status='finished' AND l.evict_finished=1 AND r.locator GLOB 'cache:*'
+         AND EXISTS(SELECT 1 FROM file_references other WHERE other.file=f.id AND other.source=r.source
+                    AND other.locator LIKE 'remote:%' AND other.missing=0)")?
+        .query_map([book],|r|Ok((r.get::<_,String>(0)?,r.get::<_,String>(1)?)))?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    for (source, locator) in cached {
+        let fp = locator[6..].split(':').next().ok_or(Failure("invalid"))?;
+        if fp.len() != 64 || !fp.bytes().all(|c| c.is_ascii_hexdigit()) {
+            return Err(Failure("invalid"));
+        }
+        tx.execute(
+            "DELETE FROM file_references WHERE source=? AND locator=?",
+            params![source, locator],
+        )?;
+        let shared:bool = tx.query_row("SELECT EXISTS(SELECT 1 FROM file_references WHERE locator GLOB ? AND locator GLOB 'cache:*')",
+            [format!("cache:{fp}:*")],|r|r.get(0))?;
+        if !shared {
+            let dir = catalog.network_cache();
+            ensure_private(&dir)?;
+            match std::fs::remove_file(dir.join(fp)) {
+                Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e.into()),
+                _ => (),
+            }
+        }
+        crate::log("info", "network.evicted");
+    }
+    tx.commit()?;
+    Ok(())
+}

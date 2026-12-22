@@ -1,5 +1,6 @@
 //! Device-local, read-only directory sources. Credentials and remote locators
 //! never enter the reader, sync protocol, diagnostic events or backup records.
+pub(crate) mod cache;
 mod dav;
 mod ftp;
 mod smb;
@@ -18,14 +19,12 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::{
     io::{Read, Write},
-    sync::atomic::{AtomicBool, Ordering},
     time::{Duration, Instant},
 };
 use url::Url;
 
 pub const PAGE_LIMIT: usize = 5000;
-pub const SCAN_LIMIT: u64 = 2 * 1024 * 1024 * 1024;
-const FILE_LIMIT: u64 = 256 * 1024 * 1024;
+pub(crate) const FILE_LIMIT: u64 = 256 * 1024 * 1024;
 const LIST_BYTES: u64 = 4 * 1024 * 1024;
 const BAD: Failure = Failure("networkConfig");
 const LIST: Failure = Failure("networkFolder");
@@ -68,14 +67,15 @@ pub trait Folder {
 
 pub struct Transfer<'a> {
     out: &'a mut dyn Write,
-    cancel: &'a AtomicBool,
+    cancel: &'a dyn Fn() -> bool,
     remaining: &'a mut u64,
     limit: u64,
+    digest: Sha256,
 }
 impl<'a> Transfer<'a> {
     pub fn new(
         out: &'a mut dyn Write,
-        cancel: &'a AtomicBool,
+        cancel: &'a dyn Fn() -> bool,
         remaining: &'a mut u64,
         size: i64,
     ) -> Result<Self> {
@@ -89,6 +89,7 @@ impl<'a> Transfer<'a> {
             out,
             cancel,
             remaining,
+            digest: Sha256::new(),
             limit: if size < 0 { FILE_LIMIT } else { size as u64 },
         })
     }
@@ -96,7 +97,7 @@ impl<'a> Transfer<'a> {
         let start = Instant::now();
         let mut buffer = vec![0; 65536];
         loop {
-            if self.cancel.load(Ordering::Relaxed) {
+            if (self.cancel)() {
                 return Err(Failure("cancelled"));
             }
             if start.elapsed() > Duration::from_secs(300) {
@@ -112,6 +113,7 @@ impl<'a> Transfer<'a> {
                 .ok_or(Failure("fileLimit"))?;
             *self.remaining = self.remaining.checked_sub(n as u64).ok_or(LIMIT)?;
             self.out.write_all(&buffer[..n])?;
+            self.digest.update(&buffer[..n]);
         }
     }
 }
@@ -325,10 +327,7 @@ pub fn disconnect(db: &mut Connection, library: &str, source: &str) -> Result<()
     let tx = db.transaction()?;
     if tx.execute("UPDATE sources SET locator='archive:'||id WHERE library=? AND id=? AND id IN (SELECT source FROM network_folders)",params![library,source])?!=1{return Err(BAD)}
     tx.execute("DELETE FROM network_folders WHERE source=?", [source])?;
-    tx.execute(
-        "DELETE FROM file_references WHERE source=? AND locator LIKE 'network:%'",
-        [source],
-    )?;
+    cache::forget(&tx, source)?;
     tx.execute("DELETE FROM sources WHERE id=? AND NOT EXISTS(SELECT 1 FROM file_references WHERE source=sources.id)",[source])?;
     tx.commit()?;
     Ok(())

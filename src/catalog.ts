@@ -6,6 +6,7 @@ export interface Named {
 export interface Library extends Named {
   copy: number;
   recursive: number;
+  evictFinished?: number;
   network?: NetworkSource[];
   systemSmb?: boolean;
 }
@@ -25,6 +26,8 @@ export interface Location {
   folder: string;
   name: string;
   managed: number;
+  remote?: number;
+  cached?: number;
   missing: number;
 }
 export interface Edition {
@@ -101,7 +104,7 @@ export type Action =
   | { op: "list" | "status" | "cancel" | "home" | "resume" }
   | { op: "scan"; library: string; mode: ScanMode }
   | { op: "relink"; file: string }
-  | { op: "configure"; library: string; recursive: boolean; copy: boolean }
+  | { op: "configure"; library: string; recursive: boolean; copy: boolean; evictFinished: boolean }
   | { op: "save"; book: string; data: Metadata }
   | { op: "prefer"; book: string; file: string }
   | { op: "details" | "reset" | "cover"; book: string }
@@ -112,6 +115,12 @@ export function catalog<T = void>(request: Action) {
 }
 export function missing(file: Edition) {
   return file.locations.every((loc) => loc.missing);
+}
+export function networkState(file: Edition) {
+  if (file.locations.some((loc) => !loc.missing && loc.cached)) return "cached";
+  if (file.locations.some((loc) => !loc.missing && loc.remote))
+    return file.locations.some((loc) => !loc.missing && !loc.remote) ? "cached" : "remote";
+  return undefined;
 }
 export function formats(book: Book) {
   return book.files.map((f) => f.format).join(" · ");

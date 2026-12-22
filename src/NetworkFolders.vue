@@ -303,7 +303,13 @@ async function remove(source: string) {
               class="network-list"
               :aria-label="t('net.path')"
             >
-              <p role="status">{{ t("net.found", { count: listing.books }, listing.books) }}</p>
+              <p role="status">
+                {{
+                  !listing.books && listing.folders.length && library.recursive
+                    ? t("net.nested")
+                    : t("net.found", { count: listing.books }, listing.books)
+                }}
+              </p>
               <button
                 type="button"
                 v-for="folder of listing.folders"

@@ -3,10 +3,11 @@ import { onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { activity, type Progress, type Status, statuses } from "./data";
 
+const emit = defineEmits<{ finished: [] }>();
 const props = defineProps<{ book: string }>();
 const { t, locale } = useI18n();
 const progress = ref<Progress | null>();
-const failed = ref(false);
+const failed = ref("");
 const busy = ref(false);
 const confirm = ref(false);
 function percent(value: number) {
@@ -14,14 +15,15 @@ function percent(value: number) {
 }
 async function update(status?: Status | "reset") {
   busy.value = true;
-  failed.value = false;
+  failed.value = "";
   try {
     if (status === "reset") await activity("reset", { book: props.book });
     else if (status) await activity("status", { book: props.book, status });
     progress.value = await activity("progress", { book: props.book });
     confirm.value = false;
-  } catch {
-    failed.value = true;
+    if (status === "finished") emit("finished");
+  } catch (e) {
+    failed.value = e === "cacheCleanup" ? "journal.cacheCleanup" : "journal.error";
   } finally {
     busy.value = false;
   }
@@ -30,7 +32,7 @@ onMounted(() => update());
 </script>
 <template>
   <div class="stack">
-    <p v-if="failed" role="alert">{{ t("journal.error") }}</p>
+    <p v-if="failed" role="alert">{{ t(failed) }}</p>
     <div class="tools" v-if="progress !== undefined">
       <label
         >{{ t("journal.status") }}

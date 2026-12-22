@@ -30,6 +30,7 @@ import {
   type Metadata,
   missing,
   type Named,
+  networkState,
   type Progress,
   type Results,
   selectBooks,
@@ -199,7 +200,8 @@ async function run(action: Action) {
     if (action.op === "deleteCollection") filters.collection = "";
     if (action.op === "disconnectNetwork") progress.value = undefined;
     await load(action.op === "create" ? (result as string) : library.value);
-    if (scanning || action.op === "remove") emit("refreshRecent");
+    if (scanning || action.op === "remove" || action.op === "disconnectNetwork")
+      emit("refreshRecent");
     if (action.op === "save" || action.op === "reset" || action.op === "prefer") {
       edit.value = false;
       await readDetails(action.book);
@@ -282,17 +284,33 @@ function switchLibrary(event: Event) {
       busy.value = false;
     });
 }
-function configure(field: "copy" | "recursive", event: Event) {
+async function refreshBook() {
+  const id = focused.value;
+  try {
+    await load();
+    if (focused.value === id && book.value && !edit.value) await readDetails(id);
+  } catch (e) {
+    error(e);
+  }
+}
+function configure(field: "copy" | "recursive" | "evictFinished", event: Event) {
   run({
     op: "configure",
     library: library.value,
     copy: Boolean(current.value?.copy),
     recursive: Boolean(current.value?.recursive),
+    evictFinished: Boolean(current.value?.evictFinished),
     [field]: (event.target as HTMLInputElement).checked,
   });
 }
 function favorite(item: Book) {
   run({ op: "favorite", books: [item.id], enabled: !item.favorite });
+}
+function availability(item: Book) {
+  const file = item.files.find((f) => f.id === item.preferred);
+  const state = file && networkState(file);
+  if (!state) return "";
+  return t(state === "cached" ? "shelf.cached" : "shelf.networkLocation");
 }
 onMounted(async () => {
   if (!native) return;
@@ -410,11 +428,21 @@ onUnmounted(stop);
                 @change="configure('copy', $event)"
               >{{ t("shelf.copy") }}</label
             >
+            <label>
+              <input
+                type="checkbox"
+                :checked="!!current.evictFinished"
+                :disabled="busy"
+                @change="configure('evictFinished', $event)"
+              >
+              {{ t("shelf.evictFinished") }}
+            </label>
             <button type="button" class="chip" :disabled="busy" @click="show('remove')">
               {{ t("shelf.remove") }}
             </button>
           </div>
           <p>{{ t("shelf.copyHint") }}</p>
+          <p>{{ t("shelf.cacheHint") }}</p>
         </details>
         <div v-if="progress" class="panel notice" role="status">
           <div class="tools">
@@ -605,7 +633,7 @@ onUnmounted(stop);
                   <span v-if="item.author">{{ item.author }}</span>
                   <span v-if="item.series">{{ item.series }} {{ item.number }}</span>
                   <small
-                    >{{ formats(item) }}
+                    >{{ [formats(item), availability(item)].filter(Boolean).join(" · ") }}
                     <b v-if="item.files.some(missing)">{{ t("shelf.lost") }}</b></small
                   >
                   <span v-if="view === 'folder'">{{ unique(folders(item)).join(" · ") }}</span>
@@ -693,6 +721,7 @@ onUnmounted(stop);
         @exit="
           readingFile = '';
           details?.showModal();
+          refreshBook();
           cloud.trigger('onClose', library);
         "
       />
@@ -710,7 +739,12 @@ onUnmounted(stop);
             </button>
           </div>
           <p v-if="problem" role="alert">{{ problem }}</p>
-          <BookProgress v-if="!readingFile && !edit" :key="book.id" :book="book.id" />
+          <BookProgress
+            v-if="!readingFile && !edit"
+            :key="book.id"
+            :book="book.id"
+            @finished="refreshBook"
+          />
           <form
             class="stack"
             v-if="edit && metadata"
@@ -751,6 +785,9 @@ onUnmounted(stop);
                 >
                   {{ t("read.open", { format: preferred.format }) }}
                 </button>
+                <small v-if="preferred && networkState(preferred)">{{
+                  t(networkState(preferred) === "cached" ? "shelf.cached" : "shelf.remote")
+                }}</small>
                 <span>{{ book.series }} {{ book.number }}</span>
                 <span>{{ book.tags.join(" · ") }}</span>
                 <button type="button" class="action" :disabled="busy || !facts" @click="editBook">
@@ -794,7 +831,9 @@ onUnmounted(stop);
                 >
                   <Check v-if="book.preferred === file.id" />{{ file.format }}
                 </button>
-                {{ file.size.toLocaleString(locale, { style: "unit", unit: "byte" }) }}
+                <span v-if="file.size >= 0">{{
+                  file.size.toLocaleString(locale, { style: "unit", unit: "byte" })
+                }}</span>
                 <button
                   type="button"
                   v-if="missing(file)"
@@ -809,7 +848,17 @@ onUnmounted(stop);
               <p v-for="(loc, i) in file.locations" :key="i">
                 {{ loc.folder }}{{ loc.name }} ·
                 {{
-                  t(loc.missing ? "shelf.lost" : loc.managed ? "shelf.managed" : "shelf.original")
+                  t(
+                    loc.missing
+                      ? "shelf.lost"
+                      : loc.cached
+                        ? "shelf.cached"
+                        : loc.remote
+                          ? "shelf.networkLocation"
+                          : loc.managed
+                            ? "shelf.managed"
+                            : "shelf.original",
+                  )
                 }}
               </p>
             </div>

@@ -95,7 +95,10 @@ fn subsystem(event: &str) -> Option<&'static str> {
         | "database.optimized"
         | "database.slow" => "database",
         "sync.failed" | "sync.completed" | "sync.started" => "synchronization",
-        "network.started"
+        "network.cached"
+        | "network.evicted"
+        | "network.eviction_failed"
+        | "network.started"
         | "network.failed"
         | "update.access_denied"
         | "update.integrity_failed"

@@ -39,6 +39,9 @@ impl Catalog {
             writer: Mutex::default(),
         }
     }
+    pub fn network_cache(&self) -> PathBuf {
+        self.local.join("network-cache")
+    }
     pub fn copies(&self) -> PathBuf {
         self.path.with_file_name("books")
     }
@@ -86,6 +89,8 @@ pub enum Request {
         library: String,
         recursive: bool,
         copy: bool,
+        #[serde(rename = "evictFinished", default)]
+        evict_finished: bool,
     },
     Scan {
         library: String,
@@ -300,7 +305,7 @@ impl Catalog {
             List => {
                 return rows(
                     &db,
-                    "SELECT json_object('id',id,'name',name,'recursive',recursive,'copy',copy,
+                    "SELECT json_object('id',id,'name',name,'recursive',recursive,'copy',copy,'evictFinished',evict_finished,
                     'network',json((SELECT json_group_array(json_object(
                      'id',s.id,'name',rtrim(s.label,'/'),'provider',n.provider))
                      FROM sources s JOIN network_folders n ON n.source=s.id WHERE s.library=l.id)),
@@ -391,10 +396,11 @@ impl Catalog {
                 library,
                 recursive,
                 copy,
+                evict_finished,
             } => {
                 db.execute(
-                    "UPDATE libraries SET recursive=?,copy=? WHERE id=?",
-                    params![recursive, copy, library],
+                    "UPDATE libraries SET recursive=?,copy=?,evict_finished=? WHERE id=?",
+                    params![recursive, copy, evict_finished, library],
                 )?;
             }
             Scan { library, mode } => {
