@@ -538,3 +538,46 @@ fn different_edition_ids_can_share_a_work_without_combining_same_format_files() 
     );
     assert_eq!(items[0]["files"][0]["locations"][0]["folder"], "Bücher/");
 }
+
+#[test]
+fn overview_renames_in_place_and_removes_only_the_selected_library() {
+    let env = Fixture::new();
+    let original = env.dir.path().join("Bücher/example.txt");
+    fs::write(&original, "A story").unwrap();
+    env.scan(Mode::Folder);
+    let before = env.books();
+    let action = |r| env.state.handle(&Native, r);
+    let other = action(Create {
+        name: "Second".into(),
+    })
+    .unwrap();
+    let rename = |name: &str| {
+        action(Rename {
+            library: env.lib.clone(),
+            name: name.into(),
+        })
+    };
+    for name in [" ", " Second ", &"x".repeat(513)] {
+        assert_eq!(rename(name).unwrap_err().0, "name");
+    }
+    rename("  Bücherregal  ").unwrap();
+    let list = action(List).unwrap();
+    let shelf = list
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|row| row["id"] == env.lib)
+        .unwrap();
+    assert_eq!(shelf["name"], "Bücherregal");
+    assert_eq!(shelf["bookCount"], 1);
+    assert_eq!(before, env.books());
+    action(Remove {
+        library: env.lib.clone(),
+    })
+    .unwrap();
+    let remaining = action(List).unwrap();
+    assert_eq!(remaining.as_array().unwrap().len(), 1);
+    assert_eq!(remaining[0]["id"], other);
+    assert_eq!(remaining[0]["bookCount"], 0);
+    assert_eq!(fs::read_to_string(original).unwrap(), "A story");
+}

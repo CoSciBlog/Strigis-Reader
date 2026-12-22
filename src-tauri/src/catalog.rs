@@ -82,6 +82,10 @@ pub enum Request {
     Create {
         name: String,
     },
+    Rename {
+        library: String,
+        name: String,
+    },
     Remove {
         library: String,
     },
@@ -226,11 +230,16 @@ fn books(db: &Connection, library: &str) -> Result<Value> {
     )?;
     Ok(json!({"items":items,"collections":collections,"roots":roots}))
 }
-fn insert_name(db: &Connection, library: Option<&str>, name: &str) -> Result<Value> {
+fn valid_name(name: &str) -> Result<&str> {
     let name = name.trim();
     if name.is_empty() || name.len() > 512 {
         return Err(Failure("name"));
     }
+    Ok(name)
+}
+
+fn insert_name(db: &Connection, library: Option<&str>, name: &str) -> Result<Value> {
+    let name = valid_name(name)?;
     let key = id();
     let inserted = if let Some(lib) = library {
         db.execute(
@@ -315,6 +324,7 @@ impl Catalog {
                 return rows(
                     &db,
                     "SELECT json_object('id',id,'name',name,'recursive',recursive,'copy',copy,'evictFinished',evict_finished,
+                    'bookCount',(SELECT count(*) FROM books b WHERE b.library=l.id),
                     'network',json((SELECT json_group_array(json_object(
                      'id',s.id,'name',rtrim(s.label,'/'),'provider',n.provider))
                      FROM sources s JOIN network_folders n ON n.source=s.id WHERE s.library=l.id)),
@@ -395,6 +405,16 @@ impl Catalog {
         match req {
             Create { name } => return insert_name(&db, None, &name),
             Collection { library, name } => return insert_name(&db, Some(&library), &name),
+            Rename { library, name } => {
+                let name = valid_name(&name)?;
+                if db.execute(
+                    "UPDATE OR IGNORE libraries SET name=? WHERE id=?",
+                    params![name, library],
+                )? == 0
+                {
+                    return Err(Failure("name"));
+                }
+            }
             Remove { library } => {
                 db.execute("DELETE FROM libraries WHERE id=?", [library])?;
             }
