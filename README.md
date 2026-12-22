@@ -4,7 +4,7 @@
 
 Strigis Reader is an offline-first e-book and comic reader for Windows 11 x64 and Android 11 or later. Open your own files, adjust the page to suit your eyes and return to your place without an account. English and German are built in.
 
-**This branch targets 0.1.0-beta.6, build 14.** Back up your profile before upgrading to schema 10. [Release notes](RELEASE_NOTES.md) · [Folder navigation checks](docs/stages/library-folders.md) · [Previous release report](docs/stages/10-release-report.md) · [Feature matrix](docs/FEATURE_MATRIX.md)
+**This branch targets 0.1.0-beta.7, build 15.** Back up your profile before upgrading to schema 10. [Release notes](RELEASE_NOTES.md) · [Library overview checks](docs/stages/library-overview.md) · [Previous release report](docs/stages/10-release-report.md) · [Feature matrix](docs/FEATURE_MATRIX.md)
 
 ![Home in the Windows portable build with a synthetic reading shelf](docs/screenshots/night.png)
 
@@ -34,11 +34,13 @@ Choose **Download update** and keep the view open. The app checks the size and S
 
 ## Create a library
 
-After you start reading, use the floating book button in the lower right to return to the last saved position. The ring shows progress. On phones the button sits above the navigation bar. It appears when an available book has a saved position and is marked as reading or re-reading.
+Open **Libraries** from the sidebar or bottom bar. The overview lists each library and its book count. Select **New library**, enter a unique name and confirm. Use the pencil to rename a library. The trash button asks for confirmation before removing local catalog and reading data. Original files and imported copies remain on disk.
 
-Use **Libraries → Network folders** in an existing library to add Nextcloud, HTTPS WebDAV, passive FTP or SMB. Refresh lists filenames without downloading books. The first open retrieves the file and reads metadata and artwork. Later opens work offline. To reclaim space, enable **Library settings → Remove cached network copies when marked as Finished**. Set the status in the book details. Existing imports are preserved. FTP is unencrypted and requires explicit consent. SMB uses the Windows account or a compatible Android document provider. See [network folder setup](docs/NETWORK_FOLDERS.md).
+Use **Add files**, **Add folder** or **Network folders** on the desired library’s card. Expand **Library settings** on the same card to configure recursive scans, copies of new local sources and cleanup of finished network books. The default keeps local files in place. Select the library name to open it. **All libraries** returns to the overview.
 
-Open **Libraries → New library** in the installed app. Choose **Add files** or **Add folder**. The default keeps files in place. To keep copies, change **Library settings** before adding sources. Select a book, choose the preferred format and press **Read**. Home offers a shortcut to resume a recent unfinished book.
+For Nextcloud, HTTPS WebDAV, passive FTP or SMB, see [network folder setup](docs/NETWORK_FOLDERS.md). Refresh lists filenames without downloading books. The first open retrieves the file and reads metadata and artwork. Later opens work offline. To reclaim space, enable **Remove cached network copies when marked as Finished** in that library’s settings and set the status in the book details. Existing imports are preserved. FTP is unencrypted and requires explicit consent. SMB uses the Windows account or a compatible Android document provider.
+
+Select a book, choose the preferred format and press **Read**. After you start reading, use the floating book button in the lower right to return to the last saved position. Home offers a shortcut to resume a recent unfinished book.
 
 Select the **Folders** icon beside the sorting control to browse by source. Choose a local folder or a network source, then open a subfolder. The path above the results lets you jump back to any parent. Use the up arrow to go back one level. Select **Folders** again to show all matching books together.
 

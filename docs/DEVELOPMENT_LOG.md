@@ -1,5 +1,13 @@
 # Development log
 
+## 2026-12-22 · Library overview and private distribution · 0.1.0-beta.7
+
+Branched `codex/release-0.1.0-beta.7` from 5c5296e. Commit 9ece52a added library counts and in-place renaming. Commit f6d7f9b moved management into the overview and kept book links and browsing separate. Build 15 at 7cee52188095 includes the on-demand downloads and hierarchical folders developed in beta.5 and beta.6. Schema 10 is unchanged from beta.6.
+
+Biome, vue-tsc, Vite, rustfmt, locked Clippy, actionlint, pnpm audit, the dependency inventory, 30 Vitest tests, 92 Edge cases, 64 Rust tests and seven packaging tests passed. See the [overview report](stages/library-overview.md) for user workflows, verification and outstanding device testing.
+
+The Windows x64 installer and portable ZIP, signed Android ARM64 APK, notices and checksums passed local verification. The signer matches beta.4. The validated AAB stays local. Vite chunk-size and Gradle and Java deprecation warnings remain. Physical tablet testing is pending.
+
 ## 2026-12-22 · Library folder navigation · 0.1.0-beta.6 (local)
 
 Branched `codex/library-folders` from ac4e911. Schema 10 adds device-local directory listings for empty subfolders. The library now combines those paths with book references, distinguishes sources with equal labels and offers a path, parent navigation and four independent layout icons. Mobile source buttons use separate rows. Back up the profile before upgrading. Build 14 targets d3ad55e48ac2.

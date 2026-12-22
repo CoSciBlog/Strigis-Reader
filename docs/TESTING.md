@@ -27,6 +27,8 @@ Run `pnpm audit` and follow the [inventory procedure](../THIRD_PARTY_NOTICES.md)
 
 ## Library checks
 
+Open Libraries from the sidebar and the phone tab. Check that the overview lists book counts without loading complete shelves. Add a second library and try to rename it to a name that already exists. Verify cancellation of removal, then remove a disposable library and check the surviving shelf, original file and old links. Add files and folders to the second row, configure it independently and open it by name. Check that source controls remain in the overview. **All libraries** returns to the list. See the [verification report](stages/library-overview.md).
+
 Windows Rust tests generate all examples in temporary storage. They exercise schema 1 and 2 upgrades, migration failure, seven format detectors, malformed data, metadata and covers, duplicate and moved files, explicit relinking, private copies, nested Unicode paths and removal. A simulated provider supplies 1,000 content URIs with unknown stamps. Tests interrupt the scan, resume it, deny access and check that summaries omit private locators.
 
 For an Android device pass, use synthetic documents and a disposable folder. Pick multiple files and a tree, restart the app, refresh, then revoke access and verify that the permission warning preserves the index. Grant access again. Move a file, relink it and try a deliberately different file. Repeat with a provider that streams content. Confirm that a managed copy survives removal of the source and that library removal retains the originals. Check the installed package for broad storage permissions. A successful APK build and simulated provider test leave the device pass outstanding.

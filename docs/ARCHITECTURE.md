@@ -44,6 +44,12 @@ The preferred file supplies the base metadata. A manual edit saves a complete lo
 - A moved file with matching content gains a reference to the same file ID. Explicit relinking requires an exact digest match. A changed file may leave the former version marked missing. Imports use a private digest-named copy and preserve the original reference. Removing a library cascades through its database records. Original files and managed copies stay on disk.
 - The embedded provider reads bounded metadata locally. Archive members are read in memory and never unpacked into filesystem paths. XML uses a node limit and disallows DTD processing. The gallery fetches thumbnails by ID for one page of 24 results. Automatic JPEG storage defaults to 32 MiB across libraries and is configurable from 1 to 256 MiB. Manual replacements are kept separately. Evicted covers use a typographic fallback.
 
+### Library overview
+
+The sidebar and bottom tab open `#libraries`. This route loads only the list operation with a per-library count of logical books. `LibraryOverview.vue` binds source actions, configuration and confirmation targets to each stable library ID. The native rename operation uses the same name validation and database uniqueness constraint as creation and updates only the library name. A library ID, its book IDs and its source credentials survive a rename.
+
+`#libraries/{library}` opens a shelf. Existing book and reader links keep their additional path segments. An invalid library ID shows a return link without opening an unrelated library. Favorites and collections retain a library selector. File import, directory import and network source management are exclusive to the overview.
+
 ### Folder navigation
 
 Schema 10 stores relative directory paths in `library_folders` keyed by source. A complete recursive scan replaces that source’s listing in a transaction. A shallow or interrupted scan leaves the previous listing intact. Disconnect removes the listing but preserves paths belonging to retained books. The table is device-local and follows source deletion by foreign key.
