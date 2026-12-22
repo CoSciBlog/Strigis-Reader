@@ -1,15 +1,48 @@
 import { expect, test } from "@playwright/test";
-import type { Action, NetworkSource } from "../src/catalog";
+import type { Status } from "../src/activity/data";
+import type { Action, Book, Location, NetworkSource } from "../src/catalog";
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     const network: NetworkSource[] = [];
     let evictFinished = false;
+    let status: Status = "reading";
+    const remote = { name: "Shore.txt", folder: "North/", managed: 0, missing: 0, remote: 1 };
+    const locations: Location[] = [remote, { ...remote, managed: 1, remote: 0, cached: 1 }];
+    const book: Book = {
+      id: "shore",
+      title: "Shore",
+      author: "",
+      series: "",
+      number: "",
+      language: "",
+      added: 1,
+      preferred: "file",
+      favorite: 0,
+      cover: null,
+      tags: [],
+      collections: [],
+      files: [{ id: "file", size: 1024, format: "TXT", locations }],
+    };
     Object.assign(window, {
       isTauri: true,
       __TAURI_INTERNALS__: {
-        async invoke(cmd: string, { request: r }: { request: Action }) {
+        async invoke(
+          ...[cmd, args]:
+            | ["library", { request: Action }]
+            | ["activity", { request: { op: "status"; status: Status } | { op: "progress" } }]
+        ) {
+          if (cmd === "activity") {
+            const r = args.request;
+            if (r.op === "progress") return { status, latest: 0.8, furthest: 0.8 };
+            if (r.op === "status") {
+              status = r.status;
+              if (evictFinished && status === "finished") locations.splice(1);
+            }
+            return;
+          }
           if (cmd !== "library") throw Error(cmd);
+          const r = args.request;
           switch (r.op) {
             case "list":
               return [
@@ -27,7 +60,9 @@ test.beforeEach(async ({ page }) => {
               evictFinished = r.evictFinished;
               return;
             case "books":
-              return { items: [], collections: [] };
+              return { items: location.search.includes("cached") ? [book] : [], collections: [] };
+            case "details":
+              return { title: book.title, tags: "" };
             case "status":
               return { busy: false };
             case "localAccess":
@@ -131,4 +166,25 @@ test("German provider switching, error handling, FTP consent and the system fold
   await expect(sheet).not.toBeVisible();
   await page.getByRole("button", { name: /Netzwerkordner/ }).click();
   await expect(sheet.getByText("SMB", { exact: true }).first()).toBeVisible();
+});
+
+test("marking a cached book Finished updates availability without closing its details", async ({
+  page,
+}) => {
+  await page.goto("/?cached#libraries");
+  const card = page.locator("article").filter({ hasText: "Shore" });
+  await expect(card).toContainText("Available offline");
+  await page.getByText("Library settings", { exact: true }).click();
+  const evict = page.getByRole("checkbox", { name: /Remove cached network copies/ });
+  await evict.check();
+  await expect(evict).toBeEnabled();
+  await card.getByRole("button", { name: "Shore", exact: true }).click();
+  const details = page.getByRole("dialog");
+  await expect(details.getByText("Available offline", { exact: true })).toBeVisible();
+  const status = details.getByRole("combobox", { name: "Reading status" });
+  await status.selectOption("finished");
+  await expect(status).toHaveValue("finished");
+  await expect(details.getByText("Downloads when opened")).toBeVisible();
+  await expect(card).toContainText("Network folder");
+  await expect(card).not.toContainText("Available offline");
 });
