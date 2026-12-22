@@ -149,7 +149,7 @@ async function remove(source: string) {
 <template>
   <button
     type="button"
-    class="chip"
+    class="chip network-source"
     :disabled="busy"
     @click="
       reset();

@@ -36,7 +36,7 @@ Verify downloads against SHA256SUMS.txt. The Windows builds are unsigned. The An
 
 Close the app and back up your reading data and originals separately. Installed Windows builds reuse the existing user profile. Extract portable updates to a new directory and move the closed portable Data folder with the app. A change of Windows account, machine, file path or drive can require reauthentication or relinking. Keep the original until you verify the new copy. Removing the portable directory also removes the data inside it.
 
-Beta.5 uses schema 9 and backup format v1. Beta.4 cannot reopen a migrated database. Network connections are device-local. Reconnect them after a restore and retain separate copies of the original files. Android upgrades require the same package and signing identity and an increasing version code. Debug and release keys generally differ. Uninstalling for a key change can erase app-private data and grants.
+Beta.6 uses schema 10 and backup format v1. Beta.5 and earlier cannot reopen a migrated database. Network connections are device-local. Reconnect them after a restore and retain separate copies of the original files. Android upgrades require the same package and signing identity and an increasing version code. Debug and release keys generally differ. Uninstalling for a key change can erase app-private data and grants.
 
 ## Limitations and security
 

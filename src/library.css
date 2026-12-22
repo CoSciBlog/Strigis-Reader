@@ -493,12 +493,20 @@
   }
   .catalog .tools.sources {
     display: grid;
-    grid-template-columns: 1fr 1fr auto;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 0.45rem;
   }
-  .sources .library-name {
+  .sources > button {
     grid-column: span 2;
+  }
+  .sources .library-name,
+  .sources > .network-source {
+    grid-column: span 4;
     max-width: 100%;
+  }
+  .sources > .action,
+  .sources > .action + .chip {
+    grid-column: span 3;
   }
   .sources .chip,
   .sources .action {
@@ -532,11 +540,9 @@
   .results.gallery {
     grid-template-columns: minmax(0, 1fr);
   }
-  .catalog .tools.sources {
-    grid-template-columns: 1fr auto;
-  }
-  .sources .library-name {
-    grid-column: auto;
+  .catalog .tools.sources > button,
+  .catalog .tools.sources .library-name {
+    grid-column: 1 / -1;
   }
   .catalog .browsing select {
     flex-basis: 100%;

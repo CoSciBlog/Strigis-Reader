@@ -163,3 +163,114 @@ test("use the catalog, switch files and edit metadata", async ({ page }) => {
   await expect(page.locator("article [aria-pressed=true]")).toHaveCount(6);
   expect(errors).toEqual([]);
 });
+
+test("German folder navigation wraps long labels, paginates and resets on library change", async ({
+  page,
+}, info) => {
+  if (info.project.name === "desktop") await page.setViewportSize({ width: 1024, height: 768 });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "language", { value: "de-DE" });
+    const paths = Array.from(
+      { length: 26 },
+      (_, i) => `Band ${i + 1}/${"Überlieferungen".repeat(6)}/`,
+    );
+    const branches = [
+      "Abenteuer",
+      "Geschichte",
+      "Kurzgeschichten",
+      "Romane",
+      "Sachbücher",
+      "Zeitschriften",
+    ];
+    const items = branches.map((name, i) => ({
+      id: String(i),
+      title: name,
+      author: "",
+      series: "",
+      number: "",
+      tags: [],
+      collections: [],
+      added: 1700000000,
+      favorite: 0,
+      cover: null,
+      language: "de",
+      preferred: "TXT",
+      files: [
+        {
+          id: "TXT",
+          format: "TXT",
+          size: 500,
+          locations: [
+            {
+              name: `${name}.txt`,
+              folder: `Nextcloud/Bücher/${name}/`,
+              relative: `Bücher/${name}/`,
+              source: "cloud",
+              missing: 0,
+              managed: 0,
+              remote: 1,
+            },
+          ],
+        },
+      ],
+    }));
+    Object.assign(window, {
+      isTauri: true,
+      __TAURI_INTERNALS__: {
+        async invoke(command: string, { request }: { request: Action }) {
+          if (command !== "library") return null;
+          if (request.op === "list")
+            return [
+              {
+                id: "a",
+                name: "Lesestoff",
+                recursive: 1,
+                copy: 0,
+                network: [{ id: "cloud", name: "Nextcloud", provider: "nextcloud" }],
+              },
+              { id: "b", name: "Archiv", recursive: 1, copy: 0 },
+            ];
+          if (request.op === "status") return { busy: false };
+          if (request.op === "books")
+            return request.library === "a"
+              ? {
+                  items,
+                  collections: [],
+                  roots: [
+                    { id: "cloud", name: "Nextcloud", network: 1, paths: ["Bücher/"] },
+                    { id: "disk", name: "Lokal", network: 0, paths },
+                  ],
+                }
+              : { items: [], collections: [], roots: [] };
+          throw Error(request.op);
+        },
+      },
+    });
+  });
+  await page.goto("/#libraries");
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  await button("Ordner").click();
+  const go = (name: string) =>
+    page.locator(".folder-list").getByText(name, { exact: true }).click();
+  const path = page.getByRole("navigation", { name: "Ordnerpfad" });
+  await go("Nextcloud");
+  await go("Bücher");
+  await expect(page.locator(".folder-list button")).toHaveCount(6);
+  if (process.env.STRIGIS_SCREENSHOTS)
+    await page.screenshot({
+      path: `${process.env.STRIGIS_SCREENSHOTS}/library-${info.project.name}-de.png`,
+      fullPage: true,
+    });
+  await path.getByRole("button", { name: "Lesestoff" }).click();
+  await go("Lokal");
+  await expect(page.locator(".folder-list button")).toHaveCount(24);
+  await button("Nächste Seite").click();
+  await expect(page.locator(".folder-list button")).toHaveCount(2);
+  await go("Band 26");
+  await go("Überlieferungen".repeat(6));
+  await expect(path).toContainText("Überlieferungen");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.locator(".library-name").selectOption("b");
+  await expect(path).toHaveText("Archiv");
+  await expect(page.locator(".folder-list")).toHaveCount(0);
+});
