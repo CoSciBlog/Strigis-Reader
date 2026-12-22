@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-23 · Beta.14 release verification
+
+Build 22 packages the updated UI and Quick jump navigation. All 76 Rust tests, 36 unit tests, 132 desktop and phone scenarios and seven release checks passed. The browser audit led to a heading correction and screenshot inspection caught a stale close event when reopening Quick jump. Both are fixed. See [the report](stages/beta-14.md) for visual checks, package hashes and device testing limits.
+
 ## 2026-12-23 · Navigation and reading interface
 
 Updated shared surfaces, typography, density, interaction states and custom accent contrast. Home prioritizes the current book. Quick jump searches translated pages, settings and local directory summaries, with keyboard selection, dialog focus management and diacritic matching. The library shows removable filters and reads position and status through one left join in the existing shelf query. Marking a title unread hides the indicator without resetting the saved position. The reader keeps its independent page themes.
