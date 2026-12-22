@@ -21,6 +21,7 @@ test("manage libraries in the German overview and browse a shelf without import 
       isTauri: true,
       __TAURI_INTERNALS__: {
         async invoke(cmd: string, { request: r }: { request: Action }) {
+          if (cmd === "cloud" && r.op === "list") return [];
           if (cmd !== "library") return null;
           switch (r.op) {
             case "list":
