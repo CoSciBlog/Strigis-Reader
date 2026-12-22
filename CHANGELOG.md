@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.0-beta.15 (private prerelease)
+
 - Organize reading settings in a single tab bar with keyboard navigation and a dedicated My profiles tab. Keep the active tab when the selected scope supports it.
 - Pause the speed reader's word display for local illustrations, tables and preformatted passages. Resume with Play or choose a viewing interval of 10, 20 or 30 seconds.
 - Choose **In text** in Speed reading to follow a moving word highlight on the book page. The player remembers the choice per book, keeps the existing word display available and uses the reader's highlight color.
