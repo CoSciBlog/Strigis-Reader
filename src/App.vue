@@ -61,10 +61,13 @@ const resume = () => {
   if (!document.hidden) {
     void refreshRecent();
     void cloud.trigger("resume");
-  }
+  } else void cloud.trigger("background");
 };
 const online = () => void cloud.trigger("online");
-let schedule: number;
+const shutdown = () => void cloud.shutdown();
+const pageHide = () => {
+  if (!document.hidden) void cloud.trigger("background");
+};
 const exception = () => signal("exception");
 const rejection = () => signal("rejection");
 onErrorCaptured(() => {
@@ -78,10 +81,12 @@ onMounted(() => {
   if (isTauri()) void directory.startup();
   document.addEventListener("visibilitychange", resume);
   window.addEventListener("online", online);
-  schedule = window.setInterval(() => void cloud.trigger("interval"), 60000);
+  window.addEventListener("strigis-close", shutdown);
+  window.addEventListener("pagehide", pageHide);
 });
 onUnmounted(() => {
-  clearInterval(schedule);
+  window.removeEventListener("strigis-close", shutdown);
+  window.removeEventListener("pagehide", pageHide);
   window.removeEventListener("error", exception);
   window.removeEventListener("unhandledrejection", rejection);
   document.removeEventListener("visibilitychange", resume);

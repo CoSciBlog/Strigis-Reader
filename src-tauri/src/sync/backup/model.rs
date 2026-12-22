@@ -46,6 +46,15 @@ pub struct Archive {
     categories: BTreeSet<String>,
     common: Records,
     shelves: Vec<Shelf>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    accounts: Vec<AppAccount>,
+}
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct AppAccount {
+    config: Profile,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    login: Option<Secret>,
 }
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -82,6 +91,24 @@ fn collect(
 ) -> Result<Local> {
     Local::read(db, &profile(library, fields), &State::default(), portable)
 }
+fn account_snapshot(
+    db: &Connection,
+    key: &str,
+    credentials: bool,
+    vault: &impl Fn(bool, &str) -> Result<String>,
+) -> Result<AppAccount> {
+    let (mut config, _, blob) = load(db, key)?;
+    let login = if credentials && !blob.is_empty() {
+        let secret: Secret = parse(&vault(false, &blob)?)?;
+        require(secret.binding == config.binding()?, "vault")?;
+        Some(secret)
+    } else {
+        None
+    };
+    config.enabled = false;
+    Ok(AppAccount { config, login })
+}
+
 pub(super) fn snapshot(
     db: &Connection,
     categories: BTreeSet<String>,
@@ -117,13 +144,9 @@ pub(super) fn snapshot(
         if categories.contains("sync")
             && let Some(key) = row.get::<_, Option<String>>(4).db()?
         {
-            let (mut p, _, blob) = load(db, &key)?;
-            if credentials && !blob.is_empty() {
-                let secret: Secret = parse(&vault(false, &blob)?)?;
-                require(secret.binding == p.binding()?, "vault")?;
-                login = Some(secret);
-            }
-            p.enabled = false;
+            let account = account_snapshot(db, &key, credentials, vault)?;
+            login = account.login;
+            let p = account.config;
             config = Some(p);
         }
         if definition.is_some() || config.is_some() || !rows.is_empty() {
@@ -137,7 +160,17 @@ pub(super) fn snapshot(
             });
         }
     }
+    let mut accounts = Vec::new();
+    if categories.contains("sync") {
+        let mut query = db
+            .prepare("SELECT id FROM cloud_profiles WHERE library IS NULL")
+            .db()?;
+        for key in query.query_map([], |r| r.get::<_, String>(0)).db()? {
+            accounts.push(account_snapshot(db, &key.db()?, credentials, vault)?);
+        }
+    }
     Ok(Archive {
+        accounts,
         kind: "strigis-backup".into(),
         version: 1,
         stamp: now(),
@@ -168,6 +201,17 @@ impl Archive {
             Ok(())
         };
         check_rows(&self.common, true)?;
+        for account in &self.accounts {
+            let p = &account.config;
+            require(
+                self.categories.contains("sync") && p.library == APP_SCOPE && !p.enabled,
+                "config",
+            )?;
+            p.validate()?;
+            if let Some(secret) = &account.login {
+                require(encrypted && p.binding()? == secret.binding, "credentials")?;
+            }
+        }
         require(self.shelves.len() <= 2000, "limit")?;
         for s in &self.shelves {
             require(
@@ -218,7 +262,7 @@ impl Archive {
         }
         Ok(
             json!({"ticket":ticket,"stamp":self.stamp,"version":self.version,"categories":self.categories,"count":self.common.len()+self.shelves.iter().map(|s|s.rows.len()).sum::<usize>(),
-            "credentials":self.shelves.iter().any(|s|s.login.is_some()),"shelves":shelves}),
+            "credentials":self.shelves.iter().any(|s|s.login.is_some()) || self.accounts.iter().any(|a|a.login.is_some()),"shelves":shelves}),
         )
     }
 }
@@ -267,6 +311,46 @@ fn select(rows: &Records, local: &Local, replace: bool, skipped: &mut usize) -> 
         result.insert(k.clone(), r.clone());
     }
     Ok(result)
+}
+fn restore_account(
+    db: &Connection,
+    mut p: Profile,
+    login: Option<&Secret>,
+    o: &Options,
+    vault: &impl Fn(bool, &str) -> Result<String>,
+) -> Result<bool> {
+    p.enabled = false;
+    let existing: Option<String> = db
+                .query_row(
+                    "SELECT id FROM cloud_profiles WHERE library=?1 OR (?1='*' AND library IS NULL AND target=?2)",
+                    params![p.library,p.target()?],
+                    |r| r.get(0),
+                )
+                .optional()
+                .db()?;
+    if let Some(existing) = existing {
+        let (prior, _, sealed) = load(db, &existing)?;
+        if !o.replace || p.target()? != prior.target()? || prior.provider != p.provider {
+            return Ok(false);
+        }
+        p.id = existing;
+        store_binding(db, p, sealed)?;
+    } else if o.credentials
+        && let Some(login) = login
+    {
+        p.id.clear();
+        let secret = Secret {
+            user: login.user.clone(),
+            password: login.password.clone(),
+            passphrase: login.passphrase.clone(),
+            binding: String::new(),
+        };
+        save(db, p, secret, vault)?;
+    } else {
+        p.id = id();
+        store_binding(db, p, String::new())?;
+    }
+    Ok(true)
 }
 pub(super) fn restore(
     db: &mut Connection,
@@ -357,39 +441,26 @@ pub(super) fn restore(
         {
             let mut p = config.clone();
             p.library = library.clone();
-            p.enabled = false;
-            let existing: Option<String> = tx
-                .query_row(
-                    "SELECT id FROM cloud_profiles WHERE library=?",
-                    [&library],
-                    |r| r.get(0),
-                )
-                .optional()
-                .db()?;
-            if let Some(existing) = existing {
-                let (prior, _, sealed) = load(&tx, &existing)?;
-                if !o.replace || p.target()? != prior.target()? || prior.provider != p.provider {
-                    skipped += 1;
-                    continue;
-                }
-                p.id = existing;
-                store_binding(&tx, p, sealed)?;
-            } else if o.credentials
-                && let Some(login) = &s.login
-            {
-                p.id.clear();
-                let secret = Secret {
-                    user: login.user.clone(),
-                    password: login.password.clone(),
-                    passphrase: login.passphrase.clone(),
-                    binding: String::new(),
-                };
-                save(&tx, p, secret, vault)?;
-            } else {
-                p.id = id();
-                store_binding(&tx, p, String::new())?;
+            if !restore_account(&tx, p, s.login.as_ref(), &o, vault)? {
+                skipped += 1;
+                continue;
             }
             applied += 1;
+        }
+    }
+    if o.categories.contains("sync") {
+        for account in &archive.accounts {
+            if restore_account(
+                &tx,
+                account.config.clone(),
+                account.login.as_ref(),
+                &o,
+                vault,
+            )? {
+                applied += 1
+            } else {
+                skipped += 1
+            }
         }
     }
     if web != json!({"books":{}}) {

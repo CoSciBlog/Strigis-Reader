@@ -437,7 +437,7 @@ fn portable_settings_wait_for_view_acknowledgement() -> Result<()> {
     assert_eq!(result["settings"]["language"], "de");
     assert_eq!(result["books"][&b.book]["size"], 125);
     assert!(!b.state().deferred.is_empty());
-    assert_eq!(pending(&mut b.db, &b.p, &result, false)?, 0);
+    assert_eq!(pending(&mut b.db, &b.p, &result, false)?.0, 0);
     assert!(b.state().deferred.is_empty());
     assert_eq!(remote.writes, 1);
     Ok(())
@@ -542,4 +542,74 @@ fn shared_login_sets_the_entire_sync_destination_only_for_new_dav_profiles() {
     assert_eq!(account.user, "reader");
     p.id = id();
     assert!(apply_connection(&mut p, &mut account, login(Kind::Webdav)).is_err());
+}
+
+#[test]
+fn app_sync_spans_libraries_without_leaking_memberships() -> Result<()> {
+    let (mut a, mut b, mut server) = pair();
+    for d in [&mut a, &mut b] {
+        d.db.execute("DELETE FROM cloud_profiles", []).db()?;
+        let mut p = profile();
+        p.library = APP_SCOPE.into();
+        d.p = save(&d.db, p, secret(), &|_, _| Ok(id()))?;
+        d.db.execute_batch(
+            "INSERT INTO libraries(id,name) VALUES('other','Private library');
+          INSERT INTO books(id,library) VALUES('otherbook','other');
+          INSERT INTO editions VALUES('ed2','otherbook','second');
+          INSERT INTO files VALUES('f2','other','ed2',printf('%064x',123),'TXT',100,'','','{}');
+          UPDATE books SET preferred='f2' WHERE id='otherbook';",
+        )
+        .db()?;
+    }
+    a.position(0.5);
+    a.mark("highlight");
+    a.db.execute_batch(
+        "INSERT INTO favorites SELECT id FROM books;
+        INSERT INTO collections VALUES('sci','other','Fiction');
+        INSERT INTO members VALUES('sci','otherbook');",
+    )
+    .db()?;
+    a.sync(&mut server)?;
+    b.sync(&mut server)?;
+    assert_eq!(b.count("favorites"), 2);
+    assert_eq!(b.count("annotations"), 1);
+    assert_eq!(b.count("reading_progress"), 1);
+    assert_eq!(b.count("collections"), 1);
+    assert!(
+        b.db.query_row("SELECT library='other' FROM collections", [], |r| r
+            .get::<_, bool>(0))
+            .db()?
+    );
+    assert_eq!(b.sync(&mut server)?.uploaded, 0);
+    b.db.execute("UPDATE files SET fingerprint=(SELECT fingerprint FROM files WHERE library='lib') WHERE id='f2'", []).db()?;
+    assert_eq!(pending(&mut b.db, &b.p, &Value::Null, false)?.1, 1);
+    assert_eq!(b.sync(&mut server)?.uploaded, 0);
+    let (_, state, _) = load(&b.db, &b.p.id)?;
+    assert_eq!(state.missing.len(), 1);
+    assert!(state.missing.contains_key(&format!("{:064x}", 123)));
+    b.db.execute("DELETE FROM libraries WHERE id='other'", [])
+        .db()?;
+    assert_eq!(b.count("cloud_profiles"), 1);
+    assert_eq!(b.sync(&mut server)?.uploaded, 0);
+    Ok(())
+}
+
+#[test]
+fn app_binding_requires_explicit_save_and_keeps_vault_identity() -> Result<()> {
+    let mut db = Connection::open_in_memory().db()?;
+    database::migrate(&mut db).db()?;
+    db.execute("INSERT INTO libraries(id,name) VALUES('lib','Shelf')", [])
+        .db()?;
+    let vault = |_: bool, s: &str| Ok(s.to_owned());
+    let mut p = save(&db, profile(), secret(), &vault)?;
+    p.library = APP_SCOPE.into();
+    p.directory = "Other/Sync".into();
+    let mut p = save(&db, p, Secret::default(), &vault)?;
+    assert_eq!(parse::<Secret>(&load(&db, &p.id)?.2)?.binding, p.binding()?);
+    p.server = "https://different.invalid".into();
+    assert!(matches!(
+        save(&db, p, Secret::default(), &vault),
+        Err("config")
+    ));
+    Ok(())
 }

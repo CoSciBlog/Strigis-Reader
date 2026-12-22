@@ -21,14 +21,14 @@ export const categories = [
   "history",
 ] as const;
 export type Category = (typeof categories)[number];
-export function newProfile(library = "") {
+export function newProfile() {
   return {
     id: "",
     name: "",
     provider: "webdav",
     server: "",
     directory: "",
-    library,
+    library: "*",
     profile: "reading",
     encrypted: false,
     enabled: false,
@@ -36,10 +36,10 @@ export function newProfile(library = "") {
     interval: 0,
     wifi: false,
     mobile: false,
-    startup: false,
-    resume: false,
-    onClose: false,
-    categories: ["progress", "bookmarks"] as Category[],
+    startup: true,
+    resume: true,
+    onClose: true,
+    categories: ["progress", "bookmarks", "highlights"] as Category[],
   };
 }
 export type Profile = ReturnType<typeof newProfile>;
@@ -76,6 +76,7 @@ interface Log {
   retries: number;
 }
 export interface Account {
+  ambiguous?: number;
   scheduleError?: boolean;
   needsLogin?: boolean;
   config: Profile;
@@ -112,14 +113,10 @@ export function preferences(settings: Preferences, reading: ReturnType<typeof do
   for (const entry of profiles.saved) entry.profile = strip(entry.profile);
   return { settings: { language, start }, appearance, profiles, books };
 }
-type Trigger = "startup" | "resume" | "onClose" | "interval" | "online";
-export function due(a: Account, trigger: Trigger, stamp: number) {
-  const p = a.config;
-  if (!p.enabled) return false;
-  if (trigger === "online") return !!a.requested;
-  if (trigger === "interval")
-    return !!p.interval && stamp - (a.report.at ?? 0) >= p.interval * 60000;
-  return p[trigger] || (!!a.requested && (trigger === "startup" || trigger === "resume"));
+type Trigger =
+  "startup" | "resume" | "open" | "onClose" | "reading" | "mark" | "online" | "background" | "exit";
+export function due(a: Account, trigger: Trigger) {
+  return a.config.enabled && a.config.library === "*" && (trigger !== "online" || !!a.requested);
 }
 export const useCloud = defineStore("cloud", () => {
   const app = usePreferences(),
@@ -198,7 +195,15 @@ export const useCloud = defineStore("cloud", () => {
     if (reader.issue || app.issue) throw Error("database");
     await invoke("backup", { request: { op: "acknowledge", ticket: item.ticket } });
   }
-  async function sync(id: string, test = false) {
+  let active: Promise<void> | undefined;
+  function sync(id: string, test = false) {
+    if (active) return active;
+    active = transfer(id, test).finally(() => {
+      active = undefined;
+    });
+    return active;
+  }
+  async function transfer(id: string, test: boolean) {
     if (running.value) return;
     running.value = id;
     error.value = "";
@@ -227,19 +232,58 @@ export const useCloud = defineStore("cloud", () => {
   function code(e: unknown) {
     return e instanceof Error ? e.message : typeof e === "string" ? e : "database";
   }
-  async function trigger(reason: Trigger, library?: string) {
-    if (!isTauri() || running.value || document.hidden || document.querySelector(".reader[open]"))
-      return;
+  // Keep one follow-up run for edits made while a transfer was in flight.
+  const queued = new Set<Trigger>();
+  let draining: Promise<void> | undefined;
+  let readerHooks: { exit: () => Promise<void>; drain: () => Promise<void> } | undefined;
+  function setReader(hooks?: typeof readerHooks) {
+    readerHooks = hooks;
+  }
+  const closing = ref(false);
+  async function shutdown() {
+    if (closing.value) return;
+    closing.value = true;
     try {
-      if (reason === "startup") await recoverPreferences();
-      if (reason === "startup" || reason === "resume" || reason === "onClose") await load();
-      for (const a of accounts.value) {
-        if ((!library || library === a.config.library) && due(a, reason, Date.now()))
-          await sync(a.config.id);
-      }
-    } catch (e) {
-      error.value = code(e);
+      await readerHooks?.exit();
+      await trigger("exit");
+    } finally {
+      await invoke("shutdown_complete").catch((e) => {
+        error.value = code(e);
+      });
     }
+  }
+  function trigger(reason: Trigger): Promise<void> {
+    if (!isTauri() || (closing.value && reason !== "exit")) return Promise.resolve();
+    queued.add(reason);
+    if (!draining) draining = drainQueue();
+    return draining;
+  }
+  async function drainQueue() {
+    do {
+      // Batch synchronous events and let reader visibility handlers enqueue their checkpoint.
+      await Promise.resolve();
+      const batch = [...queued];
+      queued.clear();
+      try {
+        await active;
+        if (batch.includes("startup")) {
+          try {
+            await recoverPreferences();
+          } catch (e) {
+            error.value = code(e);
+          }
+        }
+        if (batch.includes("startup") || batch.includes("resume")) await load();
+        if (batch.includes("background") || batch.includes("reading") || batch.includes("mark"))
+          await readerHooks?.drain();
+        for (const a of accounts.value) {
+          if (batch.some((reason) => due(a, reason))) await sync(a.config.id);
+        }
+      } catch (e) {
+        error.value = code(e);
+      }
+    } while (queued.size);
+    draining = undefined;
   }
   return {
     portable,
@@ -252,6 +296,8 @@ export const useCloud = defineStore("cloud", () => {
     load,
     sync,
     trigger,
+    setReader,
+    shutdown,
     code,
   };
 });

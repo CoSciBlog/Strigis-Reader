@@ -62,6 +62,7 @@ fn check_cancel() -> Result<()> {
     require(!CANCEL.load(Ordering::Acquire), "cancelled")
 }
 
+const APP_SCOPE: &str = "*";
 const CATEGORIES: [&str; 14] = [
     "progress",
     "bookmarks",
@@ -151,6 +152,10 @@ pub enum Request {
     List {
         portable: Value,
     },
+    Browse {
+        id: String,
+        path: String,
+    },
     Save {
         config: Box<Profile>,
         secret: Secret,
@@ -224,12 +229,16 @@ fn save(
     } else {
         let (old, _, sealed) = load(db, &p.id)?;
         require(
-            p.binding()? == old.binding()? && p.provider == old.provider,
+            (p.library == old.library || p.library == APP_SCOPE)
+                && p.provider == old.provider
+                && p.server == old.server
+                && p.profile == old.profile
+                && p.encrypted == old.encrypted,
             "config",
         )?;
         if !sealed.is_empty() {
             let previous: Secret = parse(&protect(false, &sealed)?)?;
-            require(previous.binding == p.binding()?, "vault")?;
+            require(previous.binding == old.binding()?, "vault")?;
             if secret.user.is_empty() {
                 secret.user = previous.user.clone()
             }
@@ -266,10 +275,12 @@ fn store_binding(db: &Connection, p: Profile, sealed: String) -> Result<Profile>
         .db()?
     {
         let other: Profile = parse(&candidate.db()?)?;
-        require(
-            p.library != other.library && p.target()? != other.target()?,
-            "scope",
-        )?;
+        require(p.target()? != other.target()?, "scope")?;
+        if p.library == APP_SCOPE || other.library == APP_SCOPE {
+            require(!p.enabled || !other.enabled, "scope")?;
+            continue;
+        }
+        require(p.library != other.library, "scope")?;
         for c in ["settings", "appearance", "goals", "profiles"] {
             require(
                 !p.categories.contains(c) || !other.categories.contains(c),
@@ -279,8 +290,11 @@ fn store_binding(db: &Connection, p: Profile, sealed: String) -> Result<Profile>
     }
     db.execute(
         "INSERT INTO cloud_profiles(id,library,target,config,sealed) VALUES(?,?,?,?,?)
-      ON CONFLICT(id) DO UPDATE SET config=excluded.config,sealed=excluded.sealed,requested=0",
-        params![p.id, p.library, p.target()?, json!(p).to_string(), sealed],
+      ON CONFLICT(id) DO UPDATE SET config=excluded.config,sealed=excluded.sealed,requested=0,
+        library=excluded.library,target=excluded.target,
+        state=iif(target=excluded.target,state,'{}'),success=iif(target=excluded.target,success,NULL),
+        report=iif(target=excluded.target,report,'{}')",
+        params![p.id, (p.library != APP_SCOPE).then_some(&p.library), p.target()?, json!(p).to_string(), sealed],
     )
     .db()?;
     Ok(p)
@@ -406,7 +420,12 @@ fn transfer(
     metrics.downloaded = plan.downloads.len();
     Ok(result)
 }
-fn pending(db: &mut Connection, p: &Profile, portable: &Value, request: bool) -> Result<usize> {
+fn pending(
+    db: &mut Connection,
+    p: &Profile,
+    portable: &Value,
+    request: bool,
+) -> Result<(usize, usize)> {
     let tx = db
         .transaction_with_behavior(TransactionBehavior::Immediate)
         .db()?;
@@ -428,7 +447,7 @@ fn pending(db: &mut Connection, p: &Profile, portable: &Value, request: bool) ->
             .db()?;
     }
     tx.commit().db()?;
-    Ok(n)
+    Ok((n, local.ambiguous.len()))
 }
 fn run(
     db: &mut Connection,
@@ -535,12 +554,13 @@ fn list(db: &mut Connection, portable: &Value) -> Result<Value> {
     let mut items = Vec::new();
     for id in ids {
         let (p, state, sealed) = load(db, &id)?;
-        let n = pending(db, &p, portable, false)?;
+        let (n, ambiguous) = pending(db, &p, portable, false)?;
         let info:String=db.query_row("SELECT json_object('success',success,'requested',requested,'report',json(report)) FROM cloud_profiles WHERE id=?",[&id],|r|r.get(0)).db()?;
         let mut item: Value = parse(&info)?;
         item["config"] = json!(p);
         item["needsLogin"] = json!(sealed.is_empty());
         item["pending"] = json!(n);
+        item["ambiguous"] = json!(ambiguous);
         item["conflicts"] = json!(
             state
                 .conflicts
@@ -591,11 +611,43 @@ pub async fn cloud(app: tauri::AppHandle, request: Request) -> Result<Value> {
                 }
                 Ok(accounts)
             }
+            Request::Browse { id, path } => {
+                let (p, _, sealed) = load(&db, &id)?;
+                let secret: Secret = parse(&vault(false, &sealed)?)?;
+                require(secret.binding == p.binding()?, "vault")?;
+                let storage = app.state::<crate::storage::Native>();
+                let provider = if p.provider == "nextcloud" {
+                    crate::network::Kind::Nextcloud
+                } else {
+                    crate::network::Kind::Webdav
+                };
+                crate::network::browse(
+                    &*storage,
+                    &crate::network::Config {
+                        provider,
+                        server: p.server,
+                        path,
+                        user: secret.user,
+                        password: secret.password,
+                        allow_plain_ftp: false,
+                    },
+                )
+                .map_err(|e| e.0)
+            }
             Request::Save {
                 mut config,
                 mut secret,
                 connection,
             } => {
+                config.library = APP_SCOPE.into();
+                if config.id.is_empty() {
+                    config.profile = "reading".into();
+                }
+                config.interval = 0;
+                config.timeout = 30;
+                config.startup = true;
+                config.resume = true;
+                config.on_close = true;
                 if let Some(connection) = connection {
                     let storage = app.state::<crate::storage::Native>();
                     let link = crate::network::connections::Reference {
@@ -606,10 +658,18 @@ pub async fn cloud(app: tauri::AppHandle, request: Request) -> Result<Value> {
                         .map_err(|failure| failure.0)?;
                     apply_connection(&mut config, &mut secret, login)?;
                 }
-                let p = save(&db, *config, secret, &vault)?;
-                if !p.enabled || p.interval == 0 {
-                    platform::schedule(&app, &p, &catalog.path)?;
+                let tx = db.transaction().db()?;
+                let moved = !config.id.is_empty()
+                    && load(&tx, &config.id)?.0.target()? != config.target()?;
+                let p = save(&tx, *config, secret, &vault)?;
+                if moved {
+                    tx.execute("DELETE FROM cloud_events WHERE profile=?", [&p.id])
+                        .db()?;
+                    tx.execute("DELETE FROM cloud_queue WHERE profile=?", [&p.id])
+                        .db()?;
                 }
+                tx.commit().db()?;
+                platform::schedule(&app, &p, &catalog.path)?;
                 Ok(json!(p.id))
             }
             Request::Run { id, portable } => run(

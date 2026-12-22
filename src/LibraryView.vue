@@ -398,7 +398,7 @@ function exitReader() {
   if (book.value) details.value?.showModal();
   else emit("refreshRecent");
   void refreshBook();
-  void cloud.trigger("onClose", library.value);
+  void cloud.trigger("onClose");
 }
 function closeInfo() {
   if (reading.value) return;

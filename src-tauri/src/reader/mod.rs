@@ -32,9 +32,21 @@ pub struct Reader {
     session: Mutex<Option<Session>>,
     #[cfg(windows)]
     closing: std::sync::atomic::AtomicBool,
+    #[cfg(windows)]
+    ready: std::sync::atomic::AtomicBool,
 }
 
-// Give the WebView time to drain its ordered save queue on a normal window close.
+#[tauri::command]
+pub fn shutdown_complete(reader: tauri::State<'_, Reader>) {
+    #[cfg(windows)]
+    if reader.closing.load(Ordering::Acquire) {
+        reader.ready.store(true, Ordering::Release);
+    }
+    #[cfg(not(windows))]
+    let _ = reader;
+}
+
+// Give the WebView time to drain reader saves and run app-wide sync on normal close.
 // Never block the UI thread, including when a native read holds the session lock.
 #[cfg(windows)]
 pub fn finish_before_close(window: &tauri::Window, event: &tauri::WindowEvent) {
@@ -42,9 +54,6 @@ pub fn finish_before_close(window: &tauri::Window, event: &tauri::WindowEvent) {
         return;
     };
     let reader = window.state::<Reader>();
-    if reader.session.try_lock().is_ok_and(|s| s.is_none()) {
-        return;
-    }
     let Some(webview) = window.get_webview_window(window.label()) else {
         return;
     };
@@ -61,12 +70,7 @@ pub fn finish_before_close(window: &tauri::Window, event: &tauri::WindowEvent) {
     tauri::async_runtime::spawn_blocking(move || {
         for _ in 0..120 {
             std::thread::sleep(std::time::Duration::from_millis(50));
-            if webview
-                .state::<Reader>()
-                .session
-                .try_lock()
-                .is_ok_and(|s| s.is_none())
-            {
+            if webview.state::<Reader>().ready.load(Ordering::Acquire) {
                 let _ = webview.destroy();
                 return;
             }

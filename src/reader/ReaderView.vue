@@ -15,6 +15,7 @@ import {
 } from "@lucide/vue";
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, shallowRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
+import { useCloud } from "../sync/cloud";
 import { Engine } from "./engine";
 import type { Adapter, Anchor, Result, Settings } from "./types";
 import { Viewport } from "./viewport";
@@ -46,6 +47,7 @@ import { lastReader, policy, signal } from "../diagnostics/monitor";
 
 const emit = defineEmits<{ exit: []; reload: [] }>();
 const { t, te, locale } = useI18n();
+const cloud = useCloud();
 const engine = new Engine(props.book, props.file);
 const root = ref<HTMLElement>();
 const dialog = ref<HTMLDialogElement>();
@@ -136,6 +138,16 @@ async function loadMarks() {
   } catch {
     markError.value = t("journal.error");
   }
+}
+watch(
+  () => cloud.running,
+  (running, prior) => {
+    if (prior && !running && adapter.value && !closing) void loadMarks();
+  },
+);
+function marksChanged() {
+  void loadMarks();
+  void cloud.trigger("mark");
 }
 async function goMark(mark: Mark) {
   const n = adapter.value?.sections.findIndex((s) => s.key === mark.anchor.key) ?? -1;
@@ -747,10 +759,16 @@ function snapshot() {
 onMounted(async () => {
   dialog.value?.showModal();
   window.addEventListener("pagehide", background);
-  window.addEventListener("strigis-close", exit);
+  cloud.setReader({ exit: () => exit(), drain: () => engine.drain() });
   window.addEventListener("pageshow", foreground);
   if (document.hidden) background();
   try {
+    // Give a remote position a chance to arrive without blocking offline reading.
+    await Promise.race([
+      cloud.trigger("open"),
+      new Promise<void>((done) => window.setTimeout(done, 3000)),
+    ]);
+    if (closing) return;
     const restored = await engine.open();
     if (closing) return;
     adapter.value = engine.active;
@@ -772,7 +790,13 @@ onMounted(async () => {
       tracker.sample();
       elapsed.value++;
       stamp.value = new Date();
-      if (elapsed.value % 60 === 0 && prefs.data.widgets.battery.visible) deviceUpdate();
+      if (elapsed.value % 60 === 0) {
+        if (prefs.data.widgets.battery.visible) deviceUpdate();
+        if (cloud.accounts.some((account) => account.config.enabled)) {
+          flush();
+          void cloud.trigger("reading");
+        }
+      }
     }, 1000);
     if (profile.value.family === "imported")
       try {
@@ -810,7 +834,7 @@ onUnmounted(() => {
   clearTimeout(saveTimer);
   clearPaint();
   window.removeEventListener("pagehide", background);
-  window.removeEventListener("strigis-close", exit);
+  cloud.setReader();
   window.removeEventListener("pageshow", foreground);
   if (!closing) {
     tracker.flush("closed");
@@ -974,7 +998,7 @@ onUnmounted(() => {
             :names="names"
             :keys="adapter.sections.map((s) => s.key)"
             :failure="markError"
-            @refresh="loadMarks"
+            @refresh="marksChanged"
             @jump="goMark"
           />
           <template v-if="panel === 'tools'">

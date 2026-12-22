@@ -13,6 +13,7 @@ pub const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/010_library_folders.sql"),
     include_str!("../migrations/011_connections.sql"),
     include_str!("../migrations/012_startup_refresh.sql"),
+    include_str!("../migrations/013_app_sync.sql"),
 ];
 
 pub fn open(path: &std::path::Path) -> rusqlite::Result<Connection> {
@@ -46,6 +47,39 @@ mod tests {
     use super::*;
 
     #[test]
+    fn app_sync_upgrade_preserves_bindings_and_pauses_sharing() -> rusqlite::Result<()> {
+        let mut db = Connection::open_in_memory()?;
+        db.pragma_update(None, "foreign_keys", true)?;
+        apply(&mut db, &MIGRATIONS[..12])?;
+        db.execute_batch(
+            r#"INSERT INTO libraries(id,name) VALUES('a','Shelf');
+        INSERT INTO cloud_profiles(id,library,target,config,sealed,state)
+          VALUES('p','a','dest','{"enabled":true,"interval":60}','opaque','{"generation":7}');
+        INSERT INTO cloud_events VALUES('p',1,'ok',200,0,0);
+        INSERT INTO cloud_queue VALUES('p','key','value');"#,
+        )?;
+        migrate(&mut db)?;
+        assert!(db.query_row(
+            "SELECT sealed='opaque' AND json_extract(state,'$.generation')=7
+            AND json_extract(config,'$.enabled')=0 AND json_extract(config,'$.interval')=0
+            AND EXISTS(SELECT 1 FROM cloud_events) AND EXISTS(SELECT 1 FROM cloud_queue)
+            FROM cloud_profiles",
+            [],
+            |r| r.get::<_, bool>(0)
+        )?);
+        db.execute("DELETE FROM cloud_profiles", [])?;
+        assert_eq!(
+            db.query_row(
+                "SELECT (SELECT count(*) FROM cloud_events)+(SELECT count(*) FROM cloud_queue)",
+                [],
+                |r| r.get::<_, u32>(0)
+            )?,
+            0
+        );
+        Ok(())
+    }
+
+    #[test]
     fn startup_refresh_upgrade_preserves_opt_out() -> rusqlite::Result<()> {
         let mut db = Connection::open_in_memory()?;
         apply(&mut db, &MIGRATIONS[..11])?;
@@ -71,7 +105,7 @@ mod tests {
         migrate(&mut db)?;
         migrate(&mut db)?;
         let version: u32 = db.pragma_query_value(None, "user_version", |row| row.get(0))?;
-        assert_eq!(version, 12);
+        assert_eq!(version, 13);
         let value: String = db.query_row("SELECT value FROM settings", [], |row| row.get(0))?;
         assert_eq!(value, "de");
         Ok(())

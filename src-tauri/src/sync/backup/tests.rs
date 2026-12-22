@@ -186,3 +186,20 @@ fn credential_export_requires_password_and_new_binding_stays_disabled() -> Resul
     assert!(parse::<Secret>(&platform::protect(false, &sealed)?)?.password == password);
     Ok(())
 }
+
+#[test]
+fn app_account_backup_is_independent_of_library_mapping() -> Result<()> {
+    let mut d = Device::new("local", b"work");
+    d.db.execute("DELETE FROM cloud_profiles", []).db()?;
+    let mut p = crate::sync::tests::profile();
+    p.library = APP_SCOPE.into();
+    save(&d.db, p, crate::sync::tests::secret(), &|_, _| Ok(id()))?;
+    let image = snapshot(&d.db, groups(), &portable(), false, &no_secrets)?;
+    let image = decode(&encode(&image, "")?, "")?;
+    d.db.execute("DELETE FROM cloud_profiles", []).db()?;
+    let mut o = options(false);
+    o.mapping.clear();
+    restore(&mut d.db, &image, o, &portable(), &no_secrets)?;
+    assert!(d.db.query_row("SELECT library IS NULL AND sealed='' AND json_extract(config,'$.enabled')=0 FROM cloud_profiles",[],|r|r.get::<_,bool>(0)).db()?);
+    Ok(())
+}

@@ -214,7 +214,11 @@ pub fn reconcile(doc: &mut Document, local: &records::Local, state: &State) -> R
         .collect();
     for key in keys {
         check_cancel()?;
-        if !local.enabled.contains(category(&key)) {
+        // Library-specific names cannot be projected onto unrelated libraries.
+        // App-wide memberships create collections only beside the matched books.
+        if (local.app_wide && key == "collections:global")
+            || !local.enabled.contains(category(&key))
+        {
             continue;
         }
         let base = state.base.get(&key);
@@ -236,7 +240,7 @@ pub fn reconcile(doc: &mut Document, local: &records::Local, state: &State) -> R
             records::validate(&key, r)?;
             if let Some(b) = &r.book {
                 if !local.matches(b) {
-                    if !r.data.is_null() {
+                    if !r.data.is_null() && !local.ambiguous.contains(&b.fingerprint) {
                         result
                             .state
                             .missing

@@ -136,6 +136,33 @@ async function prepareReader(
             },
           ) {
             switch (cmd === "library" ? args.request?.op : cmd) {
+              case "backup":
+                return null;
+              case "shutdown_complete":
+                document.body.dataset.exited = "yes";
+                return;
+              case "cloud":
+                if (args.request?.op === "list")
+                  return location.search.includes("autosync")
+                    ? [
+                        {
+                          config: { id: "sync", enabled: true, library: "*" },
+                          pending: 0,
+                          requested: 0,
+                          conflicts: [],
+                          missing: [],
+                          report: {},
+                          events: [],
+                        },
+                      ]
+                    : [];
+                if (args.request?.op === "run") {
+                  const data = document.body.dataset;
+                  data.syncs = String(Number(data.syncs ?? 0) + 1);
+                  data.syncedMarks = String(marks.length);
+                  data.syncedState = JSON.parse(data.checkpoint ?? "{}").checkpoint?.state;
+                }
+                return null;
               case "developer":
                 if (args.request?.op === "policy")
                   return { enabled: developer, level: "info", keep: 500 };
@@ -734,4 +761,31 @@ test("large synthetic PDF keeps the visible canvas count bounded across 20 page 
   console.log(
     `PROFILE PDF 1000 pages, launch ${opened - started}ms, 20 turns ${Date.now() - opened}ms`,
   );
+});
+
+test("automatic sync follows reading, bookmarks, book close and app exit", async ({ page }) => {
+  await prepareReader(page, "EPUB");
+  await page.clock.install();
+  await page.goto("/?autosync#libraries/lib");
+  const body = page.locator("body");
+  await expect(body).toHaveAttribute("data-syncs", "1");
+  await button(page, "Islands").click();
+  await expect(page.locator(".leaf h2")).toHaveText("Departure");
+  await expect(body).toHaveAttribute("data-syncs", "2");
+  await page.clock.runFor(61000);
+  await expect(body).toHaveAttribute("data-syncs", "3");
+  await button(page, "Reading tools").click();
+  await button(page, "Bookmarks and notes").click();
+  await button(page, "Bookmark").click();
+  await page.locator(".notebook form input").fill("Dawn");
+  await button(page, "Save").click();
+  await expect(body).toHaveAttribute("data-synced-marks", "1");
+  await button(page, "Back to books").click();
+  await expect(body).toHaveAttribute("data-synced-state", "closed");
+  await button(page, "Islands").click();
+  await expect(page.locator(".leaf h2")).toHaveText("Departure");
+  await page.evaluate(() => window.dispatchEvent(new Event("strigis-close")));
+  await expect(body).toHaveAttribute("data-exited", "yes");
+  await expect(body).toHaveAttribute("data-syncs", "7");
+  await expect(body).toHaveAttribute("data-synced-state", "closed");
 });

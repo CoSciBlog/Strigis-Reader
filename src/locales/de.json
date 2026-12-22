@@ -175,8 +175,14 @@
         "name": "Lesefortschritt",
         "help": "Letzte und weiteste Position, Status und Lesedaten."
       },
-      "bookmarks": { "name": "Lesezeichen", "help": "Positionen, Titel und zugehörige Notizen." },
-      "highlights": { "name": "Markierungen", "help": "Ausgewählter Text und Farben." },
+      "bookmarks": {
+        "name": "Lesezeichen",
+        "help": "Positionen, Titel und zugehörige Notizen."
+      },
+      "highlights": {
+        "name": "Markierungen",
+        "help": "Ausgewählter Text und Farben."
+      },
       "notes": {
         "name": "Notizen und Anmerkungen",
         "help": "Private Notizen und kommentierte Zitate."
@@ -189,12 +195,18 @@
         "name": "Statistik",
         "help": "Sitzungszeiten und Fortschritt ohne Positionen. Summen werden lokal berechnet."
       },
-      "goals": { "name": "Leseziele", "help": "Tägliche Minuten für dieses Gerät." },
+      "goals": {
+        "name": "Leseziele",
+        "help": "Tägliche Minuten für dieses Gerät."
+      },
       "profiles": {
         "name": "Leseprofile",
         "help": "Globale, format- und buchbezogene sowie gespeicherte Stile, Widgets und Steuerung. Schriften und Systemstimmen bleiben lokal."
       },
-      "settings": { "name": "App-Einstellungen", "help": "Geräteweite Sprache und Startseite." },
+      "settings": {
+        "name": "App-Einstellungen",
+        "help": "Geräteweite Sprache und Startseite."
+      },
       "appearance": {
         "name": "Design und Darstellung",
         "help": "Geräteweites Design, Kontrast, Akzentfarbe, Bewegung und Dichte."
@@ -203,8 +215,14 @@
         "name": "Buchmetadaten",
         "help": "Manuell bearbeitete Metadaten einschließlich eigener Felder."
       },
-      "collections": { "name": "Sammlungen", "help": "Namen und zugeordnete Bücher." },
-      "favorites": { "name": "Favoriten", "help": "Favoriten in dieser Bibliothek." },
+      "collections": {
+        "name": "Sammlungen",
+        "help": "Sammlungen mit zugeordneten Büchern. Leere Sammlungen bleiben lokal."
+      },
+      "favorites": {
+        "name": "Favoriten",
+        "help": "Favoriten in dieser Bibliothek."
+      },
       "history": {
         "name": "Leseverlauf",
         "help": "Sitzungsdaten, Dauer und Modus ohne Textpositionen."
@@ -223,16 +241,16 @@
       "folder": "Serverordner nicht gefunden. Zuerst auf dem Server erstellen.",
       "etag": "Der Server lieferte keinen starken ETag. Zum Schutz der Änderungen wurde angehalten.",
       "changed": "Daten haben sich geändert. Zur Prüfung erneut synchronisieren.",
-      "url": "HTTPS-Adresse ohne Zugangsdaten oder Abfrageparameter und gültigen Profilnamen verwenden.",
-      "config": "Profil, Intervall, Zeitlimit und Kategorien prüfen.",
+      "url": "HTTPS-Adresse und Sync-Pfad prüfen.",
+      "config": "Verbindung und Datenauswahl prüfen.",
       "credentials": "Benutzername, Passwort und Passphrase prüfen.",
-      "crypto": "Profilprüfung fehlgeschlagen. Passphrase und Verschlüsselung prüfen.",
+      "crypto": "Passphrase und Verschlüsselung prüfen.",
       "vault": "Geschützter Speicher nicht verfügbar. Gerät entsperren oder Zugangsdaten erneut eingeben.",
-      "invalid": "Ungültige Profildaten. Serverdatei vor dem nächsten Versuch prüfen.",
-      "version": "Nicht unterstütztes Protokoll oder abweichender Profilname.",
+      "invalid": "Ungültige Daten. Sync-Datei auf dem Server prüfen.",
+      "version": "Nicht unterstützte oder unpassende Sync-Datei.",
       "rollback": "Servereinträge fehlen oder sind älter als der letzte Abgleich. Serversicherung prüfen.",
-      "limit": "Profil überschreitet die zulässige Größe oder Anzahl der Einträge.",
-      "scope": "Bibliothek, Serverprofil oder geräteweite Kategorie ist bereits einem anderen Konto zugeordnet.",
+      "limit": "Die Sync-Datei ist zu groß oder enthält zu viele Einträge.",
+      "scope": "Dieses Ziel ist bereits vergeben oder ein anderes Konto ist aktiv.",
       "edition": "Diese Ausgabe oder dieser Eintrag ist bereits anders zugeordnet.",
       "offline": "Offline. Änderungen bleiben bis zur nächsten Verbindung auf diesem Gerät.",
       "policy": "Warten auf ein zugelassenes Netzwerk.",
@@ -258,42 +276,35 @@
     },
     "preview": "Cloud-Konten benötigen die installierte App.",
     "add": "Konto hinzufügen",
-    "account": "Verbindung und Profil",
+    "account": "Verbindung",
     "accounts": "Cloud-Konten",
     "edit": "Konto bearbeiten",
     "name": "Kontoname",
-    "profile": "Aktiver Profilname",
     "provider": "Anbieter",
     "webdav": "WebDAV",
     "nextcloud": "Nextcloud",
     "server": "Server-URL (HTTPS)",
-    "directory": "Vorhandener Serverordner",
+    "directory": "Sync-Pfad",
     "user": "Benutzername",
     "password": "Passwort oder App-Passwort",
     "passphrase": "Verschlüsselungspassphrase (mindestens 12 Zeichen)",
     "encrypt": "Vor dem Hochladen verschlüsseln",
     "lost": "Auf allen Geräten dieselbe Passphrase verwenden und getrennt aufbewahren. Verlorene Passphrasen können nicht wiederhergestellt werden.",
-    "plain": "Der Server kann dieses Profil lesen. Verschlüsselte Profile verwenden getrennte Dateien.",
-    "unchanged": "Leere Passwortfelder behalten die gespeicherten Werte bei. Für ein anderes Ziel das Konto entfernen und erneut hinzufügen.",
-    "binding": "Auf jedem Gerät denselben Ordner und Profilnamen verwenden. Jedes Konto verbindet eine Bibliothek mit einem Profil. Für den Profilnamen Buchstaben, Ziffern, Bindestrich oder Unterstrich verwenden.",
+    "plain": "Ohne Verschlüsselung kann der Server die ausgewählten Daten lesen.",
+    "unchanged": "Leere Passwortfelder behalten die gespeicherten Werte bei.",
+    "binding": "Der Abgleich gilt für alle Bibliotheken. Wähle auf jedem Gerät denselben Sync-Pfad.",
     "webHint": "WebDAV-Adresse ohne Zugangsdaten eingeben. Ein leerer Ordner verwendet das Stammverzeichnis.",
     "nextHint": "Nextcloud-Installationsadresse einschließlich Unterordner angeben. Ein App-Passwort in den Nextcloud-Sicherheitseinstellungen erstellen.",
-    "when": "Zeitplan",
-    "timeout": "Zeitlimit pro Anfrage in Sekunden (5–120)",
-    "interval": "Intervall in Minuten (0 oder 15–1440)",
-    "startup": "Beim Start",
-    "resume": "Beim Fortsetzen",
-    "onClose": "Nach dem Schließen des Lesemodus",
+    "when": "Automatischer Abgleich",
     "wifi": "Nur WLAN",
     "mobile": "Mobile Daten zulassen",
-    "timing": "Null deaktiviert regelmäßige Läufe. Android kann Hintergrundaufträge zum Energiesparen verschieben. Oberflächeneinstellungen werden bei geöffneter App abgeglichen.",
+    "timing": "Strigis synchronisiert beim Starten und Beenden der App, beim Öffnen und Schließen eines Buchs, während des Lesens und nach Änderungen an Lesezeichen und Markierungen.",
     "enabled": "Synchronisierung aktiviert",
     "off": "Synchronisierung deaktiviert",
-    "share": "Daten auswählen",
-    "privacy": "Nur ausgewählte Kategorien werden geteilt. Beim Abwählen bleiben vorhandene Serverdaten erhalten. Geräteweite Kategorien können nur einem Konto zugeordnet werden.",
+    "share": "Sync-Daten",
+    "privacy": "Nur ausgewählte Daten werden abgeglichen. Beim Abwählen bleiben vorhandene Serverdaten erhalten.",
     "save": "Konto speichern",
-    "intro": "Eine Bibliothek mit WebDAV oder Nextcloud verbinden. Bücher, Cover und lokale Pfade verbleiben auf diesem Gerät.",
-    "makeLibrary": "Zuerst eine Bibliothek erstellen",
+    "intro": "Synchronisiere alle Bibliotheken über Nextcloud oder WebDAV. Bücher, Cover und lokale Pfade bleiben auf diesem Gerät.",
     "vault": "Verschlüsselt",
     "standard": "Unverschlüsselt",
     "pending": "Ausstehende Änderungen",
@@ -320,12 +331,17 @@
     "duration": "Dauer (ms)",
     "uploaded": "Hochgeladene Einträge",
     "downloaded": "Heruntergeladene Einträge",
-    "bytes": "Geschätzte Profilgröße (Byte)",
+    "bytes": "Geschätzte Dateigröße (Byte)",
     "retries": "Wiederholungen",
     "http": "HTTP-Status",
     "remove": "Konto entfernen",
     "removeHint": "Zugangsdaten, Warteschlange und Verbindung auf diesem Gerät entfernen? Servereinträge und lokale Lesedaten bleiben erhalten.",
-    "forget": "Entfernen bestätigen"
+    "forget": "Entfernen bestätigen",
+    "emptyFolder": "Keine Unterordner. Du kannst diesen Ordner auswählen.",
+    "moved": "Beim Speichern wird der Abgleich am neuen Ziel neu begonnen. Der bisherige Ordner bleibt unverändert.",
+    "upgrade": "Abgleich pausiert. Bearbeite das Konto und aktiviere die Synchronisierung für alle Bibliotheken.",
+    "ambiguous": "Dateien in mehreren Bibliotheken werden zum Schutz getrennter Lesestände übersprungen ({count}).",
+    "explain": "Was wird übertragen?"
   },
   "app": "Strigis Reader",
   "tools": {

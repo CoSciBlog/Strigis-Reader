@@ -12,14 +12,15 @@ import {
 import { isTauri } from "@tauri-apps/api/core";
 import { computed, nextTick, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { type CloudConnection, catalog, type Library, listConnections } from "../catalog";
+import { type CloudConnection, catalog, listConnections } from "../catalog";
 import { davAddress } from "../davAddress";
 import { type Account, bridge, categories, newProfile, type Profile, useCloud } from "./cloud";
+import SyncFolder from "./SyncFolder.vue";
 
 const { t, te, locale } = useI18n();
 const cloud = useCloud(),
   native = isTauri();
-const libraries = ref<Library[]>([]);
+
 const config = ref<Profile>();
 const choices = ref<CloudConnection[]>([]);
 const connection = ref("");
@@ -44,7 +45,7 @@ const busy = computed(() => !!cloud.running || saving.value);
 const selected = ref<Record<string, string>>({});
 const top = ref<HTMLElement>();
 const decisions = (merge: boolean) => (merge ? ["local", "remote", "merge"] : ["local", "remote"]);
-const controls = ["startup", "resume", "onClose", "wifi", "mobile"] as const;
+const controls = ["wifi", "mobile"] as const;
 const metrics = ["uploaded", "downloaded", "bytes"] as const;
 function message(code?: string) {
   return code && te(`cloud.result.${code}`)
@@ -56,18 +57,37 @@ function stamp(ms?: number | null) {
     ? new Date(ms).toLocaleString(locale.value, { dateStyle: "medium", timeStyle: "short" })
     : t("cloud.never");
 }
-function library(id: string) {
-  return libraries.value.find((l) => l.id === id)?.name;
+const stored = computed(() => cloud.accounts.find((a) => a.config.id === config.value?.id)?.config);
+const canBrowse = computed(
+  () =>
+    !!connection.value ||
+    (!!config.value?.id && !needsLogin.value) ||
+    !!(config.value?.server && secret.value.user && secret.value.password),
+);
+function browse(path: string) {
+  completeServer();
+  const p = config.value;
+  if (!p) throw Error("config");
+  if (p.id && !needsLogin.value) return bridge<{ folders: string[] }>("browse", { id: p.id, path });
+  return catalog<{ folders: string[] }>({
+    op: "browseNetwork",
+    config: connection.value
+      ? { connection: connection.value, path }
+      : {
+          provider: p.provider === "nextcloud" ? "nextcloud" : "webdav",
+          server: p.server,
+          user: secret.value.user,
+          password: secret.value.password,
+          path,
+          allowPlainFtp: false,
+        },
+  });
 }
 function edit(p?: Profile) {
   connection.value = "";
   secret.value = { user: "", password: "", passphrase: "" };
   cloud.error = "";
-  config.value = p
-    ? { ...p, categories: [...p.categories] }
-    : newProfile(
-        libraries.value.find((l) => !cloud.accounts.some((a) => a.config.library === l.id))?.id,
-      );
+  config.value = p ? { ...p, categories: [...p.categories] } : newProfile();
   confirm.value = "";
   void nextTick().then(() => top.value?.scrollIntoView({ block: "start" }));
 }
@@ -92,7 +112,15 @@ function saveAccount() {
     return;
   }
   return mutate("save", {
-    config: config.value,
+    config: {
+      ...config.value,
+      library: "*",
+      interval: 0,
+      timeout: 30,
+      startup: true,
+      resume: true,
+      onClose: true,
+    },
     secret: secret.value,
     connection: connection.value || undefined,
   });
@@ -157,7 +185,6 @@ function info(summary: unknown) {
 onMounted(async () => {
   if (!native) return;
   try {
-    libraries.value = await catalog<Library[]>({ op: "list" });
     await cloud.load();
     choices.value = (await listConnections()).filter((item) => item.canSync);
   } catch (e) {
@@ -216,26 +243,6 @@ onMounted(async () => {
                 v-model.trim="config.server"
               ></label
             >
-            <label
-              >{{ t("cloud.directory")
-              }}<input :disabled="!!config.id" v-model.trim="config.directory"></label
-            >
-            <label
-              >{{ t("cloud.profile")
-              }}<input
-                required
-                pattern="[a-zA-Z0-9_\-]+"
-                maxlength="64"
-                :disabled="!!config.id"
-                v-model.trim="config.profile"
-              ></label
-            >
-            <label
-              >{{ t("journal.library")
-              }}<select required v-model="config.library" :disabled="!!config.id">
-                <option v-for="l in libraries" :value="l.id" :key="l.id">{{ l.name }}</option>
-              </select></label
-            >
           </div>
           <p v-if="!connection">
             {{ t(config.provider === "nextcloud" ? "cloud.nextHint" : "cloud.webHint") }}
@@ -262,6 +269,10 @@ onMounted(async () => {
               ></label
             >
           </div>
+          <SyncFolder v-model="config.directory" :browse="browse" :disabled="busy || !canBrowse" />
+          <p v-if="stored && stored.directory !== config.directory" role="status">
+            {{ t("cloud.moved") }}
+          </p>
           <label class="check"
             ><input type="checkbox" v-model="config.encrypted" :disabled="!!config.id">{{
               t("cloud.encrypt")
@@ -289,28 +300,6 @@ onMounted(async () => {
             ><input type="checkbox" v-model="config.enabled">{{ t("cloud.enabled") }}</label
           >
           <div class="fields">
-            <label
-              >{{ t("cloud.timeout")
-              }}<input
-                required
-                min="5"
-                max="120"
-                type="number"
-                v-model.number="config.timeout"
-              ></label
-            >
-            <label
-              >{{ t("cloud.interval")
-              }}<input
-                required
-                min="0"
-                max="1440"
-                type="number"
-                v-model.number="config.interval"
-              ></label
-            >
-          </div>
-          <div class="fields">
             <label v-for="k in controls" :key="k" class="check"
               ><input type="checkbox" v-model="config[k]" @change="toggle(k)">{{
                 t(`cloud.${k}`)
@@ -322,13 +311,19 @@ onMounted(async () => {
         <section class="panel">
           <h3><ShieldCheck />{{ t("cloud.share") }}</h3>
           <p>{{ t("cloud.privacy") }}</p>
-          <label v-for="k in categories" :key="k" class="check kind">
-            <input type="checkbox" :value="k" v-model="config.categories">
-            <span
-              >{{ t(`cloud.categories.${k}.name`)
-              }}<small>{{ t(`cloud.categories.${k}.help`) }}</small></span
-            >
-          </label>
+          <div class="fields options">
+            <label v-for="k in categories" :key="k" class="check kind">
+              <input type="checkbox" :value="k" v-model="config.categories">
+              {{ t(`cloud.categories.${k}.name`) }}
+            </label>
+          </div>
+          <details>
+            <summary>{{ t("cloud.explain") }}</summary>
+            <p v-for="k in categories" :key="k">
+              <strong>{{ t(`cloud.categories.${k}.name`) }}</strong> ·
+              {{ t(`cloud.categories.${k}.help`) }}
+            </p>
+          </details>
         </section>
         <div class="actions">
           <button type="submit" class="action" :disabled="busy || !config.categories.length">
@@ -347,16 +342,9 @@ onMounted(async () => {
             <h2>{{ t("cloud.accounts") }}</h2>
             <p>{{ t("cloud.intro") }}</p>
           </div>
-          <button
-            class="action"
-            type="button"
-            v-if="libraries.length"
-            :disabled="busy"
-            @click="edit()"
-          >
+          <button class="action" type="button" :disabled="busy" @click="edit()">
             <Plus />{{ t("cloud.add") }}
           </button>
-          <a class="action" href="#libraries" v-else>{{ t("cloud.makeLibrary") }}</a>
         </section>
         <article class="panel" v-for="a in cloud.accounts" :key="a.config.id">
           <div class="actions">
@@ -366,8 +354,7 @@ onMounted(async () => {
             </button>
           </div>
           <p>
-            {{ t(`cloud.${a.config.provider}`) }} · {{ a.config.profile }} ·
-            {{ library(a.config.library) }} ·
+            {{ t(`cloud.${a.config.provider}`) }} · /{{ a.config.directory.replace(/^\/+/, "") }} ·
             {{ t(a.config.encrypted ? "cloud.vault" : "cloud.standard") }}
           </p>
           <div class="actions">
@@ -376,6 +363,8 @@ onMounted(async () => {
             <strong v-if="a.requested">{{ t("cloud.queued") }}</strong>
           </div>
           <p>{{ t("cloud.success") }} {{ stamp(a.success) }}</p>
+          <p v-if="a.config.library !== '*'" class="warning">{{ t("cloud.upgrade") }}</p>
+          <p v-if="a.ambiguous" role="status">{{ t("cloud.ambiguous", { count: a.ambiguous }) }}</p>
           <p v-if="a.needsLogin">{{ t("recovery.login") }}</p>
           <p v-if="a.scheduleError" role="alert">{{ message("schedule") }}</p>
           <p v-if="a.report.result" role="status">{{ message(a.report.result) }}</p>
@@ -610,7 +599,12 @@ onMounted(async () => {
   gap: var(--gap);
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
 }
-.kind,
+.options {
+  gap: 0 1rem;
+}
+.cloud details p {
+  margin-bottom: 0.65rem;
+}
 .review,
 .cloud li {
   border-top: 1px solid var(--line);

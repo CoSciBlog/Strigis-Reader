@@ -50,9 +50,9 @@
 | Reader display | Implemented | Distraction-free mode, fullscreen, local brightness, dimming, simulated warmth and optional screen awake. Android orientation requests are subject to device policy |
 | Offline text-to-speech | Reflow only | Installed Windows or offline Android voices, sentence playback, rate, pitch, sleep timer, optional advance. Resume restarts the current segment. Android audio output awaits testing on a device with a voice |
 | Speed reading | Reflow only | One to five words, adjustable timing, recognition point, colors, size and original content offsets |
-| WebDAV and Nextcloud sync | Implemented, opt-in | One library per account. Existing HTTPS directory, Basic or app password and strong ETags. Tested against a loopback fixture. Live Nextcloud validation pending |
+| WebDAV and Nextcloud sync | Implemented, opt-in | One active destination across all libraries. Browse an existing HTTPS folder. Basic or app password and strong ETags. Tested against a loopback fixture. Live Nextcloud validation pending |
 | Categories and matching | Implemented | 14 categories. Exact file digest and format, manual edition links. Original files and covers excluded |
-| Scheduling | Platform dependent | Manual, startup, resume, close, intervals and queued retry. Windows while running, Android periodic jobs subject to OS constraints. WebView settings need the open app |
+| Scheduling | Platform dependent | Manual, startup, resume, background, book open and close, a minute of visible reading, mark changes and queued retry. Windows waits up to six seconds at exit. Android background delivery is best effort |
 | Conflict review and protection | Implemented | Revision checks, tombstones, compatible merges, DPAPI or Android Keystore and optional authenticated encryption. See [protocol limits](SYNC_PROTOCOL.md) |
 | OPDS | 1.x and 2.0 subset | Named HTTPS feeds, Basic login, navigation, search templates, pagination, details, covers and cancellable direct downloads. Same origin only. No DRM, lending, OAuth or external CDNs |
 | Backup and restore | Implemented | [v1 format](BACKUP_FORMAT.md), 12 groups, local files, 1–20 on-device copies, manual WebDAV slot per profile and protection mode, optional encryption and recovery before replacement. Match books by file contents and format |

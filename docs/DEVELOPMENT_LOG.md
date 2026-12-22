@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-22 · Application-wide synchronization
+
+Schema 13 decouples active accounts from a library and pauses previous configurations until the user approves the expanded scope. A folder picker supports stored and manual DAV logins. A compact category grid keeps individual privacy choices. Serialized transfers follow app and reader activity, including checkpoints and mark edits. The v1 wire protocol keeps legacy object names. Ambiguous copies are skipped. Windows bounds final sync and Android suspension can still interrupt the last request.
+
 ## 2026-12-22 · Book file sizes
 
 Book information displays each known file size in decimal MB with up to two localized decimal places. Positive sizes below 0.01 MB show a less-than sign. Unknown sizes remain hidden. Biome, Vue type checking, the frontend build, 36 unit tests and 20 desktop and phone browser scenarios passed, including a German network book example.

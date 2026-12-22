@@ -68,7 +68,7 @@ In folder view, open a folder’s three-dot menu and select **Add folder to coll
 
 To add several books, open a collection and choose **Add books**. Search by title or author and check the books you want. Selection survives changes to the search. Select books in the collection and choose **Remove from collection** to unlink them. Removing a collection leaves the books and their reading data in the library.
 
-Collections show a flat list or grid. Each belongs to one library, which also determines its backup and sync scope. Adding a network title does not download the book.
+Collections show a flat list or grid. Each belongs to one library, and sync associates its members with matching books in their own libraries. Adding a network title does not download the book.
 
 [Desktop overview](docs/screenshots/collections-desktop-overview.png) · [Phone picker](docs/screenshots/collections-phone-picker.png)
 
@@ -104,7 +104,9 @@ Open **Statistics** for active time, daily goals, a calendar and book or library
 
 ## Synchronize selected data
 
-To sync, add the same books locally on both devices. In **Synchronization → Add account**, link one library to an existing HTTPS folder and a named profile. Start with **Test connection** before enabling transfers. Use the same profile name, encryption mode and, if encrypted, passphrase on both devices. Original files and covers stay local. See the [setup and recovery guide](docs/stages/07-synchronization.md) before sharing private reading data.
+To sync, add the same books on both devices. In **Synchronization → Add account**, select a saved cloud login or enter your credentials. Browse to the same existing HTTPS folder and use the same encryption mode and passphrase. Test the connection, choose categories, enable sync and save. This applies to every library. Original files and covers stay local.
+
+After upgrading, edit and enable one account to approve the wider scope. Sync runs on startup, resume, book open and close, changes to bookmarks and highlights, and every minute of visible reading. Windows attempts a final transfer at exit. Android attempts it when the app is backgrounded. A forced stop can interrupt transfers. Check **Sync now** before switching devices if necessary.
 
 Use Nextcloud or another WebDAV server that supports conditional writes and strong ETags. Choose only the categories you want to send. Review conflicts and unmatched editions before relying on another device. [Protocol and privacy](docs/SYNC_PROTOCOL.md).
 
@@ -127,7 +129,7 @@ For a support request, select individual events and open **Support bundle**. Che
 | A title is missing or unreadable | Refresh the library, restore the original location or renew Android document access. Check the format limits above. |
 | The app cannot start | Verify WebView2 or Android System WebView and access to a writable profile. Use the same or a newer schema-compatible build. Avoid deleting the database. |
 | No speech voice | Install a local voice in the document language. Select a reflowable title. |
-| Sync waits or fails | Check HTTPS, the account, connectivity policy, server write permissions and strong ETags. Android may defer scheduled work. |
+| Sync waits or fails | Check HTTPS, the account, connectivity policy, server write permissions and strong ETags. Android may interrupt a background transfer. |
 | Android rejects an upgrade | Check ABI, code and signer. Back up all data before changing signing identities. |
 
 ## Development on Windows 11

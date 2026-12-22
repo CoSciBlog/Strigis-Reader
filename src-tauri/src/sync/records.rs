@@ -17,6 +17,8 @@ pub struct Local {
     pub rows: Records,
     pub enabled: BTreeSet<String>,
     pub files: BTreeMap<String, File>,
+    pub app_wide: bool,
+    pub ambiguous: BTreeSet<String>,
 }
 fn hint(raw: String) -> String {
     if raw.is_empty() {
@@ -27,7 +29,7 @@ fn hint(raw: String) -> String {
 }
 pub fn files(db: &Connection, p: &Profile) -> Result<BTreeMap<String, File>> {
     db.prepare("SELECT f.id,b.id,f.fingerprint,f.format,f.work_key,e.identifier,coalesce(json_extract(coalesce(m.overrides,f.metadata),'$.title'),''),b.preferred=f.id
-      FROM files f JOIN editions e ON e.id=f.edition JOIN books b ON b.id=e.book LEFT JOIN metadata m ON m.book=b.id WHERE b.library=? AND f.library=b.library AND length(f.fingerprint)=64").db()?
+      FROM files f JOIN editions e ON e.id=f.edition JOIN books b ON b.id=e.book LEFT JOIN metadata m ON m.book=b.id WHERE (?1='*' OR b.library=?1) AND f.library=b.library AND length(f.fingerprint)=64").db()?
       .query_map([&p.library],|r|{
           let id:String=r.get(0)?;
           Ok((id.clone(),File{id,book:r.get(1)?,identity:Identity{fingerprint:r.get(2)?,format:r.get(3)?,work:hint(r.get(4)?),identifier:hint(r.get(5)?)},title:r.get(6)?,preferred:r.get(7)?}))
@@ -38,20 +40,19 @@ const PROGRESS:&str="SELECT coalesce(p.file,b.preferred),'',p.updated,
  json_object('status',p.status,'anchor',json(p.locator),'adapter',p.adapter,'section',p.section,
  'fraction',p.fraction,'lastRead',p.last_read,'started',p.started,'completed',p.completed,
  'furthest',p.furthest,'best',json(p.best_locator),'bestFile',f.fingerprint)
- FROM reading_progress p JOIN books b ON p.book=b.id LEFT JOIN files f ON p.best_file=f.id WHERE b.library=?";
+ FROM reading_progress p JOIN books b ON p.book=b.id LEFT JOIN files f ON p.best_file=f.id WHERE (?1='*' OR b.library=?1)";
 const MARKS:&str="SELECT a.file,a.id,a.updated,json_object('kind',kind,'anchor',json(locator),'quote',quote,
- 'body',body,'title',title,'color',color) FROM annotations a JOIN books b ON a.book=b.id WHERE b.library=?";
+ 'body',body,'title',title,'color',color) FROM annotations a JOIN books b ON a.book=b.id WHERE (?1='*' OR b.library=?1)";
 const SESSIONS:&str="SELECT s.file,s.id,s.updated,json_object('started',started,'ended',ended,'active',active,'mode',mode,
  'state',state,'initial',json(initial),'final',json(final),'words',words,'pages',pages,'device',device)
- FROM reading_sessions s JOIN books b ON s.book=b.id WHERE b.library=? AND s.state!='active'";
+ FROM reading_sessions s JOIN books b ON s.book=b.id WHERE (?1='*' OR b.library=?1) AND s.state!='active'";
 const MEMBERS:&str="SELECT b.preferred,'',0,json_group_array(c.name ORDER BY c.name)
- FROM members m JOIN books b ON m.book=b.id JOIN collections c ON c.id=m.collection WHERE b.library=? AND c.library=b.library GROUP BY b.id";
-const FAVORITES: &str =
-    "SELECT b.preferred,'',0,'true' FROM favorites f JOIN books b ON b.id=f.book WHERE b.library=?";
-const META: &str = "SELECT b.preferred,'',0,m.overrides FROM metadata m JOIN books b ON b.id=m.book WHERE b.library=?";
+ FROM members m JOIN books b ON m.book=b.id JOIN collections c ON c.id=m.collection WHERE (?1='*' OR b.library=?1) AND c.library=b.library GROUP BY b.id";
+const FAVORITES: &str = "SELECT b.preferred,'',0,'true' FROM favorites f JOIN books b ON b.id=f.book WHERE (?1='*' OR b.library=?1)";
+const META: &str = "SELECT b.preferred,'',0,m.overrides FROM metadata m JOIN books b ON b.id=m.book WHERE (?1='*' OR b.library=?1)";
 const SAMPLES: &str =
     "SELECT s.file,s.id,0,json_object('category',s.category,'data',json(s.payload))
- FROM cloud_samples s JOIN books b ON s.book=b.id WHERE b.library=?";
+ FROM cloud_samples s JOIN books b ON s.book=b.id WHERE (?1='*' OR b.library=?1)";
 
 impl Local {
     pub fn matches(&self, b: &Identity) -> bool {
@@ -77,6 +78,19 @@ impl Local {
     }
     pub fn read(db: &Connection, p: &Profile, state: &State, portable: &Value) -> Result<Self> {
         let mut files = files(db, p)?;
+        // One remote fingerprint cannot safely address independent copies in two libraries.
+        // Leave those records untouched, including their acknowledged tombstone state.
+        let app_wide = p.library == APP_SCOPE;
+        let mut duplicates = BTreeSet::new();
+        if app_wide {
+            let mut seen = BTreeSet::new();
+            for f in files.values() {
+                if !seen.insert(&f.identity.fingerprint) {
+                    duplicates.insert(f.identity.fingerprint.clone());
+                }
+            }
+            files.retain(|_, f| !duplicates.contains(&f.identity.fingerprint));
+        }
         let mut aliases = BTreeMap::new();
         for (remote, id) in &state.links {
             if let Some(f) = files.get_mut(id) {
@@ -92,6 +106,8 @@ impl Local {
         }
         let mut local = Self {
             enabled,
+            app_wide,
+            ambiguous: duplicates,
             device: db
                 .query_row("SELECT device FROM reading_device", [], |r| r.get(0))
                 .db()?,
@@ -151,7 +167,7 @@ impl Local {
             .query_row("SELECT goal FROM reading_device", [], |r| r.get(0))
             .db()?;
         local.push("goals", "global", None, json!(goal), 0);
-        if local.enabled.contains("collections") {
+        if !app_wide && local.enabled.contains("collections") {
             let names: String = db
                 .query_row(
                     "SELECT json_group_array(name ORDER BY name) FROM collections WHERE library=?",
@@ -232,6 +248,7 @@ impl Local {
         // Only a previously acknowledged live record can become a local tombstone.
         for (key, base) in &state.base {
             if !base.deleted
+                && !(app_wide && key == "collections:global")
                 && local.enabled.contains(category(key))
                 && !local.rows.contains_key(key)
                 && base.book.as_ref().is_none_or(|b| local.matches(b))
@@ -437,22 +454,32 @@ pub fn validate(key: &str, row: &Record) -> Result<()> {
 
 fn names(db: &Connection, p: &Profile, book: Option<&str>, data: &Value) -> Result<()> {
     let list = data.as_array().cloned().unwrap_or_default();
+    let library = if p.library == APP_SCOPE {
+        db.query_row(
+            "SELECT library FROM books WHERE id=?",
+            [book.ok_or("edition")?],
+            |r| r.get::<_, String>(0),
+        )
+        .db()?
+    } else {
+        p.library.clone()
+    };
     if let Some(book) = book {
         db.execute("DELETE FROM members WHERE book=?", [book])
             .db()?;
     } else {
         // Retain concurrently populated collections until their own memberships converge.
         db.execute("DELETE FROM collections WHERE library=? AND name NOT IN (SELECT value FROM json_each(?))
-          AND NOT EXISTS(SELECT 1 FROM members WHERE collection=collections.id)",params![p.library,json!(list).to_string()]).db()?;
+          AND NOT EXISTS(SELECT 1 FROM members WHERE collection=collections.id)",params![library,json!(list).to_string()]).db()?;
     }
     for name in list {
         db.execute(
             "INSERT OR IGNORE INTO collections VALUES(?,?,?)",
-            params![crate::catalog::id(), p.library, name.as_str()],
+            params![crate::catalog::id(), library, name.as_str()],
         )
         .db()?;
         if let Some(book) = book {
-            db.execute("INSERT OR IGNORE INTO members SELECT id,? FROM collections WHERE name=? AND library=?",params![book,name.as_str(),p.library]).db()?;
+            db.execute("INSERT OR IGNORE INTO members SELECT id,? FROM collections WHERE name=? AND library=?",params![book,name.as_str(),library]).db()?;
         }
     }
     Ok(())

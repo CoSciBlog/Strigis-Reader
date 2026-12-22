@@ -151,6 +151,11 @@ test("a saved connection can be selected in new and existing libraries and in sy
   await expect(page.getByLabel("Server URL")).toHaveCount(0);
   await expect(page.getByLabel("Password or app")).toHaveCount(0);
   await page.getByLabel("Account name").fill("My reading");
+  await page.getByRole("button", { name: "Browse folders" }).click();
+  const picker = page.getByRole("dialog", { name: "Sync path" });
+  await picker.getByRole("button", { name: "Fiction" }).click();
+  await picker.getByRole("button", { name: "Use selection" }).click();
+  await expect(page.getByRole("textbox", { name: "Sync path" })).toHaveValue("Fiction");
   await expect(page.getByLabel("Sync enabled")).not.toBeChecked();
   await page.getByRole("button", { name: "Save account" }).click();
   await expect(page.locator("body")).toHaveAttribute("data-sync", "nextcloud");

@@ -83,6 +83,7 @@ pub fn run() {
             reader::open_reader,
             reader::reader_part,
             reader::reader_save,
+            reader::shutdown_complete,
             reader::close_reader
         ])
         .setup(|app| {

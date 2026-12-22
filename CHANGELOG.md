@@ -2,14 +2,16 @@
 
 ## Unreleased
 
+## 0.1.0-beta.13 (private prerelease)
+
+- Choose a sync path with the folder browser. Sync selected data across all libraries on app and reading events. Schema 13 pauses previous accounts for review. Keep manual sync, network controls and individual category choices.
+
 - Show book file sizes in localized decimal megabytes under **Preferred file**.
 - Open the preferred file on book selection. Use the three-dot menu in all four book layouts to see book information, mark a title as read or unread, add it to a collection or toggle its favorite status.
-
 - Use the three-dot menu on a folder to open it or add its indexed books and subfolders’ books to a flat collection. Existing members are skipped.
 - Apply the four book layouts to folders as well. Show a representative cover in the gallery and detailed list when available.
 - Keep **Refresh library** exclusively in the three-dot menu in the Libraries overview.
 - Open the contents of a single local or network folder directly when switching a library to folder view. Libraries with multiple folder sources still offer a choice.
-
 - Remove **Select page** from libraries. Individual checkboxes, batch actions and **Deselect all** remain available.
 
 ## 0.1.0-beta.12 (private prerelease)

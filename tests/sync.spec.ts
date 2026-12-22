@@ -13,10 +13,11 @@ test("opt in, inspect a conflict, choose a resolution and forget the binding", a
           cmd: string,
           { request: r }: { request: { op: string; choice: string; config: Profile } },
         ) {
-          if (cmd === "library") return [{ id: "lib", name: "Oak shelf" }];
+          if (cmd === "library") return r.op === "browseNetwork" ? { folders: ["Sync"] } : [];
           if (cmd !== "cloud") return null;
           if (r.op === "list") return current ? [current] : [];
           if (r.op === "save") {
+            if (r.config.library !== "*" || r.config.directory !== "Sync") throw "config";
             current = {
               config: { ...r.config, id: "abc" },
               pending: 2,
@@ -91,9 +92,22 @@ test("opt in, inspect a conflict, choose a resolution and forget the binding", a
   await page.getByLabel("Allow mobile data").check();
   await page.getByLabel("Wi-Fi only").check();
   await expect(page.getByLabel("Allow mobile data")).not.toBeChecked();
-  await expect(page.locator(".kind input:checked")).toHaveCount(2);
+  await expect(page.locator(".kind input:checked")).toHaveCount(3);
+  await expect(page.getByLabel("Active profile name")).toHaveCount(0);
+  await expect(page.getByRole("spinbutton")).toHaveCount(0);
+  await expect(page.getByRole("combobox", { name: "Library" })).toHaveCount(0);
+  await button("Browse folders").click();
+  await button("Sync").click();
+  await button("Use selection").click();
+  await expect(page.getByRole("textbox", { name: "Sync path" })).toHaveValue("Sync");
+  if (process.env.STRIGIS_SCREENSHOTS)
+    await page.screenshot({
+      path: `${process.env.STRIGIS_SCREENSHOTS}/sync-form-${test.info().project.name}.png`,
+      fullPage: true,
+      animations: "disabled",
+    });
   await button("Save account").click();
-  await expect(page.getByText(/Nextcloud · reading · Oak shelf/)).toBeVisible();
+  await expect(page.getByText(/Nextcloud · \/Sync/)).toBeVisible();
   await button("Test connection").click();
   await expect(page.getByRole("alert")).toContainText("Authentication failed");
   await button("Sync now").click();
