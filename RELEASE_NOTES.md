@@ -1,15 +1,21 @@
-# Strigis Reader 0.1.0-beta.6 · build 14
+# Strigis Reader 0.1.0-beta.7 · build 15
 
 **Private testing prerelease.** Schema 10 is a forward-only upgrade. Back up your profile before trying this local build.
 
-## New in beta.6
+## New in beta.7
+
+- Select Libraries to see every library and its book count. Open a shelf by name. Create, rename, configure or remove libraries in the overview. Removal requires confirmation and leaves original files in place.
+- Add files, local folders and network sources directly to the intended library in the overview. Inside a library, use the back link to return to the overview. Search, filters, folders, reading and refresh remain available.
+- This is the first distributed build since beta.4. It includes the folder navigation and on-demand downloads from the two local builds below. Beta.6 profiles use the same schema. Back up older profiles before starting the app.
+
+## Folder navigation from beta.6
 
 - Browse local and network sources by folder. Use the path to jump to a parent and switch book layouts with the icons. Folder navigation uses the offline catalog and leaves network books on demand.
 - Existing book paths are available immediately. Refresh with subfolders enabled to include empty directories. Back up your profile before upgrading. Beta.5 cannot open the updated catalog.
 
 ## Previously in beta.5
 
-- Network folders now list supported files without downloading their contents. The filename is shown until first open, when Strigis validates the download, saves the book for offline use and reads its metadata and cover.
+- Network folders list supported files without downloading their contents. The filename is shown until first open, when Strigis validates the download, saves the book for offline use and reads its metadata and cover.
 - Library settings can remove a book's cached copies when you mark it Finished. This is off by default. Opening it again needs access to the source. Reading positions and notes stay in the catalog.
 - Existing managed imports, local files and OPDS downloads are preserved. Remote originals remain read-only. Source names and credentials stay on this device.
 - The Android package uses the same release certificate as beta.4.

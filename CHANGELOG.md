@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-beta.7 (private prerelease)
+
+- Open Libraries to manage named shelves and see their book counts. Rename without changing the library identity. Confirm removal before deleting catalog data.
+- Move file, folder, network and configuration actions to the overview. Keep book links, reading, filters and folder navigation inside a library.
+- Include beta.5 and beta.6 in the first distribution since beta.4. Back up older profiles before upgrading to schema 10.
+
 ## 0.1.0-beta.6 (local)
 
 - Browse local and network folders by source, navigate subfolders and jump back along the folder path. Browse offline without fetching book contents.
