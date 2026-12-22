@@ -1,5 +1,13 @@
 # Development log
 
+## 2026-12-22 · On-demand network books · 0.1.0-beta.5 (local)
+
+Branched `codex/network-on-demand` from 100f91c. Commit 22e69c3 changed network scans to listing-only indexing, added verified downloads on first open and enabled optional cleanup on a local Finished action. The setting is per library and off by default. Schema 9 preserves existing managed imports. Back up the profile before upgrading. Build 13 at b631629dbadb distinguishes this catalog change from beta.4.
+
+Biome, vue-tsc, Vite, rustfmt, locked Clippy, 27 Vitest tests, 88 Edge tests, 62 Rust tests and seven packaging tests passed. See the [network cache report](stages/network-cache.md) for test coverage, migration details and remaining device checks.
+
+The local Windows x64 setup, portable ZIP and signed ARM64 APK passed distribution verification. The signing certificate matches beta.4. The Android bundle was validated locally. Vite chunk-size, Gradle API and Java source-level warnings remain. No upload or publication was performed for this change.
+
 ## 2026-12-21 · Signed Android distribution and diagnostic logs · 0.1.0-beta.4
 
 Branched `codex/release-0.1.0-beta.4` from e621663. The beta.3 unsigned APK matched the published build inventory but failed Android signature verification. In 63c7dda the normal app gained chronological .log exports, selection of all filtered events and sanitized update errors. Build 12 at 1fb287573746 uses one release APK signed on the local Windows host. The private key and DPAPI-protected password stay outside the checkout. Only a public certificate digest enters Git. The previous debug signer fails the new certificate check. See [signing and recovery](RELEASING.md#android-signing-and-recovery) for backup and migration precautions.

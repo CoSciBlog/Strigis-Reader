@@ -4,7 +4,7 @@
 
 Strigis Reader is an offline-first e-book and comic reader for Windows 11 x64 and Android 11 or later. Open your own files, adjust the page to suit your eyes and return to your place without an account. English and German are built in.
 
-**This branch targets 0.1.0-beta.4, build 12.** Back up your profile before upgrading to schema 8. [Release notes](RELEASE_NOTES.md) · [Network folder checks](docs/stages/network-folders.md) · [Previous release report](docs/stages/10-release-report.md) · [Feature matrix](docs/FEATURE_MATRIX.md)
+**This branch targets 0.1.0-beta.5, build 13.** Back up your profile before upgrading to schema 9. [Release notes](RELEASE_NOTES.md) · [Network cache checks](docs/stages/network-cache.md) · [Previous release report](docs/stages/10-release-report.md) · [Feature matrix](docs/FEATURE_MATRIX.md)
 
 ![Home in the Windows portable build with a synthetic reading shelf](docs/screenshots/night.png)
 
@@ -36,7 +36,7 @@ Choose **Download update** and keep the view open. The app checks the size and S
 
 After you start reading, use the floating book button in the lower right to return to the last saved position. The ring shows progress. On phones the button sits above the navigation bar. It appears when an available book has a saved position and is marked as reading or re-reading.
 
-Use **Libraries → Network folders** in an existing library to add Nextcloud, HTTPS WebDAV, passive FTP or SMB. Refresh imports new or changed files for offline use. FTP is unencrypted and requires explicit consent. SMB uses the Windows account or a compatible Android document provider. See [network folder setup](docs/NETWORK_FOLDERS.md).
+Use **Libraries → Network folders** in an existing library to add Nextcloud, HTTPS WebDAV, passive FTP or SMB. Refresh lists filenames without downloading books. The first open retrieves the file and reads metadata and artwork. Later opens work offline. To reclaim space, enable **Library settings → Remove cached network copies when marked as Finished**. Set the status in the book details. Existing imports are preserved. FTP is unencrypted and requires explicit consent. SMB uses the Windows account or a compatible Android document provider. See [network folder setup](docs/NETWORK_FOLDERS.md).
 
 Open **Libraries → New library** in the installed app. Choose **Add files** or **Add folder**. The default keeps files in place. To keep copies, change **Library settings** before adding sources. Select a book, choose the preferred format and press **Read**. Home offers a shortcut to resume a recent unfinished book.
 
