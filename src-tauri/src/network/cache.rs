@@ -205,7 +205,16 @@ pub fn fetch(
     limit: u64,
     cancelled: &dyn Fn() -> bool,
 ) -> Result<(File, u64)> {
-    let _guard = catalog.writer.try_lock().map_err(|_| Failure("busy"))?;
+    // A startup scan holds this lock only while committing an entry.
+    let scanning = {
+        let report = catalog.progress.lock().unwrap();
+        report.busy && report.startup
+    };
+    let _guard = if scanning {
+        catalog.writer.lock().map_err(|_| Failure("busy"))?
+    } else {
+        catalog.writer.try_lock().map_err(|_| Failure("busy"))?
+    };
     let remote = db.query_row(
         "SELECT r.source,f.library,r.folder,r.name,r.size,r.stamp,r.generation,f.fingerprint,f.format
          FROM file_references r JOIN network_folders n ON n.source=r.source

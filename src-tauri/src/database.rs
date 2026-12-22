@@ -12,6 +12,7 @@ pub const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/009_network_cache.sql"),
     include_str!("../migrations/010_library_folders.sql"),
     include_str!("../migrations/011_connections.sql"),
+    include_str!("../migrations/012_startup_refresh.sql"),
 ];
 
 pub fn open(path: &std::path::Path) -> rusqlite::Result<Connection> {
@@ -45,6 +46,24 @@ mod tests {
     use super::*;
 
     #[test]
+    fn startup_refresh_upgrade_preserves_opt_out() -> rusqlite::Result<()> {
+        let mut db = Connection::open_in_memory()?;
+        apply(&mut db, &MIGRATIONS[..11])?;
+        db.execute("INSERT INTO libraries(id,name) VALUES('l','Shelf')", [])?;
+        migrate(&mut db)?;
+        let enabled = |db: &Connection| {
+            db.query_row("SELECT refresh_on_start FROM libraries", [], |row| {
+                row.get::<_, bool>(0)
+            })
+        };
+        assert!(enabled(&db)?);
+        db.execute("UPDATE libraries SET refresh_on_start=0", [])?;
+        migrate(&mut db)?;
+        assert!(!enabled(&db)?);
+        Ok(())
+    }
+
+    #[test]
     fn repeat_keeps_data() -> rusqlite::Result<()> {
         let mut db = Connection::open_in_memory()?;
         apply(&mut db, &MIGRATIONS[..1])?;
@@ -52,7 +71,7 @@ mod tests {
         migrate(&mut db)?;
         migrate(&mut db)?;
         let version: u32 = db.pragma_query_value(None, "user_version", |row| row.get(0))?;
-        assert_eq!(version, 11);
+        assert_eq!(version, 12);
         let value: String = db.query_row("SELECT value FROM settings", [], |row| row.get(0))?;
         assert_eq!(value, "de");
         Ok(())

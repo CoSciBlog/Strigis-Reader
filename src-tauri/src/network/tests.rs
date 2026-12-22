@@ -160,6 +160,8 @@ fn smb_system_source_survives_refresh_failures_and_disconnect() {
         base: std::path::PathBuf,
         offline: AtomicBool,
         opens: std::sync::atomic::AtomicUsize,
+        pause: AtomicBool,
+        listing: AtomicBool,
     }
     impl Storage for Mapped {
         fn vault(&self, seal: bool, data: &str) -> Result<String> {
@@ -169,6 +171,14 @@ fn smb_system_source_survives_refresh_failures_and_disconnect() {
             unreachable!()
         }
         fn list(&self, location: &str, dir: bool) -> io::Result<Vec<Entry>> {
+            if self.pause.swap(false, Ordering::SeqCst) {
+                self.listing.store(true, Ordering::SeqCst);
+                let start = std::time::Instant::now();
+                while self.listing.load(Ordering::SeqCst) {
+                    assert!(start.elapsed().as_secs() < 10);
+                    std::thread::sleep(std::time::Duration::from_millis(5));
+                }
+            }
             if self.offline.load(Ordering::Relaxed) {
                 return Err(io::ErrorKind::PermissionDenied.into());
             }
@@ -213,6 +223,8 @@ fn smb_system_source_survives_refresh_failures_and_disconnect() {
         base: temp.path().join("share"),
         offline: AtomicBool::new(false),
         opens: Default::default(),
+        pause: AtomicBool::new(false),
+        listing: AtomicBool::new(false),
     };
     let original = storage.base.join("Gedichte/Am Ufer.txt");
     fs::create_dir_all(original.parent().unwrap()).unwrap();
@@ -370,6 +382,12 @@ fn smb_system_source_survives_refresh_failures_and_disconnect() {
             mode: Mode::Refresh,
         })
     };
+    assert_eq!(op(Request::List)[0]["hasSources"], 1);
+    let startup = op(Request::Scan {
+        library: library.clone(),
+        mode: Mode::Startup,
+    });
+    assert_eq!(startup["unchanged"], 1);
     assert_eq!(refresh()["unchanged"], 1);
     assert_eq!(storage.opens.load(Ordering::Relaxed), 0);
     assert!(!catalog.network_cache().exists());
@@ -393,7 +411,26 @@ fn smb_system_source_survives_refresh_failures_and_disconnect() {
     storage.offline.store(true, Ordering::Relaxed);
     assert_eq!(open().unwrap_err(), "networkSmb");
     storage.offline.store(false, Ordering::Relaxed);
-    assert_eq!(open().unwrap()["format"], "TXT");
+    // Slow provider I/O during startup must not block opening an uncached book.
+    std::thread::scope(|scope| {
+        storage.pause.store(true, Ordering::SeqCst);
+        let worker = scope.spawn(|| {
+            op(Request::Scan {
+                library: library.clone(),
+                mode: Mode::Startup,
+            })
+        });
+        let start = std::time::Instant::now();
+        while !storage.listing.load(Ordering::SeqCst) {
+            assert!(start.elapsed().as_secs() < 10);
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        let result = open();
+        op(Request::CancelStartup);
+        storage.listing.store(false, Ordering::SeqCst);
+        assert_eq!(worker.join().unwrap()["cancelled"], true);
+        assert_eq!(result.unwrap()["format"], "TXT");
+    });
     let fp: String = db
         .query_row("SELECT fingerprint FROM files", [], |r| r.get(0))
         .unwrap();
@@ -433,6 +470,7 @@ fn smb_system_source_survives_refresh_failures_and_disconnect() {
         library: library.clone(),
         recursive: true,
         copy: false,
+        refresh_on_start: true,
         evict_finished: true,
     });
     assert_eq!(op(Request::List)[0]["evictFinished"], 1);

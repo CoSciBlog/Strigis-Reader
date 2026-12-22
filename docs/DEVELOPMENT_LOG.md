@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-22 · Library refresh on launch
+
+Implemented an app-owned, cancellable queue for local and network sources. Schema 12 defaults existing libraries to automatic refresh. The editor can disable it per library and manual refresh remains in the three-dot menu. Separated scanner ownership from reader cache writes to allow opening books during slow directory listings. Added coverage for upgrade, manual override, failure isolation and navigation. The initial diagnostics fixtures returned an invalid list, so the shared directory now validates it before replacing cached summaries.
+
 ## 2026-12-22 · Shared Cloud connections · Unreleased
 
 Added the Cloud page, shared folder selection and optional login reuse when setting up a new DAV synchronization account on `codex/cloud-connections`. Migration 11 retains existing direct library sources. The [verification report](stages/cloud-connections.md) covers 68 Rust tests, 30 Vitest tests, 106 Edge cases, Windows compilation, Android ARM64 checks and outstanding device testing. No publication.

@@ -227,7 +227,7 @@ fn execute(app: &tauri::AppHandle, request: Request) -> Result<Value> {
             portable,
             credentials,
         } => {
-            let _guard = cat.writer.try_lock().map_err(|_| "busy")?;
+            let _guard = cat.exclusive().map_err(|_| "busy")?;
             let (key, archive) = preview.as_ref().ok_or("changed")?;
             require(ticket == *key, "changed")?;
             let options = model::Options {

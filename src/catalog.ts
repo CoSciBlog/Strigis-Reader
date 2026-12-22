@@ -12,6 +12,8 @@ export interface Library extends Named {
   copy: number;
   recursive: number;
   evictFinished?: number;
+  refreshOnStart?: number;
+  hasSources?: number;
   network?: NetworkSource[];
   systemSmb?: boolean;
 }
@@ -99,6 +101,7 @@ export function readingLink(book: ResumeBook) {
   return `#libraries/${book.library}/${book.id}/read/${book.file}`;
 }
 export interface Progress {
+  startup?: boolean;
   networkError?: string;
   busy: boolean;
   cancelled: boolean;
@@ -133,8 +136,8 @@ export type Action =
   | { op: "collection"; name: string; library: string }
   | { op: "remove" | "books"; library: string }
   | { op: "deleteCollection" | "image"; id: string }
-  | { op: "list" | "status" | "cancel" | "home" | "resume" }
-  | { op: "scan"; library: string; mode: ScanMode }
+  | { op: "list" | "status" | "cancel" | "cancelStartup" | "home" | "resume" }
+  | { op: "scan"; library: string; mode: ScanMode | "startup" }
   | { op: "relink"; file: string }
   | {
       op: "configure";
@@ -143,6 +146,7 @@ export type Action =
       recursive: boolean;
       copy: boolean;
       evictFinished: boolean;
+      refreshOnStart: boolean;
     }
   | { op: "save"; book: string; data: Metadata }
   | { op: "prefer"; book: string; file: string }

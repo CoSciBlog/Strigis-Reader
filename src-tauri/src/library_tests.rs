@@ -158,6 +158,7 @@ fn managed_files_and_independent_libraries() {
                 name: "棚".into(),
                 library: lib.clone(),
                 recursive: false,
+                refresh_on_start: true,
                 evict_finished: false,
                 copy: true,
             },
@@ -633,6 +634,7 @@ fn overview_renames_in_place_and_removes_only_the_selected_library() {
         action(Configure {
             recursive: false,
             copy: true,
+            refresh_on_start: true,
             evict_finished: true,
             library: env.lib.clone(),
             name: name.into(),
@@ -720,4 +722,34 @@ fn picking_a_folder_is_private_cancellable_and_single_use() {
     .unwrap();
     assert_eq!(report["added"], 1);
     assert_eq!(env.books(), json!([]));
+}
+
+#[test]
+fn startup_refresh_respects_preferences_and_manual_override() {
+    let env = Fixture::new();
+    let list = || env.state.handle(&Native, List).unwrap()[0].clone();
+    assert_eq!(list()["hasSources"], 0);
+    env.scan(Mode::Folder);
+    assert_eq!(list()["hasSources"], 1);
+    fs::write(env.dir.path().join("Bücher/A.txt"), "First").unwrap();
+    assert_eq!(env.scan(Mode::Startup)["added"], 1);
+    assert_eq!(env.scan(Mode::Startup)["unchanged"], 1);
+    env.state
+        .handle(
+            &Native,
+            Configure {
+                library: env.lib.clone(),
+                name: "Shelf".into(),
+                copy: false,
+                recursive: true,
+                refresh_on_start: false,
+                evict_finished: false,
+            },
+        )
+        .unwrap();
+    assert_eq!(list()["refreshOnStart"], 0);
+    fs::write(env.dir.path().join("Bücher/B.txt"), "Second").unwrap();
+    assert_eq!(env.scan(Mode::Startup)["visited"], 0);
+    assert_eq!(env.scan(Mode::Refresh)["added"], 1);
+    assert_eq!(env.books().as_array().unwrap().len(), 2);
 }

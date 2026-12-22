@@ -1,6 +1,6 @@
 # Network folders
 
-A library can combine local files, directories and several read-only network folders. Each network folder belongs to one library on this device. Connecting or refreshing lists supported filenames, sizes and available revision information. Book content is downloaded when you open it. There is no upload, background polling or remote delete. [Reading data synchronization](SYNC_PROTOCOL.md) has its own settings.
+A library can combine local files, directories and several read-only network folders. Each network folder belongs to one library on this device. Connecting or refreshing lists supported filenames, sizes and available revision information. Book content is downloaded when you open it. There is no upload, periodic polling or remote delete. [Reading data synchronization](SYNC_PROTOCOL.md) has its own settings.
 
 ## Save a connection for multiple libraries
 
@@ -17,7 +17,7 @@ An authenticated Nextcloud or WebDAV connection can initialize a new account in 
 2. For an existing library, open its three-dot menu. **Edit library** contains the subfolder option. Choose **Network folders** from the menu, then **Add another source** if already connected. Choose a saved connection or select a provider and enter the details manually. Use only a server or share you trust.
 3. Optionally enter a subfolder such as `Books/Travel` with plain names separated by slashes. Choose **Browse folders**. Select a child folder to enter it. **Up one level** returns towards the starting server address. The count covers recognized filename extensions in the displayed directory before validation.
 4. Check the destination library and whether subfolders are included. Give the source a recognizable display name. For a new library, choose **Use selection**, then **Create library**. For an existing library, choose **Add folder**. A new manual Android SMB source opens the system picker when you confirm.
-5. Use **Refresh** in the library to check all sources again. Cancellation keeps indexed entries. A blocked OS or network call must return before cancellation can finish. Refresh after an interruption.
+5. By default Strigis checks saved sources once on launch, including on metered networks. For manual checks only, open **Libraries → ⋮ → Edit library** and clear **Refresh automatically on startup**. Select **⋮ → Refresh library** to check all sources again. Cancellation keeps indexed entries. A blocked OS or network call must return before cancellation can finish. Refresh after an interruption.
 
 | Provider | Address and access |
 | --- | --- |

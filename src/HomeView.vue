@@ -9,9 +9,11 @@ import {
   SlidersHorizontal,
 } from "@lucide/vue";
 import { isTauri } from "@tauri-apps/api/core";
-import { onMounted, ref } from "vue";
+import { ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { catalog, type ResumeBook, readingLink } from "./catalog";
+
+import { useDirectory } from "./directory";
 
 defineProps<{ recent: ResumeBook | null }>();
 
@@ -25,25 +27,36 @@ interface ShelfBook {
 const sessions = ref(0);
 const shelves = ref<Record<string, ShelfBook[]>>({});
 const failure = ref(false);
-onMounted(async () => {
-  if (!isTauri()) return;
-  try {
-    const snapshot = await catalog<{
-      sessions: number;
-      added: ShelfBook[];
-      opened: ShelfBook[];
-      favorites: ShelfBook[];
-    }>({ op: "home" });
-    sessions.value = snapshot.sessions;
-    shelves.value = {
-      added: snapshot.added,
-      opened: snapshot.opened,
-      favorites: snapshot.favorites,
-    };
-  } catch {
-    failure.value = true;
-  }
-});
+const directory = useDirectory();
+watch(
+  () => directory.completed,
+  async (_, __, cleanup) => {
+    let stale = false;
+    cleanup(() => {
+      stale = true;
+    });
+    if (!isTauri()) return;
+    try {
+      const snapshot = await catalog<{
+        sessions: number;
+        added: ShelfBook[];
+        opened: ShelfBook[];
+        favorites: ShelfBook[];
+      }>({ op: "home" });
+      if (stale) return;
+      failure.value = false;
+      sessions.value = snapshot.sessions;
+      shelves.value = {
+        added: snapshot.added,
+        opened: snapshot.opened,
+        favorites: snapshot.favorites,
+      };
+    } catch {
+      if (!stale) failure.value = true;
+    }
+  },
+  { immediate: true },
+);
 
 const { t, locale } = useI18n();
 const sections = [

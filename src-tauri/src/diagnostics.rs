@@ -162,7 +162,7 @@ fn execute(app: &tauri::AppHandle, request: Request) -> Result<Value, &'static s
             return Ok(info);
         }
         Optimize { confirmed: true } => {
-            let _guard = c.writer.try_lock().map_err(|_| "busy")?;
+            let _guard = c.exclusive().map_err(|_| "busy")?;
             let db = database::open(&c.path).map_err(|_| "database")?;
             db.execute_batch("PRAGMA optimize=0x10002")
                 .map_err(|_| "database")?;

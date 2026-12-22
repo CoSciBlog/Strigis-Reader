@@ -34,6 +34,7 @@ async function setup(page: Page) {
           },
         ) {
           const r = args?.request;
+          if (cmd === "library" && r?.op === "list") return [];
           if (cmd === "diagnostics")
             return {
               runtime: "Tauri 2",

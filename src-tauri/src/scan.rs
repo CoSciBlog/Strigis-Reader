@@ -17,7 +17,8 @@ use tempfile::NamedTempFile;
 
 #[derive(Default, Serialize, Clone)]
 pub struct Progress {
-    busy: bool,
+    pub busy: bool,
+    pub startup: bool,
     cancelled: bool,
     visited: usize,
     added: usize,
@@ -76,6 +77,7 @@ pub fn start(
         expected,
         report: Progress {
             busy: true,
+            startup: mode == Mode::Startup,
             ..Default::default()
         },
     };
@@ -99,7 +101,16 @@ pub fn start(
     Ok(json!(scan.report))
 }
 
-impl Scan<'_> {
+impl<'a> Scan<'a> {
+    fn entry_guard(&self) -> Result<Option<std::sync::MutexGuard<'a, ()>>> {
+        if !self.report.startup {
+            return Ok(None);
+        }
+        let guard = self.state.writer.lock().map_err(|_| Failure("busy"))?;
+        self.check()?;
+        Ok(Some(guard))
+    }
+
     fn publish(&self) {
         *self.state.progress.lock().unwrap() = self.report.clone()
     }
@@ -111,7 +122,7 @@ impl Scan<'_> {
     }
     fn run(&mut self, mode: Mode, copy: bool) -> Result<()> {
         let mut roots = Vec::new();
-        if matches!(mode, Mode::Refresh | Mode::Network(_)) {
+        if matches!(mode, Mode::Refresh | Mode::Startup | Mode::Network(_)) {
             let only = if let Mode::Network(source) = mode {
                 Some(source)
             } else {
@@ -247,6 +258,7 @@ impl Scan<'_> {
                     self.report.unsupported += 1;
                     continue;
                 }
+                let _guard = self.entry_guard()?;
                 if item.size > network::FILE_LIMIT as i64 {
                     self.report.failed += 1;
                     self.report.network_error = Some("fileLimit");
@@ -270,6 +282,7 @@ impl Scan<'_> {
         }
         self.check()?;
         // Only reconcile absent paths after a complete listing. Cached copies survive.
+        let _guard = self.entry_guard()?;
         network::cache::reconcile(self.db, &root.key, &self.generation, self.recursive)?;
         self.save_folders(root, paths)
     }
@@ -361,6 +374,7 @@ impl Scan<'_> {
         self.check_copies(root)
     }
     fn check_copies(&self, root: &Root) -> Result<()> {
+        let _guard = self.entry_guard()?;
         if root.copy {
             let mut stmt = self.db.prepare(
                 "SELECT locator FROM file_references WHERE source=? AND (locator LIKE 'managed:%' OR locator LIKE 'cache:%')",
@@ -442,6 +456,7 @@ impl Scan<'_> {
         if self.expected.as_ref().is_some_and(|s| s != &fp) {
             return Err(Failure("mismatch"));
         }
+        let _guard = self.entry_guard()?;
         let existing: Option<String> = self
             .db
             .query_row(
@@ -620,7 +635,7 @@ pub fn downloaded(
     fp: &str,
     cancelled: &std::sync::atomic::AtomicBool,
 ) -> Result<String> {
-    let _guard = state.writer.try_lock().map_err(|_| Failure("busy"))?;
+    let _guard = state.exclusive()?;
     let size = temp.as_file().metadata()?.len();
     let name = format!(
         "{}.{}",

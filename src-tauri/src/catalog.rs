@@ -14,7 +14,7 @@ use std::{
     io::Read,
     path::PathBuf,
     sync::{
-        Mutex,
+        Mutex, MutexGuard,
         atomic::{AtomicBool, Ordering},
     },
 };
@@ -32,6 +32,7 @@ pub struct Catalog {
     pub progress: Mutex<Progress>,
     pub cancel: AtomicBool,
     pub writer: Mutex<()>,
+    scanner: Mutex<()>,
     // Only the native picker can supply a locator. The webview gets a single-use ticket.
     pending_folder: Mutex<Option<PickedFolder>>,
 }
@@ -46,8 +47,16 @@ impl Catalog {
             progress: Mutex::default(),
             cancel: AtomicBool::new(false),
             writer: Mutex::default(),
+            scanner: Mutex::default(),
             pending_folder: Mutex::default(),
         }
+    }
+    // Structural changes exclude both scans and reader cache writes. Startup
+    // scans release the writer between entries, especially during network I/O.
+    pub fn exclusive(&self) -> Result<(MutexGuard<'_, ()>, MutexGuard<'_, ()>)> {
+        let scanner = self.scanner.try_lock().map_err(|_| Failure("busy"))?;
+        let writer = self.writer.try_lock().map_err(|_| Failure("busy"))?;
+        Ok((scanner, writer))
     }
     pub fn network_cache(&self) -> PathBuf {
         self.local.join("network-cache")
@@ -110,6 +119,8 @@ pub enum Request {
         copy: bool,
         #[serde(rename = "evictFinished", default)]
         evict_finished: bool,
+        #[serde(rename = "refreshOnStart")]
+        refresh_on_start: bool,
     },
     Scan {
         library: String,
@@ -145,6 +156,7 @@ pub enum Request {
     },
     Status,
     Cancel,
+    CancelStartup,
     Save {
         book: String,
         data: Box<Metadata>,
@@ -204,6 +216,7 @@ pub enum Mode {
     Files,
     Folder,
     Refresh,
+    Startup,
     #[serde(skip)]
     Network(String),
 }
@@ -359,7 +372,7 @@ impl Catalog {
         use Request::*;
         match req {
             PickFolder => {
-                let _guard = self.writer.try_lock().map_err(|_| Failure("busy"))?;
+                let _guard = self.exclusive()?;
                 let Some(uri) = storage.pick("folder")?.into_iter().next() else {
                     return Ok(Value::Null);
                 };
@@ -377,6 +390,13 @@ impl Catalog {
                 return Ok(Value::Null);
             }
             Status => return Ok(json!(*self.progress.lock().unwrap())),
+            CancelStartup => {
+                let progress = self.progress.lock().unwrap();
+                if progress.startup && progress.busy {
+                    self.cancel.store(true, Ordering::Relaxed);
+                }
+                return Ok(Value::Null);
+            }
             Cancel => {
                 self.cancel.store(true, Ordering::Relaxed);
                 return Ok(Value::Null);
@@ -386,6 +406,21 @@ impl Catalog {
         let mut db = database::open(&self.path)?;
 
         match &req {
+            Scan {
+                library,
+                mode: Mode::Startup,
+            } => {
+                let _scan = self.scanner.try_lock().map_err(|_| Failure("busy"))?;
+                let enabled: bool = db.query_row(
+                    "SELECT refresh_on_start FROM libraries WHERE id=?",
+                    [library],
+                    |row| row.get(0),
+                )?;
+                if !enabled {
+                    return Ok(json!(Progress::default()));
+                }
+                return scan::start(self, &mut db, storage, library, Mode::Startup, None);
+            }
             Connections => {
                 return rows(
                     &db,
@@ -399,6 +434,9 @@ impl Catalog {
                 return rows(
                     &db,
                     "SELECT json_object('id',id,'name',name,'recursive',recursive,'copy',copy,'evictFinished',evict_finished,
+                    'refreshOnStart',refresh_on_start,
+                    'hasSources',EXISTS(SELECT 1 FROM sources s WHERE s.library=l.id
+                      AND s.locator NOT LIKE 'archive:%' AND s.locator NOT LIKE 'download:%' AND s.locator NOT LIKE 'local-download:%'),
                     'bookCount',(SELECT count(*) FROM books b WHERE b.library=l.id),
                     'collections',json((SELECT json_group_array(json_object(
                      'id',c.id,'name',c.name,'bookCount',(SELECT count(*) FROM members WHERE collection=c.id))
@@ -494,7 +532,7 @@ impl Catalog {
             }
             _ => {}
         }
-        let _guard = self.writer.try_lock().map_err(|_| Failure("busy"))?;
+        let _guard = self.exclusive()?;
         match req {
             Create { name } => return insert_name(&db, None, &name).map(Value::String),
             Collection { library, name } => {
@@ -551,10 +589,11 @@ impl Catalog {
                 recursive,
                 copy,
                 evict_finished,
+                refresh_on_start,
             } => {
                 if db.execute(
-                    "UPDATE OR IGNORE libraries SET name=?,recursive=?,copy=?,evict_finished=? WHERE id=?",
-                    params![valid_name(&name)?, recursive, copy, evict_finished, library],
+                    "UPDATE OR IGNORE libraries SET name=?,recursive=?,copy=?,evict_finished=?,refresh_on_start=? WHERE id=?",
+                    params![valid_name(&name)?, recursive, copy, evict_finished, refresh_on_start, library],
                 )? == 0 {
                     return Err(Failure("name"));
                 }

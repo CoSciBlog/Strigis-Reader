@@ -116,7 +116,8 @@ const byFolder = ref(false);
 const path = ref<string[]>([]);
 const trail = ref<HTMLElement>();
 const more = ref(false);
-const busy = ref(false);
+const working = ref(false);
+const busy = computed(() => working.value || !!directory.updating);
 const problem = ref("");
 const progress = ref<Progress>();
 const page = ref(0);
@@ -277,7 +278,7 @@ async function librarySaved(scanId?: string) {
 }
 async function run(action: Action) {
   if (busy.value) return;
-  busy.value = true;
+  working.value = true;
   problem.value = "";
   const scanning = action.op === "scan" || action.op === "relink" || action.op === "connectNetwork";
   try {
@@ -316,7 +317,7 @@ async function run(action: Action) {
       stop();
       if (problem.value) progress.value = undefined;
     }
-    busy.value = false;
+    working.value = false;
   }
 }
 function confirm() {
@@ -347,7 +348,7 @@ function follow(resume = false) {
       progress.value = status;
       if (resume && !status.busy) {
         stop();
-        busy.value = false;
+        working.value = false;
         await load();
       }
     } catch (e) {
@@ -380,11 +381,11 @@ function editBook() {
 }
 function switchLibrary(event: Event) {
   problem.value = "";
-  busy.value = true;
+  working.value = true;
   load((event.target as HTMLSelectElement).value)
     .catch(error)
     .finally(() => {
-      busy.value = false;
+      working.value = false;
     });
 }
 async function refreshBook() {
@@ -421,8 +422,8 @@ onMounted(async () => {
       }
     }
     const status = await catalog<Progress>({ op: "status" });
-    if (status.busy) {
-      busy.value = true;
+    if (status.busy && !status.startup) {
+      working.value = true;
       progress.value = status;
       follow(true);
     }
@@ -430,6 +431,12 @@ onMounted(async () => {
     error(e);
   }
 });
+watch(
+  () => directory.completed,
+  (id) => {
+    if (!overview && id && id === library.value) void load(id, true).catch(error);
+  },
+);
 onUnmounted(stop);
 </script>
 <template>
@@ -537,7 +544,7 @@ onUnmounted(stop);
             class="library-name"
             :aria-label="t('library')"
             :value="library"
-            :disabled="busy"
+            :disabled="working"
             @change="switchLibrary"
           >
             <option v-for="lib in libraries" :key="lib.id" :value="lib.id">{{ lib.name }}</option>
@@ -948,7 +955,7 @@ onUnmounted(stop);
                   type="button"
                   class="action"
                   v-if="preferred"
-                  :disabled="busy || missing(preferred)"
+                  :disabled="working || missing(preferred)"
                   @click="
                     details?.close();
                     readingFile = preferred.id;
@@ -1013,7 +1020,7 @@ onUnmounted(stop);
                   type="button"
                   class="chip"
                   :aria-pressed="book.preferred === file.id"
-                  :disabled="busy || missing(file)"
+                  :disabled="working || missing(file)"
                   @click="run({ op: 'prefer', book: book.id, file: file.id })"
                 >
                   <Check v-if="book.preferred === file.id" />{{ file.format }}

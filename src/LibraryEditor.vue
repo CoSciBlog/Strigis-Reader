@@ -12,6 +12,7 @@ const dialog = ref<HTMLDialogElement>();
 const network = ref<InstanceType<typeof NetworkFolders>>();
 const name = ref(props.library?.name ?? "");
 const options = ref({
+  refreshOnStart: props.library?.refreshOnStart !== 0,
   recursive: !!props.library?.recursive,
   copy: !!props.library?.copy,
   evictFinished: !!props.library?.evictFinished,
@@ -106,7 +107,7 @@ onUnmounted(clearSource);
             ><input type="checkbox" v-model="options[key]" :disabled="busy">
             {{ t(`shelf.${key}`) }}
           </label>
-          <p v-if="key !== 'recursive'">
+          <p v-if="key === 'copy' || key === 'evictFinished'">
             {{ t(key === "copy" ? "shelf.copyHint" : "shelf.cacheHint") }}
           </p>
         </div>

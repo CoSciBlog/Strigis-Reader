@@ -11,6 +11,7 @@ import "./tools/panels.css";
 import Dashboard from "./activity/ReadingDashboard.vue";
 import ConnectionsView from "./ConnectionsView.vue";
 import { catalog, type ResumeBook, readingLink } from "./catalog";
+import { useDirectory } from "./directory";
 import { dateLabel } from "./format";
 import Home from "./HomeView.vue";
 import LibraryView from "./LibraryView.vue";
@@ -27,6 +28,7 @@ const { t, locale } = useI18n();
 const prefs = usePreferences();
 const route = useRoute();
 const cloud = useCloud();
+const directory = useDirectory();
 const recent = ref<ResumeBook | null>(null);
 const reopen = ref(0);
 let lookup = 0;
@@ -49,7 +51,7 @@ function continueReading() {
   else location.hash = link;
 }
 watch(
-  [route, () => cloud.running],
+  [route, () => cloud.running, () => directory.completed],
   () => {
     if (!cloud.running) void refreshRecent();
   },
@@ -73,6 +75,7 @@ onMounted(() => {
   window.addEventListener("error", exception);
   window.addEventListener("unhandledrejection", rejection);
   void cloud.trigger("startup");
+  if (isTauri()) void directory.startup();
   document.addEventListener("visibilitychange", resume);
   window.addEventListener("online", online);
   schedule = window.setInterval(() => void cloud.trigger("interval"), 60000);
@@ -188,6 +191,27 @@ watch(
       <a class="destination" v-if="cloud.reviews && route.page !== 'sync'" href="#sync"
         >{{ t("cloud.review") }} · {{ cloud.reviews.toLocaleString(locale) }}</a
       >
+      <div v-if="directory.updating" class="refresh-notice panel" role="status">
+        <span>{{
+          t(directory.stopping ? "shelf.stopping" : "shelf.updating", {
+            name: directory.updating.name,
+          })
+        }}</span>
+        <button
+          type="button"
+          class="chip"
+          :disabled="directory.stopping"
+          @click="directory.cancelStartup"
+        >
+          {{ t("cancel") }}
+        </button>
+      </div>
+      <div v-if="directory.failures.length" class="refresh-notice panel" role="status">
+        <span>{{ t("shelf.incomplete") }} {{ directory.failures.filter(Boolean).join(", ") }}</span>
+        <button type="button" class="chip" @click="directory.failures = []">
+          {{ t("close") }}
+        </button>
+      </div>
       <Home v-if="route.page === 'home'" :recent="recent" />
       <ConnectionsView v-else-if="route.page === 'connections'" />
       <SyncView v-else-if="route.page === 'sync'" />
@@ -235,3 +259,18 @@ watch(
     </nav>
   </div>
 </template>
+
+<style scoped>
+.refresh-notice {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+.refresh-notice span {
+  flex: 1 1 12rem;
+  overflow-wrap: anywhere;
+}
+</style>

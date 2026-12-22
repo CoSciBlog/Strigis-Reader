@@ -68,6 +68,8 @@ The books response includes each directory source’s opaque ID, display name, n
 
 ## Network library folders
 
+Schema 12 stores a local refresh preference for each library, enabled by default. After mounting, the application starts one sequential queue in the directory store. It skips libraries without refreshable sources. The native worker rechecks the setting and uses the existing incremental scan without opening a picker. A scanner lock excludes concurrent imports, source mutations and maintenance. During startup the cache writer lock is scoped to individual indexing and reconciliation operations so the reader can fetch books while a listing is in flight. Startup cancellation only targets an active startup scan. Completion updates the directory, Home, resume target and current shelf. The queue survives navigation and stops on cancellation. OS and provider calls can delay cancellation.
+
 Schema 11 adds device-wide `network_connections` and per-source `network_links`. The latter cascade on disconnection and prevent deletion of connections with active links. The original source record still accepts the direct configuration. A shared source stores a sealed connection ID and a relative folder bound to the source and library IDs. The native resolver checks the connection ID inside the protected record and validates the joined path. Android SMB resolves child names through the original system-granted tree.
 
 The `#connections` page receives display names, IDs, provider types, sync eligibility and usage counts. Credentials stay in the native vault once saved. A new sync profile can explicitly import a DAV login. The resolver binds its provider, server, base path and login together, and the sync account then manages its own credentials.

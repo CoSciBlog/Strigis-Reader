@@ -98,7 +98,7 @@ fn disk_usage(dir: &Path, db: &Connection, clear: bool) -> Result<(u64, u64)> {
 fn manage(c: &Catalog, db: &mut Connection, request: Request) -> Result<Value> {
     crate::diagnostics::journal::capture("debug", "storage.maintenance");
     use Request::*;
-    let _guard = c.writer.try_lock().map_err(|_| Failure("busy"))?;
+    let _guard = c.exclusive()?;
     let alternate = c.downloads(true) != c.downloads(false);
     let mut clear = false;
     match request {

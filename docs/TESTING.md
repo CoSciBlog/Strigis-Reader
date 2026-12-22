@@ -150,6 +150,10 @@ pnpm audit
 - Exercise the disabled and re-enabled states on both platforms. Check a support ZIP with a ZIP integrity tool, parse diagnostics.json and compare with the preview. Search for planted markers and verify the event subset, counts, optional configuration and recent-events state. Never inspect a personal archive for this test.
 - Follow the [manual checklist](ACCEPTANCE.md) and record actual results independently. See the [stage report](stages/09-beta.md) and [security review](security_best_practices_report.md) for what was exercised.
 
+## Library refresh on launch
+
+Run `pnpm e2e tests/startup.spec.ts tests/overview.spec.ts` after the frontend build. Check navigation during a pending scan, manual mode, cancellation, failure isolation and the shelf count after completion. Native tests cover migration from schema 11, incremental refresh, an interrupted SMB listing during first open and manual refresh after opting out. On a device, start with an unavailable server, verify a later local library refreshes, then reconnect and retry from its menu. Confirm resume alone does not restart the queue.
+
 ## Distribution gates
 
 Run `python scripts/test_release.py` for precedence, version parity, tag rejection, archive credits, SBOM component identity, optimized Windows revisions and native alignment checks. Run `python scripts/check-docs.py` for local references and add --online to request the public URLs in reviewed documentation. Do not enable external requests for unreviewed contributions. Run actionlint against the pinned [workflow](../.github/workflows/validate.yml).

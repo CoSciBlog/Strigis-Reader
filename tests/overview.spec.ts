@@ -52,6 +52,7 @@ test("manage libraries in the German overview and browse a shelf without import 
               if (row)
                 Object.assign(row, {
                   name: r.name,
+                  refreshOnStart: Number(r.refreshOnStart),
                   recursive: Number(r.recursive),
                   copy: Number(r.copy),
                   evictFinished: Number(r.evictFinished),
@@ -126,6 +127,9 @@ test("manage libraries in the German overview and browse a shelf without import 
       path: `${process.env.STRIGIS_SCREENSHOTS}/edit-${info.project.name}.png`,
     });
   await recursive.uncheck();
+  const automatic = dialog.getByRole("checkbox", { name: "Beim Start automatisch aktualisieren" });
+  await expect(automatic).toBeChecked();
+  await automatic.uncheck();
   await input.fill("Romane");
   await button("Änderungen speichern").click();
   await expect(dialog.getByRole("alert")).toBeVisible();
@@ -134,7 +138,11 @@ test("manage libraries in the German overview and browse a shelf without import 
   await button("Aktionen für Fachbücher").click();
   await action("Bibliothek bearbeiten").click();
   await expect(recursive).not.toBeChecked();
+  await expect(automatic).not.toBeChecked();
   await dialog.getByRole("button", { name: "Abbrechen" }).click();
+  await button("Aktionen für Fachbücher").click();
+  await action("Bibliothek aktualisieren").click();
+  await expect(page.locator("body")).toHaveAttribute("data-scan", "two/refresh");
   await expect(link("Fachbücher")).toHaveAttribute("href", "#libraries/two");
   await link("Fachbücher").click();
   await expect(page.getByRole("searchbox")).toBeVisible();
@@ -172,6 +180,9 @@ test("manage libraries in the German overview and browse a shelf without import 
   await remove.click();
   await dialog.getByRole("button", { name: "Bibliothek entfernen" }).click();
   await expect(rows).toHaveCount(2);
+  await button("Aktionen für Fachbücher").click();
+  await action("Bibliothek aktualisieren").click();
+  await expect(page.locator("body")).toHaveAttribute("data-scan", "two/refresh");
   await expect(link("Fachbücher")).toBeVisible();
   await page.evaluate(() => {
     location.hash = "libraries/three";
