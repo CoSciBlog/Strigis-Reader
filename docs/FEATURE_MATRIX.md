@@ -46,12 +46,13 @@
 | Highlights and annotations | Reflow only | Four colors, exact quote and section offset. Up to 4,096 UTF-16 units in one section. Inline paint requires CSS Custom Highlight support |
 | History and statistics | Implemented | Foreground sessions, idle cutoff, recovery, local calendar and week chart, daily goal, streaks, counts, time, movement estimates and library or book filters |
 | Reading data controls | Implemented | JSON and CSV, Markdown for marks, local file pickers and confirmed history and statistics deletion. [Data model and limits](decisions/0005-reading-data.md) |
-| Reading profiles | Implemented | Global, format and book layers. Four palettes, named snapshots, live preview, typography and one private TTF or OTF up to 5 MiB. Hyphenation depends on WebView dictionaries |
+| Reading profiles | Implemented | [Tabbed settings](stages/reading-tabs.md) for global, format and book layers. Four palettes, named snapshots, live preview, typography and one private TTF or OTF up to 5 MiB. Hyphenation depends on WebView dictionaries |
 | Reader widgets | Implemented | Thirteen widgets in header, footer or top and bottom overlays. Shared preferences. Estimated time and speed require reflow. Unknown values stay hidden |
 | Gestures and hardware | Implemented with platform limits | Adjustable tap zones, horizontal swipes, double tap, pinch on fixed pages, mapped keyboard and mouse controls. Android volume keys and standard gamepad buttons opt-in |
 | Reader display | Implemented | Distraction-free mode, fullscreen, local brightness, dimming, simulated warmth and optional screen awake. Android orientation requests are subject to device policy |
 | Offline text-to-speech | Reflow only | Installed Windows or offline Android voices, sentence playback, rate, pitch, sleep timer, optional advance. Resume restarts the current segment. Android audio output awaits testing on a device with a voice |
-| Speed reading | Reflow only | One to five words, adjustable timing, recognition point, colors, size and original content offsets |
+| Speed reading | Reflow only | Single-word highlighting on the original page or a separate one-to-five-word display. Adjustable timing, automatic page following, per-book mode and original content offsets |
+| Illustrated speed reading | Word display | Local EPUB raster images, parsed HTML tables and preformatted blocks. Pause by default or continue after 10, 20 or 30 seconds |
 | WebDAV and Nextcloud sync | Implemented, opt-in | One active destination across all libraries. Browse an existing HTTPS folder. Basic or app password and strong ETags. Tested against a loopback fixture. Live Nextcloud validation pending |
 | Categories and matching | Implemented | 14 categories. Exact file digest and format, manual edition links. Original files and covers excluded |
 | Scheduling | Platform dependent | Manual, startup, resume, background, book open and close, a minute of visible reading, mark changes and queued retry. Windows waits up to six seconds at exit. Android background delivery is best effort |

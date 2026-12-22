@@ -27,10 +27,21 @@ export interface Settings {
   zoom: number;
   fit: Fit;
 }
+export interface TableCell {
+  text: string;
+  header: boolean;
+  columns: number;
+  rows: number;
+}
+export type Visual =
+  | { kind: "image"; index: number; alt: string }
+  | { kind: "table"; caption: string; rows: TableCell[][] }
+  | { kind: "pre"; text: string };
 export interface Block {
   text: string;
   heading?: boolean;
   image?: number;
+  presentation?: { visual: Visual; blocks: number };
 }
 export interface Adapter {
   name: string;
@@ -72,6 +83,20 @@ export class Source {
       check(signal);
     }
     return bitmap;
+  }
+  async drawImage(canvas: HTMLCanvasElement, index: number, signal: AbortSignal, limit: number) {
+    const bitmap = await this.bitmap(index, signal);
+    try {
+      check(signal);
+      const factor = Math.min(1, limit / Math.max(bitmap.width, bitmap.height));
+      canvas.width = Math.round(bitmap.width * factor);
+      canvas.height = Math.round(bitmap.height * factor);
+      const context = canvas.getContext("2d");
+      if (!context) throw Error("invalid");
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    } finally {
+      bitmap.close();
+    }
   }
 }
 export const flowing = { layouts: ["paged", "scroll"] as Layout[], search: true, selection: true };

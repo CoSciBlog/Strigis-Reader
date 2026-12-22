@@ -284,7 +284,7 @@ function scroll() {
   if (loading.value || closing || mode.value) return;
   clearTimeout(scrollTimer);
   scrollTimer = window.setTimeout(() => {
-    if (!viewport || loading.value || closing) return;
+    if (!viewport || loading.value || closing || mode.value) return;
     const active = viewport.adjacent();
     if (active !== index.value) {
       pinned = undefined;
@@ -409,7 +409,7 @@ async function shutdown() {
   window.removeEventListener("volumeUp", volume);
   window.removeEventListener("volumeDown", volume);
   document.removeEventListener("visibilitychange", visibility);
-  CSS.highlights?.delete("spoken");
+  viewport?.clearGuide();
   mode.value = "";
   return device?.apply(profile.value, false, false, false);
 }
@@ -470,6 +470,8 @@ function guide(item: Cue) {
 }
 let lastSave = 0;
 async function turn(n: number) {
+  clearTimeout(resizeTimer);
+  viewport?.clearGuide();
   cue = undefined;
   pinned = undefined;
   await show(n);
@@ -479,7 +481,7 @@ async function turn(n: number) {
 function quit() {
   mode.value = "";
   cue = undefined;
-  CSS.highlights?.delete("spoken");
+  viewport?.clearGuide();
   record();
   flush();
   void nextTick().then(() => root.value?.focus({ preventScroll: true }));
@@ -879,7 +881,10 @@ onUnmounted(() => {
           </button>
         </template>
       </div>
-      <div class="reading-area" :class="{ paper: !fixed }">
+      <div
+        class="reading-area"
+        :class="{ paper: !fixed, guided: mode === 'rapid' && profile.rapidMode === 'inText' }"
+      >
         <button
           type="button"
           class="restore-ui"

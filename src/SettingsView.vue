@@ -120,7 +120,7 @@ const percentage = computed(() =>
         v-else-if="['reader', 'controls', 'speech'].includes(selected)"
         :key="selected"
         class="panel"
-        :section="selected === 'reader' ? undefined : selected"
+        :section="selected === 'controls' || selected === 'speech' ? selected : undefined"
       />
       <About v-else-if="selected === 'licenses'" />
       <Planned v-else :area="selected" :icon="categories[selected]" />

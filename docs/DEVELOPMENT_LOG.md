@@ -1,5 +1,17 @@
 # Development log
 
+## 2026-12-23 · Reading settings tabs
+
+Replaced the wrapping category buttons with a shared tab bar in the reader and app settings. The reader keeps the tabs visible while a settings panel scrolls. My profiles groups profile management and the reset for the selected scope. The change preserves existing preferences and does not change the storage format. See [the report](stages/reading-tabs.md).
+
+## 2026-12-23 · Illustrated speed reading
+
+The word display now pauses for supported illustrations, tables and preformatted passages. Users can choose timed continuation in playback settings. The viewing interval starts after image decoding. A failed image pauses playback and shows the alternative text when available. See [the reader report](stages/in-text-reading.md#illustrated-word-display).
+
+## 2026-12-23 · In-text speed reading
+
+Added a second speed reading presentation. A temporary word guide uses the page's text offsets, reader colors and existing pacing controls. The guide moves through pages and scrolls only when the word leaves the visible area. The toolbar has its own space below the page. Display preferences inherit through existing profiles. See [the implementation report](stages/in-text-reading.md).
+
 ## 2026-12-23 · Beta.14 release verification
 
 Build 22 packages the updated UI and Quick jump navigation. All 76 Rust tests, 36 unit tests, 132 desktop and phone scenarios and seven release checks passed. The browser audit led to a heading correction and screenshot inspection caught a stale close event when reopening Quick jump. Both are fixed. See [the report](stages/beta-14.md) for visual checks, package hashes and device testing limits.

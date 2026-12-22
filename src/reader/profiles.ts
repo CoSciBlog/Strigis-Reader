@@ -1,5 +1,6 @@
 import { defineStore } from "pinia";
 import { ref, watch } from "vue";
+import { contrastRatio } from "../theme";
 import type { Fit, Layout } from "./types";
 
 export const formats = ["EPUB", "PDF", "CBZ", "FB2", "TXT", "MOBI", "AZW3"];
@@ -27,6 +28,7 @@ export const ranges = {
   rapidSize: [18, 80, 2],
   pace: [60, 600, 10],
 } as const;
+export const visualSeconds = { manualVisual: 0, visual10: 10, visual20: 20, visual30: 30 };
 export const choices = {
   family: ["serif", "system", "sans", "mono", "imported"],
   align: ["start", "center", "end", "justify"],
@@ -35,6 +37,8 @@ export const choices = {
   flow: ["paged", "scroll"],
   fixed: ["single", "spread", "scroll"],
   fit: ["screen", "width", "height"],
+  rapidMode: ["flash", "inText"],
+  visualTiming: Object.keys(visualSeconds),
 };
 export const themes = {
   light: { paper: "#fffdf8", ink: "#202334", mark: "#ffd78a" },
@@ -75,6 +79,8 @@ export const base = {
   sleep: 0,
   advance: true,
   wpm: 300,
+  rapidMode: "flash" as "flash" | "inText",
+  visualTiming: "manualVisual" as keyof typeof visualSeconds,
   group: 1,
   rapidSize: 44,
   rapidPaper: "#181a29",
@@ -87,6 +93,12 @@ export const base = {
 export type Profile = typeof base;
 export type Field = keyof Profile;
 export type Patch = Partial<Profile>;
+export function rapidFields(mode: Profile["rapidMode"]): Field[] {
+  const fields: Field[] = ["wpm", "sentence", "paragraphPause", "advance"];
+  if (mode === "inText") fields.push("mark");
+  else fields.push("group", "visualTiming", "rapidSize", "rapidPaper", "rapidInk", "pivot");
+  return fields;
+}
 export const widgetNames = [
   "title",
   "chapter",
@@ -312,6 +324,7 @@ export function typography(p: Profile) {
     "--paper": p.paper,
     "--text": p.ink,
     "--mark": p.mark,
+    "--mark-text": contrastRatio(p.mark, "#000000") >= 4.5 ? "#000000" : "#ffffff",
     "--family": families[p.family],
     "--weight": p.weight,
     "--leading": p.line,

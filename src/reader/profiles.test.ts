@@ -61,19 +61,40 @@ test("directional input remaps, preserves system chords and ignores unknown acti
 });
 test("sentence and word positions share the flattened UTF-16 offsets", () => {
   const list = [{ text: "Blue 🦉 water." }, { text: "Wind rises. Night falls." }];
-  const sentences = cues(list, false, 1, "en");
-  const words = cues(list, true, 1, "en");
+  const sentences = cues(list, "speech", 1, "en");
+  const words = cues(list, "flash", 1, "en");
   expect(sentences.map((s) => s.text)).toEqual(["Blue 🦉 water.", "Wind rises.", "Night falls."]);
   expect(words[cueIndex(words, sentences[1]?.offset ?? 0)]?.text).toBe("Wind");
   const third = words[2];
   if (!third) throw Error("Missing word");
   expect(delay(third, base)).toBe(600);
-  expect(cues(list, true, 3, "en").map((c) => c.text)).toEqual([
+  expect(cues(list, "flash", 3, "en").map((c) => c.text)).toEqual([
     "Blue 🦉 water.",
     "Wind rises.",
     "Night falls.",
   ]);
   expect(recognition("crane", "en")[1]).toBe("r");
+});
+test("in-text pacing follows word boundaries, offsets and pauses independently of flash groups", () => {
+  const blocks = [
+    { text: "🌙 Eins — zwei! „Drei“" },
+    { text: "picture", image: 0 },
+    { text: "Noch  einmal." },
+  ];
+  const words = cues(blocks, "inText", 5, "de");
+  expect(words.map((w) => w.text)).toEqual(["Eins", "zwei", "Drei", "Noch", "einmal"]);
+  const text = blocks.map((b) => b.text).join("\n");
+  for (const word of words)
+    expect(text.slice(word.offset, word.offset + word.text.length)).toBe(word.text);
+  expect(words.map((w) => delay(w, base))).toEqual([200, 400, 600, 200, 600]);
+  expect(words.map((w) => delay(w, { ...base, sentence: false, paragraphPause: false }))).toEqual([
+    200, 200, 200, 200, 200,
+  ]);
+  const doc = documentV1({
+    layers: { global: { rapidMode: "bad" }, "book-one": { rapidMode: "inText" } },
+  });
+  expect(resolveProfile(doc).rapidMode).toBe("flash");
+  expect(resolveProfile(doc, "TXT", "book-one").rapidMode).toBe("inText");
 });
 test("meter waits for observed forward progress before estimating speed", () => {
   const m = new Meter();

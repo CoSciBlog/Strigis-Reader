@@ -52,8 +52,16 @@ async function prepareReader(
           bytes.slice(i * 1048576, (i + 1) * 1048576),
         );
       }
-      const content =
-        format === "EPUB"
+      const illustrated = location.search.includes("illustrated");
+      const content = illustrated
+        ? [
+            new TextEncoder().encode(
+              '<p>Start</p><img src="coast.png" alt="The coast"><table><caption>Ferry schedule</caption>' +
+                "<tr><th>Harbour</th><th>Departure</th></tr><tr><td>Port North</td><td>09:15</td></tr>" +
+                "<tr><td>White Bay</td><td>12:30</td></tr></table><pre>A   B</pre><p>Finish</p>",
+            ),
+          ]
+        : format === "EPUB"
           ? [bytes("a"), bytes("b")]
           : format === "CBZ"
             ? [bytes("1"), bytes("10"), bytes("2")]
@@ -242,11 +250,19 @@ async function prepareReader(
                   token: "test",
                   format,
                   sections,
-                  images: format === "CBZ" ? ["1.png", "10.png", "2.png"] : [],
+                  images: illustrated
+                    ? ["coast.png"]
+                    : format === "CBZ"
+                      ? ["1.png", "10.png", "2.png"]
+                      : [],
                   size: content.reduce((n, x) => n + x.length, 0),
                   anchor,
                 };
               case "reader_part":
+                if (illustrated && args.asset)
+                  return location.search.includes("broken")
+                    ? new ArrayBuffer(4)
+                    : bytes("1").buffer;
                 return content[args.index]?.slice().buffer;
               case "reader_save":
                 anchor = args.anchor;
@@ -273,6 +289,9 @@ async function launch(...args: Parameters<typeof prepareReader>) {
 }
 function button(page: Page, name: string) {
   return page.getByRole("button", { name, exact: true });
+}
+function readingTab(page: Page, name: string) {
+  return page.getByRole("tab", { name, exact: true });
 }
 async function capture(page: Page, name: string) {
   if (process.env.STRIGIS_SCREENSHOTS)
@@ -460,21 +479,85 @@ for (const [format, expected, legacy] of [
   });
 }
 
+test("reading tabs follow focus, keep the current scope and stay above long settings", async ({
+  page,
+}) => {
+  await launch(page, "EPUB");
+  await button(page, "Reading settings").click();
+  const tabs = page.getByRole("tablist", { name: "Reading settings" });
+  const panel = page.getByRole("tabpanel");
+  await expect(tabs.getByRole("tab")).toHaveCount(9);
+  await expect(panel).toHaveAccessibleName("Layout");
+  await readingTab(page, "Layout").press("ArrowRight");
+  const typography = readingTab(page, "Typography");
+  await expect(typography).toBeFocused();
+  await expect(typography).toHaveAttribute("aria-selected", "true");
+  await expect(panel).toHaveAccessibleName("Typography");
+  const scope = page.getByRole("combobox", { name: "Apply changes to" });
+  await page.keyboard.press("Tab");
+  await expect(scope).toBeFocused();
+  await page.getByRole("slider", { name: "Text size" }).press("End");
+  const preview = page.getByRole("region", { name: "Text preview" });
+  await expect(preview).toHaveAttribute("tabindex", "0");
+  await scope.focus();
+  await page.keyboard.press("Tab");
+  await expect(preview).toBeFocused();
+  await scope.selectOption("EPUB");
+  await expect(panel).toHaveAccessibleName("Typography");
+  await panel.evaluate((el) => {
+    el.scrollTop = el.scrollHeight;
+  });
+  await expect(tabs).toBeInViewport({ ratio: 0.99 });
+  await typography.press("End");
+  await expect(readingTab(page, "My profiles")).toBeFocused();
+  await expect(readingTab(page, "My profiles")).toBeInViewport({ ratio: 0.98 });
+  await expect(scope).toHaveValue("EPUB");
+  await readingTab(page, "My profiles").press("ArrowLeft");
+  await expect(panel).toHaveAccessibleName("Speed reading");
+  await expect(panel.getByRole("combobox", { name: "Speed reading mode" })).toBeVisible();
+  await capture(page, "speed-tabs");
+  await readingTab(page, "Speed reading").press("Home");
+  await expect(readingTab(page, "Layout")).toBeFocused();
+  await expect(panel).toHaveAccessibleName("Layout");
+  await capture(page, "layout-tabs");
+  await button(page, "Show more tabs").click();
+  await expect(readingTab(page, "Widgets")).toBeInViewport({ ratio: 0.98 });
+  await readingTab(page, "Widgets").click();
+  await expect(panel).toHaveAccessibleName("Widgets");
+  await expect(scope).toHaveCount(0);
+  await button(page, "Show previous tabs").click();
+  await expect(readingTab(page, "Layout")).toBeInViewport({ ratio: 0.98 });
+});
+test("global reader tabs fall back to layout when switching to fixed pages", async ({ page }) => {
+  await page.goto("/#settings/reader");
+  await readingTab(page, "Typography").click();
+  await page.getByRole("combobox", { name: "Apply changes to" }).selectOption("PDF");
+  await expect(readingTab(page, "Typography")).toHaveCount(0);
+  await expect(page.getByRole("tabpanel")).toHaveAccessibleName("Layout");
+  await expect(readingTab(page, "Speed reading")).toHaveCount(0);
+  await expect(page.getByRole("slider", { name: "Zoom" })).toBeVisible();
+  await page.goto("/#settings/controls");
+  await expect(page.getByRole("combobox", { name: "Input device" })).toBeVisible();
+  await expect(page.getByRole("tablist")).toHaveCount(0);
+});
 test("custom profile, widget placement, focus mode and native fullscreen lifecycle", async ({
   page,
 }) => {
   await launch(page, "EPUB");
   await button(page, "Reading settings").click();
-  await button(page, "Colors").click();
+  await readingTab(page, "Colors").click();
   await button(page, "Sepia").click();
   await expect(page.locator(".reader-stage")).toHaveCSS("background-color", "rgb(245, 229, 196)");
-  await page.getByText("My profiles", { exact: true }).click();
+  await readingTab(page, "My profiles").click();
   await page.getByRole("textbox", { name: "Profile name" }).fill("After dinner");
   await button(page, "Save profile").click();
+  await readingTab(page, "Colors").click();
   await button(page, "Dark").click();
+  await readingTab(page, "My profiles").click();
   await button(page, "After dinner").click();
+  await readingTab(page, "Colors").click();
   await capture(page, "colors");
-  await button(page, "Widgets").click();
+  await readingTab(page, "Widgets").click();
   await page.getByRole("combobox", { name: "Widget", exact: true }).selectOption("clock");
   await page.getByLabel("Visible", { exact: true }).check();
   await page.getByRole("combobox", { name: "Position", exact: true }).selectOption("upper");
@@ -514,6 +597,166 @@ test("RSVP retains the exact word across close and reopen", async ({ page }) => 
   await button(page, "Pause").click();
   await button(page, "Stop").click();
   await expect(page.locator(".player")).toHaveCount(0);
+});
+async function illustratedBook(page: Page, broken = false) {
+  await prepareReader(page, "EPUB");
+  await page.goto(`/?illustrated${broken ? "&broken" : ""}#libraries/lib/id`);
+  await button(page, "Read EPUB").click();
+  await expect(page.locator(".leaf")).toBeVisible();
+  await page.keyboard.press("r");
+  await expect(page.locator(".flash")).toHaveText("Start");
+}
+test("word display pauses on illustrations, tables and preformatted passages", async ({ page }) => {
+  await illustratedBook(page);
+  await button(page, "Play").click();
+  const image = page.locator(".rapid-visual canvas");
+  await expect(image).toHaveAttribute("height", "440");
+  await expect(image).toHaveAccessibleName("The coast");
+  await expect(button(page, "Play")).toBeVisible();
+  await capture(page, "illustration");
+  await button(page, "Play").click();
+  await expect(page.getByRole("table", { name: "Ferry schedule" })).toBeVisible();
+  await expect(page.getByRole("columnheader")).toHaveText(["Harbour", "Departure"]);
+  await expect(page.getByRole("cell")).toHaveText(["Port North", "09:15", "White Bay", "12:30"]);
+  await expect(button(page, "Play")).toBeVisible();
+  await capture(page, "table");
+  await button(page, "Stop").click();
+  await page.keyboard.press("r");
+  await expect(page.locator(".rapid-visual table")).toBeVisible();
+  await button(page, "Play").click();
+  await expect(page.locator(".rapid-visual pre")).toHaveText("A   B");
+  await button(page, "Next passage").click();
+  await expect(page.locator(".flash")).toHaveText("Finish");
+  await button(page, "Previous passage").click();
+  await expect(page.locator(".rapid-visual pre")).toBeVisible();
+});
+test("timed illustrations stay visible and pausing cancels the table timer", async ({ page }) => {
+  await page.clock.install();
+  await illustratedBook(page);
+  await button(page, "Playback settings").click();
+  await page.getByRole("combobox", { name: "Images and tables" }).selectOption("visual10");
+  await button(page, "Playback settings").click();
+  await button(page, "Play").click();
+  const image = page.locator(".rapid-visual canvas");
+  await expect(image).toHaveAttribute("height", "440");
+  await page.clock.fastForward(5000);
+  await expect(image).toBeVisible();
+  await page.clock.fastForward(5500);
+  await expect(page.locator(".rapid-visual table")).toBeVisible();
+  await button(page, "Pause").click();
+  await page.clock.fastForward(15000);
+  await expect(page.locator(".rapid-visual table")).toBeVisible();
+});
+test("unreadable illustrations show alternative text and allow continuing", async ({ page }) => {
+  await illustratedBook(page, true);
+  await button(page, "Play").click();
+  await expect(page.locator(".rapid-visual [role=alert]")).toContainText("The coast");
+  await button(page, "Play").click();
+  await expect(page.locator(".rapid-visual table")).toBeVisible();
+});
+async function guidedWord(page: Page) {
+  return page.evaluate(() => {
+    const guide = CSS.highlights.get("spoken");
+    const stage = document.querySelector(".reader-stage")?.getBoundingClientRect();
+    const dock = document.querySelector(".player")?.getBoundingClientRect();
+    if (guide?.size !== 1 || !stage || !dock) return null;
+    const [range] = guide;
+    if (!(range instanceof Range) || !range.startContainer.isConnected) return null;
+    const box = range.getBoundingClientRect();
+    if (
+      box.top < stage.top - 1 ||
+      box.bottom > dock.top + 1 ||
+      box.left < stage.left - 1 ||
+      box.right > stage.right + 1
+    )
+      return null;
+    return range.toString();
+  });
+}
+test("in-text speed reading follows a single word, pauses and restores the book preference", async ({
+  page,
+}) => {
+  await launch(page, "TXT");
+  await page.keyboard.press("r");
+  await button(page, "In text").click();
+  await expect(page.locator(".flash, .sentence")).toHaveCount(0);
+  await expect.poll(() => guidedWord(page)).toBe("Dunes");
+  await button(page, "Next passage").click();
+  await button(page, "Next passage").click();
+  await expect.poll(() => guidedWord(page)).toBe("shining");
+  await expect(page.locator(".reader-stage")).toContainText("The shining tide swept");
+  await capture(page, "in-text");
+  await button(page, "Playback settings").click();
+  await expect(page.getByRole("slider", { name: "Words at once" })).toHaveCount(0);
+  await button(page, "Playback settings").click();
+  await button(page, "Play").click();
+  await expect.poll(() => guidedWord(page)).toMatch(/^(tide|swept|across|the|old|sea|wall)$/);
+  await button(page, "Pause").click();
+  await button(page, "Previous passage").click();
+  const word = await guidedWord(page);
+  expect(word).toBeTruthy();
+  await button(page, "Stop").click();
+  expect(await page.evaluate(() => CSS.highlights.has("spoken"))).toBe(false);
+  await button(page, "Back to book details").click();
+  await button(page, "Read TXT").click();
+  await expect(page.locator(".leaf").first()).toBeVisible();
+  await page.keyboard.press("r");
+  await expect(button(page, "In text")).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(() => guidedWord(page)).toBe(word);
+  await button(page, "Word display").click();
+  await expect(page.locator(".flash")).toContainText(word ?? "");
+});
+for (const flow of ["paged", "scroll"]) {
+  test(`in-text guide stays visible across ${flow} boundaries and resize`, async ({ page }) => {
+    await page.addInitScript(
+      (layout) =>
+        localStorage.setItem(
+          "strigis.reading.v1",
+          JSON.stringify({
+            layers: { global: { flow: layout, rapidMode: "inText", group: 5, size: 180 } },
+          }),
+        ),
+      flow,
+    );
+    await page.setViewportSize({ width: 360, height: 580 });
+    await launch(page, "TXT");
+    await page.keyboard.press("r");
+    await expect.poll(() => guidedWord(page)).toBe("Dunes");
+    for (let i = 0; i < 39; i++) await page.keyboard.press("ArrowRight");
+    await expect.poll(() => guidedWord(page)).toBe("tide");
+    await expect
+      .poll(() =>
+        page
+          .locator(".reader-stage")
+          .evaluate(
+            (el) => Math.abs(el.scrollTop) + Math.abs(el.querySelector(".leaf")?.scrollLeft ?? 0),
+          ),
+      )
+      .toBeGreaterThan(0);
+    const sheet = await page.locator(".leaf").first().elementHandle();
+    await page.setViewportSize({ width: 560, height: 430 });
+    await page.waitForFunction((el) => !el.isConnected, sheet);
+    await expect.poll(() => guidedWord(page)).toBe("tide");
+    await page.keyboard.press("Escape");
+    await expect(page.locator(".player")).toHaveCount(0);
+    expect(await page.evaluate(() => CSS.highlights.has("spoken"))).toBe(false);
+  });
+}
+test("in-text fallback follows the word without changing the book on older WebViews", async ({
+  page,
+}) => {
+  await page.addInitScript(() => Object.defineProperty(CSS, "highlights", { value: undefined }));
+  await launch(page, "TXT");
+  const text = await page.locator(".leaf").first().textContent();
+  await page.keyboard.press("r");
+  await button(page, "In text").click();
+  const overlay = page.locator(".word-guide");
+  await expect(overlay).toBeVisible();
+  await button(page, "Next passage").click();
+  await expect(overlay).toHaveCount(1);
+  await expect(page.locator(".leaf").first()).toHaveText(text ?? "");
+  await button(page, "Stop").click();
+  await expect(overlay).toHaveCount(0);
 });
 test("local speech pause, skip, resume and stop discard obsolete playback", async ({ page }) => {
   await page.addInitScript(() => {
@@ -563,23 +806,23 @@ test("control remapping, reset and appearance inheritance in the active reader",
   await button(page, "Reading settings").click();
   const scope = page.getByRole("combobox", { name: "Apply changes to" });
   await scope.selectOption("global");
-  await button(page, "Colors").click();
+  await readingTab(page, "Colors").click();
   await button(page, "Dark").click();
   await scope.selectOption("EPUB");
-  await button(page, "Typography").click();
+  await readingTab(page, "Typography").click();
   await page.getByRole("slider", { name: "Font weight" }).press("End");
   await scope.selectOption("book-id");
   await page.getByRole("slider", { name: "Text size" }).press("Home");
   await expect(page.locator(".reader-stage")).toHaveCSS("font-weight", "900");
   await expect(page.locator(".reader-stage")).toHaveCSS("background-color", "rgb(25, 27, 38)");
-  await button(page, "Controls").click();
+  await readingTab(page, "Controls").click();
   await page.getByRole("combobox", { name: "Input device" }).selectOption("keys");
   await page.getByRole("combobox", { name: "Right arrow" }).selectOption("nextChapter");
   await button(page, "Close").click();
   await page.keyboard.press("ArrowRight");
   await expect(page.locator(".leaf h2")).toHaveText("Landfall");
   await button(page, "Reading settings").click();
-  await button(page, "Controls").click();
+  await readingTab(page, "Controls").click();
   await button(page, "Reset all controls").click();
   await button(page, "Close").click();
   await page.keyboard.press("ArrowRight");
@@ -616,7 +859,7 @@ test("font import checks file bytes and optionally restores a private local font
   page,
 }) => {
   await page.goto("/#settings/reader");
-  await button(page, "Typography").click();
+  await readingTab(page, "Typography").click();
   const file = page.locator(".studio input[type=file]");
   await file.setInputFiles({
     name: "broken.ttf",
@@ -628,7 +871,7 @@ test("font import checks file bytes and optionally restores a private local font
   await file.setInputFiles(process.env.STRIGIS_TEST_FONT);
   await expect(button(page, "Remove imported font")).toBeVisible();
   await page.reload();
-  await button(page, "Typography").click();
+  await readingTab(page, "Typography").click();
   await expect(button(page, "Remove imported font")).toBeVisible();
   await expect(page.locator(".type-preview")).toHaveCSS("font-family", /StrigisLocal/);
   await button(page, "Remove imported font").click();

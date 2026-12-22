@@ -90,16 +90,13 @@ export class Viewport {
           pending = pending
             .then(async () => {
               if (!canvas.isConnected || signal.aborted || !visible.has(canvas)) return;
-              const img = await this.engine.source.bitmap(Number(canvas.dataset.image), signal);
-              try {
-                if (!canvas.isConnected || signal.aborted || !visible.has(canvas)) return;
-                const factor = Math.min(1, 1100 / Math.max(img.width, img.height));
-                canvas.width = Math.round(img.width * factor);
-                canvas.height = Math.round(img.height * factor);
-                canvas.getContext("2d")?.drawImage(img, 0, 0, canvas.width, canvas.height);
-              } finally {
-                img.close();
-              }
+              await this.engine.source.drawImage(
+                canvas,
+                Number(canvas.dataset.image),
+                signal,
+                1100,
+              );
+              if (!visible.has(canvas)) canvas.width = canvas.height = 0;
             })
             .catch(() => {
               if (!signal.aborted) {
@@ -151,11 +148,19 @@ export class Viewport {
       return true;
     });
   }
+  clearGuide() {
+    CSS.highlights?.delete("spoken");
+    for (const rect of this.root.querySelectorAll(".word-guide")) rect.remove();
+  }
   follow(offset: number, length: number) {
     const sheet = this.sheet;
     if (!sheet) return;
-    const target = this.restore(sheet, offset);
-    if (!target || target.firstChild?.nodeType !== Node.TEXT_NODE || !CSS.highlights) return;
+    const target = this.restore(sheet, offset, true);
+    if (!length) {
+      this.clearGuide();
+      return;
+    }
+    if (!target || target.firstChild?.nodeType !== Node.TEXT_NODE) return;
     const text = target.firstChild;
     const start = Math.min(
       text.textContent?.length ?? 0,
@@ -164,9 +169,26 @@ export class Viewport {
     const range = document.createRange();
     range.setStart(text, start);
     range.setEnd(text, Math.min(start + length, text.textContent?.length ?? 0));
-    CSS.highlights.set("spoken", new Highlight(range));
+    if (CSS.highlights) {
+      const guide = new Highlight(range);
+      guide.priority = 1;
+      CSS.highlights.set("spoken", guide);
+      return;
+    }
+    // Older WebViews can paint the range without splitting the chapter's text nodes.
+    this.clearGuide();
+    const bounds = this.root.getBoundingClientRect();
+    for (const rect of range.getClientRects()) {
+      const overlay = document.createElement("span");
+      overlay.className = "word-guide";
+      overlay.style.left = `${rect.left - bounds.left + this.root.scrollLeft}px`;
+      overlay.style.top = `${rect.top - bounds.top + this.root.scrollTop}px`;
+      overlay.style.width = `${rect.width}px`;
+      overlay.style.height = `${rect.height}px`;
+      this.root.append(overlay);
+    }
   }
-  private restore(sheet: HTMLElement, offset: number) {
+  private restore(sheet: HTMLElement, offset: number, following = false) {
     // Locate the active block without scanning the chapter on every RSVP tick.
     let lo = 0,
       hi = sheet.childElementCount;
@@ -182,8 +204,11 @@ export class Viewport {
         ? locate(target.firstChild, offset - Number(target.dataset.start))
         : target.getBoundingClientRect();
     const bounds = this.root.getBoundingClientRect();
-    if (this.vertical) this.root.scrollTop += rect.top - bounds.top - 8;
-    else {
+    if (this.vertical) {
+      if (!following) this.root.scrollTop += rect.top - bounds.top - 8;
+      else if (rect.top < bounds.top || rect.bottom > bounds.bottom)
+        this.root.scrollTop += rect.top - bounds.top - bounds.height * 0.3;
+    } else {
       const distance = this.step === 1 ? rect.left - bounds.left : bounds.right - rect.right;
       this.moveColumn(this.column + Math.floor(distance / this.root.clientWidth));
     }
