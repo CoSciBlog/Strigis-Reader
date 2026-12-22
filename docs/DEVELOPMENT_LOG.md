@@ -1,5 +1,13 @@
 # Development log
 
+## 2026-12-22 · Library folder navigation · 0.1.0-beta.6 (local)
+
+Branched `codex/library-folders` from ac4e911. Schema 10 adds device-local directory listings for empty subfolders. The library now combines those paths with book references, distinguishes sources with equal labels and offers a path, parent navigation and four independent layout icons. Mobile source buttons use separate rows. Back up the profile before upgrading. Build 14 targets d3ad55e48ac2.
+
+Biome, vue-tsc, Vite, rustfmt, locked Clippy, 30 Vitest tests, 90 Edge cases, 63 Rust tests and seven packaging tests passed. See the [folder navigation report](stages/library-folders.md) for scope, migration and limitations.
+
+The rebuilt Windows setup, portable ZIP and signed ARM64 APK passed revision, package and checksum verification. The local Android bundle passed validation. The desktop and Android binaries include matching frontend assets. The release certificate matches beta.5. No uploads or publication were performed.
+
 ## 2026-12-22 · On-demand network books · 0.1.0-beta.5 (local)
 
 Branched `codex/network-on-demand` from 100f91c. Commit 22e69c3 changed network scans to listing-only indexing, added verified downloads on first open and enabled optional cleanup on a local Finished action. The setting is per library and off by default. Schema 9 preserves existing managed imports. Back up the profile before upgrading. Build 13 at b631629dbadb distinguishes this catalog change from beta.4.

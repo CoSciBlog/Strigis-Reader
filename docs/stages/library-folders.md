@@ -1,0 +1,30 @@
+# Library folder navigation · beta.6 development report
+
+2026-12-22 · branch `codex/library-folders` based on `ac4e911` · application revision `d3ad55e48ac2` · Android code 14
+
+## Using the feature
+
+Use **Libraries → Folders** beside the sort selector. Select a local directory or a connected network source. Open its subfolders, go up one level with the arrow or jump to an ancestor in the path. Switch book layouts in place with the grid, gallery and two list icons. The active buttons have a visible outline, localized names, tooltips and pressed states. Turn off **Folders** to return to the flat results.
+
+Each level shows its immediate folders and direct books. The book count includes matching descendants. A book with references in several folders can appear in each of them. A cached copy and its original contribute only once per folder. Files added individually appear at the library root. Active filters and search hide branches with no matches. Switching libraries resets the path and selection.
+
+## Migration and limits
+
+Back up your profile before trying beta.6. Earlier binaries cannot open schema 10. Existing references supply the initial hierarchy. Enable **Include subfolders** and refresh for a complete listing, including empty directories. A shallow or interrupted scan keeps the previous directory snapshot. A path can remain visible for a missing book or retained download. Navigation uses the local catalog and does not check the current state of the server. Refresh explicitly to see remote changes. See the [architecture](../ARCHITECTURE.md#folder-navigation) and [network folder guide](../NETWORK_FOLDERS.md).
+
+## Verification
+
+- Rust formatting, locked Clippy and all 63 Rust tests passed. A temporary local tree checked Unicode directories, empty children, refresh after removal and the absence of absolute paths in the catalog response. A mapped share checked nested empty directories and confirmed that neither adding nor refreshing reads book bytes.
+- Biome, vue-tsc, Vite, 30 Vitest tests, version validation and seven packaging tests passed. Unit tests cover duplicate source names, loose files, path boundaries, natural ordering, filtered branches and deduplication.
+- Edge passed 90 Playwright cases across the two project configurations. The library scenarios covered all four layouts, local and network paths, navigating up, matching subfolders, empty folders, batch selection, long labels, 26 folders across two pages and library switching. German checks used 1024 × 768 and 360 × 740 CSS pixels. Browser tests simulate the native bridge.
+- Physical ARM64 tablet installation, a live Nextcloud account and assistive technology remain untested. The [manual checklist](../TESTING.md#folder-navigation) covers these workflows.
+
+## Local test builds
+
+The first packaging run detected an earlier UI revision in an Android intermediate after the small-screen layout changed. Both platforms were rebuilt from d3ad55e48ac2. The distribution verifier passed. The portable ZIP and the signed APK contain the final JavaScript, CSS and directory migration. Ten library and network browser checks passed again on the final layout. The Android release certificate matches beta.5. Windows packages are unsigned. No upload or publication was performed.
+
+| Package | SHA-256 |
+| --- | --- |
+| Strigis-Reader-0.1.0-beta.6-android-arm64-signed.apk | `2388ef51ed097c2f00175218e0b4faf6b31543125c86b1f6dfa7d52e9b30ffc8` |
+| Strigis-Reader-0.1.0-beta.6-windows-x64-portable.zip | `b71f4da97d0604f6560a6aa1ae506fa1df287165b5162f70fa95dd10f37030c2` |
+| Strigis-Reader-0.1.0-beta.6-windows-x64-setup.exe | `b4dbd9ede1c2e33957779589a494b644db4fb03004a6376fedc67728831a9a4f` |

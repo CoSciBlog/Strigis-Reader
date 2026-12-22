@@ -4,7 +4,7 @@
 
 Strigis Reader is an offline-first e-book and comic reader for Windows 11 x64 and Android 11 or later. Open your own files, adjust the page to suit your eyes and return to your place without an account. English and German are built in.
 
-**This branch targets 0.1.0-beta.5, build 13.** Back up your profile before upgrading to schema 9. [Release notes](RELEASE_NOTES.md) · [Network cache checks](docs/stages/network-cache.md) · [Previous release report](docs/stages/10-release-report.md) · [Feature matrix](docs/FEATURE_MATRIX.md)
+**This branch targets 0.1.0-beta.6, build 14.** Back up your profile before upgrading to schema 10. [Release notes](RELEASE_NOTES.md) · [Folder navigation checks](docs/stages/library-folders.md) · [Previous release report](docs/stages/10-release-report.md) · [Feature matrix](docs/FEATURE_MATRIX.md)
 
 ![Home in the Windows portable build with a synthetic reading shelf](docs/screenshots/night.png)
 
@@ -40,7 +40,11 @@ Use **Libraries → Network folders** in an existing library to add Nextcloud, H
 
 Open **Libraries → New library** in the installed app. Choose **Add files** or **Add folder**. The default keeps files in place. To keep copies, change **Library settings** before adding sources. Select a book, choose the preferred format and press **Read**. Home offers a shortcut to resume a recent unfinished book.
 
-Organize favorites, collections, tags and series. Browse folders, covers, grids or lists. Search and edit metadata without changing the source files. A book can have several file formats. Choose one in its details.
+Select the **Folders** icon beside the sorting control to browse by source. Choose a local folder or a network source, then open a subfolder. The path above the results lets you jump back to any parent. Use the up arrow to go back one level. Select **Folders** again to show all matching books together.
+
+The four adjacent icons switch between grid, cover gallery, compact list and detailed list without leaving the current folder. A folder count includes matching books in its descendants. Search and filters hide branches without matches. Individual files appear at the library root. For older libraries, enable **Library settings → Include subfolders** and refresh to include empty folders.
+
+Organize favorites, collections, tags and series. Search and edit metadata without changing the source files. A book can have several file formats. Choose one in its details.
 
 ![Windows library grid with original test titles](docs/screenshots/library.png)
 

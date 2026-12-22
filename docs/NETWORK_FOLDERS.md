@@ -20,6 +20,12 @@ A library can combine local files, directories and several read-only network fol
 
 On Android 17 and later, use **Allow local network access** for a server on your LAN if needed. The [local network permission](https://developer.android.com/about/versions/17/behavior-changes-17) is requested on that action. A separate document provider can have its own permission requirements.
 
+## Navigate the indexed folders
+
+In **Libraries**, select the **Folders** icon next to sorting. Cloud icons identify connected network sources. Each source opens separately, even if its display name matches another source. Open a child folder or choose an earlier segment in the path. Switching between grid, covers or lists keeps the current folder. Only opening a book can trigger a book download.
+
+Folder navigation reads the local catalog. Refresh with subfolders enabled for an up-to-date listing that includes empty folders. Older catalogs can display the paths of indexed books immediately. A cancelled scan may show only some books. A previously indexed path may remain visible for missing books or saved copies. See the [verification report](stages/library-folders.md).
+
 ## Reading and freeing space
 
 1. Open a listed book while connected. The filename provides the initial title. The app checks the format, file size and content, then saves a private copy and extracts available metadata and cover art. Unsupported or corrupt files can appear in the listing until opened.
