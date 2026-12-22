@@ -1,14 +1,20 @@
-# Strigis Reader 0.1.0-beta.12 · build 20
+# Strigis Reader 0.1.0-beta.13 · build 21
 
-**Private testing prerelease.** Beta.12 uses the same catalog schema as beta.11. Back up your profile before upgrading from beta.9 or earlier.
+**Private testing prerelease.** Back up your profile before upgrading. Schema 13 cannot be opened with beta.12. Existing sync accounts are paused so you can review sharing across all libraries.
 
-## Cover previews for online books
+## Synchronization
 
-- Open a network library to see available covers on the shelf and in book details. Existing indexed books can show previews immediately. The full book downloads when you open it for reading.
-- Strigis checks for a matching image beside the book, such as `Shore.jpg` or `Shore.epub.jpg`. It can also use Nextcloud previews and read the embedded cover of an EPUB or first image of a CBZ when the source supports partial reads.
-- Visible covers can use network data even on metered connections. The app caches thumbnails separately so they remain visible offline. A book marked **Network folder** still requires a connection for the first read.
-- When no preview is available, the title card remains. Manually assigned covers take priority. Changes to a companion image alone may require clearing generated covers.
-- The Android ARM64 APK uses version code 20 and the existing release certificate.
+- Choose an existing folder on Nextcloud or HTTPS WebDAV with **Browse folders** or enter the sync path directly. Use the same destination and encryption mode on both devices. Edit, enable and save one account to resume synchronization.
+- Pick the categories you want in a compact checklist. Reading progress, bookmarks and highlights are preselected for new accounts. Original book files and covers stay local.
+- Sync runs on startup, resume, opening and closing books, every minute of visible reading, and when bookmarks or highlights change. Windows waits up to six seconds at exit. Android attempts a final sync when the app goes into the background. Use **Sync now** before switching devices if connectivity is unreliable.
+- Books need matching content hashes. Open a network book to establish its identity. Duplicate copies across libraries are skipped to protect independent reading positions. Empty collections stay local. Existing accounts keep their remote filenames. For a legacy custom profile name, set up a new destination on both devices to pair with a fresh installation.
+
+## Library and reader
+
+- Open books directly. The three-dot menu offers book information, read and unread status, collections and favorites. File sizes are shown in MB.
+- A single source opens at its contents. All four layouts apply to folders. Use the folder menu to add the books in a whole subtree to a collection.
+- Refresh from the library overview menu. Select books individually for batch actions.
+- The ARM64 APK uses version code 21 and the existing release certificate.
 
 ## What you can try
 
@@ -32,7 +38,7 @@ Verify downloads against SHA256SUMS.txt. The Windows builds are unsigned. The An
 
 Close the app and back up your reading data and originals separately. Installed Windows builds reuse the existing user profile. Extract portable updates to a new directory and move the closed portable Data folder with the app. A change of Windows account, machine, file path or drive can require reauthentication or relinking. Keep the original until you verify the new copy. Removing the portable directory also removes the data inside it.
 
-Beta.10 through beta.12 use schema 12 and retain backup format v1. Restore the original profile backup to roll back. Network connections are device-local. Reconnect them after a restore and retain separate copies of the original files. Android upgrades require the same package and signing identity and an increasing version code. Debug and release keys generally differ. Uninstalling for a key change can erase app-private data and grants.
+Beta.13 upgrades schema 12 to 13 and retains backup format v1. Restore the original profile backup to roll back. Network connections are device-local. Reconnect them after a restore and retain separate copies of the original files. Android upgrades require the same package and signing identity and an increasing version code. Debug and release keys generally differ. Uninstalling for a key change can erase app-private data and grants.
 
 ## Limitations and security
 
