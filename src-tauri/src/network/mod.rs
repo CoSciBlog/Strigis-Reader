@@ -327,6 +327,7 @@ pub fn disconnect(db: &mut Connection, library: &str, source: &str) -> Result<()
     let tx = db.transaction()?;
     if tx.execute("UPDATE sources SET locator='archive:'||id WHERE library=? AND id=? AND id IN (SELECT source FROM network_folders)",params![library,source])?!=1{return Err(BAD)}
     tx.execute("DELETE FROM network_folders WHERE source=?", [source])?;
+    tx.execute("DELETE FROM library_folders WHERE source=?", [source])?;
     cache::forget(&tx, source)?;
     tx.execute("DELETE FROM sources WHERE id=? AND NOT EXISTS(SELECT 1 FROM file_references WHERE source=sources.id)",[source])?;
     tx.commit()?;

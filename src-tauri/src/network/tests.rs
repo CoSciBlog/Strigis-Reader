@@ -215,6 +215,7 @@ fn smb_system_source_survives_refresh_failures_and_disconnect() {
     let original = storage.base.join("Gedichte/Am Ufer.txt");
     fs::create_dir_all(original.parent().unwrap()).unwrap();
     let words = "Am Ufer trägt der Wind ein Blatt ins Schilf. ".repeat(20);
+    fs::create_dir_all(storage.base.join("Gedichte/Empty")).unwrap();
     fs::write(&original, &words).unwrap();
     fs::write(storage.base.join("skip.jpg"), b"ignored").unwrap();
     let catalog = Catalog::new(temp.path().join("catalog.db"));
@@ -260,7 +261,14 @@ fn smb_system_source_survives_refresh_failures_and_disconnect() {
     let books = op(Request::Books {
         library: library.clone(),
     });
+    assert_eq!(books["roots"][0]["id"], source);
+    assert_eq!(books["roots"][0]["network"], 1);
+    assert_eq!(
+        books["roots"][0]["paths"],
+        json!(["Gedichte/", "Gedichte/Empty/"])
+    );
     let item = &books["items"][0];
+    assert_eq!(item["files"][0]["locations"][0]["relative"], "Gedichte/");
     assert_eq!(item["title"], "Am Ufer");
     assert_eq!(item["files"][0]["locations"][0]["remote"], 1);
     let book = item["id"].as_str().unwrap().to_string();

@@ -12,7 +12,8 @@ SELECT json_object(
  'files', json((SELECT json_group_array(json_object(
    'id', x.id, 'format', x.format, 'size', x.size,
    'locations', json((SELECT json_group_array(json_object(
-     'name', r.name, 'folder', s.label || r.folder, 'remote', r.locator LIKE 'remote:%', 'cached', r.locator LIKE 'cache:%',
+     'name', r.name, 'folder', s.label || r.folder,
+     'source', CASE WHEN s.directory THEN s.id END, 'relative', r.folder, 'remote', r.locator LIKE 'remote:%', 'cached', r.locator LIKE 'cache:%',
      'managed', (r.locator LIKE 'cache:%' OR r.locator LIKE 'managed:%' OR r.locator LIKE 'download:%' OR r.locator LIKE 'local-download:%'), 'missing', r.missing
    )) FROM file_references r JOIN sources s ON s.id=r.source WHERE r.file=x.id AND r.locator NOT LIKE 'network:%'))
  )) FROM editions e JOIN files x ON x.edition=e.id WHERE e.book=b.id))

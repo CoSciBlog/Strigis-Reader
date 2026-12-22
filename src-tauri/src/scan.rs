@@ -195,11 +195,30 @@ impl Scan<'_> {
         Ok(())
     }
 
+    // Replace the offline directory snapshot only after an entire recursive walk.
+    // Books from earlier catalogs and partial scans also carry their own paths.
+    fn save_folders(&mut self, root: &Root, paths: Vec<String>) -> Result<()> {
+        if !self.recursive || !root.folder {
+            return Ok(());
+        }
+        let tx = self.db.transaction()?;
+        tx.execute("DELETE FROM library_folders WHERE source=?", [&root.key])?;
+        {
+            let mut add = tx.prepare("INSERT OR IGNORE INTO library_folders VALUES(?,?)")?;
+            for path in paths {
+                add.execute(params![root.key, path])?;
+            }
+        }
+        tx.commit()?;
+        Ok(())
+    }
+
     fn walk_network(&mut self, root: &Root) -> Result<()> {
         self.check()?;
         let mut provider = network::load(self.db, self.storage, self.lib, &root.key)?;
         let mut queue = vec![(provider.root(), String::new(), 0u32)];
         let mut seen = HashSet::new();
+        let mut paths = Vec::new();
         let mut entries = 0;
         while let Some((path, folder, depth)) = queue.pop() {
             self.check()?;
@@ -245,16 +264,20 @@ impl Scan<'_> {
                 }
                 self.publish();
             }
+            if !folder.is_empty() {
+                paths.push(folder);
+            }
         }
         self.check()?;
         // Only reconcile absent paths after a complete listing. Cached copies survive.
         network::cache::reconcile(self.db, &root.key, &self.generation, self.recursive)?;
-        Ok(())
+        self.save_folders(root, paths)
     }
 
     fn walk(&mut self, root: &Root) -> Result<()> {
         let mut queue = vec![(root.uri.clone(), String::new())];
         let mut seen = HashSet::new();
+        let mut paths = Vec::new();
         let mut complete = true;
         let mut registered = false;
         while let Some((uri, folder)) = queue.pop() {
@@ -325,9 +348,13 @@ impl Scan<'_> {
                 }
                 self.publish();
             }
+            if !folder.is_empty() {
+                paths.push(folder);
+            }
         }
         self.check()?;
         if complete {
+            self.save_folders(root, paths)?;
             // A shallow refresh cannot infer anything about descendants.
             self.db.execute("UPDATE file_references SET missing=1 WHERE source=? AND generation<>? AND (? OR folder='') AND locator NOT LIKE 'managed:%'",params![root.key,self.generation,self.recursive])?;
         }

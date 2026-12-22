@@ -107,6 +107,47 @@ fn incremental_unicode_move_duplicate_missing_and_relink() {
 }
 
 #[test]
+fn folders_include_empty_descendants_and_refresh_by_source() {
+    let env = Fixture::new();
+    let folder = env.dir.path().join("Bücher/世界");
+    fs::create_dir_all(folder.join("empty")).unwrap();
+    fs::write(folder.join("one.txt"), "A short story").unwrap();
+    env.scan(Mode::Folder);
+    let list = || {
+        env.state
+            .handle(
+                &Native,
+                Books {
+                    library: env.lib.clone(),
+                },
+            )
+            .unwrap()
+    };
+    let data = list();
+    let root = &data["roots"][0];
+    assert_eq!(root["name"], "Bücher");
+    assert_eq!(root["network"], 0);
+    assert_eq!(root["paths"], json!(["世界/", "世界/empty/"]));
+    let loc = &data["items"][0]["files"][0]["locations"][0];
+    assert_eq!(loc["source"], root["id"]);
+    assert_eq!(loc["relative"], "世界/");
+    assert_eq!(loc["folder"], "Bücher/世界/");
+    assert!(
+        !data.to_string().contains(
+            env.dir
+                .path()
+                .file_name()
+                .unwrap()
+                .to_string_lossy()
+                .as_ref()
+        )
+    );
+    fs::remove_dir(folder.join("empty")).unwrap();
+    env.scan(Mode::Refresh);
+    assert_eq!(list()["roots"][0]["paths"], json!(["世界/"]));
+}
+
+#[test]
 fn managed_files_and_independent_libraries() {
     let env = Fixture::new();
     let lib = env.lib.clone();

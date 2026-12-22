@@ -215,7 +215,16 @@ fn books(db: &Connection, library: &str) -> Result<Value> {
         "SELECT json_object('id',id,'name',name) FROM collections WHERE library=? ORDER BY name",
         [library],
     )?;
-    Ok(json!({"items":items,"collections":collections}))
+    // Only opaque IDs, display labels and relative paths cross the webview boundary.
+    let roots = rows(
+        db,
+        "SELECT json_object('id',s.id,'name',rtrim(s.label,'/'),'network',n.source IS NOT NULL,
+            'paths',json((SELECT json_group_array(path) FROM library_folders WHERE source=s.id)))
+         FROM sources s LEFT JOIN network_folders n ON n.source=s.id
+         WHERE s.library=? AND s.directory=1 ORDER BY s.rowid",
+        [library],
+    )?;
+    Ok(json!({"items":items,"collections":collections,"roots":roots}))
 }
 fn insert_name(db: &Connection, library: Option<&str>, name: &str) -> Result<Value> {
     let name = name.trim();
