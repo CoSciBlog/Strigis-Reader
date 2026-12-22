@@ -22,7 +22,13 @@ export interface NetworkConfig {
   password: string;
   allowPlainFtp: boolean;
 }
+export interface FolderRoot extends Named {
+  network: number;
+  paths: string[];
+}
 export interface Location {
+  source?: string | null;
+  relative?: string;
   folder: string;
   name: string;
   managed: number;
@@ -63,6 +69,7 @@ export interface Book
   files: Edition[];
 }
 export interface Results {
+  roots?: FolderRoot[];
   items: Book[];
   collections: Named[];
 }

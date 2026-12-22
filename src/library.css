@@ -65,6 +65,122 @@
 .catalog .chip[aria-pressed="true"] {
   background: var(--selected);
 }
+.catalog .view-switch {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  border-radius: var(--radius);
+  padding: 0.18rem;
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+.view-switch button,
+.folder-path button {
+  display: grid;
+  place-items: center;
+  min-height: var(--tap);
+  min-width: var(--tap);
+  border-radius: calc(var(--radius) - 0.18rem);
+}
+.view-switch .folder-toggle {
+  margin-right: 0.45rem;
+  position: relative;
+}
+.view-switch .folder-toggle::after {
+  content: "";
+  position: absolute;
+  inset: 20% -0.25rem 20% auto;
+  border-right: 1px solid var(--line);
+}
+.folder-path {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.15rem;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 0.4rem;
+}
+.folder-path .crumb {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+}
+.crumb button {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.folder-path button {
+  color: var(--primary);
+  padding: 0.4rem;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.folder-path span {
+  font-weight: 650;
+  padding-inline: 0.4rem;
+}
+.folder-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: 0.65rem;
+}
+.folder-list button {
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.1rem 0.8rem;
+  text-align: start;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+.folder-list svg {
+  grid-row: 1 / 3;
+  color: var(--primary);
+}
+.crumb > svg,
+.folder-list svg:last-child {
+  color: var(--secondary);
+  width: 1rem;
+}
+.folder-list svg:first-child {
+  width: 1.65rem;
+  height: 1.65rem;
+}
+.folder-list svg:last-child {
+  grid-column: 3;
+}
+.folder-list span {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.folder-list small {
+  color: var(--secondary);
+}
+@container content (width < 34rem) {
+  .catalog .view-switch {
+    flex-basis: 100%;
+  }
+  .view-switch button {
+    flex: 1;
+  }
+}
+.view-switch [aria-pressed="true"] svg {
+  stroke-width: 2.4;
+}
+.view-switch button:hover,
+.folder-path button:hover,
+.folder-list button:hover {
+  background: var(--nav);
+}
+.view-switch [aria-pressed="true"] {
+  background: var(--selected);
+  color: var(--primary);
+  box-shadow: inset 0 0 0 1px currentColor;
+}
 .catalog button:disabled {
   opacity: 0.55;
   cursor: default;

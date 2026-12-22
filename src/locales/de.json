@@ -670,6 +670,10 @@
       "author": "Autor",
       "series": "Nach Reihe gruppieren"
     },
+    "path": "Ordnerpfad",
+    "folderCount": "{count} Ordner | {count} Ordner",
+    "emptyFolder": "In diesem Ordner sind keine Bücher oder Unterordner erfasst.",
+    "unnamedFolder": "Ordner",
     "views": {
       "grid": "Raster",
       "gallery": "Covergalerie",

@@ -512,6 +512,10 @@
       "author": "Author",
       "series": "Group by series"
     },
+    "path": "Folder path",
+    "folderCount": "{count} folder | {count} folders",
+    "emptyFolder": "This folder has no indexed books or subfolders.",
+    "unnamedFolder": "Folder",
     "views": {
       "grid": "Grid",
       "gallery": "Cover gallery",

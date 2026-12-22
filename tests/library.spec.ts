@@ -39,7 +39,17 @@ test("use the catalog, switch files and edit metadata", async ({ page }) => {
         format,
         id: format,
         size: 2087,
-        locations: [{ name: title, folder: i % 2 ? "Poetry/" : "Travel/", managed: 0, missing: 0 }],
+        locations: [
+          {
+            name: title,
+            folder: i % 2 ? "Poetry/Poems/Sea/" : "Travel/Sea/",
+            managed: 0,
+            missing: 0,
+            source: i % 2 ? "local" : "cloud",
+            relative: i % 2 ? "Poems/Sea/" : "Sea/",
+            remote: i % 2 ? 0 : 1,
+          },
+        ],
       })),
     }));
     Object.assign(window, {
@@ -53,7 +63,19 @@ test("use the catalog, switch files and edit metadata", async ({ page }) => {
             case "status":
               return { busy: false };
             case "books":
-              return { items, collections: [{ name: "Trips", id: "a" }] };
+              return {
+                items,
+                roots: [
+                  {
+                    id: "local",
+                    name: "Poetry",
+                    network: 0,
+                    paths: ["Poems/", "Poems/Sea/", "Empty/"],
+                  },
+                  { id: "cloud", name: "Travel", network: 1, paths: ["Sea/"] },
+                ],
+                collections: [{ name: "Trips", id: "a" }],
+              };
             case "favorite":
               for (const item of items)
                 if (r.books.includes(item.id)) item.favorite = Number(r.enabled);
@@ -99,12 +121,42 @@ test("use the catalog, switch files and edit metadata", async ({ page }) => {
   await expect(dialog.getByRole("heading", { name: "Polar Light" })).toBeVisible();
   await dialog.getByRole("button", { name: "Close" }).click();
   await search.clear();
-  const view = page.getByRole("combobox", { name: "View", exact: true });
-  for (const option of ["compact", "gallery", "detailed", "folder"]) {
-    await view.selectOption(option);
-    await capture(option);
+  const view = page.getByRole("group", { name: "View", exact: true });
+  const switchView = async (name: string) => {
+    const button = view.getByRole("button", { name, exact: true });
+    await button.click();
+    await expect(button).toHaveAttribute("aria-pressed", "true");
+  };
+  await expect(page.getByRole("combobox", { name: "View", exact: true })).toHaveCount(0);
+  for (const option of ["Compact list", "Cover gallery", "Detailed list", "Grid", "Folders"]) {
+    await switchView(option);
+    await capture(option.replaceAll(" ", "-"));
   }
-  await page.getByRole("combobox", { name: "All folders" }).selectOption("Poetry/");
+  const path = page.getByRole("navigation", { name: "Folder path" });
+  const openFolder = (name: string) =>
+    page
+      .locator(".folder-list")
+      .getByRole("button", { name: new RegExp(`^${name}`) })
+      .click();
+  await expect(page.locator("article")).toHaveCount(0);
+  await openFolder("Travel");
+  await openFolder("Sea");
+  await expect(page.locator("article")).toHaveCount(6);
+  await expect(page.getByRole("button", { name: "Polar Light", exact: true })).toBeVisible();
+  await switchView("Compact list");
+  await expect(path).toContainText("Sea");
+  await path.getByRole("button", { name: "Bookshelf" }).click();
+  await openFolder("Poetry");
+  await openFolder("Empty");
+  await expect(page.getByText(/This folder has no indexed/)).toBeVisible();
+  await path.getByRole("button", { name: "Up one level" }).click();
+  await search.fill("Garden");
+  await expect(page.locator(".folder-list button")).toHaveCount(0);
+  await search.clear();
+  await openFolder("Poems");
+  await openFolder("Sea");
+  await capture("nested");
+  await expect(page.getByRole("button", { name: "Polar Light", exact: true })).toHaveCount(0);
   await expect(page.locator("article")).toHaveCount(6);
   await page.getByRole("button", { name: "Select page" }).click();
   await page.getByRole("button", { name: "Add to favorites" }).first().click();

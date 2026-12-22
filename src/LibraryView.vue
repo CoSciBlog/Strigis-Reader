@@ -1,21 +1,29 @@
 <script setup lang="ts">
 import {
+  ArrowUp,
   Check,
   ChevronLeft,
   ChevronRight,
+  Cloud,
   Files,
+  Folder,
   FolderPlus,
+  FolderTree,
+  GalleryHorizontal,
   Heart,
+  LayoutGrid,
   LibraryBig,
+  List,
   ListFilter,
   Plus,
   RefreshCw,
+  Rows3,
   Search,
   Settings2,
   X,
 } from "@lucide/vue";
 import { isTauri } from "@tauri-apps/api/core";
-import { computed, onMounted, onUnmounted, reactive, ref, shallowRef, watch } from "vue";
+import { computed, nextTick, onMounted, onUnmounted, reactive, ref, shallowRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import BookProgress from "./activity/BookProgress.vue";
 import BookCover from "./BookCover.vue";
@@ -23,6 +31,7 @@ import {
   type Action,
   type Book,
   catalog,
+  type FolderRoot,
   fields,
   folders,
   formats,
@@ -35,6 +44,7 @@ import {
   type Results,
   selectBooks,
 } from "./catalog";
+import { folderLevel } from "./folders";
 import NetworkFolders from "./NetworkFolders.vue";
 import ReaderView from "./reader/ReaderView.vue";
 import { useCloud } from "./sync/cloud";
@@ -43,7 +53,7 @@ import "./library.css";
 const props = defineProps<{ area: string }>();
 const emit = defineEmits<{ refreshRecent: [] }>();
 const sorts = ["added", "title", "author", "series"];
-const views = ["grid", "gallery", "compact", "detailed", "folder"];
+const views = { grid: LayoutGrid, gallery: GalleryHorizontal, compact: List, detailed: Rows3 };
 const native = isTauri();
 const cloud = useCloud();
 const { t, locale, te } = useI18n();
@@ -88,7 +98,11 @@ const filters = reactive({
   series: "",
   tag: "",
 });
-const view = ref("grid");
+const view = ref<keyof typeof views>("grid");
+const roots = shallowRef<FolderRoot[]>([]);
+const byFolder = ref(false);
+const path = ref<string[]>([]);
+const trail = ref<HTMLElement>();
 const more = ref(props.area === "collections");
 const busy = ref(false);
 const problem = ref("");
@@ -96,8 +110,28 @@ const progress = ref<Progress>();
 const page = ref(0);
 const count = 24;
 let timer: number | undefined;
-const matched = computed(() => selectBooks(books.value, filters, locale.value));
-const visible = computed(() => matched.value.slice(page.value * count, (page.value + 1) * count));
+const filtered = computed(() => selectBooks(books.value, filters, locale.value));
+const level = computed(() =>
+  byFolder.value
+    ? folderLevel(
+        roots.value,
+        filtered.value,
+        path.value,
+        locale.value,
+        Boolean(hasFilters.value || filters.search.trim()),
+        t("shelf.unnamedFolder"),
+      )
+    : undefined,
+);
+const matched = computed(() => level.value?.direct ?? filtered.value);
+const children = computed(() => level.value?.folders ?? []);
+const entries = computed(() => children.value.length + matched.value.length);
+const start = computed(() => page.value * count);
+const visibleFolders = computed(() => children.value.slice(start.value, start.value + count));
+const visible = computed(() => {
+  const first = start.value - children.value.length;
+  return matched.value.slice(Math.max(first, 0), Math.max(first + count, 0));
+});
 const unique = (values: string[]) =>
   [...new Set(values.filter(Boolean))].sort(
     new Intl.Collator(locale.value, { numeric: true }).compare,
@@ -142,6 +176,22 @@ function clear() {
     tag: "",
   });
 }
+function navigate(next: string[]) {
+  path.value = next;
+  page.value = 0;
+  selected.value = [];
+}
+async function openFolder(next: string[]) {
+  navigate(next);
+  await nextTick();
+  trail.value?.focus({ preventScroll: true });
+  trail.value?.scrollIntoView({ block: "nearest" });
+}
+function toggleFolders() {
+  byFolder.value = !byFolder.value;
+  filters.folder = "";
+  navigate([]);
+}
 watch(filters, () => {
   page.value = 0;
   selected.value = [];
@@ -162,7 +212,7 @@ async function load(id = library.value) {
   const next = data.find((l) => l.id === id)?.id ?? data[0]?.id ?? "";
   if (next !== library.value) {
     clear();
-    page.value = 0;
+    navigate([]);
     progress.value = undefined;
     selected.value = [];
     assign.value = "";
@@ -171,11 +221,13 @@ async function load(id = library.value) {
   const results = next
     ? await catalog<Results>({ op: "books", library: next })
     : { items: [], collections: [] };
+  roots.value = results.roots ?? [];
+  if (path.value.length && !roots.value.some((root) => root.id === path.value[0])) navigate([]);
   books.value = results.items;
   collections.value = results.collections;
   if (!collections.value.some((c) => c.id === assign.value))
     assign.value = collections.value[0]?.id ?? "";
-  page.value = Math.min(page.value, Math.max(0, Math.ceil(matched.value.length / count) - 1));
+  page.value = Math.min(page.value, Math.max(0, Math.ceil(entries.value / count) - 1));
 }
 async function run(action: Action) {
   if (busy.value) return;
@@ -512,14 +564,34 @@ onUnmounted(stop);
           <select v-model="filters.sort" :aria-label="t('shelf.sort')">
             <option v-for="id in sorts" :value="id" :key="id">{{ t(`shelf.sorts.${id}`) }}</option>
           </select>
-          <select v-model="view" :aria-label="t('shelf.view')">
-            <option v-for="id in views" :key="id" :value="id">{{ t(`shelf.views.${id}`) }}</option>
-          </select>
+          <fieldset class="view-switch" :aria-label="t('shelf.view')">
+            <button
+              type="button"
+              class="folder-toggle"
+              :title="t('shelf.views.folder')"
+              :aria-label="t('shelf.views.folder')"
+              :aria-pressed="byFolder"
+              @click="toggleFolders"
+            >
+              <FolderTree aria-hidden="true" />
+            </button>
+            <button
+              v-for="(icon, id) in views"
+              :key="id"
+              type="button"
+              :aria-label="t(`shelf.views.${id}`)"
+              :title="t(`shelf.views.${id}`)"
+              :aria-pressed="view === id"
+              @click="view = id"
+            >
+              <component :is="icon" aria-hidden="true" />
+            </button>
+          </fieldset>
         </div>
-        <div v-if="more || view === 'folder'" class="tools panel notice">
+        <div v-if="more" class="tools panel notice">
           <template v-for="(choices, key) in options" :key="key">
             <select
-              v-if="more || key === 'folder'"
+              v-if="!byFolder || key !== 'folder'"
               v-model="filters[key]"
               :aria-label="t(`shelf.${key}`)"
             >
@@ -527,31 +599,56 @@ onUnmounted(stop);
               <option v-for="value in choices" :key="value" :value="value">{{ value }}</option>
             </select>
           </template>
-          <template v-if="more">
-            <label v-if="area !== 'favorites'"
-              ><input type="checkbox" v-model="filters.favorite">{{ t("favorites") }}</label
-            >
-            <label><input type="checkbox" v-model="filters.lost">{{ t("shelf.lost") }}</label>
-            <select v-model="filters.collection" :aria-label="t('collections')">
-              <option value="">{{ t("shelf.allCollections") }}</option>
-              <option v-for="c in collections" :key="c.id" :value="c.id">{{ c.name }}</option>
-            </select>
-            <button type="button" class="chip" :disabled="busy" @click="show('collection')">
-              <Plus />{{ t("shelf.collection") }}
-            </button>
-            <button
-              type="button"
-              v-if="filters.collection"
-              class="chip"
-              :disabled="busy"
-              @click="show('deleteCollection')"
-            >
-              {{ t("shelf.deleteCollection") }}
-            </button>
-          </template>
+          <label v-if="area !== 'favorites'"
+            ><input type="checkbox" v-model="filters.favorite">{{ t("favorites") }}</label
+          >
+          <label><input type="checkbox" v-model="filters.lost">{{ t("shelf.lost") }}</label>
+          <select v-model="filters.collection" :aria-label="t('collections')">
+            <option value="">{{ t("shelf.allCollections") }}</option>
+            <option v-for="c in collections" :key="c.id" :value="c.id">{{ c.name }}</option>
+          </select>
+          <button type="button" class="chip" :disabled="busy" @click="show('collection')">
+            <Plus />{{ t("shelf.collection") }}
+          </button>
+          <button
+            type="button"
+            v-if="filters.collection"
+            class="chip"
+            :disabled="busy"
+            @click="show('deleteCollection')"
+          >
+            {{ t("shelf.deleteCollection") }}
+          </button>
         </div>
+        <nav
+          v-if="level"
+          ref="trail"
+          tabindex="-1"
+          class="folder-path"
+          :aria-label="t('shelf.path')"
+        >
+          <button
+            v-if="path.length"
+            type="button"
+            :aria-label="t('net.up')"
+            :title="t('net.up')"
+            @click="openFolder(path.slice(0, -1))"
+          >
+            <ArrowUp aria-hidden="true" />
+          </button>
+          <div class="crumb" v-for="(label, i) in [current.name, ...level.crumbs]" :key="i">
+            <ChevronRight v-if="i" aria-hidden="true" />
+            <span v-if="i === path.length" aria-current="page">{{ label }}</span>
+            <button v-else type="button" @click="openFolder(path.slice(0, i))">{{ label }}</button>
+          </div>
+        </nav>
         <div class="tools">
-          <strong>{{ t("shelf.count", matched.length) }}</strong>
+          <strong aria-live="polite">
+            <template v-if="children.length"
+              >{{ t("shelf.folderCount", children.length) }} ·
+            </template>
+            {{ t("shelf.count", level?.total ?? matched.length) }}
+          </strong>
           <button type="button" class="chip" v-if="hasFilters || filters.search" @click="clear">
             {{ t("shelf.clear") }}
           </button>
@@ -608,10 +705,32 @@ onUnmounted(stop);
             {{ t("shelf.collection") }}
           </button>
         </div>
-        <p class="notice panel" v-if="!visible.length">
-          {{ t(books.length ? "shelf.noMatch" : "shelf.start") }}
+        <div v-if="visibleFolders.length" class="folder-list">
+          <button
+            type="button"
+            v-for="dir in visibleFolders"
+            :key="dir.key"
+            :title="dir.name"
+            @click="openFolder([...path, dir.key])"
+          >
+            <Cloud v-if="dir.network" aria-hidden="true" /><Folder v-else aria-hidden="true" />
+            <span>{{ dir.name }}</span>
+            <small>{{ t("shelf.count", dir.count) }}</small>
+            <ChevronRight aria-hidden="true" />
+          </button>
+        </div>
+        <p class="notice panel" v-if="!entries">
+          {{
+            t(
+              hasFilters || filters.search
+                ? "shelf.noMatch"
+                : level && path.length
+                  ? "shelf.emptyFolder"
+                  : "shelf.start",
+            )
+          }}
         </p>
-        <div :class="['results', view]">
+        <div v-if="visible.length" :class="['results', view]">
           <template v-for="(item, i) in visible" :key="item.id">
             <h2
               class="group"
@@ -636,7 +755,6 @@ onUnmounted(stop);
                     >{{ [formats(item), availability(item)].filter(Boolean).join(" · ") }}
                     <b v-if="item.files.some(missing)">{{ t("shelf.lost") }}</b></small
                   >
-                  <span v-if="view === 'folder'">{{ unique(folders(item)).join(" · ") }}</span>
                   <span v-if="view === 'detailed'">{{
                     [
                       item.language,
@@ -670,7 +788,7 @@ onUnmounted(stop);
             </article>
           </template>
         </div>
-        <div class="tools pages" v-if="matched.length > count">
+        <div class="tools pages" v-if="entries > count">
           <button
             type="button"
             class="chip"
@@ -681,11 +799,11 @@ onUnmounted(stop);
             <ChevronLeft />
           </button>
           {{ (page + 1).toLocaleString(locale) }} /
-          {{ Math.ceil(matched.length / count).toLocaleString(locale) }}
+          {{ Math.ceil(entries / count).toLocaleString(locale) }}
           <button
             type="button"
             class="chip"
-            :disabled="(page + 1) * count >= matched.length"
+            :disabled="(page + 1) * count >= entries"
             :aria-label="t('shelf.next')"
             @click="page++"
           >

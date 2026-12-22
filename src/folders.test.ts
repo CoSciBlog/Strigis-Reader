@@ -1,0 +1,71 @@
+import { expect, test } from "vitest";
+import type { Book, FolderRoot } from "./catalog";
+import { folderLevel } from "./folders";
+
+const roots: FolderRoot[] = [
+  { id: "local", name: "Books", network: 0, paths: ["Shelf 10/", "Shelf 2/Empty/"] },
+  { id: "cloud", name: "Books", network: 1, paths: [] },
+];
+function book(id: string, source: string | null, relative: string): Book {
+  const location = { folder: relative, source, relative, name: id, managed: 0, missing: 0 };
+  return {
+    id,
+    title: id,
+    author: "",
+    series: "",
+    number: "",
+    language: "",
+    added: 0,
+    cover: null,
+    tags: [],
+    collections: [],
+    favorite: 0,
+    preferred: "file",
+    files: [
+      {
+        format: "TXT",
+        size: 23,
+        id: "file",
+        locations:
+          source === "cloud"
+            ? [
+                { ...location, remote: 1 },
+                { ...location, cached: 1 },
+              ]
+            : [location],
+      },
+    ],
+  };
+}
+const items = [
+  book("loose", null, ""),
+  book("direct", "local", ""),
+  book("first", "local", "Shelf 2/"),
+  book("other", "local", "Shelf 20/"),
+  book("cached", "cloud", "Shelf 2/Volume 1/"),
+];
+function level(path: string[], filtered = false) {
+  return folderLevel(roots, items, path, "en", filtered, "Folder");
+}
+test("source IDs isolate equal labels and loose files stay at library level", () => {
+  const root = level([]);
+  expect(root.total).toBe(5);
+  expect(root.direct).toEqual([items[0]]);
+  expect(root.folders.map((f) => [f.name, f.count])).toEqual([
+    ["Books", 3],
+    ["Books (2)", 1],
+  ]);
+  expect(level(["local"]).direct).toEqual([items[1]]);
+});
+test("only direct children appear and empty folders follow active filters", () => {
+  expect(level(["local"]).folders.map((f) => f.name)).toEqual(["Shelf 2", "Shelf 10", "Shelf 20"]);
+  expect(level(["local", "Shelf 2"]).direct).toEqual([items[2]]);
+  expect(level(["local", "Shelf 2"]).folders[0]?.name).toBe("Empty");
+  expect(level(["local", "Shelf 2"], true).folders).toEqual([]);
+});
+test("old paths work before refresh and cache references never double counts", () => {
+  const shelf = level(["cloud", "Shelf 2"]);
+  expect(shelf.crumbs).toEqual(["Books (2)", "Shelf 2"]);
+  expect(shelf.folders).toEqual([{ name: "Volume 1", key: "Volume 1", network: false, count: 1 }]);
+  expect(level(["cloud", "Shelf 2", "Volume 1"]).direct).toEqual([items[4]]);
+});
