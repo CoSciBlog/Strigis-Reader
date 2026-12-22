@@ -41,7 +41,7 @@ test.beforeEach(async ({ page }) => {
       cover: null,
       tags: [],
       collections: [],
-      files: [{ id: "file", size: 1024, format: online ? "EPUB" : "TXT", locations }],
+      files: [{ id: "file", size: 7_649_850, format: online ? "EPUB" : "TXT", locations }],
     };
     Object.assign(window, {
       isTauri: true,
@@ -225,6 +225,7 @@ test("German book details show the saved reading position for a cached title", a
   await page.addInitScript(() => Object.defineProperty(navigator, "language", { value: "de-DE" }));
   await page.goto("/?cached#libraries/lib/shore");
   const details = page.getByRole("dialog", { name: "Shore" });
+  await expect(details.getByText("7,65 MB", { exact: true })).toBeVisible();
   const bar = details.getByRole("progressbar", { name: "Lesefortschritt" });
   await expect(bar).toBeInViewport();
   await expect(bar).toHaveJSProperty("value", 0.8);

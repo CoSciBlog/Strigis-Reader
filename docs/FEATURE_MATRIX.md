@@ -31,7 +31,7 @@
 | Local library sources | Implemented | Multiple libraries, file and folder selection, recursive refresh, incremental scans, cancellation, optional private copies, missing files and relinking |
 | Native file access | Windows and Android | Windows paths and Android SAF. Emulator tree grant survived process restart. More providers and revocation tests pending |
 | Discovery | Implemented | Grid, cover gallery, compact list and detailed list for both folders and books. Independent [folder navigation](stages/library-folders.md) with local and network sources, breadcrumbs, subtree counts and offline browsing. A single folder opens directly in libraries. Search, filters, sorting, series groups, favorites, collections and batch membership. Library selection uses individual book checkboxes. Book clicks open the preferred file. Each book menu offers information, read and unread status, collection assignment and favorite controls. |
-| Formats | Detection and indexing | EPUB, PDF, CBZ, MOBI, AZW3, FB2, TXT. Switch preferred files within grouped works. Indexed files can exceed reader limits |
+| Formats | Detection and indexing | EPUB, PDF, CBZ, MOBI, AZW3, FB2, TXT. Switch preferred files within grouped works and see each known file size in MB. Indexed files can exceed reader limits |
 | EPUB 2 and 3 | Reflow subset | Spine, navigation or NCX, headings, paragraphs, local raster images. No publisher CSS, scripts, SVG or fixed layout |
 | FB2 and TXT | Text subset | UTF-8. FB2 headings, paragraphs and verse. No embedded pictures or note links |
 | MOBI and AZW3 | Limited text subset | Verified standalone MOBI 6 with EXTH, dual MOBI and KF8. DRM-free, uncompressed or PalmDOC only. No HUFF/CDIC |

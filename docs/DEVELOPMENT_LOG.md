@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-22 · Book file sizes
+
+Book information displays each known file size in decimal MB with up to two localized decimal places. Positive sizes below 0.01 MB show a less-than sign. Unknown sizes remain hidden. Biome, Vue type checking, the frontend build, 36 unit tests and 20 desktop and phone browser scenarios passed, including a German network book example.
+
 ## 2026-12-22 · Book actions and direct reading
 
 Selecting a book opens the preferred file and returns to the filtered list on exit. Missing files lead to book information for relinking or choosing another edition. Home shelf titles and reading history also link directly to the reader. All four library, favorite and collection layouts share the book menu for information, read and unread status, collection assignment and favorites. The status command preserves saved positions and honors optional network cache removal. Biome, Vue type checking, the frontend build, 35 unit tests and 76 desktop and phone browser scenarios passed. Browser checks used synthetic data and mocked native commands. No physical device was tested.

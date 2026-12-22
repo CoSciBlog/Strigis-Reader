@@ -48,6 +48,7 @@ import {
 } from "./catalog";
 import { useDirectory } from "./directory";
 import { type FolderItem, folderBooks, folderLevel } from "./folders";
+import { megabyteLabel } from "./format";
 import LibraryOverview from "./LibraryOverview.vue";
 import MembershipDialog, { type MembershipTarget } from "./MembershipDialog.vue";
 import ReaderView from "./reader/ReaderView.vue";
@@ -1106,9 +1107,7 @@ onUnmounted(() => {
                 >
                   <Check v-if="book.preferred === file.id" />{{ file.format }}
                 </button>
-                <span v-if="file.size >= 0">{{
-                  file.size.toLocaleString(locale, { style: "unit", unit: "byte" })
-                }}</span>
+                <span v-if="file.size >= 0">{{ megabyteLabel(file.size, locale) }}</span>
                 <button
                   type="button"
                   v-if="missing(file)"

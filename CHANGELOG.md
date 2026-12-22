@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Show book file sizes in localized decimal megabytes under **Preferred file**.
 - Open the preferred file on book selection. Use the three-dot menu in all four book layouts to see book information, mark a title as read or unread, add it to a collection or toggle its favorite status.
 
 - Use the three-dot menu on a folder to open it or add its indexed books and subfolders’ books to a flat collection. Existing members are skipped.

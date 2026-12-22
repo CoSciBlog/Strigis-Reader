@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import { version } from "../package.json";
 import tauri from "../src-tauri/tauri.conf.json";
-import { dateLabel, durationParts } from "./format";
+import { dateLabel, durationParts, megabyteLabel } from "./format";
 import { messages } from "./messages";
 import { parseRoute } from "./navigation";
 import { defaults, loadSettings, resolveLanguage, settingsDocument } from "./preferences";
@@ -20,6 +20,13 @@ test("formats dates, durations and large numbers", () => {
   expect(durationParts(60001, "de-DE").map((p) => p.count)).toEqual(["1.000", "1"]);
   expect(durationParts(60, "en-US")).toEqual([{ key: "minute", value: 1, count: "1" }]);
   expect(durationParts(0, "en-US")[0]?.count).toBe("0");
+});
+test("book file sizes use localized decimal megabytes without rounding tiny files to zero", () => {
+  expect(megabyteLabel(7_649_850, "de-DE")).toMatch(/^7,65\sMB$/);
+  expect(megabyteLabel(7_649_850, "en-US")).toMatch(/^7\.65\sMB$/);
+  expect(megabyteLabel(9_999, "de-DE")).toMatch(/^< 0,01\sMB$/);
+  expect(megabyteLabel(10_000, "de-DE")).toMatch(/^0,01\sMB$/);
+  expect(megabyteLabel(0, "en-US")).toMatch(/^0\sMB$/);
 });
 function load(current: string | null, legacy: string | null = null) {
   return loadSettings({
