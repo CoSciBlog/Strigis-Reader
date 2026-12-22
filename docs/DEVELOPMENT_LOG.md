@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-22 · Private distribution · 0.1.0-beta.10
+
+Packaged the library editor, shared Cloud connections and startup refresh from `0941ff0d92d7` on `codex/release-0.1.0-beta.10`. Android code 18 retains the beta.9 release certificate. The isolated Windows portable upgrade test verified automatic indexing and per-library opt-out across two launches. All 110 browser, 70 Rust, 30 Vitest and seven release tests passed. See the [verification report](stages/beta-10.md) for hashes, schema 12, upgrade advice and remaining physical device checks.
+
 ## 2026-12-22 · Library refresh on launch
 
 Implemented an app-owned, cancellable queue for local and network sources. Schema 12 defaults existing libraries to automatic refresh. The editor can disable it per library and manual refresh remains in the three-dot menu. Separated scanner ownership from reader cache writes to allow opening books during slow directory listings. Added coverage for upgrade, manual override, failure isolation and navigation. The initial diagnostics fixtures returned an invalid list, so the shared directory now validates it before replacing cached summaries.
