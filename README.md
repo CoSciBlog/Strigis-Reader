@@ -62,6 +62,8 @@ Select **Collections** to create, rename or delete a collection. Pick a library 
 
 Right-click a book in its library or focus it and press Shift+F10. Choose a collection from the list. On touch devices, open the book details and select **Add to collection**. A check mark identifies books already included.
 
+In folder view, open a folder’s three-dot menu and select **Add folder to collection**. Choose a collection in the same library. Each option shows how many books it will add. The action includes all indexed books in the folder and its subfolders, even when search, filters or pagination hide some of them. Existing members are skipped. The collection stays flat. Repeat the action to include books indexed later.
+
 To add several books, open a collection and choose **Add books**. Search by title or author and check the books you want. Selection survives changes to the search. Select books in the collection and choose **Remove from collection** to unlink them. Removing a collection leaves the books and their reading data in the library.
 
 Collections show a flat list or grid. Each belongs to one library, which also determines its backup and sync scope. Adding a network title does not download the book.

@@ -1,20 +1,18 @@
 <script setup lang="ts">
-import { Cloud, EllipsisVertical, Files, FolderPlus, Pencil, RefreshCw, Trash2 } from "@lucide/vue";
-import { nextTick, ref, useId, watch } from "vue";
+import { EllipsisVertical } from "@lucide/vue";
+import { type Component, nextTick, ref, useId, watch } from "vue";
 import { useI18n } from "vue-i18n";
-import type { Library, ScanMode } from "./catalog";
 
-const props = defineProps<{ library: Library; busy: boolean }>();
-const emit = defineEmits<{ edit: []; remove: []; network: []; scan: [mode: ScanMode] }>();
+interface MenuAction {
+  icon: Component;
+  label: string;
+  run: () => void;
+  divider?: boolean;
+  disabled?: boolean;
+  count?: number;
+}
+const props = defineProps<{ name: string; busy?: boolean; actions: MenuAction[] }>();
 const { t } = useI18n();
-const actions = [
-  { icon: Pencil, label: "shelf.editLibrary", run: () => emit("edit") },
-  { icon: RefreshCw, label: "shelf.refresh", run: () => emit("scan", "refresh") },
-  { icon: Files, label: "shelf.files", divider: true, run: () => emit("scan", "files") },
-  { icon: FolderPlus, label: "shelf.folderAdd", run: () => emit("scan", "folder") },
-  { icon: Cloud, label: "net.title", run: () => emit("network") },
-  { icon: Trash2, label: "shelf.remove", divider: true, run: () => emit("remove") },
-];
 const trigger = ref<HTMLButtonElement>();
 const menu = ref<HTMLElement>();
 const id = useId();
@@ -38,11 +36,22 @@ async function open(index = 0) {
   height.value = Math.max(below, rect.top) - 12;
   expanded.value = true;
   await nextTick();
+  // Keep the first column’s popup inside the content area, clear of the sidebar.
+  const panel = menu.value;
+  if (!panel) return;
+  const left = panel.getBoundingClientRect().left;
+  const edge = Math.max(8, panel.closest(".catalog")?.getBoundingClientRect().left ?? 0);
+  if (left < edge) panel.style.right = `${left - edge}px`;
   focusItem(index);
 }
 function close() {
   expanded.value = false;
   trigger.value?.focus({ preventScroll: true });
+}
+function activate(action: MenuAction) {
+  if (action.disabled) return;
+  close();
+  action.run();
 }
 function leave(event: FocusEvent) {
   if (!(event.currentTarget as HTMLElement).contains(event.relatedTarget as Node | null)) {
@@ -57,14 +66,14 @@ watch(
 );
 </script>
 <template>
-  <div class="library-actions" @focusout="leave">
+  <div class="action-menu" @focusout="leave">
     <button
       ref="trigger"
       class="chip"
       type="button"
       :disabled="busy"
-      :aria-label="t('shelf.actionsFor', { name: library.name })"
-      :title="t('shelf.actionsFor', { name: library.name })"
+      :aria-label="t('shelf.actionsFor', { name: props.name })"
+      :title="t('shelf.actionsFor', { name: props.name })"
       aria-haspopup="menu"
       :aria-expanded="expanded"
       :aria-controls="expanded ? id : undefined"
@@ -79,7 +88,7 @@ watch(
       ref="menu"
       :id="id"
       role="menu"
-      :aria-label="library.name"
+      :aria-label="name"
       :class="{ above }"
       :style="{ maxHeight: `${height}px` }"
       @keydown.down.prevent="move(1)"
@@ -95,21 +104,19 @@ watch(
         role="menuitem"
         tabindex="-1"
         :class="{ divider: action.divider }"
-        @click="
-          close();
-          action.run();
-        "
+        :aria-disabled="action.disabled || undefined"
+        @click="activate(action)"
       >
-        <component :is="action.icon" aria-hidden="true" />{{ t(action.label) }}
-        <span v-if="action.label === 'net.title' && library.network?.length"
-          >({{ library.network.length }})</span
+        <component :is="action.icon" aria-hidden="true" />
+        <span
+          >{{ t(action.label) }}<template v-if="action.count"> ({{ action.count }})</template></span
         >
       </button>
     </div>
   </div>
 </template>
 <style scoped>
-.library-actions {
+.action-menu {
   position: relative;
 }
 [role="menu"] {
@@ -118,7 +125,7 @@ watch(
   top: calc(100% + 0.3rem);
   z-index: 3;
   width: max-content;
-  max-width: min(21rem, 80vw);
+  max-width: min(21rem, 80vw, 100cqw);
   overflow: auto;
   overscroll-behavior: contain;
   background: var(--surface);
@@ -141,6 +148,13 @@ watch(
   padding: 0.45rem 0.65rem;
   border-radius: calc(var(--radius) * 0.7);
   outline-offset: -2px;
+}
+[role="menuitem"] svg {
+  flex: none;
+}
+[role="menuitem"][aria-disabled="true"] {
+  cursor: default;
+  color: var(--secondary);
 }
 .divider {
   position: relative;

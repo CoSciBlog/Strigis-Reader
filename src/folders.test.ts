@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { Book, FolderRoot } from "./catalog";
-import { folderLevel } from "./folders";
+import { folderBooks, folderLevel } from "./folders";
 
 const roots: FolderRoot[] = [
   { id: "local", name: "Books", network: 0, paths: ["Shelf 10/", "Shelf 2/Empty/"] },
@@ -80,4 +80,18 @@ test("folder artwork follows matching descendants and prefers cached covers", ()
   expect(series([first, covered])).toMatchObject({ count: 2, preview: covered });
   expect(series([first])?.preview).toBe(first);
   expect(level(["local", "Shelf 2"]).folders[0]?.preview).toBeUndefined();
+});
+
+test("folder membership isolates sources and siblings and includes each descendant only once", () => {
+  const shelf = [
+    ...items,
+    book("volume", "local", "Shelf 2/Volume 1/"),
+    book("sibling", "cloud", "Shelf 20/"),
+  ];
+  const ids = (...path: string[]) => folderBooks(shelf, path).map((b) => b.id);
+  expect(ids("local", "Shelf 2")).toEqual(["first", "volume"]);
+  expect(ids("cloud", "Shelf 2")).toEqual(["cached"]);
+  expect(ids("local")).toEqual(["direct", "first", "other", "volume"]);
+  expect(ids("local", "Shelf 2", "Empty")).toEqual([]);
+  expect(ids()).toEqual([]);
 });

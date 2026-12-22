@@ -4,14 +4,16 @@ import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vu
 import { useI18n } from "vue-i18n";
 import { type Book, type Candidate, catalog, type Named } from "./catalog";
 
+export type MembershipTarget =
+  { book: Book } | { collection: Named } | { folder: string; books: Book[] };
 const props = defineProps<{
-  target: { book: Book } | { collection: Named };
+  target: MembershipTarget;
   library: Named;
   collections: Named[];
   busy: boolean;
   problem: string;
 }>();
-defineEmits<{ close: []; add: [collection: string, ids: string[]] }>();
+const emit = defineEmits<{ close: []; add: [collection: string, ids: string[]] }>();
 const { t, locale } = useI18n();
 const dialog = ref<HTMLDialogElement>();
 const choices = shallowRef<Candidate[]>();
@@ -31,7 +33,29 @@ const matches = computed(() => {
       )
     : items;
 });
-const book = computed(() => ("book" in props.target ? props.target.book : undefined));
+const books = computed(() => {
+  const target = props.target;
+  if ("folder" in target) return target.books;
+  return "book" in target ? [target.book] : [];
+});
+const remaining = computed(() => {
+  const counts = new Map(props.collections.map((c) => [c.id, books.value.length]));
+  for (const book of books.value) {
+    for (const id of book.collections) {
+      if (counts.has(id)) counts.set(id, (counts.get(id) ?? 0) - 1);
+    }
+  }
+  return counts;
+});
+function addTo(id: string) {
+  const missing = books.value.filter((b) => !b.collections.includes(id));
+  if (missing.length)
+    emit(
+      "add",
+      id,
+      missing.map((b) => b.id),
+    );
+}
 onBeforeUnmount(() => dialog.value?.close());
 onMounted(async () => {
   dialog.value?.showModal();
@@ -57,7 +81,15 @@ onMounted(async () => {
     <div class="stack">
       <div class="tools">
         <h2 class="grow" id="membership-title">
-          {{ t(book ? "shelf.assign" : "shelf.addBooks") }}
+          {{
+            t(
+              "folder" in target
+                ? "shelf.assignFolder"
+                : "book" in target
+                  ? "shelf.assign"
+                  : "shelf.addBooks",
+            )
+          }}
         </h2>
         <button class="chip" type="button" :aria-label="t('close')" @click="dialog?.close()">
           <X aria-hidden="true" />
@@ -66,8 +98,9 @@ onMounted(async () => {
       <p v-if="problem || failed" role="alert" class="warning">
         {{ problem || t("shelf.errors.database") }}
       </p>
-      <template v-if="book">
-        <strong>{{ book.title }}</strong>
+      <template v-if="!('collection' in target)">
+        <strong>{{ "book" in target ? target.book.title : target.folder }}</strong>
+        <p v-if="'folder' in target">{{ t("shelf.folderScope", books.length) }}</p>
         <p v-if="!collections.length">{{ t("shelf.noTarget", { name: library.name }) }}</p>
         <div v-else class="membership-list">
           <button
@@ -75,14 +108,18 @@ onMounted(async () => {
             v-for="item in collections"
             :key="item.id"
             class="choice"
-            :disabled="busy || book.collections.includes(item.id)"
-            @click="$emit('add', item.id, [book.id])"
+            :disabled="busy || !remaining.get(item.id)"
+            @click="addTo(item.id)"
           >
-            <template v-if="book.collections.includes(item.id)">
-              <Check aria-hidden="true" /><span class="sr-only">{{ t("shelf.alreadyAdded") }}</span>
-            </template>
+            <Check v-if="!remaining.get(item.id)" aria-hidden="true" />
             <Plus v-else aria-hidden="true" />
-            {{ item.name }}
+            <span
+              >{{ item.name }}
+              <small v-if="!remaining.get(item.id)">{{ t("shelf.alreadyAdded") }}</small>
+              <small v-else-if="'folder' in target">{{
+                t("shelf.addCount", remaining.get(item.id) ?? 0)
+              }}</small>
+            </span>
           </button>
         </div>
         <a class="chip" href="#collections" @click="dialog?.close()">{{

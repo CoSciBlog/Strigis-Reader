@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-22 · Folder actions
+
+Shared the accessible three-dot menu between libraries and folders in all four layouts. The collection picker shows the entire indexed subtree and the number of new members per collection. It skips existing members and duplicate file references, including cached network copies. This is a one-time assignment. Biome, Vue type checking, the frontend build, 35 unit tests and 28 desktop and phone browser scenarios passed. After refining popup positioning, all 14 library, overview and collection scenarios passed again, including a network folder without any collections.
+
 ## 2026-12-22 · Folder layouts
 
 The four layout controls now apply to folders and books together. The gallery and detailed list use one representative book from the filtered subtree, preferring existing cover art. Empty folders and unavailable previews retain their icons. Biome, Vue type checking, the frontend build, 34 unit tests and 24 browser scenarios passed. After adjusting the gallery badge, all four library scenarios passed again with extra pagination and long-name checks. Browser checks used synthetic data on desktop and phone layouts.

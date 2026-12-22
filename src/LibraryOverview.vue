@@ -1,9 +1,19 @@
 <script setup lang="ts">
-import { ChevronRight, LibraryBig, Plus } from "@lucide/vue";
+import {
+  ChevronRight,
+  Cloud,
+  Files,
+  FolderPlus,
+  LibraryBig,
+  Pencil,
+  Plus,
+  RefreshCw,
+  Trash2,
+} from "@lucide/vue";
 import { computed, nextTick, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import type { Action, Library, Progress } from "./catalog";
-import LibraryActions from "./LibraryActions.vue";
+import ActionMenu from "./ActionMenu.vue";
+import type { Action, Library, Progress, ScanMode } from "./catalog";
 import LibraryEditor from "./LibraryEditor.vue";
 import NetworkFolders from "./NetworkFolders.vue";
 import { android } from "./reader/device";
@@ -26,6 +36,28 @@ const editor = ref<{ library?: Library }>();
 const network = ref<InstanceType<typeof NetworkFolders>>();
 const networkId = ref<string>();
 const target = computed(() => props.libraries.find((lib) => lib.id === networkId.value));
+function actions(library: Library) {
+  const scan = (mode: ScanMode) => props.submit({ op: "scan", library: library.id, mode });
+  return [
+    {
+      icon: Pencil,
+      label: "shelf.editLibrary",
+      run: () => {
+        editor.value = { library };
+      },
+    },
+    { icon: RefreshCw, label: "shelf.refresh", run: () => scan("refresh") },
+    { icon: Files, label: "shelf.files", divider: true, run: () => scan("files") },
+    { icon: FolderPlus, label: "shelf.folderAdd", run: () => scan("folder") },
+    {
+      icon: Cloud,
+      label: "net.title",
+      count: library.network?.length,
+      run: () => showNetwork(library.id),
+    },
+    { icon: Trash2, label: "shelf.remove", divider: true, run: () => emit("remove", library) },
+  ];
+}
 async function showNetwork(id: string) {
   networkId.value = id;
   await nextTick();
@@ -55,14 +87,7 @@ async function showNetwork(id: string) {
           </div>
           <ChevronRight aria-hidden="true" />
         </a>
-        <LibraryActions
-          :library="item"
-          :busy="busy"
-          @edit="editor = { library: item }"
-          @remove="emit('remove', item)"
-          @network="showNetwork(item.id)"
-          @scan="submit({ op: 'scan', library: item.id, mode: $event })"
-        />
+        <ActionMenu :name="item.name" :busy="busy" :actions="actions(item)" />
       </div>
     </li>
   </ul>

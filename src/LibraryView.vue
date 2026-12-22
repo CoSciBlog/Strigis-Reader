@@ -6,6 +6,7 @@ import {
   ChevronRight,
   Cloud,
   Folder,
+  FolderOpen,
   FolderTree,
   GalleryHorizontal,
   Heart,
@@ -20,6 +21,7 @@ import {
 import { isTauri } from "@tauri-apps/api/core";
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, shallowRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
+import ActionMenu from "./ActionMenu.vue";
 import BookProgress from "./activity/BookProgress.vue";
 import BookCover from "./BookCover.vue";
 import CollectionOverview from "./CollectionOverview.vue";
@@ -40,9 +42,9 @@ import {
   selectBooks,
 } from "./catalog";
 import { useDirectory } from "./directory";
-import { folderLevel } from "./folders";
+import { type FolderItem, folderBooks, folderLevel } from "./folders";
 import LibraryOverview from "./LibraryOverview.vue";
-import MembershipDialog from "./MembershipDialog.vue";
+import MembershipDialog, { type MembershipTarget } from "./MembershipDialog.vue";
 import ReaderView from "./reader/ReaderView.vue";
 import { useCloud } from "./sync/cloud";
 import "./library.css";
@@ -63,7 +65,7 @@ const directory = useDirectory();
 const collection = computed(() =>
   inCollections ? directory.collections.find((c) => c.id === requested) : undefined,
 );
-const membership = shallowRef<{ book: Book } | { collection: Named }>();
+const membership = shallowRef<MembershipTarget>();
 const owner = ref("");
 const updatedCollection = ref<Named>();
 const loaded = ref(false);
@@ -198,6 +200,22 @@ async function openFolder(next: string[]) {
   await nextTick();
   trail.value?.focus({ preventScroll: true });
   trail.value?.scrollIntoView({ block: "nearest" });
+}
+function folderActions(dir: FolderItem) {
+  const next = [...path.value, dir.key];
+  return [
+    { icon: FolderOpen, label: "shelf.openFolder", run: () => openFolder(next) },
+    {
+      icon: Plus,
+      label: "shelf.assignFolder",
+      disabled: busy.value || !dir.count,
+      run: () => {
+        problem.value = "";
+        updatedCollection.value = undefined;
+        membership.value = { folder: dir.name, books: folderBooks(books.value, next) };
+      },
+    },
+  ];
 }
 function toggleFolders() {
   byFolder.value = !byFolder.value;
@@ -729,24 +747,26 @@ onUnmounted(stop);
           <a v-else class="chip" href="#collections">{{ t("shelf.allCollections") }}</a>
         </div>
         <div v-if="visibleFolders.length" :class="['folder-list', view]">
-          <button
-            type="button"
-            v-for="dir in visibleFolders"
-            :key="dir.key"
-            :title="dir.name"
-            @click="openFolder([...path, dir.key])"
-          >
-            <span class="folder-art" aria-hidden="true">
-              <BookCover
-                v-if="dir.preview && (view === 'gallery' || view === 'detailed')"
-                :book="dir.preview"
-              />
-              <component :is="dir.network ? Cloud : Folder" />
-            </span>
-            <span class="folder-name">{{ dir.name }}</span>
-            <small>{{ t("shelf.count", dir.count) }}</small>
-            <ChevronRight aria-hidden="true" />
-          </button>
+          <div class="folder-entry" v-for="dir in visibleFolders" :key="dir.key">
+            <button
+              type="button"
+              class="folder-open"
+              :title="dir.name"
+              @click="openFolder([...path, dir.key])"
+            >
+              <span class="folder-art" aria-hidden="true">
+                <BookCover
+                  v-if="dir.preview && (view === 'gallery' || view === 'detailed')"
+                  class="folder-cover"
+                  :book="dir.preview"
+                />
+                <component :is="dir.network ? Cloud : Folder" class="folder-symbol" />
+              </span>
+              <span class="folder-name">{{ dir.name }}</span>
+              <small class="folder-count">{{ t("shelf.count", dir.count) }}</small>
+            </button>
+            <ActionMenu :name="dir.name" :actions="folderActions(dir)" />
+          </div>
         </div>
         <p class="notice panel" v-if="!entries">
           {{

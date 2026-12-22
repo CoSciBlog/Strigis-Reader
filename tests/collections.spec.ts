@@ -26,7 +26,16 @@ test.beforeEach(async ({ page }) => {
           id: "txt",
           format: "TXT",
           size: 9,
-          locations: [{ name: `${title}.txt`, folder: "Archiv/Bücher/", managed: 0, missing: 0 }],
+          locations: [
+            {
+              name: `${title}.txt`,
+              folder: "Archiv/Bücher/",
+              managed: 0,
+              missing: 0,
+              source: "archive",
+              relative: ["Reihe/", "Reihe/Band 2/", "Reihe/Band 3/", "Reihe 2/"][i],
+            },
+          ],
         },
       ],
     }));
@@ -47,7 +56,10 @@ test.beforeEach(async ({ page }) => {
               return { busy: false };
             case "books":
               document.body.dataset.shelf = r.library;
-              return { items: r.library === "l2" ? structuredClone(items) : [] };
+              return {
+                items: r.library === "l2" ? structuredClone(items) : [],
+                roots: [{ id: "archive", name: "Archiv", network: 0, paths: ["Leer/"] }],
+              };
             case "details":
               return { ...items[Number(r.book)], tags: "" };
             case "collection":
@@ -70,6 +82,7 @@ test.beforeEach(async ({ page }) => {
               if (r.library !== "l2") throw "membership";
               return structuredClone(members(r.id));
             case "assign":
+              document.body.dataset.assigned = r.books.join(",");
               for (const b of items.filter((b) => r.books.includes(b.id))) {
                 b.collections = b.collections.filter((id) => id !== r.collection);
                 if (r.enabled) b.collections.push(r.collection);
@@ -228,4 +241,52 @@ test("collection shortcuts survive tablet rotation, a collapsed rail and a narro
       path: `${process.env.STRIGIS_SCREENSHOTS}/collections-${info.project.name}-narrow.png`,
       animations: "disabled",
     });
+});
+
+test("folder menu adds a complete subtree once to a flat collection in all layouts", async ({
+  page,
+}, info) => {
+  await page.goto("/?existing#libraries/l2");
+  const main = page.getByRole("main");
+  const button = (name: string) => main.getByRole("button", { name, exact: true });
+  const action = page.getByRole("menuitem", { name: "Ordner zur Sammlung hinzufügen" });
+  await button("Seewind").click({ button: "right" });
+  await page.getByRole("dialog").getByRole("button", { name: "Leseliste" }).click();
+  await button("Ordner").click();
+  await button("Aktionen für Leer").click();
+  await expect(action).toBeDisabled();
+  await page.keyboard.press("Escape");
+  const trigger = button("Aktionen für Reihe");
+  for (const view of ["Raster", "Kompakte Liste", "Detaillierte Liste", "Covergalerie"]) {
+    await button(view).click();
+    await trigger.click();
+    await expect(page.getByRole("menuitem", { name: "Ordner öffnen" })).toBeFocused();
+    await expect(action).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press("Escape");
+    await expect(trigger).toBeFocused();
+    await expect(page.locator(".folder-path [aria-current]")).toHaveText("Archiv");
+  }
+  await main.getByRole("searchbox").fill("Waldwege");
+  await trigger.press("ArrowUp");
+  await expect(action).toBeFocused();
+  if (process.env.STRIGIS_SCREENSHOTS)
+    await page.screenshot({
+      path: `${process.env.STRIGIS_SCREENSHOTS}/folder-menu-${info.project.name}.png`,
+    });
+  await action.click();
+  const dialog = page.getByRole("dialog", { name: "Ordner zur Sammlung hinzufügen" });
+  await expect(dialog).toContainText("3 Bücher");
+  const add = dialog.getByRole("button", { name: /Leseliste/ });
+  await expect(add).toContainText("2 Bücher hinzufügen");
+  await add.click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.locator("body")).toHaveAttribute("data-assigned", "1,2");
+  await trigger.click();
+  await action.click();
+  await expect(add).toBeDisabled();
+  await page.keyboard.press("Escape");
+  await page.goto("/?existing#collections/old");
+  await expect(main.locator("article")).toHaveCount(3);
+  await expect(main.locator(".folder-list")).toHaveCount(0);
+  await expect(button("Eiszeit")).toHaveCount(0);
 });

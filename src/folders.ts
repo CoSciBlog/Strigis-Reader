@@ -8,6 +8,20 @@ export interface FolderItem {
   preview?: Book;
 }
 
+// Assign the complete indexed subtree, independent of filters or pagination.
+// A book with multiple matching locations (including a cache) appears once.
+export function folderBooks(books: Book[], [source, ...parts]: string[]) {
+  if (!source) return [];
+  const prefix = parts.length ? `${parts.join("/")}/` : "";
+  return books.filter((book) =>
+    book.files.some((file) =>
+      file.locations.some(
+        (loc) => loc.source === source && (loc.relative ?? "").startsWith(prefix),
+      ),
+    ),
+  );
+}
+
 // The first segment is a source ID. Labels can contain slashes or collide.
 // Later segments are relative display names, never file or server locators.
 export function folderLevel(
