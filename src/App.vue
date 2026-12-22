@@ -18,6 +18,7 @@ import LibraryView from "./LibraryView.vue";
 import { pages, tabs, useNavigationLayout, useRoute } from "./navigation";
 import Planned from "./PlannedFeature.vue";
 import { resolveLanguage, usePreferences } from "./preferences";
+import QuickJump from "./QuickJump.vue";
 import ResumeButton from "./ResumeButton.vue";
 import Settings from "./SettingsView.vue";
 import { useCloud } from "./sync/cloud";
@@ -188,9 +189,12 @@ watch(
           </button>
           <h1>{{ t(route.page) }}</h1>
         </div>
-        <span v-if="route.page === 'home'" class="today"
-          ><CalendarDays aria-hidden="true" />{{ date }}</span
-        >
+        <div class="page-actions">
+          <span v-if="route.page === 'home'" class="today"
+            ><CalendarDays aria-hidden="true" />{{ date }}</span
+          >
+          <QuickJump />
+        </div>
       </header>
       <p class="warning" v-if="prefs.issue" role="alert">{{ t(prefs.issue) }}</p>
       <a class="destination" v-if="cloud.reviews && route.page !== 'sync'" href="#sync"

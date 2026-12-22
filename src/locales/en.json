@@ -1,4 +1,15 @@
 {
+  "jump": {
+    "open": "Quick jump",
+    "keys": "Ctrl K",
+    "hint": "Pages, libraries and collections",
+    "empty": "No matching destinations.",
+    "browse": "Browse libraries",
+    "reading": "Reading",
+    "services": "Connections",
+    "all": "View all",
+    "remove": "Remove filter · {name}"
+  },
   "updates": {
     "title": "App updates",
     "check": "Check for updates",
@@ -468,6 +479,7 @@
     "granted": "Local network access allowed"
   },
   "shelf": {
+    "searchHint": "Search books",
     "count": "{count} book | {count} books",
     "selected": "{count} selected",
     "welcome": "Make a home for your books",

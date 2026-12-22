@@ -392,6 +392,34 @@ mod tests {
         Ok(())
     }
     #[test]
+    fn shelf_progress_tracks_saved_position_and_manual_status() -> Result<()> {
+        let mut db = setup()?;
+        let shelf = |db: &Connection| -> Result<Value> {
+            let item: String =
+                db.query_row(include_str!("books.sql"), [Some("l"), None], |r| r.get(0))?;
+            Ok(serde_json::from_str(&item).unwrap())
+        };
+        assert!(shelf(&db)?["progress"].is_null());
+        save(&mut db, &sample(), 0.42)?;
+        assert_eq!(shelf(&db)?["progress"], 0.42);
+        for status in ["finished", "unread"] {
+            handle(
+                &mut db,
+                Status {
+                    book: "b".into(),
+                    status: status.into(),
+                },
+            )?;
+            assert_eq!(shelf(&db)?["status"], status);
+        }
+        assert!(shelf(&db)?["progress"].is_null());
+        assert_eq!(
+            handle(&mut db, Progress { book: "b".into() })?["latest"],
+            0.42
+        );
+        Ok(())
+    }
+    #[test]
     fn manual_reread_then_reset_preserves_sessions() -> Result<()> {
         let mut db = setup()?;
         for status in ["finished", "rereading"] {

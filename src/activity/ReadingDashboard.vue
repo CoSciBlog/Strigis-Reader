@@ -446,11 +446,14 @@ async function saveFile() {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
 }
 .summary-band {
-  background: var(--selected);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--lift);
   padding: clamp(1rem, 3vw, 2rem);
   border-radius: var(--large);
 }
 .summary-band strong {
+  color: var(--primary);
   display: block;
   font-size: clamp(1.6rem, 3vw, 2.4rem);
   font-variant-numeric: tabular-nums;

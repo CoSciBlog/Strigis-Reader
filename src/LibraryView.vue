@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+  ArrowDownWideNarrow,
   ArrowUp,
   BookCheck,
   BookOpen,
@@ -165,16 +166,41 @@ const options = computed(() => ({
   series: unique(books.value.map((b) => b.series)),
   tag: unique(books.value.flatMap((b) => b.tags)),
 }));
-const hasFilters = computed(
-  () =>
-    filters.format ||
-    filters.folder ||
-    filters.lost ||
-    filters.tag ||
-    filters.series ||
-    filters.favorite ||
-    filters.collection,
-);
+const activeFilters = computed(() => {
+  const chips = [];
+  for (const key of ["format", "folder", "tag", "series", "collection"] as const) {
+    const value = filters[key];
+    if (value)
+      chips.push({
+        key,
+        label:
+          key === "collection"
+            ? (collections.value.find((c) => c.id === value)?.name ?? t("collections"))
+            : value,
+        remove: () => {
+          filters[key] = "";
+        },
+      });
+  }
+  if (filters.favorite && props.area !== "favorites")
+    chips.push({
+      key: "favorite",
+      label: t("favorites"),
+      remove: () => {
+        filters.favorite = false;
+      },
+    });
+  if (filters.lost)
+    chips.push({
+      key: "lost",
+      label: t("shelf.lost"),
+      remove: () => {
+        filters.lost = false;
+      },
+    });
+  return chips;
+});
+const hasFilters = computed(() => activeFilters.value.length > 0);
 const stats = [
   "visited",
   "added",
@@ -454,6 +480,7 @@ async function markBook(item: Book, status: "finished" | "unread") {
   window.clearTimeout(markTimer);
   try {
     await activity("status", { book: item.id, status });
+    books.value = books.value.map((b) => (b.id === item.id ? { ...b, status, progress: null } : b));
     marked.value = { id: item.id, status };
     markTimer = window.setTimeout(() => {
       marked.value = undefined;
@@ -465,6 +492,11 @@ async function markBook(item: Book, status: "finished" | "unread") {
     if (status === "finished" && current.value?.evictFinished) await load().catch(error);
     working.value = false;
   }
+}
+function readingLabel(item: Book) {
+  if (item.status === "finished") return t("journal.finished");
+  if (item.progress == null) return "";
+  return item.progress.toLocaleString(locale.value, { style: "percent" });
 }
 function bookActions(item: Book) {
   const disabled = busy.value;
@@ -650,11 +682,12 @@ onUnmounted(() => {
         </div>
         <div class="tools browsing">
           <div class="search">
-            <Search /><input
+            <Search aria-hidden="true" /><input
               type="search"
               v-model="filters.search"
               :aria-label="t('shelf.search')"
-              :placeholder="t('shelf.search')"
+              :placeholder="t('shelf.searchHint')"
+              :title="t('shelf.search')"
             >
           </div>
           <button
@@ -664,11 +697,21 @@ onUnmounted(() => {
             :aria-expanded="more"
             @click="more = !more"
           >
-            <ListFilter /><span>{{ t("shelf.filters") }}</span>
+            <ListFilter aria-hidden="true" /><span>{{ t("shelf.filters") }}</span>
+            <b v-if="hasFilters" class="filter-count">{{ activeFilters.length }}</b>
           </button>
-          <select v-model="filters.sort" :aria-label="t('shelf.sort')">
-            <option v-for="id in sorts" :value="id" :key="id">{{ t(`shelf.sorts.${id}`) }}</option>
-          </select>
+          <div class="sort-control">
+            <ArrowDownWideNarrow aria-hidden="true" />
+            <select
+              v-model="filters.sort"
+              :aria-label="t('shelf.sort')"
+              :title="t(`shelf.sorts.${filters.sort}`)"
+            >
+              <option v-for="id in sorts" :value="id" :key="id">
+                {{ t(`shelf.sorts.${id}`) }}
+              </option>
+            </select>
+          </div>
           <fieldset class="view-switch" :aria-label="t('shelf.view')">
             <button
               type="button"
@@ -717,6 +760,17 @@ onUnmounted(() => {
             <option value="">{{ t("shelf.allCollections") }}</option>
             <option v-for="c in collections" :key="c.id" :value="c.id">{{ c.name }}</option>
           </select>
+        </div>
+        <div class="filter-tags" v-if="hasFilters">
+          <button
+            type="button"
+            v-for="filter in activeFilters"
+            :key="filter.key"
+            :aria-label="t('jump.remove', { name: filter.label })"
+            @click="filter.remove"
+          >
+            {{ filter.label }}<X aria-hidden="true" />
+          </button>
         </div>
         <nav
           v-if="level"
@@ -866,7 +920,11 @@ onUnmounted(() => {
                 @keydown.shift.f10="chooseCollection(item, $event)"
                 aria-haspopup="dialog"
                 :aria-label="item.title"
-                :aria-description="item.favorite ? t('favorites') : undefined"
+                :aria-description="
+                  [item.favorite && t('favorites'), readingLabel(item)]
+                    .filter(Boolean)
+                    .join(' · ') || undefined
+                "
                 :title="item.title"
               >
                 <span v-if="coverLayout" class="book-art">
@@ -904,6 +962,11 @@ onUnmounted(() => {
                       .filter(Boolean)
                       .join(" · ")
                   }}</span>
+                </span>
+                <span v-if="readingLabel(item)" class="shelf-progress" aria-hidden="true">
+                  <BookCheck v-if="item.status === 'finished'" />
+                  <progress v-else max="1" :value="item.progress ?? 0"></progress>
+                  {{ readingLabel(item) }}
                 </span>
               </button>
               <label class="select-book">
@@ -1006,7 +1069,7 @@ onUnmounted(() => {
             v-if="!reading && !edit"
             :key="book.id"
             :book="book.id"
-            @finished="refreshBook"
+            @changed="refreshBook"
           />
           <form
             class="stack"

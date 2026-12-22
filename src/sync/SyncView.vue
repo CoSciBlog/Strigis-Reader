@@ -528,7 +528,8 @@ onMounted(async () => {
   padding: clamp(0.9rem, 2vw, 1.5rem);
 }
 .intro {
-  background: var(--selected);
+  background: var(--surface);
+  border: 1px solid var(--line);
   border-radius: var(--large);
   justify-items: start;
 }
@@ -581,6 +582,7 @@ onMounted(async () => {
   margin-top: 0.25rem;
 }
 .cloud label {
+  font-size: 0.94rem;
   font-weight: 600;
   gap: 0.35rem;
 }

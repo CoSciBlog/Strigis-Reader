@@ -69,7 +69,7 @@ async function loadNotices(e: Event) {
     >
     <UpdatePanel />
     <p>{{ t("aboutText") }}</p>
-    <h3>{{ t("project.credits") }}</h3>
+    <h2>{{ t("project.credits") }}</h2>
     <p>{{ t("project.people") }}</p>
     <p>{{ t("disclosure") }}</p>
     <div class="project-links">

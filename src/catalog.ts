@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import type { Status } from "./activity/data";
 export interface Named {
   id: string;
   name: string;
@@ -80,6 +81,8 @@ export interface Book
   added: number;
   preferred: string;
   favorite: number;
+  status?: Status | null;
+  progress?: number | null;
   cover: string | null;
   tags: string[];
   collections: string[];

@@ -1,5 +1,6 @@
 SELECT json_object(
  'id', b.id, 'added', b.added, 'preferred', b.preferred,
+ 'status', p.status, 'progress', CASE WHEN p.status != 'unread' AND (p.last_read IS NOT NULL OR p.fraction>0) THEN p.fraction END,
  'favorite', fav.book IS NOT NULL, 'edited', m.book IS NOT NULL,
  'cover', (SELECT id FROM covers WHERE book=b.id ORDER BY manual DESC LIMIT 1),
  'collections', json((SELECT json_group_array(collection) FROM members WHERE book=b.id)),
@@ -19,6 +20,7 @@ SELECT json_object(
  )) FROM editions e JOIN files x ON x.edition=e.id WHERE e.book=b.id))
 )
 FROM books b JOIN files f ON f.id=b.preferred
+LEFT JOIN reading_progress p ON p.book=b.id
 LEFT JOIN favorites fav ON fav.book=b.id LEFT JOIN metadata m ON m.book=b.id
 WHERE b.library=?1
  AND (?2 IS NULL OR b.id IN (SELECT book FROM members WHERE collection=?2))

@@ -1,4 +1,15 @@
 {
+  "jump": {
+    "open": "Schnellzugriff",
+    "keys": "Strg K",
+    "hint": "Seiten, Bibliotheken und Sammlungen",
+    "empty": "Keine passenden Ziele gefunden.",
+    "browse": "Bibliotheken öffnen",
+    "reading": "Lesen",
+    "services": "Verbindungen",
+    "all": "Alle anzeigen",
+    "remove": "Filter entfernen · {name}"
+  },
   "updates": {
     "title": "App-Updates",
     "check": "Nach Updates suchen",
@@ -642,6 +653,7 @@
     "granted": "Lokaler Netzwerkzugriff erlaubt"
   },
   "shelf": {
+    "searchHint": "Bücher suchen",
     "count": "{count} Buch | {count} Bücher",
     "selected": "{count} ausgewählt",
     "welcome": "Ein Zuhause für deine Bücher",

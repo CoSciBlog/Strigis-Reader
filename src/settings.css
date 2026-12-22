@@ -69,7 +69,7 @@ details {
 }
 .choices {
   border: 1px solid var(--line);
-  border-radius: 1.55rem;
+  border-radius: var(--radius);
   background: var(--surface);
   overflow: hidden;
 }
@@ -89,7 +89,7 @@ details {
 .choices label:where(:has(:focus-visible)) {
   outline: var(--focus);
   outline-offset: -4px;
-  border-radius: 1.5rem;
+  border-radius: var(--radius);
 }
 .choices label + label {
   border-inline-start: 1px solid var(--line);
@@ -257,4 +257,34 @@ pre {
     justify-content: flex-start;
     padding-inline: 1rem;
   }
+}
+
+@container content (width >= 43rem) {
+  .categories {
+    position: sticky;
+    top: var(--gap);
+    max-height: calc(100dvh - 2 * var(--gap));
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+}
+.choices label:has(:checked) {
+  color: var(--primary);
+  font-weight: 600;
+}
+.choices label:hover:not(:has(:checked)) {
+  background: var(--panel);
+}
+.about {
+  max-width: 54rem;
+  margin-inline: auto;
+  line-height: 1.6;
+  padding-block: calc(var(--gap) * 1.5);
+}
+.about h2 {
+  font-size: 1.12rem;
+}
+.about > small {
+  color: var(--secondary);
+  font-variant-numeric: tabular-nums;
 }

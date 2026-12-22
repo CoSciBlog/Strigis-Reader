@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.1.0-beta.14 (private prerelease)
+
+- Navigate directly to pages, settings, libraries and collections with **Quick jump** or Ctrl+K. Search ignores case and diacritics.
+- Refresh the visual hierarchy, typography, spacing and interaction states across the app. Preserve the owl, landscape, reading preferences and custom accent.
+- Continue the latest book from Home with a visible progress meter. Jump directly from each shelf heading to its destination.
+- Show reading progress and finished titles in all four library layouts. Keep active filters visible and individually removable. Use two toolbar rows on typical phone widths.
+
 ## 0.1.0-beta.13 (private prerelease)
 
 - Choose a sync path with the folder browser. Sync selected data across all libraries on app and reading events. Schema 13 pauses previous accounts for review. Keep manual sync, network controls and individual category choices.

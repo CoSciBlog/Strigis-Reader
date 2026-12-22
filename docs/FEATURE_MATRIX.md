@@ -6,7 +6,9 @@
 | [App updates](../README.md#check-for-updates) | Manual GitHub checks and cancellable verified downloads | Windows x64 setup or portable, Android ARM64 signed release APK. Private access requires a token for in-app requests. Manual installation |
 | Android 11+ | ARM64 packages | API 36 x86_64 emulator exercised. Physical ARM64 validation pending |
 | Branding | Implemented | Original logo in About, owl variation, icons and splash assets |
-| Home and quick resume | Implemented | Recent additions, favorites, recently opened titles and session count. Home and the floating book button resume the latest available active book across libraries using its saved file and position |
+| Shelf controls | Implemented | Individually removable filter chips and reading indicators in grid, gallery and list views. Positions remain stored when marked unread |
+| Home and quick resume | Implemented | Direct shelf links, a progress meter, recent additions, favorites, recently opened titles and session count. Home and the floating book button resume the latest available active book across libraries using its saved file and position |
+| Quick jump | Implemented | Ctrl+K or the header button. Localized page and settings names plus local library and collection summaries. No book contents or network searches |
 | Navigation | Implemented | The Strigis logo links to Home in both the expanded sidebar and the icon rail. Desktop and tablet layouts remember separate choices. Phones have a dismissible side drawer and bottom shortcuts. Settings list and detail panes |
 | Phones, tablets and foldables | Responsive layout | Portrait and landscape browser tests, physical hinge and device testing pending |
 | Internationalization | Implemented | Automatic, German and English, fallback, localized dates, numbers and duration plurals |

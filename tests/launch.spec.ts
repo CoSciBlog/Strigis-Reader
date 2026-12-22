@@ -197,3 +197,32 @@ test("all settings sections can be reached and deferred controls are labeled", a
     }
   }
 });
+
+test("quick jump supports keyboard navigation, recovery and direct settings links", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Browse libraries" }).click();
+  await expect(page).toHaveURL(/#libraries$/);
+  const trigger = page.getByRole("button", { name: "Quick jump" });
+  await trigger.click();
+  const dialog = page.getByRole("dialog", { name: "Quick jump" });
+  const input = dialog.getByRole("combobox");
+  await expect(input).toBeFocused();
+  await input.press("ArrowDown");
+  await expect(dialog.getByRole("option", { selected: true })).toContainText("Libraries");
+  await input.fill("no-result-here");
+  await expect(dialog.getByRole("status")).toHaveText("No matching destinations.");
+  await input.press("Escape");
+  await expect(trigger).toBeFocused();
+  await page.keyboard.press("Control+k");
+  await expect(input).toHaveValue("");
+  await input.fill("appearance");
+  await expect(dialog.getByRole("option", { selected: true })).toBeVisible();
+  await expect(dialog.getByRole("option", { selected: true })).toContainText("Appearance");
+  await capture(page, "jump");
+  await input.press("Enter");
+  await expect(page).toHaveURL(/#settings\/appearance$/);
+  await expect(dialog).not.toBeVisible();
+  await expect(page.getByRole("radio", { name: "System" })).toBeChecked();
+});

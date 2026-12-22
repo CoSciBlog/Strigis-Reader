@@ -23,7 +23,8 @@
   padding: clamp(0.85rem, 2vw, 1.35rem);
 }
 .tools .heading {
-  background: var(--selected);
+  background: var(--panel);
+  border: 1px solid var(--line);
   border-radius: var(--large);
   align-items: center;
   grid-template-columns: auto minmax(0, 1fr);
@@ -75,7 +76,7 @@
 }
 .tools .tabs button,
 .tools .quiet {
-  border-radius: 2rem;
+  border-radius: var(--radius);
   padding-inline: 1rem;
 }
 .tools .tabs [aria-pressed="true"],

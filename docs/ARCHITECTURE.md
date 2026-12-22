@@ -147,3 +147,9 @@ The package must match Strigis-Reader-{version}- followed by windows-x64-setup.e
 Before transfer Rust rechecks the offer and digest. The numeric asset ID comes from the fixed HTTPS API. A single HTTPS redirect to an approved GitHub asset host drops the credential. One worker streams at most 512 MiB into temporary storage with byte progress and cooperative cancellation between reads. Size and SHA-256 must match before the Windows save dialog or Android document picker. Windows never overwrites an existing file. Checksums supplied by GitHub cannot protect against a compromised publisher account.
 
 Package versions are projected from [release.json](../release.json). The frontend reads the synchronized package and Android code. The Rust build script embeds Git revision and build epoch. The tag job validates the annotated ref and checkout. Packaging creates a local manifest, a dependency inventory, a source and notices ZIP and checksums. Registry data remains plain text in About. [Distribution procedure](RELEASING.md).
+
+## Shared interface conventions
+
+Use the tokens in `src/tokens.css` for foreground, secondary text, background, surface, panel, selected state, radius, elevation, density, focus and motion. The theme derives the primary foreground from the saved accent and checks it against every app surface. Use surface text on filled primary controls. The reading page has independent typography and color settings.
+
+Use primary actions for the next step, outlined actions for alternatives and menus for secondary book or folder operations. Keep accessible names when hiding button text on compact layouts. The global Quick jump dialog uses the current navigation registry and the shared directory store. It does not open over another dialog or start network scans. The shelf query includes status and last position without fetching covers or opening files.

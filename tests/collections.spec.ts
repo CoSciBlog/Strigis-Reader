@@ -301,3 +301,13 @@ test("folder menu adds a complete subtree once to a flat collection in all layou
   await expect(main.locator(".folder-list")).toHaveCount(0);
   await expect(button("Eiszeit")).toHaveCount(0);
 });
+
+test("German quick jump finds a local library without umlauts", async ({ page }) => {
+  await page.goto("/#collections");
+  await expect(page.getByRole("heading", { name: "Noch keine Sammlungen" })).toBeVisible();
+  await page.getByRole("button", { name: "Schnellzugriff" }).click();
+  const dialog = page.getByRole("dialog", { name: "Schnellzugriff" });
+  await dialog.getByRole("combobox").fill("sachbucher");
+  await dialog.getByRole("option", { name: /Sachbücher/ }).click();
+  await expect(page).toHaveURL(/#libraries\/l1$/);
+});

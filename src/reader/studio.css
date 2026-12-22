@@ -68,7 +68,7 @@
   flex: 1;
 }
 .studio .switches button {
-  border-radius: 2rem;
+  border-radius: var(--radius);
   font-size: 0.86rem;
   padding: 0.42rem 0.75rem;
   min-height: 38px;
@@ -76,7 +76,7 @@
 .studio .switches button[aria-pressed="true"],
 .reader .play {
   background: var(--primary);
-  color: var(--banner-ink);
+  color: var(--surface);
 }
 .studio summary {
   cursor: pointer;

@@ -28,6 +28,8 @@ test("use the catalog, switch files and edit metadata", async ({ page }) => {
       author: i % 2 ? "Lea Witt" : "Robin Hart",
       tags: ["Nature"],
       favorite: Number(!i),
+      progress: i === 0 ? 0.42 : null,
+      status: i === 1 ? "finished" : null,
       series: i % 3 ? "" : "Field notes",
       number: i ? String(i) : "1",
       collections: [],
@@ -117,7 +119,18 @@ test("use the catalog, switch files and edit metadata", async ({ page }) => {
         path: `${process.env.STRIGIS_SCREENSHOTS}/library-${test.info().project.name}-${name}.png`,
       });
   };
+  await expect(
+    page.getByRole("button", { name: "A Map of Winter", exact: true }),
+  ).toHaveAccessibleDescription(/42%/);
+  await expect(page.locator(".shelf-progress")).toHaveCount(2);
   await capture("grid");
+  const filters = page.getByRole("button", { name: "Filters", exact: true });
+  await filters.click();
+  await page.getByRole("combobox", { name: "All formats" }).selectOption("PDF");
+  await filters.click();
+  await expect(page.locator("article")).toHaveCount(1);
+  await page.getByRole("button", { name: "Remove filter · PDF" }).click();
+  await expect(page.locator("article")).toHaveCount(12);
   await search.fill("winter");
   await expect(page.locator("article")).toHaveCount(1);
   const actions = page.getByRole("button", { name: "Actions for A Map of Winter" });

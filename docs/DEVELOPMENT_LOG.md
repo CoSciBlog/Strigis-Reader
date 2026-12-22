@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-23 · Navigation and reading interface
+
+Updated shared surfaces, typography, density, interaction states and custom accent contrast. Home prioritizes the current book. Quick jump searches translated pages, settings and local directory summaries, with keyboard selection, dialog focus management and diacritic matching. The library shows removable filters and reads position and status through one left join in the existing shelf query. Marking a title unread hides the indicator without resetting the saved position. The reader keeps its independent page themes.
+
 ## 2026-12-22 · Beta.13 release verification
 
 Build 21 packages the app-wide sync changes and library navigation improvements. All 75 Rust tests, 36 unit tests, 128 desktop and phone browser scenarios and seven release checks passed. The portable upgrade and two shutdowns passed with a disposable schema 12 profile. Windows packages and the same-signer Android ARM64 release passed distribution checks. See [the report](stages/beta-13.md) for hashes, fixture corrections and remaining device checks.

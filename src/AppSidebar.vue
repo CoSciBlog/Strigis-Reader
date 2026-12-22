@@ -63,6 +63,9 @@ watch(
     <div id="sidebar-links">
       <template v-for="id in pageOrder" :key="id">
         <hr v-if="id === 'catalogs'">
+        <span class="nav-label" v-if="expanded && (id === 'home' || id === 'catalogs')">{{
+          t(id === "home" ? "jump.reading" : "jump.services")
+        }}</span>
         <div v-if="id === 'settings'" class="spacer"></div>
         <template v-if="id === 'collections' && expanded && native">
           <div class="collection-nav">
