@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-22 · Private distribution · 0.1.0-beta.12
+
+Built online network cover previews from `2e9d6489b0c0` on `codex/release-0.1.0-beta.12`. All 118 Edge scenarios passed on a serial rerun. All 33 Vitest, 71 Rust and seven packaging tests passed. Verified both Windows packages, the ARM64 APK with version code 20 and the beta.11 signing certificate, and the local Android App Bundle. The [release report](stages/beta-12.md) records package checksums and test limitations.
+
 ## 2026-12-22 · Network cover previews
 
 Added visible-only cover loading for online books with a two-request queue and native thumbnail caching. Companion images, Nextcloud previews and bounded EPUB or CBZ reads use the existing network credentials. A refreshed file revision invalidates generated previews for unopened books. No schema or dependency changes. See the [verification report](stages/network-covers.md).
