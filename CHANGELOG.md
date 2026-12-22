@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Show a reading progress bar in book details with the latest saved percentage and a separate furthest position after backtracking.
 - Keep the Strigis logo visible as a Home link above the expand button in the collapsed sidebar.
 
 ## 0.1.0-beta.8 (local)

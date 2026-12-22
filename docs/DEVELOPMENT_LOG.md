@@ -1,5 +1,11 @@
 # Development log
 
+## 2026-12-22 · Reading progress in book details
+
+Book details show a labeled progress bar below the reading status for books with reading activity. The bar follows the last saved position. A higher furthest position remains visible separately. Marking a book unread hides the bar without discarding its position. Confirming a reset clears it. The change uses existing reading data and translations.
+
+Biome, vue-tsc, Vite, 30 Vitest tests and four focused Edge cases passed. Tests covered English and German book details, backtracking, status changes, cancellation and reset in desktop and phone layouts. The existing beta.8 packages predate this change.
+
 ## 2026-12-22 · Collapsed sidebar logo
 
 The icon rail retains the original Home link and centers its logo above the expand button. Only the app name is hidden. Biome, vue-tsc, Vite, 30 Vitest tests and 10 Edge sidebar and collection cases passed. This frontend change follows the local beta.8 packages.

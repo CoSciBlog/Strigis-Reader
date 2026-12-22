@@ -168,6 +168,23 @@ test("German provider switching, error handling, FTP consent and the system fold
   await expect(sheet.getByText("SMB", { exact: true }).first()).toBeVisible();
 });
 
+test("German book details show the saved reading position for a cached title", async ({
+  page,
+}, info) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, "language", { value: "de-DE" }));
+  await page.goto("/?cached#libraries/lib/shore");
+  const details = page.getByRole("dialog", { name: "Shore" });
+  const bar = details.getByRole("progressbar", { name: "Lesefortschritt" });
+  await expect(bar).toBeInViewport();
+  await expect(bar).toHaveJSProperty("value", 0.8);
+  await expect(details.getByText("Lesefortschritt 80 %")).toBeVisible();
+  await expect(details.getByText(/Am weitesten/)).toHaveCount(0);
+  if (process.env.STRIGIS_SCREENSHOTS)
+    await page.screenshot({
+      path: `${process.env.STRIGIS_SCREENSHOTS}/progress-${info.project.name}.png`,
+    });
+});
+
 test("marking a cached book Finished updates availability without closing its details", async ({
   page,
 }) => {

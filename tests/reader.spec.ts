@@ -613,13 +613,22 @@ test("fixed pages offer bookmarks, progress reset requires confirmation", async 
   await expect(button(page, "Highlight")).toHaveCount(0);
   await button(page, "Back to book details").click();
   const status = page.getByRole("combobox", { name: "Reading status" });
+  const bar = page.getByRole("progressbar", { name: "Reading progress" });
+  await expect(bar).toHaveJSProperty("value", 0.4);
+  await expect(bar).toHaveAttribute("aria-valuetext", "40%");
+  await expect(page.getByText("Furthest 70%")).toBeVisible();
+  await status.selectOption("unread");
+  await expect(bar).toHaveCount(0);
   await status.selectOption("rereading");
+  await expect(bar).toBeVisible();
   await button(page, "Reset progress").click();
   await button(page, "Cancel").click();
   await expect(status).toHaveValue("rereading");
+  await expect(bar).toHaveJSProperty("value", 0.4);
   await button(page, "Reset progress").click();
   await button(page, "Confirm reset").click();
   await expect(status).toHaveValue("unread");
+  await expect(bar).toHaveCount(0);
 });
 
 test("changed annotation stays available without painting unrelated text", async ({ page }) => {

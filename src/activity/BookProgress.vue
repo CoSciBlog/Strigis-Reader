@@ -45,10 +45,26 @@ onMounted(() => update());
         </select>
       </label>
       <template v-if="progress">
-        <p>
-          {{ t("journal.latest") }} {{ percent(progress.latest) }} · {{ t("journal.furthest") }}
-          {{ percent(progress.furthest) }}
-        </p>
+        <div
+          v-if="
+            progress.status !== 'unread' &&
+            (progress.lastRead != null || progress.furthest > 0 || progress.latest > 0)
+          "
+          class="reading-progress"
+        >
+          <div class="tools">
+            <strong>{{ t("read.progress") }} {{ percent(progress.latest) }}</strong>
+            <small v-if="progress.furthest > progress.latest">
+              {{ t("journal.furthest") }} {{ percent(progress.furthest) }}
+            </small>
+          </div>
+          <progress
+            :aria-label="t('read.progress')"
+            :aria-valuetext="percent(progress.latest)"
+            :value="progress.latest"
+            max="1"
+          ></progress>
+        </div>
         <small v-if="progress.lastRead">{{
           new Date(progress.lastRead).toLocaleString(locale)
         }}</small>
@@ -66,3 +82,19 @@ onMounted(() => update());
     </div>
   </div>
 </template>
+<style scoped>
+.reading-progress {
+  flex-basis: 100%;
+}
+.reading-progress .tools {
+  justify-content: space-between;
+  gap: 0.1rem 0.5rem;
+}
+.reading-progress small {
+  color: var(--secondary);
+}
+.reading-progress progress {
+  display: block;
+  height: 1rem;
+}
+</style>

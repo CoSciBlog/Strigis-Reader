@@ -35,7 +35,7 @@
 | PDF | Fixed pages | PDF.js, outline labels and searchable text where available. No selection, XFA, annotations or OCR |
 | CBZ | Fixed pages | Natural sorting, JPEG, PNG, GIF and WebP decoded to static pages. No text search or selection |
 | Reader controls | Implemented | Text selection, pagination and font size for reflow. Single, spread, fit, zoom, pan and manga for fixed pages. Both support continuous scroll, direction, contents and jumps |
-| Progress and diagnostics | Implemented | Latest and furthest positions per work tied to files. Five statuses, manual completion, confirmed reset and reader metrics. Host process only, separate WebView processes excluded |
+| Progress and diagnostics | Implemented | Book details show the latest saved position as a bar and percentage, plus the furthest position if higher. Five statuses, manual completion, confirmed reset and reader metrics. Host process only, separate WebView processes excluded |
 | Metadata and artwork | Implemented with limits | Local overrides, offline extraction, bounded thumbnails. See [format limits](stages/03-libraries.md) |
 | Bookmarks and notes | Implemented | All readable formats. Titles, editable text, search, type filters, jumps and confirmed deletion |
 | Highlights and annotations | Reflow only | Four colors, exact quote and section offset. Up to 4,096 UTF-16 units in one section. Inline paint requires CSS Custom Highlight support |
