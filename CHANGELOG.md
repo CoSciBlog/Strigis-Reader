@@ -1,9 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-beta.9 (private prerelease)
 
 - Show a reading progress bar in book details with the latest saved percentage and a separate furthest position after backtracking.
 - Keep the Strigis logo visible as a Home link above the expand button in the collapsed sidebar.
+- Include the collection overview, expandable shortcuts and book picker from the local beta.8 build.
 
 ## 0.1.0-beta.8 (local)
 

@@ -1,8 +1,14 @@
-# Strigis Reader 0.1.0-beta.8 · build 16
+# Strigis Reader 0.1.0-beta.9 · build 17
 
-**Private testing prerelease.** Schema 10 is a forward-only upgrade. Back up your profile before trying this local build.
+**Private testing prerelease.** This update includes all changes since beta.7, including the local beta.8 build. The catalog stays at schema 10. Back up profiles from before beta.6 before upgrading.
 
-## New in beta.8
+## New in beta.9
+
+- Open a book’s details to see the last saved reading position as a progress bar and percentage. After you move back, the furthest position is shown separately. The bar is hidden for unread books and after a confirmed reset.
+- The Strigis logo stays visible above the expand button in the collapsed sidebar. Select it to return Home.
+- The signed Android ARM64 APK uses the same certificate as beta.7 and version code 17.
+
+## Collections from beta.8
 
 - Open Collections for the full list and expand the sidebar to jump to a collection. Create, rename or delete collections from the overview. A library starts without any collections.
 - Right-click a library book, press Shift+F10 or open the book's details to add it to a collection. In a collection, choose **Add books** to search and select several titles at once.
@@ -49,7 +55,7 @@ Verify downloads against SHA256SUMS.txt. The Windows builds are unsigned. The An
 
 Close the app and back up your reading data and originals separately. Installed Windows builds reuse the existing user profile. Extract portable updates to a new directory and move the closed portable Data folder with the app. A change of Windows account, machine, file path or drive can require reauthentication or relinking. Keep the original until you verify the new copy. Removing the portable directory also removes the data inside it.
 
-Beta.6 through beta.8 use schema 10 and backup format v1. Beta.5 and earlier cannot reopen a migrated database. Network connections are device-local. Reconnect them after a restore and retain separate copies of the original files. Android upgrades require the same package and signing identity and an increasing version code. Debug and release keys generally differ. Uninstalling for a key change can erase app-private data and grants.
+Beta.6 through beta.9 use schema 10 and backup format v1. Beta.5 and earlier cannot reopen a migrated database. Network connections are device-local. Reconnect them after a restore and retain separate copies of the original files. Android upgrades require the same package and signing identity and an increasing version code. Debug and release keys generally differ. Uninstalling for a key change can erase app-private data and grants.
 
 ## Limitations and security
 
