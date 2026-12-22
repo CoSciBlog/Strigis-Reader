@@ -140,6 +140,17 @@ pub enum Request {
         library: String,
         name: String,
     },
+    CollectionBooks {
+        library: String,
+        id: String,
+    },
+    Candidates {
+        id: String,
+    },
+    RenameCollection {
+        id: String,
+        name: String,
+    },
     DeleteCollection {
         id: String,
     },
@@ -213,11 +224,10 @@ fn rows(db: &Connection, sql: &str, args: impl rusqlite::Params) -> Result<Value
     Ok(Value::Array(list))
 }
 fn books(db: &Connection, library: &str) -> Result<Value> {
-    let items = rows(db, include_str!("books.sql"), [library])?;
-    let collections = rows(
+    let items = rows(
         db,
-        "SELECT json_object('id',id,'name',name) FROM collections WHERE library=? ORDER BY name",
-        [library],
+        include_str!("books.sql"),
+        params![library, Option::<&str>::None],
     )?;
     // Only opaque IDs, display labels and relative paths cross the webview boundary.
     let roots = rows(
@@ -228,7 +238,7 @@ fn books(db: &Connection, library: &str) -> Result<Value> {
          WHERE s.library=? AND s.directory=1 ORDER BY s.rowid",
         [library],
     )?;
-    Ok(json!({"items":items,"collections":collections,"roots":roots}))
+    Ok(json!({"items":items,"roots":roots}))
 }
 fn valid_name(name: &str) -> Result<&str> {
     let name = name.trim();
@@ -325,6 +335,9 @@ impl Catalog {
                     &db,
                     "SELECT json_object('id',id,'name',name,'recursive',recursive,'copy',copy,'evictFinished',evict_finished,
                     'bookCount',(SELECT count(*) FROM books b WHERE b.library=l.id),
+                    'collections',json((SELECT json_group_array(json_object(
+                     'id',c.id,'name',c.name,'bookCount',(SELECT count(*) FROM members WHERE collection=c.id))
+                     ORDER BY c.name COLLATE NOCASE) FROM collections c WHERE c.library=l.id)),
                     'network',json((SELECT json_group_array(json_object(
                      'id',s.id,'name',rtrim(s.label,'/'),'provider',n.provider))
                      FROM sources s JOIN network_folders n ON n.source=s.id WHERE s.library=l.id)),
@@ -384,6 +397,21 @@ impl Catalog {
                 );
             }
             Books { library } => return books(&db, library),
+            CollectionBooks { library, id } => {
+                return rows(&db, include_str!("books.sql"), params![library, id]);
+            }
+            Candidates { id } => {
+                return rows(&db,
+                    "SELECT json_object('id',b.id,
+                        'title',json_extract(coalesce(m.overrides,f.metadata),'$.title'),
+                        'author',json_extract(coalesce(m.overrides,f.metadata),'$.author'))
+                     FROM collections c JOIN books b ON b.library=c.library
+                     JOIN files f ON f.id=b.preferred LEFT JOIN metadata m ON m.book=b.id
+                     WHERE c.id=? AND NOT EXISTS (
+                         SELECT 1 FROM members WHERE collection=c.id AND book=b.id)
+                     ORDER BY json_extract(coalesce(m.overrides,f.metadata),'$.title') COLLATE NOCASE, b.id",
+                    [id]);
+            }
             Details { book } => {
                 let data:String=db.query_row(
                     "SELECT coalesce(m.overrides,f.metadata) FROM books b JOIN files f ON f.id=b.preferred
@@ -417,6 +445,15 @@ impl Catalog {
             }
             Remove { library } => {
                 db.execute("DELETE FROM libraries WHERE id=?", [library])?;
+            }
+            RenameCollection { id, name } => {
+                if db.execute(
+                    "UPDATE OR IGNORE collections SET name=? WHERE id=?",
+                    params![valid_name(&name)?, id],
+                )? == 0
+                {
+                    return Err(Failure("name"));
+                }
             }
             DeleteCollection { id } => {
                 db.execute("DELETE FROM collections WHERE id=?", [id])?;
@@ -520,15 +557,22 @@ impl Catalog {
                 enabled,
             } => {
                 let tx = db.transaction()?;
+                let mut valid = tx.prepare(
+                    "SELECT EXISTS(SELECT 1 FROM collections c JOIN books b ON b.library=c.library
+                     WHERE c.id=? AND b.id=?)",
+                )?;
                 for book in books {
+                    if !valid.query_row([&collection, &book], |row| row.get::<_, bool>(0))? {
+                        return Err(Failure("membership"));
+                    }
                     let sql = if enabled {
-                        "INSERT OR IGNORE INTO members SELECT c.id,b.id
-                         FROM collections c JOIN books b ON b.library=c.library WHERE c.id=? AND b.id=?"
+                        "INSERT OR IGNORE INTO members VALUES(?,?)"
                     } else {
                         "DELETE FROM members WHERE collection=? AND book=?"
                     };
                     tx.execute(sql, [&collection, &book])?;
                 }
+                drop(valid);
                 tx.commit()?;
             }
             _ => unreachable!(),

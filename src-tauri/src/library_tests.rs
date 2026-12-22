@@ -209,6 +209,83 @@ fn managed_files_and_independent_libraries() {
 }
 
 #[test]
+fn flat_collections_keep_members_when_renamed_and_never_implicitly_include_a_library() {
+    let env = Fixture::new();
+    let request = |r| env.state.handle(&Native, r).unwrap();
+    fs::write(env.dir.path().join("Bücher/Here.txt"), "A").unwrap();
+    fs::write(env.dir.path().join("Bücher/There.txt"), "B").unwrap();
+    env.scan(Mode::Folder);
+    assert_eq!(request(List)[0]["collections"], json!([]));
+    let create = |lib: &str, name: &str| {
+        request(Collection {
+            library: lib.into(),
+            name: name.into(),
+        })
+        .as_str()
+        .unwrap()
+        .to_string()
+    };
+    let id = create(&env.lib, "Read next");
+    let shelf = || {
+        request(CollectionBooks {
+            id: id.clone(),
+            library: env.lib.clone(),
+        })
+    };
+    let candidates = || request(Candidates { id: id.clone() });
+    assert_eq!(shelf(), json!([]));
+    assert_eq!(candidates().as_array().unwrap().len(), 2);
+    let book = candidates()[0]["id"].as_str().unwrap().to_owned();
+    let assign = |books, enabled| Assign {
+        books,
+        collection: id.clone(),
+        enabled,
+    };
+    assert!(
+        env.state
+            .handle(&Native, assign(vec![book.clone(), "missing".into()], true))
+            .is_err()
+    );
+    assert_eq!(shelf(), json!([]));
+    request(assign(vec![book.clone(), book.clone()], true));
+    assert_eq!(candidates().as_array().unwrap().len(), 1);
+    create(&env.lib, "Z");
+    let rename = |name: &str| RenameCollection {
+        id: id.clone(),
+        name: name.into(),
+    };
+    assert!(env.state.handle(&Native, rename("Z")).is_err());
+    assert!(env.state.handle(&Native, rename(" ")).is_err());
+    request(rename("  A  "));
+    assert_eq!(
+        request(List)[0]["collections"][0],
+        json!({"id":id,"name":"A","bookCount":1})
+    );
+    assert_eq!(shelf()[0]["id"], book);
+    let other = request(Create { name: "New".into() });
+    let other_id = create(other.as_str().unwrap(), "A");
+    assert!(
+        env.state
+            .handle(
+                &Native,
+                Assign {
+                    books: vec![book.clone()],
+                    collection: other_id.clone(),
+                    enabled: true
+                }
+            )
+            .is_err()
+    );
+    assert_eq!(request(Candidates { id: other_id }), json!([]));
+    request(assign(vec![book.clone()], false));
+    assert_eq!(shelf(), json!([]));
+    request(assign(vec![book], true));
+    request(DeleteCollection { id });
+    assert_eq!(env.books().as_array().unwrap().len(), 2);
+    assert_eq!(env.books()[0]["collections"], json!([]));
+}
+
+#[test]
 fn grouping_manual_metadata_and_batch_operations() {
     let env = Fixture::new();
     let dir = env.dir.path().join("Bücher");

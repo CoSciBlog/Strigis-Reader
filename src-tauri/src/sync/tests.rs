@@ -492,7 +492,7 @@ fn profile_library_and_queue() -> Result<()> {
         let t = Instant::now();
         let mut stmt = tx.prepare(include_str!("../books.sql")).db()?;
         let count = stmt
-            .query_map([name], |r| r.get::<_, String>(0))
+            .query_map([Some(name), None], |r| r.get::<_, String>(0))
             .db()?
             .map(|r| serde_json::from_str::<Value>(&r.unwrap()).unwrap())
             .collect::<Vec<_>>()

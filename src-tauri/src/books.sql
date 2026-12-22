@@ -20,4 +20,6 @@ SELECT json_object(
 )
 FROM books b JOIN files f ON f.id=b.preferred
 LEFT JOIN favorites fav ON fav.book=b.id LEFT JOIN metadata m ON m.book=b.id
-WHERE b.library=? ORDER BY b.rowid DESC
+WHERE b.library=?1
+ AND (?2 IS NULL OR b.id IN (SELECT book FROM members WHERE collection=?2))
+ORDER BY b.rowid DESC
