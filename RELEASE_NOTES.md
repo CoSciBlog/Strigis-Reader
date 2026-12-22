@@ -1,8 +1,13 @@
-# Strigis Reader 0.1.0-beta.5 · build 13
+# Strigis Reader 0.1.0-beta.6 · build 14
 
-**Private testing prerelease.** Schema 9 is a forward-only upgrade from beta.4. Back up your profile before trying this local build.
+**Private testing prerelease.** Schema 10 is a forward-only upgrade. Back up your profile before trying this local build.
 
-## New in beta.5
+## New in beta.6
+
+- Browse local and network sources by folder. Use the path to jump to a parent and switch book layouts with the icons. Folder navigation uses the offline catalog and leaves network books on demand.
+- Existing book paths are available immediately. Refresh with subfolders enabled to include empty directories. Back up your profile before upgrading. Beta.5 cannot open the updated catalog.
+
+## Previously in beta.5
 
 - Network folders now list supported files without downloading their contents. The filename is shown until first open, when Strigis validates the download, saves the book for offline use and reads its metadata and cover.
 - Library settings can remove a book's cached copies when you mark it Finished. This is off by default. Opening it again needs access to the source. Reading positions and notes stay in the catalog.

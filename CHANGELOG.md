@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-beta.6 (local)
+
+- Browse local and network folders by source, navigate subfolders and jump back along the folder path. Browse offline without fetching book contents.
+- Switch between grid, cover gallery, compact list and detailed list with labeled icon buttons in any folder.
+- Schema 10 stores directory listings, including empty folders, on this device. Back up the profile before upgrading.
+
 ## 0.1.0-beta.5 (local)
 
 - Index network folder listings without fetching book contents. Download and validate a book at first open, cache it for offline use and show its availability in the library.
