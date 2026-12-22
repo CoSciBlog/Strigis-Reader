@@ -138,6 +138,7 @@ watch(
   <AppSidebar
     v-if="layout !== 'phone'"
     :page="route.page"
+    :hash="route.hash"
     :expanded="prefs.sidebar[layout]"
     @toggle="toggleSidebar"
   />
@@ -153,6 +154,7 @@ watch(
   >
     <AppSidebar
       :page="route.page"
+      :hash="route.hash"
       expanded
       drawer
       @toggle="menu?.close()"

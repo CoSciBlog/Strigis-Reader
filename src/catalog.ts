@@ -3,7 +3,11 @@ export interface Named {
   id: string;
   name: string;
 }
+export interface Collection extends Named {
+  bookCount: number;
+}
 export interface Library extends Named {
+  collections?: Collection[];
   bookCount?: number;
   copy: number;
   recursive: number;
@@ -69,10 +73,10 @@ export interface Book
   collections: string[];
   files: Edition[];
 }
+export type Candidate = Pick<Book, "id" | "title" | "author">;
 export interface Results {
   roots?: FolderRoot[];
   items: Book[];
-  collections: Named[];
 }
 export interface ResumeBook {
   id: string;
@@ -107,6 +111,9 @@ export type Action =
   | { op: "disconnectNetwork"; library: string; source: string }
   | { op: "create"; name: string }
   | { op: "rename"; library: string; name: string }
+  | { op: "renameCollection"; id: string; name: string }
+  | { op: "collectionBooks"; library: string; id: string }
+  | { op: "candidates"; id: string }
   | { op: "collection"; name: string; library: string }
   | { op: "remove" | "books"; library: string }
   | { op: "deleteCollection" | "image"; id: string }

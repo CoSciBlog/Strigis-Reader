@@ -1,0 +1,198 @@
+import { expect, test } from "@playwright/test";
+import type { Action, Book, Library } from "../src/catalog";
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "language", { value: "de-DE" });
+    const libraries: Library[] = [
+      { id: "l1", name: "Sachbücher", bookCount: 0, recursive: 1, copy: 0, collections: [] },
+      { id: "l2", name: "Romane", bookCount: 4, recursive: 1, copy: 0, collections: [] },
+    ];
+    const items: Book[] = ["Seewind", "Waldwege", "Sommernacht", "Eiszeit"].map((title, i) => ({
+      id: String(i),
+      title,
+      author: i === 1 ? "Lea Witt" : "Robin Hart",
+      added: 100,
+      cover: null,
+      language: "de",
+      series: "",
+      number: "",
+      favorite: 0,
+      tags: [],
+      preferred: "txt",
+      collections: [],
+      files: [
+        {
+          id: "txt",
+          format: "TXT",
+          size: 9,
+          locations: [{ name: `${title}.txt`, folder: "Archiv/Bücher/", managed: 0, missing: 0 }],
+        },
+      ],
+    }));
+    const rows = libraries[1]?.collections ?? [];
+    const members = (id: string) => items.filter((b) => b.collections.includes(id));
+    Object.assign(window, {
+      isTauri: true,
+      __TAURI_INTERNALS__: {
+        async invoke(cmd: string, { request: r }: { request: Action }) {
+          if (cmd !== "library") return null;
+          switch (r.op) {
+            case "list":
+              if (location.search.includes("existing") && !rows.length)
+                rows.push({ id: "old", name: "Leseliste", bookCount: 0 });
+              for (const row of rows) row.bookCount = members(row.id).length;
+              return structuredClone(libraries);
+            case "status":
+              return { busy: false };
+            case "books":
+              document.body.dataset.shelf = r.library;
+              return { items: r.library === "l2" ? structuredClone(items) : [] };
+            case "details":
+              return { ...items[Number(r.book)], tags: "" };
+            case "collection":
+              if (r.library !== "l2") throw "membership";
+              if (rows.some((c) => c.name === r.name)) throw "name";
+              rows.push({ id: "new", name: r.name, bookCount: 0 });
+              return "new";
+            case "renameCollection": {
+              const row = rows.find((c) => c.id === r.id);
+              if (row) row.name = r.name;
+              return;
+            }
+            case "deleteCollection":
+              rows.splice(
+                rows.findIndex((c) => c.id === r.id),
+                1,
+              );
+              return;
+            case "collectionBooks":
+              if (r.library !== "l2") throw "membership";
+              return structuredClone(members(r.id));
+            case "assign":
+              for (const b of items.filter((b) => r.books.includes(b.id))) {
+                b.collections = b.collections.filter((id) => id !== r.collection);
+                if (r.enabled) b.collections.push(r.collection);
+              }
+              return;
+            case "candidates":
+              return items
+                .filter((b) => !b.collections.includes(r.id))
+                .map(({ id, title, author }) => ({ id, title, author }));
+            default:
+              return null;
+          }
+        },
+      },
+    });
+  });
+});
+
+test("collections start empty, manage names, navigate from the drawer and pick only nonmembers", async ({
+  page,
+}, info) => {
+  const main = page.getByRole("main");
+  const modal = page.getByRole("dialog");
+  const button = (name: string) => main.getByRole("button", { name, exact: true });
+  const capture = async (name: string) => {
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    if (process.env.STRIGIS_SCREENSHOTS)
+      await page.screenshot({
+        path: `${process.env.STRIGIS_SCREENSHOTS}/collections-${info.project.name}-${name}.png`,
+        animations: "disabled",
+      });
+  };
+  await page.goto("/#collections");
+  await expect(main.getByRole("heading", { name: "Noch keine Sammlungen" })).toBeVisible();
+  await expect(page.locator("body")).not.toHaveAttribute("data-shelf", /.+/);
+  await expect(main.locator("article")).toHaveCount(0);
+  await button("Neue Sammlung").click();
+  await modal.getByRole("combobox").selectOption("l2");
+  await modal.getByRole("textbox").fill("Reise");
+  await modal.getByRole("button", { name: "Neue Sammlung" }).click();
+  await button("Sammlung umbenennen").click();
+  await modal.getByRole("textbox").fill("Urlaubslektüre");
+  await modal.getByRole("button", { name: "Sammlung umbenennen" }).click();
+  await expect(main.getByRole("link", { name: /Urlaubslektüre/ })).toContainText("Romane");
+  await capture("overview");
+  if (info.project.name === "phone")
+    await page.getByRole("button", { name: "Mehr", exact: true }).click();
+  const toggle = page.getByRole("button", { name: /Sammlungen ein-/ });
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await toggle.click();
+  const link = page.locator("#collection-links a").filter({ hasText: "Urlaubslektüre" });
+  await expect(link).toBeHidden();
+  await toggle.click();
+  await link.click();
+  await expect(main.getByText(/Diese Sammlung ist leer/)).toBeVisible();
+  await button("Filter").click();
+  await expect(main.getByRole("combobox", { name: "Alle Ordner" })).toHaveCount(0);
+  await expect(main.locator(".folder-toggle, .folder-path, .folder-list")).toHaveCount(0);
+  await expect(button("Neue Sammlung")).toHaveCount(0);
+  await button("Filter").click();
+  await button("Bücher hinzufügen").click();
+  await expect(modal.getByRole("checkbox")).toHaveCount(4);
+  await modal.getByRole("checkbox", { name: /Sommernacht/ }).check();
+  await capture("picker");
+  const count = modal.getByText("1 ausgewählt", { exact: true });
+  expect(
+    await count.evaluate(
+      (el) => el.clientHeight <= parseFloat(getComputedStyle(el).lineHeight) + 1,
+    ),
+  ).toBe(true);
+  await modal.getByRole("searchbox").fill("witt");
+  await expect(modal.getByRole("checkbox")).toHaveCount(1);
+  await modal.getByRole("checkbox").check();
+  await modal.getByRole("button", { name: "Bücher hinzufügen" }).click();
+  await expect(main.locator("article")).toHaveCount(2);
+  await expect(button("Seewind")).toHaveCount(0);
+  await capture("members");
+  await button("Bücher hinzufügen").click();
+  await expect(modal.getByRole("checkbox")).toHaveCount(2);
+  await page.keyboard.press("Escape");
+  await main.getByRole("checkbox", { name: "Waldwege auswählen" }).check();
+  await button("Aus Sammlung entfernen").click();
+  await expect(main.locator("article")).toHaveCount(1);
+  await main.getByRole("link", { name: "Alle Sammlungen" }).click();
+  await expect(main.locator(".library-overview")).toContainText("1 Buch");
+  await button("Sammlung löschen").click();
+  await expect(modal).toContainText("Urlaubslektüre");
+  await modal.getByRole("button", { name: "Sammlung löschen" }).click();
+  await expect(main.locator(".library-overview")).toHaveCount(0);
+  await page.evaluate(() => {
+    location.hash = "collections/new";
+  });
+  await expect(main.getByText("Diese Sammlung ist nicht mehr verfügbar.")).toBeVisible();
+  await expect(page.locator("body")).not.toHaveAttribute("data-shelf", /.+/);
+});
+
+test("right-click, keyboard and touch details add library books to an existing collection", async ({
+  page,
+}) => {
+  await page.goto("/?existing#libraries/l2");
+  const main = page.getByRole("main");
+  const byTitle = (name: string) => main.getByRole("button", { name, exact: true });
+  await byTitle("Filter").click();
+  await expect(byTitle("Neue Sammlung")).toHaveCount(0);
+  const target = page.getByRole("dialog", { name: "Zur Sammlung hinzufügen" });
+  await byTitle("Seewind").click({ button: "right" });
+  await expect(target).toContainText("Seewind");
+  await target.getByRole("button", { name: "Leseliste" }).click();
+  await expect(target).toHaveCount(0);
+  await byTitle("Seewind").press("Shift+F10");
+  await expect(target.getByRole("button", { name: /Leseliste/ })).toBeDisabled();
+  await page.keyboard.press("Escape");
+  await byTitle("Eiszeit").click();
+  const details = page.getByRole("dialog", { name: "Eiszeit" });
+  await details.getByRole("button", { name: "Zur Sammlung hinzufügen" }).click();
+  await target.getByRole("button", { name: "Leseliste" }).click();
+  await expect(details.getByRole("status")).toContainText("hinzugefügt");
+  await details.getByRole("button", { name: "Schließen", exact: true }).click();
+  await main.getByRole("link", { name: "Sammlung öffnen" }).click();
+  await expect(main.locator("article")).toHaveCount(2);
+  await expect(byTitle("Seewind")).toBeVisible();
+  await expect(byTitle("Eiszeit")).toBeVisible();
+  await expect(main.getByRole("searchbox")).toHaveValue("");
+});

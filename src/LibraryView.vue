@@ -23,6 +23,7 @@ import { computed, nextTick, onMounted, onUnmounted, reactive, ref, shallowRef, 
 import { useI18n } from "vue-i18n";
 import BookProgress from "./activity/BookProgress.vue";
 import BookCover from "./BookCover.vue";
+import CollectionOverview from "./CollectionOverview.vue";
 import {
   type Action,
   type Book,
@@ -31,7 +32,6 @@ import {
   fields,
   folders,
   formats,
-  type Library,
   type Metadata,
   missing,
   type Named,
@@ -40,8 +40,10 @@ import {
   type Results,
   selectBooks,
 } from "./catalog";
+import { useDirectory } from "./directory";
 import { folderLevel } from "./folders";
 import LibraryOverview from "./LibraryOverview.vue";
+import MembershipDialog from "./MembershipDialog.vue";
 import ReaderView from "./reader/ReaderView.vue";
 import { useCloud } from "./sync/cloud";
 import "./library.css";
@@ -56,13 +58,21 @@ const { t, locale, te } = useI18n();
 const [, requested, targetBook, routeAction, targetFile] = location.hash
   .replace(/^#\/?/, "")
   .split("/");
-const overview = props.area === "libraries" && !requested;
+const inCollections = props.area === "collections";
+const overview = (props.area === "libraries" || inCollections) && !requested;
+const directory = useDirectory();
+const collection = computed(() =>
+  inCollections ? directory.collections.find((c) => c.id === requested) : undefined,
+);
+const membership = shallowRef<{ book: Book } | { collection: Named }>();
+const owner = ref("");
+const updatedCollection = ref<Named>();
 const loaded = ref(false);
-const libraries = ref<Library[]>([]);
-const editing = ref<Library>();
+const libraries = computed(() => directory.libraries);
+const editing = ref<Named>();
 const library = ref("");
 const current = computed(() => libraries.value.find((item) => item.id === library.value));
-const collections = ref<Named[]>([]);
+const collections = computed(() => current.value?.collections ?? []);
 const books = shallowRef<Book[]>([]);
 const selected = ref<string[]>([]);
 const assign = ref("");
@@ -87,7 +97,9 @@ const extraFields = [
 ] as const;
 const edit = ref(false);
 const modal = ref<HTMLDialogElement>();
-const intent = ref<"create" | "rename" | "collection" | "remove" | "deleteCollection">("create");
+const intent = ref<
+  "create" | "rename" | "collection" | "remove" | "renameCollection" | "deleteCollection"
+>("create");
 const name = ref("");
 const filters = reactive({
   search: "",
@@ -105,7 +117,7 @@ const roots = shallowRef<FolderRoot[]>([]);
 const byFolder = ref(false);
 const path = ref<string[]>([]);
 const trail = ref<HTMLElement>();
-const more = ref(props.area === "collections");
+const more = ref(false);
 const busy = ref(false);
 const problem = ref("");
 const progress = ref<Progress>();
@@ -139,7 +151,7 @@ const unique = (values: string[]) =>
     new Intl.Collator(locale.value, { numeric: true }).compare,
   );
 const options = computed(() => ({
-  folder: unique(books.value.flatMap(folders)),
+  folder: inCollections ? [] : unique(books.value.flatMap(folders)),
   format: unique(books.value.flatMap((b) => b.files.map((f) => f.format))),
   series: unique(books.value.map((b) => b.series)),
   tag: unique(books.value.flatMap((b) => b.tags)),
@@ -198,7 +210,16 @@ watch(filters, () => {
   page.value = 0;
   selected.value = [];
 });
-function show(action: typeof intent.value, item?: Library) {
+function chooseCollection(item: Book, event?: Event) {
+  if (inCollections) return;
+  event?.preventDefault();
+  if (busy.value) return;
+  updatedCollection.value = undefined;
+  problem.value = "";
+  membership.value = { book: item };
+}
+function show(action: typeof intent.value, item?: Named) {
+  if (action === "collection") owner.value = libraries.value[0]?.id ?? "";
   editing.value = item;
   problem.value = "";
   intent.value = action;
@@ -209,28 +230,40 @@ function error(e: unknown) {
   const key = `shelf.errors.${String(e)}`;
   problem.value = t(te(key) ? key : "shelf.errors.io");
 }
-async function load(id = library.value) {
-  const data = await catalog<Library[]>({ op: "list" });
-  libraries.value = data;
-  loaded.value = true;
-  if (overview) return;
-  const next =
-    data.find((l) => l.id === id)?.id ?? (props.area === "libraries" ? "" : (data[0]?.id ?? ""));
+async function load(id = library.value, reusePending = false) {
+  const data = await directory.refresh(reusePending);
+  if (overview) {
+    loaded.value = true;
+    return;
+  }
+  const next = inCollections
+    ? (collection.value?.library ?? "")
+    : (data.find((l) => l.id === id)?.id ??
+      (props.area === "libraries" ? "" : (data[0]?.id ?? "")));
   if (next !== library.value) {
     clear();
     navigate([]);
     progress.value = undefined;
     selected.value = [];
     assign.value = "";
+    updatedCollection.value = undefined;
   }
   library.value = next;
-  const results = next
-    ? await catalog<Results>({ op: "books", library: next })
-    : { items: [], collections: [] };
+  const results: Results = !next
+    ? { items: [] }
+    : collection.value
+      ? {
+          items: await catalog<Book[]>({
+            op: "collectionBooks",
+            library: next,
+            id: collection.value.id,
+          }),
+        }
+      : await catalog<Results>({ op: "books", library: next });
   roots.value = results.roots ?? [];
   if (path.value.length && !roots.value.some((root) => root.id === path.value[0])) navigate([]);
   books.value = results.items;
-  collections.value = results.collections;
+  loaded.value = true;
   if (!collections.value.some((c) => c.id === assign.value))
     assign.value = collections.value[0]?.id ?? "";
   page.value = Math.min(page.value, Math.max(0, Math.ceil(entries.value / count) - 1));
@@ -251,12 +284,6 @@ async function run(action: Action) {
       stop();
       progress.value = result as Progress;
     }
-    if (action.op === "collection") {
-      filters.collection = result as string;
-      assign.value = filters.collection;
-      more.value = true;
-    }
-    if (action.op === "deleteCollection") filters.collection = "";
     if (action.op === "disconnectNetwork" || action.op === "remove") progress.value = undefined;
     await load();
     if (scanning || action.op === "remove" || action.op === "disconnectNetwork")
@@ -267,6 +294,13 @@ async function run(action: Action) {
       details.value?.scrollTo(0, 0);
     }
     if (action.op === "assign" || action.op === "favorite") selected.value = [];
+    if (action.op === "assign") {
+      membership.value = undefined;
+      updatedCollection.value =
+        action.enabled && !inCollections
+          ? collections.value.find((c) => c.id === action.collection)
+          : undefined;
+    }
     modal.value?.close();
   } catch (e) {
     error(e);
@@ -289,9 +323,13 @@ function confirm() {
       if (editing.value) return run({ op: "remove", library: editing.value.id });
       return;
     case "collection":
-      return run({ op: "collection", library: library.value, name: name.value });
+      return run({ op: "collection", library: owner.value, name: name.value });
+    case "renameCollection":
+      if (editing.value)
+        return run({ op: "renameCollection", id: editing.value.id, name: name.value });
+      return;
     case "deleteCollection":
-      return run({ op: "deleteCollection", id: filters.collection });
+      if (editing.value) return run({ op: "deleteCollection", id: editing.value.id });
   }
 }
 function stop() {
@@ -368,7 +406,7 @@ function availability(item: Book) {
 onMounted(async () => {
   if (!native) return;
   try {
-    await load(requested);
+    await load(requested, true);
     const item = books.value.find((b) => b.id === targetBook);
     if (item) {
       inspect(item);
@@ -445,8 +483,9 @@ onUnmounted(stop);
         <p v-else-if="progress.failed">{{ t("shelf.errors.io") }}</p>
         <p v-if="progress.invalid">{{ t("shelf.errors.invalid") }}</p>
       </div>
+      <CollectionOverview v-if="inCollections && overview && loaded" :busy="busy" @manage="show" />
       <LibraryOverview
-        v-if="overview && loaded"
+        v-else-if="overview && loaded"
         :libraries="libraries"
         :busy="busy"
         :progress="progress"
@@ -455,12 +494,36 @@ onUnmounted(stop);
         @manage="show"
         @clear="problem = ''"
       />
+      <section v-else-if="loaded && inCollections && !collection" class="welcome panel">
+        <p>{{ t("shelf.unavailableCollection") }}</p>
+        <a class="action" href="#collections">{{ t("shelf.allCollections") }}</a>
+      </section>
       <section v-else-if="loaded && !current" class="welcome panel">
         <p>{{ t(requested ? "shelf.unavailable" : "shelf.intro") }}</p>
         <a class="action" href="#libraries">{{ t("shelf.overview") }}</a>
       </section>
-      <template v-else-if="!overview && current">
-        <div class="tools">
+      <template v-else-if="!overview && loaded && current">
+        <div v-if="collection" class="tools collection-heading">
+          <a class="chip" href="#collections"
+            ><ChevronLeft aria-hidden="true" />{{ t("shelf.allCollections") }}</a
+          >
+          <div class="grow">
+            <h2>{{ collection.name }}</h2>
+            <small>{{ current.name }}</small>
+          </div>
+          <button
+            class="action"
+            type="button"
+            :disabled="busy"
+            @click="
+              problem = '';
+              membership = { collection };
+            "
+          >
+            <Plus aria-hidden="true" />{{ t("shelf.addBooks") }}
+          </button>
+        </div>
+        <div v-else class="tools">
           <a v-if="area === 'libraries'" href="#libraries" class="chip">
             <ChevronLeft aria-hidden="true" />{{ t("shelf.overview") }}
           </a>
@@ -484,6 +547,20 @@ onUnmounted(stop);
             @click="run({ op: 'scan', library, mode: 'refresh' })"
           >
             <RefreshCw />
+          </button>
+        </div>
+        <div class="tools notice panel" v-if="updatedCollection" role="status">
+          <span class="grow">{{ t("shelf.addedTo", { name: updatedCollection.name }) }}</span>
+          <a class="chip" :href="`#collections/${updatedCollection.id}`">{{
+            t("shelf.openCollection")
+          }}</a>
+          <button
+            type="button"
+            class="chip"
+            :aria-label="t('close')"
+            @click="updatedCollection = undefined"
+          >
+            <X aria-hidden="true" />
           </button>
         </div>
         <div class="tools browsing">
@@ -510,6 +587,7 @@ onUnmounted(stop);
           <fieldset class="view-switch" :aria-label="t('shelf.view')">
             <button
               type="button"
+              v-if="!inCollections"
               class="folder-toggle"
               :title="t('shelf.views.folder')"
               :aria-label="t('shelf.views.folder')"
@@ -534,7 +612,7 @@ onUnmounted(stop);
         <div v-if="more" class="tools panel notice">
           <template v-for="(choices, key) in options" :key="key">
             <select
-              v-if="!byFolder || key !== 'folder'"
+              v-if="(!inCollections && !byFolder) || key !== 'folder'"
               v-model="filters[key]"
               :aria-label="t(`shelf.${key}`)"
             >
@@ -546,22 +624,14 @@ onUnmounted(stop);
             ><input type="checkbox" v-model="filters.favorite">{{ t("favorites") }}</label
           >
           <label><input type="checkbox" v-model="filters.lost">{{ t("shelf.lost") }}</label>
-          <select v-model="filters.collection" :aria-label="t('collections')">
+          <select
+            v-if="!inCollections && collections.length"
+            v-model="filters.collection"
+            :aria-label="t('collections')"
+          >
             <option value="">{{ t("shelf.allCollections") }}</option>
             <option v-for="c in collections" :key="c.id" :value="c.id">{{ c.name }}</option>
           </select>
-          <button type="button" class="chip" :disabled="busy" @click="show('collection')">
-            <Plus />{{ t("shelf.collection") }}
-          </button>
-          <button
-            type="button"
-            v-if="filters.collection"
-            class="chip"
-            :disabled="busy"
-            @click="show('deleteCollection')"
-          >
-            {{ t("shelf.deleteCollection") }}
-          </button>
         </div>
         <nav
           v-if="level"
@@ -623,7 +693,18 @@ onUnmounted(stop);
           >
             {{ t("shelf.unstar") }}
           </button>
-          <template v-if="collections.length">
+          <button
+            v-if="collection"
+            class="chip"
+            type="button"
+            :disabled="busy"
+            @click="
+              run({ op: 'assign', books: selected, collection: collection.id, enabled: false })
+            "
+          >
+            {{ t("shelf.detach") }}
+          </button>
+          <template v-else-if="collections.length">
             <select v-model="assign" :aria-label="t('shelf.target')">
               <option v-for="c in collections" :key="c.id" :value="c.id">{{ c.name }}</option>
             </select>
@@ -644,9 +725,7 @@ onUnmounted(stop);
               {{ t("shelf.detach") }}
             </button>
           </template>
-          <button type="button" v-else class="chip" @click="show('collection')">
-            {{ t("shelf.collection") }}
-          </button>
+          <a v-else class="chip" href="#collections">{{ t("shelf.allCollections") }}</a>
         </div>
         <div v-if="visibleFolders.length" class="folder-list">
           <button
@@ -667,9 +746,11 @@ onUnmounted(stop);
             t(
               hasFilters || filters.search
                 ? "shelf.noMatch"
-                : level && path.length
-                  ? "shelf.emptyFolder"
-                  : "shelf.start",
+                : inCollections
+                  ? "shelf.emptyCollection"
+                  : level && path.length
+                    ? "shelf.emptyFolder"
+                    : "shelf.start",
             )
           }}
         </p>
@@ -681,11 +762,16 @@ onUnmounted(stop);
             >
               {{ item.series || t("shelf.noSeries") }}
             </h2>
-            <article :class="{ chosen: selected.includes(item.id) }">
+            <article
+              :class="{ chosen: selected.includes(item.id) }"
+              @contextmenu="chooseCollection(item, $event)"
+            >
               <button
                 type="button"
                 class="record"
                 @click="inspect(item)"
+                @keydown.shift.f10="chooseCollection(item, $event)"
+                :aria-haspopup="!inCollections ? 'dialog' : undefined"
                 :aria-label="item.title"
                 :title="item.title"
               >
@@ -754,10 +840,26 @@ onUnmounted(stop);
           </button>
         </div>
       </template>
+      <MembershipDialog
+        v-if="membership && current"
+        :target="membership"
+        :library="current"
+        :collections="collections"
+        :busy="busy"
+        :problem="problem"
+        @close="membership = undefined"
+        @add="(id, ids) => run({ op: 'assign', collection: id, books: ids, enabled: true })"
+      />
       <dialog ref="modal" :aria-label="t(`shelf.${intent}`)">
         <form class="stack" @submit.prevent="confirm">
           <h2>{{ t(`shelf.${intent}`) }}</h2>
           <p v-if="problem" role="alert">{{ problem }}</p>
+          <label v-if="intent === 'collection'" class="stack">
+            {{ t("library") }}
+            <select v-model="owner" required>
+              <option v-for="lib in libraries" :value="lib.id" :key="lib.id">{{ lib.name }}</option>
+            </select>
+          </label>
           <label v-if="intent !== 'remove' && intent !== 'deleteCollection'"
             >{{ t("shelf.name") }}<input type="text" v-model="name" required maxlength="100"></label
           >
@@ -765,7 +867,7 @@ onUnmounted(stop);
             {{
               intent === "remove"
                 ? t("shelf.confirmRemove", { name: editing?.name })
-                : t("shelf.confirmCollection")
+                : t("shelf.confirmCollection", { name: editing?.name })
             }}
           </p>
           <div class="tools">
@@ -855,6 +957,22 @@ onUnmounted(stop);
                 }}</small>
                 <span>{{ book.series }} {{ book.number }}</span>
                 <span>{{ book.tags.join(" · ") }}</span>
+                <span
+                  v-if="updatedCollection && book.collections.includes(updatedCollection.id)"
+                  role="status"
+                  >{{
+                    t("shelf.addedTo", { name: updatedCollection.name })
+                  }}</span
+                >
+                <button
+                  v-if="!inCollections"
+                  type="button"
+                  class="chip"
+                  :disabled="busy"
+                  @click="chooseCollection(book)"
+                >
+                  <Plus aria-hidden="true" />{{ t("shelf.assign") }}
+                </button>
                 <button type="button" class="action" :disabled="busy || !facts" @click="editBook">
                   {{ t("shelf.edit") }}
                 </button>

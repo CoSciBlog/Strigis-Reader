@@ -59,7 +59,15 @@ test("use the catalog, switch files and edit metadata", async ({ page }) => {
           if (command !== "library") throw Error(command);
           switch (r.op) {
             case "list":
-              return [{ id: "lib", name: "Bookshelf", recursive: 1, copy: 0 }];
+              return [
+                {
+                  id: "lib",
+                  name: "Bookshelf",
+                  recursive: 1,
+                  copy: 0,
+                  collections: [{ name: "Trips", id: "a", bookCount: 0 }],
+                },
+              ];
             case "status":
               return { busy: false };
             case "books":
@@ -74,7 +82,6 @@ test("use the catalog, switch files and edit metadata", async ({ page }) => {
                   },
                   { id: "cloud", name: "Travel", network: 1, paths: ["Sea/"] },
                 ],
-                collections: [{ name: "Trips", id: "a" }],
               };
             case "favorite":
               for (const item of items)

@@ -138,42 +138,6 @@ function configure(library: Library, field: (typeof settings)[number], event: Ev
   </ul>
 </template>
 <style scoped>
-.library-overview {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-.library-overview > li {
-  padding: var(--gap);
-  gap: 0.6rem;
-}
-.library-link {
-  display: flex;
-  align-items: center;
-  gap: 0.8rem;
-  padding-block: 0.35rem;
-  border-radius: var(--radius);
-}
-.library-link > div {
-  min-width: 0;
-}
-.library-link span {
-  color: var(--secondary);
-  font-size: 0.9rem;
-}
-.library-link > svg {
-  color: var(--primary);
-}
-.library-link > svg:first-child {
-  width: 3rem;
-  height: 3rem;
-  padding: 0.7rem;
-  border-radius: var(--radius);
-  background: var(--selected);
-}
-.library-link:hover h2 {
-  text-decoration: underline;
-}
 .sources {
   border-top: 1px solid var(--line);
   padding-top: 0.85rem;
@@ -181,13 +145,5 @@ function configure(library: Library, field: (typeof settings)[number], event: Ev
 .config .stack {
   gap: 0.4rem;
   margin-block: 0.4rem;
-}
-@container content (width < 34rem) {
-  .library-link > svg:first-child {
-    display: none;
-  }
-  .library-link {
-    gap: 0.25rem;
-  }
 }
 </style>
