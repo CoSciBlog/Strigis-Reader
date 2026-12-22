@@ -1,5 +1,13 @@
 # Development log
 
+## 2026-12-22 · Private distribution · 0.1.0-beta.9
+
+Created `codex/release-0.1.0-beta.9` from 9ae8360. Build 17 at 9eba5d4a26e2 combines the collection overview, the persistent sidebar logo and the book detail progress bar. No schema or dependency changes were needed. The [release report](stages/beta-9.md) records package checks and outstanding device testing.
+
+The final local suite passed 100 Edge cases, 65 Rust tests, 30 Vitest checks and seven packaging tests. The dependency inventory matched the previous release. OSV and pnpm audit reported no advisories.
+
+The Windows x64 setup, portable ZIP, signed Android ARM64 APK, notices and checksums passed local verification. The signer matches beta.7. The validated Android App Bundle stays local.
+
 ## 2026-12-22 · Reading progress in book details
 
 Book details show a labeled progress bar below the reading status for books with reading activity. The bar follows the last saved position. A higher furthest position remains visible separately. Marking a book unread hides the bar without discarding its position. Confirming a reset clears it. The change uses existing reading data and translations.
