@@ -25,6 +25,12 @@ pnpm tauri android build --apk --target aarch64
 
 Run `pnpm audit` and follow the [inventory procedure](../THIRD_PARTY_NOTICES.md) when dependencies change. Review results even when the command exits successfully.
 
+## Collection checks
+
+Run `pnpm e2e tests/collections.spec.ts` against a completed frontend build. Keep the preview directory unchanged throughout the run. The native packaging scripts also rebuild `dist` and can replace lazy-loaded files during browser tests.
+
+Start with two libraries and no collections. Check that the overview is empty. Create a collection in the second library, rename it and open it through the sidebar. Add several books using different searches. Check that books already included are unavailable as candidates and that the folder switch and folder filter are absent. Remove a member and delete the collection. Open its old link. In a library, check right-click, Shift+F10 and the book detail action. See the [verification report](stages/collections.md).
+
 ## Library checks
 
 Open Libraries from the sidebar and the phone tab. Check that the overview lists book counts without loading complete shelves. Add a second library and try to rename it to a name that already exists. Verify cancellation of removal, then remove a disposable library and check the surviving shelf, original file and old links. Add files and folders to the second row, configure it independently and open it by name. Check that source controls remain in the overview. **All libraries** returns to the list. See the [verification report](stages/library-overview.md).

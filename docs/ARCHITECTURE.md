@@ -48,7 +48,15 @@ The preferred file supplies the base metadata. A manual edit saves a complete lo
 
 The sidebar and bottom tab open `#libraries`. This route loads only the list operation with a per-library count of logical books. `LibraryOverview.vue` binds source actions, configuration and confirmation targets to each stable library ID. The native rename operation uses the same name validation and database uniqueness constraint as creation and updates only the library name. A library ID, its book IDs and its source credentials survive a rename.
 
-`#libraries/{library}` opens a shelf. Existing book and reader links keep their additional path segments. An invalid library ID shows a return link without opening an unrelated library. Favorites and collections retain a library selector. File import, directory import and network source management are exclusive to the overview.
+`#libraries/{library}` opens a shelf. Existing book and reader links keep their additional path segments. An invalid library ID shows a return link without opening an unrelated library. Favorites retains a library selector. File import, directory import and network source management are exclusive to the overview.
+
+### Collections
+
+The sidebar and `#collections` share a directory of library summaries from the catalog. Each summary contains only the explicitly created collections for that library and their membership counts. A shortcut uses `#collections/{collection}` with an opaque ID. An unknown ID shows a return link. A library with no collections produces no shortcuts.
+
+The detail request limits the book query to the chosen library and membership IDs. No directory roots are requested. The add dialog queries only the ID, title and author of unassigned candidates and renders 40 rows at a time. Both entry points use the same transaction. An invalid book or different library aborts the whole batch. Repeated assignments are idempotent. Renaming preserves the collection ID. Deletion cascades only to membership links.
+
+The existing [sync protocol](SYNC_PROTOCOL.md) still exchanges names within one library. The catalog schema is unchanged. The UI never infers a collection from a library name, folder path or source.
 
 ### Folder navigation
 

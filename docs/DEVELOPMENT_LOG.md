@@ -1,5 +1,13 @@
 # Development log
 
+## 2026-12-22 · Collection navigation and membership · 0.1.0-beta.8 (local)
+
+Branched `codex/collection-navigation` from b062933. Commit accf4dd added collection summaries, scoped member and candidate queries, in-place renaming and atomic membership validation. Commit 1ce6634 added the overview, sidebar links, a context action and a searchable picker. Commit 6e7dd3f identifies the local build as beta.8, code 16. The catalog stays at schema 10 and existing collections retain their library scope. See the [collection verification report](stages/collections.md).
+
+The final checks passed 65 Rust tests, 30 Vitest tests, 98 Edge scenarios and seven packaging tests. Browser checks used a separate copy of the packaged frontend after a preview rebuild coincided with a PDF failure. Biome, type checking, rustfmt, Clippy, Vite, version and documentation checks passed.
+
+Windows x64 setup, portable ZIP and the signed ARM64 APK passed the local package verifier. The signer matches beta.7. No tag, push or publication was performed.
+
 ## 2026-12-22 · Library overview and private distribution · 0.1.0-beta.7
 
 Branched `codex/release-0.1.0-beta.7` from 5c5296e. Commit 9ece52a added library counts and in-place renaming. Commit f6d7f9b moved management into the overview and kept book links and browsing separate. Build 15 at 7cee52188095 includes the on-demand downloads and hierarchical folders developed in beta.5 and beta.6. Schema 10 is unchanged from beta.6.

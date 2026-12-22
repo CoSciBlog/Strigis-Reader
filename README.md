@@ -4,7 +4,7 @@
 
 Strigis Reader is an offline-first e-book and comic reader for Windows 11 x64 and Android 11 or later. Open your own files, adjust the page to suit your eyes and return to your place without an account. English and German are built in.
 
-**This branch targets 0.1.0-beta.7, build 15.** Back up your profile before upgrading to schema 10. [Release notes](RELEASE_NOTES.md) · [Library overview checks](docs/stages/library-overview.md) · [Previous release report](docs/stages/10-release-report.md) · [Feature matrix](docs/FEATURE_MATRIX.md)
+**This branch targets 0.1.0-beta.8, local build 16.** Back up your profile before upgrading to schema 10. [Release notes](RELEASE_NOTES.md) · [Collection checks](docs/stages/collections.md) · [Library overview checks](docs/stages/library-overview.md) · [Previous release report](docs/stages/10-release-report.md) · [Feature matrix](docs/FEATURE_MATRIX.md)
 
 ![Home in the Windows portable build with a synthetic reading shelf](docs/screenshots/night.png)
 
@@ -46,9 +46,21 @@ Select the **Folders** icon beside the sorting control to browse by source. Choo
 
 The four adjacent icons switch between grid, cover gallery, compact list and detailed list without leaving the current folder. A folder count includes matching books in its descendants. Search and filters hide branches without matches. Individual files appear at the library root. For older libraries, enable **Library settings → Include subfolders** and refresh to include empty folders.
 
-Organize favorites, collections, tags and series. Search and edit metadata without changing the source files. A book can have several file formats. Choose one in its details.
+Organize favorites, tags and series. Search and edit metadata without changing the source files. A book can have several file formats. Choose one in its details.
 
 ![Windows library grid with original test titles](docs/screenshots/library.png)
+
+## Collections
+
+Select **Collections** to create, rename or delete a collection. Pick a library when creating one. The arrow beside **Collections** expands a list of shortcuts with library names and book counts. On a phone, open the side menu first. New libraries start with no collections.
+
+Right-click a book in its library or focus it and press Shift+F10. Choose a collection from the list. On touch devices, open the book details and select **Add to collection**. A check mark identifies books already included.
+
+To add several books, open a collection and choose **Add books**. Search by title or author and check the books you want. Selection survives changes to the search. Select books in the collection and choose **Remove from collection** to unlink them. Removing a collection leaves the books and their reading data in the library.
+
+Collections show a flat list or grid. Each belongs to one library, which also determines its backup and sync scope. Adding a network title does not download the book.
+
+[Desktop overview](docs/screenshots/collections-desktop-overview.png) · [Phone picker](docs/screenshots/collections-phone-picker.png)
 
 ## Reading formats
 
