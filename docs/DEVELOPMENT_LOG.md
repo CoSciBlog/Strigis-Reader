@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-22 · Private distribution · 0.1.0-beta.11
+
+Built the DAV address fix from `0473601af273` on `codex/release-0.1.0-beta.11`. All 114 Edge, 32 Vitest, 71 Rust and seven packaging tests passed. Verified both Windows packages, the ARM64 APK with version code 19 and the beta.10 signing certificate, and the local Android App Bundle. The [release report](stages/beta-11.md) records package checksums and test limitations.
+
 ## 2026-12-22 · DAV address completion
 
 Added shared HTTPS completion for Nextcloud and WebDAV hosts in Cloud, direct library sources and new synchronization accounts. The address watcher compares the effective server so automatic completion preserves the password. Native folder checks reject malformed authorities and explain explicit HTTP before connecting. The existing DAV listing verifies access before persistence. Sync testing remains an explicit action. No schema or dependency changes.
