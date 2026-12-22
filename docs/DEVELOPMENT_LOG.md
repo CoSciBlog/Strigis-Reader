@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-22 · Collapsed sidebar logo
+
+The icon rail retains the original Home link and centers its logo above the expand button. Only the app name is hidden. Biome, vue-tsc, Vite, 30 Vitest tests and 10 Edge sidebar and collection cases passed. This frontend change follows the local beta.8 packages.
+
 ## 2026-12-22 · Collection navigation and membership · 0.1.0-beta.8 (local)
 
 Branched `codex/collection-navigation` from b062933. Commit accf4dd added collection summaries, scoped member and candidate queries, in-place renaming and atomic membership validation. Commit 1ce6634 added the overview, sidebar links, a context action and a searchable picker. Commit 6e7dd3f identifies the local build as beta.8, code 16. The catalog stays at schema 10 and existing collections retain their library scope. See the [collection verification report](stages/collections.md).

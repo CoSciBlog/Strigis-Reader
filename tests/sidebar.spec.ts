@@ -19,7 +19,11 @@ test("desktop and tablet sidebars remember independent choices across rotation a
   await page.goto("/");
   const nav = page.getByRole("navigation");
   const button = nav.getByRole("button");
+  const brand = nav.getByRole("link", { name: "Strigis Reader", exact: true });
+  const logo = brand.locator("img");
   const main = page.getByRole("main");
+  await expect(brand).toHaveText("Strigis Reader");
+  await expect(logo).toBeInViewport();
   await expect(button).toHaveAccessibleName("Collapse sidebar");
   await expect(button).toHaveAttribute("aria-expanded", "true");
   await capture(page, "wide");
@@ -36,9 +40,18 @@ test("desktop and tablet sidebars remember independent choices across rotation a
   await expect(favorites).toHaveAttribute("aria-current", "page");
   await expect(button).toHaveAttribute("aria-expanded", "false");
   await capture(page, "rail");
+  await expect(brand).toHaveText("");
+  await expect(logo).toBeInViewport({ ratio: 1 });
+  await expect
+    .poll(() => logo.evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .toBeGreaterThan(0);
   await page.setViewportSize({ width: 800, height: 390 });
+  await expect(logo).toBeInViewport({ ratio: 1 });
+  await brand.click();
+  await expect(page).toHaveURL(/#home$/);
   await button.click();
   await expect(button).toHaveAttribute("aria-expanded", "true");
+  await expect(brand).toHaveText("Strigis Reader");
   await expect(nav.getByText("Favorites", { exact: true })).toBeVisible();
   await capture(page, "tablet");
   await page.setViewportSize({ width: 1200, height: 800 });

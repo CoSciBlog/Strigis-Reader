@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Keep the Strigis logo visible as a Home link above the expand button in the collapsed sidebar.
+
 ## 0.1.0-beta.8 (local)
 
 - Open Collections for the full list and expand the sidebar to jump to a collection. Create, rename or delete collections from the overview. A library starts without any collections.

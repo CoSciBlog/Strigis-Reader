@@ -149,8 +149,13 @@ h3 {
   padding: 0 0.5rem var(--gap) 1rem;
 }
 .rail .sidebar-heading {
+  flex-direction: column;
+  padding: 0;
+}
+.rail .brand {
+  width: var(--tap);
   justify-content: center;
-  padding-inline: 0;
+  border-radius: 50%;
 }
 .page-title {
   gap: 0.5rem;

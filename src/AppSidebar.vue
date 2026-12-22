@@ -43,8 +43,8 @@ watch(
 <template>
   <nav class="sidebar" :class="{ rail: !expanded }" :aria-label="t('navigation')">
     <div class="sidebar-heading">
-      <a v-if="expanded" class="brand" href="#home" @click="emit('navigate')">
-        <img :src="mark" alt=""><span>{{ t("app") }}</span>
+      <a class="brand" href="#home" @click="emit('navigate')">
+        <img :src="mark" :alt="expanded ? '' : t('app')"><span v-if="expanded">{{ t("app") }}</span>
       </a>
       <button
         type="button"
