@@ -5,6 +5,7 @@ export interface FolderItem {
   name: string;
   network: boolean;
   count: number;
+  preview?: Book;
 }
 
 // The first segment is a source ID. Labels can contain slashes or collide.
@@ -70,7 +71,11 @@ export function folderLevel(
       }
     }
     // A cached copy and its remote original belong to the same book.
-    for (const item of seen) item.count++;
+    for (const item of seen) {
+      item.count++;
+      // Prefer existing artwork over requesting a preview for an online book.
+      if (!item.preview || (!item.preview.cover && book.cover)) item.preview = book;
+    }
     if (here || seen.size) total++;
     if (here) direct.push(book);
   }

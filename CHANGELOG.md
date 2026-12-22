@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Apply the four book layouts to folders as well. Show a representative cover in the gallery and detailed list when available.
 - Keep **Refresh library** exclusively in the three-dot menu in the Libraries overview.
 - Open the contents of a single local or network folder directly when switching a library to folder view. Libraries with multiple folder sources still offer a choice.
 

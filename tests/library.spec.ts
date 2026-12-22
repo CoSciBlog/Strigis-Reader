@@ -211,10 +211,10 @@ test("German folder navigation wraps long labels, paginates and resets on librar
       favorite: 0,
       cover: null,
       language: "de",
-      preferred: "TXT",
+      preferred: `file-${i}`,
       files: [
         {
-          id: "TXT",
+          id: `file-${i}`,
           format: "TXT",
           size: 500,
           locations: [
@@ -249,6 +249,19 @@ test("German folder navigation wraps long labels, paginates and resets on librar
               { id: "c", name: "Leer", recursive: 1, copy: 0 },
             ];
           if (request.op === "status") return { busy: false };
+          if (request.op === "networkCover") {
+            if (request.book !== "0") return null;
+            const cover = document.createElement("canvas");
+            cover.width = 120;
+            cover.height = 180;
+            const ctx = cover.getContext("2d");
+            if (!ctx) throw Error("Canvas unavailable");
+            ctx.fillStyle = "#29446a";
+            ctx.fillRect(0, 0, 120, 180);
+            ctx.fillStyle = "#fff";
+            ctx.fillText("Abenteuer", 30, 75);
+            return cover.toDataURL();
+          }
           if (request.op === "books") {
             if (request.library === "a")
               return {
@@ -274,7 +287,45 @@ test("German folder navigation wraps long labels, paginates and resets on librar
   await expect(path.locator("[aria-current=page]")).toHaveText("Nextcloud");
   await expect(page.locator(".folder-list button")).toHaveCount(1);
   await go("Bücher");
-  await expect(page.locator(".folder-list button")).toHaveCount(6);
+  const folders = page.locator(".folder-list button");
+  await expect(folders).toHaveCount(6);
+  const [first, second] = [folders.first(), folders.nth(1)];
+  const height = () => first.evaluate((el) => el.clientHeight);
+  const sameRow = () =>
+    folders.evaluateAll(
+      ([a, b]) => a?.getBoundingClientRect().top === b?.getBoundingClientRect().top,
+    );
+  const layout = async (label: string) => {
+    await button(label).click();
+    await expect(button(label)).toHaveAttribute("aria-pressed", "true");
+    await expect(path.locator("[aria-current=page]")).toHaveText("Bücher");
+    await expect(first).toHaveAccessibleName(/Abenteuer.*1 Buch/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    if (process.env.STRIGIS_SCREENSHOTS)
+      await page.screenshot({
+        path: `${process.env.STRIGIS_SCREENSHOTS}/folders-${info.project.name}-${label}.png`,
+        fullPage: true,
+      });
+  };
+  await layout("Kompakte Liste");
+  expect(await sameRow()).toBe(false);
+  await expect(first.locator(".jacket")).toHaveCount(0);
+  const compact = await height();
+  await layout("Covergalerie");
+  expect(await sameRow()).toBe(true);
+  await expect(first.locator("img")).toHaveJSProperty("naturalWidth", 120);
+  await expect(second.locator(".folder-art > svg")).toBeVisible();
+  const gallery = await height();
+  await layout("Detaillierte Liste");
+  expect(await sameRow()).toBe(false);
+  await expect(first.locator("img")).toHaveJSProperty("naturalWidth", 120);
+  expect(await height()).toBeGreaterThan(compact);
+  expect(await height()).toBeLessThan(gallery);
+  await layout("Raster");
+  if (info.project.name === "desktop") expect(await sameRow()).toBe(true);
+  await expect(first.locator(".jacket")).toHaveCount(0);
   if (process.env.STRIGIS_SCREENSHOTS)
     await page.screenshot({
       path: `${process.env.STRIGIS_SCREENSHOTS}/library-${info.project.name}-de.png`,
@@ -292,7 +343,15 @@ test("German folder navigation wraps long labels, paginates and resets on librar
   await expect(page.locator(".folder-list button")).toHaveCount(24);
   await button("Nächste Seite").click();
   await expect(page.locator(".folder-list button")).toHaveCount(2);
+  await button("Covergalerie").click();
+  await expect(folders).toHaveCount(2);
+  await expect(first.locator(".folder-art > svg")).toBeVisible();
+  await expect(first.locator(".jacket")).toHaveCount(0);
   await go("Band 26");
+  for (const label of ["Covergalerie", "Kompakte Liste", "Detaillierte Liste"]) {
+    await button(label).click();
+    expect(await first.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  }
   await go("Überlieferungen".repeat(6));
   await expect(path).toContainText("Überlieferungen");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

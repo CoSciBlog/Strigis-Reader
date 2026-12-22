@@ -728,7 +728,7 @@ onUnmounted(stop);
           </template>
           <a v-else class="chip" href="#collections">{{ t("shelf.allCollections") }}</a>
         </div>
-        <div v-if="visibleFolders.length" class="folder-list">
+        <div v-if="visibleFolders.length" :class="['folder-list', view]">
           <button
             type="button"
             v-for="dir in visibleFolders"
@@ -736,8 +736,14 @@ onUnmounted(stop);
             :title="dir.name"
             @click="openFolder([...path, dir.key])"
           >
-            <Cloud v-if="dir.network" aria-hidden="true" /><Folder v-else aria-hidden="true" />
-            <span>{{ dir.name }}</span>
+            <span class="folder-art" aria-hidden="true">
+              <BookCover
+                v-if="dir.preview && (view === 'gallery' || view === 'detailed')"
+                :book="dir.preview"
+              />
+              <component :is="dir.network ? Cloud : Folder" />
+            </span>
+            <span class="folder-name">{{ dir.name }}</span>
             <small>{{ t("shelf.count", dir.count) }}</small>
             <ChevronRight aria-hidden="true" />
           </button>

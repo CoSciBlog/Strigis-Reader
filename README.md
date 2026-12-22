@@ -50,7 +50,7 @@ Select a book, choose the preferred format and press **Read**. After you start r
 
 Select the **Folders** icon beside the sorting control to browse by source. With one local or network folder, the library opens its contents directly. With multiple folders, choose a source first. Select the library name in the path to reach individually added files. The path above the results lets you jump back to any parent. Use the up arrow to go back one level. Select **Folders** again to show all matching books together.
 
-The four adjacent icons switch between grid, cover gallery, compact list and detailed list without leaving the current folder. A folder count includes matching books in its descendants. Search and filters hide branches without matches. Individual files appear at the library root. For older libraries, enable **Library settings → Include subfolders** and refresh to include empty folders.
+The four adjacent icons switch both folders and books between grid, cover gallery, compact list and detailed list without leaving the current folder. Gallery and detailed list show one representative cover per folder when available. Grid and compact list use folder icons. A folder count includes matching books in its descendants. Search and filters hide branches without matches. Individual files appear at the library root. For older libraries, enable **Library settings → Include subfolders** and refresh to include empty folders.
 
 Organize favorites, tags and series. Search and edit metadata without changing the source files. A book can have several file formats. Choose one in its details.
 

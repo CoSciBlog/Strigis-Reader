@@ -66,6 +66,18 @@ test("only direct children appear and empty folders follow active filters", () =
 test("old paths work before refresh and cache references never double counts", () => {
   const shelf = level(["cloud", "Shelf 2"]);
   expect(shelf.crumbs).toEqual(["Books (2)", "Shelf 2"]);
-  expect(shelf.folders).toEqual([{ name: "Volume 1", key: "Volume 1", network: false, count: 1 }]);
+  expect(shelf.folders).toEqual([
+    { name: "Volume 1", key: "Volume 1", network: false, count: 1, preview: items[4] },
+  ]);
   expect(level(["cloud", "Shelf 2", "Volume 1"]).direct).toEqual([items[4]]);
+});
+
+test("folder artwork follows matching descendants and prefers cached covers", () => {
+  const first = book("one", "cloud", "Series/");
+  const covered = { ...book("two", "cloud", "Series/Sub/"), cover: "image" };
+  const series = (books: Book[]) =>
+    folderLevel(roots, books, ["cloud"], "en", true, "Folder").folders[0];
+  expect(series([first, covered])).toMatchObject({ count: 2, preview: covered });
+  expect(series([first])?.preview).toBe(first);
+  expect(level(["local", "Shelf 2"]).folders[0]?.preview).toBeUndefined();
 });
