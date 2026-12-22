@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Remove **Select page** from libraries. Individual checkboxes, batch actions and **Deselect all** remain available.
+
 ## 0.1.0-beta.12 (private prerelease)
 
 - Show cover previews for visible network books before first open. Use companion images, Nextcloud previews and partial EPUB or CBZ reads. Keep the offline book download on demand.

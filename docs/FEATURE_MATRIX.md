@@ -30,7 +30,7 @@
 | Library refresh | Implemented | Once per app launch by default, per-library opt-out and manual refresh via the three-dot menu. Sequential queue with cancellation and per-library error reporting. No continuous monitoring |
 | Local library sources | Implemented | Multiple libraries, file and folder selection, recursive refresh, incremental scans, cancellation, optional private copies, missing files and relinking |
 | Native file access | Windows and Android | Windows paths and Android SAF. Emulator tree grant survived process restart. More providers and revocation tests pending |
-| Discovery | Implemented | Grid, gallery and two list icons. Independent [folder navigation](stages/library-folders.md) with local and network sources, breadcrumbs, subtree counts and offline browsing. Search, filters, sorting, series groups, favorites, collections and batch membership |
+| Discovery | Implemented | Grid, gallery and two list icons. Independent [folder navigation](stages/library-folders.md) with local and network sources, breadcrumbs, subtree counts and offline browsing. Search, filters, sorting, series groups, favorites, collections and batch membership. Library selection uses individual book checkboxes. |
 | Formats | Detection and indexing | EPUB, PDF, CBZ, MOBI, AZW3, FB2, TXT. Switch preferred files within grouped works. Indexed files can exceed reader limits |
 | EPUB 2 and 3 | Reflow subset | Spine, navigation or NCX, headings, paragraphs, local raster images. No publisher CSS, scripts, SVG or fixed layout |
 | FB2 and TXT | Text subset | UTF-8. FB2 headings, paragraphs and verse. No embedded pictures or note links |

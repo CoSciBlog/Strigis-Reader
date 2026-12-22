@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-22 · Library selection
+
+Removed **Select page** from flat and folder-based libraries. Book checkboxes, batch actions and **Deselect all** remain available. Collections and favorites keep their existing controls. Biome, Vue type checking, the frontend build, 33 unit tests and 10 desktop and phone browser scenarios passed.
+
 ## 2026-12-22 · Private distribution · 0.1.0-beta.12
 
 Built online network cover previews from `2e9d6489b0c0` on `codex/release-0.1.0-beta.12`. All 118 Edge scenarios passed on a serial rerun. All 33 Vitest, 71 Rust and seven packaging tests passed. Verified both Windows packages, the ARM64 APK with version code 20 and the beta.11 signing certificate, and the local Android App Bundle. The [release report](stages/beta-12.md) records package checksums and test limitations.

@@ -680,7 +680,7 @@ onUnmounted(stop);
           <button
             type="button"
             class="chip"
-            v-if="visible.length"
+            v-if="selected.length || (area !== 'libraries' && visible.length)"
             @click="selected = selected.length ? [] : visible.map((b) => b.id)"
           >
             {{ t(selected.length ? "shelf.none" : "shelf.all") }}

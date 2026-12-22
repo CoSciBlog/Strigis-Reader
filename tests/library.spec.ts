@@ -106,6 +106,8 @@ test("use the catalog, switch files and edit metadata", async ({ page }) => {
   await page.getByRole("link", { name: "Bookshelf", exact: true }).click();
   const search = page.getByRole("searchbox");
   await expect(page.locator("article")).toHaveCount(12);
+  const selectPage = page.getByRole("button", { name: "Select page" });
+  await expect(selectPage).toHaveCount(0);
   const capture = async (name: string) => {
     await expect
       .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
@@ -166,9 +168,16 @@ test("use the catalog, switch files and edit metadata", async ({ page }) => {
   await capture("nested");
   await expect(page.getByRole("button", { name: "Polar Light", exact: true })).toHaveCount(0);
   await expect(page.locator("article")).toHaveCount(6);
-  await page.getByRole("button", { name: "Select page" }).click();
+  await expect(selectPage).toHaveCount(0);
+  const tide = page.getByRole("checkbox", { name: "Select Tide Tables" });
+  await tide.check();
+  await page.getByRole("button", { name: "Deselect all" }).click();
+  await expect(tide).not.toBeChecked();
+  await expect(selectPage).toHaveCount(0);
+  await tide.check();
+  await page.getByRole("checkbox", { name: "Select The Way Home" }).check();
   await page.getByRole("button", { name: "Add to favorites" }).first().click();
-  await expect(page.locator("article [aria-pressed=true]")).toHaveCount(6);
+  await expect(page.locator("article [aria-pressed=true]")).toHaveCount(2);
   expect(errors).toEqual([]);
 });
 
