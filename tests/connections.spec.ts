@@ -29,6 +29,8 @@ test.beforeEach(async ({ page }) => {
             case "status":
               return { busy: false };
             case "saveConnection":
+              document.body.dataset.checked = r.config.server;
+              if (r.config.server.startsWith("http://")) throw "networkHttps";
               if (r.config.server.endsWith(".bad")) throw "networkAuth";
               if (r.config.provider === "nextcloud" && r.config.password !== "synthetic-password")
                 throw "networkAuth";
@@ -53,7 +55,9 @@ test.beforeEach(async ({ page }) => {
               );
               return;
             case "browseNetwork":
-              if ("connection" in r.config) {
+              if (!("connection" in r.config)) {
+                document.body.dataset.browsed = r.config.server;
+              } else {
                 const key = r.config.connection;
                 if (!saved.some((c) => c.id === key)) throw "connectionMissing";
               }
@@ -205,4 +209,47 @@ test("German Cloud management supports all providers, errors, consent and confir
   await remove.click();
   await page.getByRole("dialog").getByRole("button", { name: "Verbindung entfernen" }).click();
   await expect(page.getByRole("heading", { name: "Heimnetz" })).toHaveCount(0);
+});
+
+test("complete a Nextcloud host for browsing and saving without losing the password", async ({
+  page,
+}) => {
+  await page.goto("/#connections");
+  await page.getByRole("button", { name: "Add connection" }).click();
+  const dialog = page.getByRole("dialog");
+  const server = dialog.getByLabel("Server address");
+  await dialog.getByLabel("Connection name").fill("Books");
+  await server.fill("cloud.example:8443/instance");
+  await dialog.getByLabel("Username").fill("reader");
+  await expect(server).toHaveValue("https://cloud.example:8443/instance");
+  await dialog.getByLabel("Password", { exact: true }).fill("synthetic-password");
+  await dialog.getByLabel("Subfolder", { exact: true }).fill("/40Bücher");
+  await dialog.getByRole("button", { name: "Browse folders" }).click();
+  const body = page.locator("body");
+  await expect(body).toHaveAttribute("data-browsed", "https://cloud.example:8443/instance");
+  await dialog.getByRole("button", { name: "Check and save" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(body).toHaveAttribute("data-checked", "https://cloud.example:8443/instance");
+});
+
+test("WebDAV checks a bare host on Enter and leaves explicit HTTP unchanged", async ({ page }) => {
+  await page.goto("/#connections");
+  await page.getByRole("button", { name: "Add connection" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Connection name").fill("Archive");
+  await dialog.getByLabel("Provider").selectOption("webdav");
+  const server = dialog.getByLabel("Server address");
+  await server.fill("http://dav.example");
+  await server.press("Enter");
+  await expect(dialog.getByRole("alert")).toContainText("require HTTPS");
+  await expect(server).toHaveValue("http://dav.example");
+  await server.fill("dav.bad");
+  await server.press("Enter");
+  await expect(server).toHaveValue("https://dav.bad");
+  await expect(page.locator("body")).toHaveAttribute("data-checked", "https://dav.bad");
+  await expect(dialog.getByRole("alert")).toBeVisible();
+  await server.fill("dav.example/Books/");
+  await server.press("Enter");
+  await expect(dialog).toBeHidden();
+  await expect(page.locator("body")).toHaveAttribute("data-checked", "https://dav.example/Books/");
 });

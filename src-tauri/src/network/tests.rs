@@ -43,6 +43,29 @@ pub(crate) fn exercise_dav(agent: ureq::Agent, base: &str, user: &str, password:
 }
 
 #[test]
+fn dav_checks_require_a_secure_authority_before_access() {
+    for kind in [Kind::Nextcloud, Kind::Webdav] {
+        let mut c = config(kind, "HTTP://cloud.invalid:8080");
+        c.user = "demo".into();
+        c.password = id();
+        assert_eq!(browse(&Native, &c).unwrap_err().0, "networkHttps");
+        for bad in [
+            "https:/wrong.invalid",
+            "https:///wrong.invalid",
+            "ftp://wrong.invalid",
+        ] {
+            c.server = bad.into();
+            assert!(c.open(&Native).is_err());
+        }
+        c.server = "HTTPS://cloud.invalid:8443/instance".into();
+        c.path = "/40Bücher".into();
+        let root = c.open(&Native).unwrap().root();
+        assert!(root.starts_with("https://cloud.invalid:8443/instance/"));
+        assert!(root.ends_with("/40B%C3%BCcher/"));
+    }
+}
+
+#[test]
 fn validate_addresses_names_and_limits() {
     for s in [
         "http://cloud.invalid",

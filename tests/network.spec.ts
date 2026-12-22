@@ -176,9 +176,10 @@ test("German provider switching, error handling, FTP consent and the system fold
   await page.getByRole("menuitem", { name: "Netzwerkordner" }).click();
   const provider = sheet.locator("select");
   await provider.selectOption("webdav");
-  await sheet.getByLabel("Serveradresse").fill("https://server.bad");
+  await sheet.getByLabel("Serveradresse").fill("server.bad");
   await sheet.getByRole("button", { name: "Ordner durchsuchen" }).click();
   await expect(sheet.getByRole("alert")).toContainText("Zugriff verweigert");
+  await expect(sheet.getByLabel("Serveradresse")).toHaveValue("https://server.bad");
   await provider.selectOption("ftp");
   await sheet.getByLabel("Serveradresse").fill("ftp://nas.example.org");
   await expect(sheet.getByRole("button", { name: "Ordner durchsuchen" })).toBeDisabled();

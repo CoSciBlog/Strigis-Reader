@@ -596,8 +596,8 @@
       "smb": "smb://nas/Books"
     },
     "hints": {
-      "nextcloud": "Gib die Basisadresse deiner Nextcloud, deine Benutzer-ID und ein App-Passwort ein.",
-      "webdav": "Gib die vollständige HTTPS-Adresse des WebDAV-Ordners ein. Für öffentliche Ordner können die Zugangsdaten leer bleiben.",
+      "nextcloud": "Gib die Basisadresse deiner Nextcloud, deine Benutzer-ID und ein App-Passwort ein. Strigis ergänzt fehlendes https:// automatisch.",
+      "webdav": "Gib die Adresse des WebDAV-Ordners ein. Strigis ergänzt fehlendes https:// automatisch. Für öffentliche Ordner können die Zugangsdaten leer bleiben.",
       "ftp": "Der Server muss passives FTP und MLSD unterstützen. Ohne Benutzernamen wird ein anonymer Zugang versucht.",
       "smb": "Gib die Freigabe im Format smb://Server/Freigabe an. Melde dich bei Bedarf vorher im Windows-Explorer an."
     },
@@ -752,6 +752,7 @@
       "connectionName": "Wähle einen eindeutigen Verbindungsnamen.",
       "connectionMissing": "Die gespeicherte Verbindung ist nicht mehr verfügbar.",
       "connectionInUse": "Trenne zuerst die verknüpften Netzwerkordner.",
+      "networkHttps": "Für Nextcloud und WebDAV ist HTTPS erforderlich. Prüfe, ob dein Server über https:// erreichbar ist.",
       "networkConfig": "Prüfe Serveradresse, Ordner und Anmeldedaten.",
       "networkIo": "Verbindung fehlgeschlagen. Prüfe Server, Netzwerk und bei lokalen Servern die Netzwerkberechtigung.",
       "networkFolder": "Der Ordner fehlt oder die Verzeichnisliste ist ungültig.",

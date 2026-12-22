@@ -13,6 +13,7 @@ import { isTauri } from "@tauri-apps/api/core";
 import { computed, nextTick, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { type CloudConnection, catalog, type Library, listConnections } from "../catalog";
+import { davAddress } from "../davAddress";
 import { type Account, bridge, categories, newProfile, type Profile, useCloud } from "./cloud";
 
 const { t, te, locale } = useI18n();
@@ -75,6 +76,26 @@ function stop() {
   connection.value = "";
   secret.value = { user: "", password: "", passphrase: "" };
   void nextTick().then(() => top.value?.scrollIntoView({ block: "start" }));
+}
+function completeServer() {
+  const p = config.value;
+  if (p && !p.id && !connection.value) p.server = davAddress(p.server);
+}
+function saveAccount() {
+  completeServer();
+  if (
+    !connection.value &&
+    !config.value?.id &&
+    !/^https:\/\/[^/]/i.test(config.value?.server ?? "")
+  ) {
+    cloud.error = "url";
+    return;
+  }
+  return mutate("save", {
+    config: config.value,
+    secret: secret.value,
+    connection: connection.value || undefined,
+  });
 }
 async function mutate(op: string, args: object) {
   saving.value = true;
@@ -149,12 +170,7 @@ onMounted(async () => {
     <p class="panel" v-if="!native">{{ t("cloud.preview") }}</p>
     <template v-else>
       <p v-if="cloud.error" role="alert" class="warning">{{ message(cloud.error) }}</p>
-      <form
-        class="cloud"
-        v-if="config"
-        @submit.prevent="mutate('save', { config, secret, connection: connection || undefined })"
-        autocomplete="off"
-      >
+      <form class="cloud" v-if="config" @submit.prevent="saveAccount" autocomplete="off">
         <div class="actions">
           <button type="button" class="soft" :disabled="busy" @click="stop">
             <ArrowLeft />{{ t("cancel") }}
@@ -189,9 +205,13 @@ onMounted(async () => {
             <label v-if="!connection"
               >{{ t("cloud.server")
               }}<input
-                type="url"
+                type="text"
+                inputmode="url"
+                autocapitalize="off"
+                spellcheck="false"
+                maxlength="1024"
                 required
-                pattern="https://.+"
+                @blur="completeServer"
                 :disabled="!!config.id"
                 v-model.trim="config.server"
               ></label

@@ -195,6 +195,16 @@ impl Config {
         if raw.contains(['@', '\\', '?', '#']) || raw.len() > 1024 {
             return Err(BAD);
         }
+        if scheme == "https" {
+            let (prefix, rest) = raw.split_once("://").ok_or(BAD)?;
+            if prefix.eq_ignore_ascii_case("http") {
+                return Err(Failure("networkHttps"));
+            }
+            // Avoid URL parser recovery that treats a path as a missing authority.
+            if !prefix.eq_ignore_ascii_case(scheme) || rest.starts_with('/') {
+                return Err(BAD);
+            }
+        }
         let url = Url::parse(raw).map_err(|_| BAD)?;
         if url.scheme() != scheme
             || !url.has_host()

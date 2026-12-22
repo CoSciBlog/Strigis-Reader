@@ -79,8 +79,9 @@ test("opt in, inspect a conflict, choose a resolution and forget the binding", a
   await page.getByLabel("Account name").fill("My reading");
   await page.getByLabel("Provider").selectOption("nextcloud");
   await expect(page.getByText(/Enter the Nextcloud installation/)).toBeVisible();
-  await page.getByLabel("Server URL").fill("https://example.invalid");
+  await page.getByLabel("Server URL").fill("example.invalid");
   await page.getByLabel("Username").fill("synthetic-user");
+  await expect(page.getByLabel("Server URL")).toHaveValue("https://example.invalid");
   const value = crypto.randomUUID();
   await page.getByLabel("Password or app").fill(value);
   await page.getByLabel("Encrypt before").check();

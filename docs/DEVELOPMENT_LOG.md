@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-22 · DAV address completion
+
+Added shared HTTPS completion for Nextcloud and WebDAV hosts in Cloud, direct library sources and new synchronization accounts. The address watcher compares the effective server so automatic completion preserves the password. Native folder checks reject malformed authorities and explain explicit HTTP before connecting. The existing DAV listing verifies access before persistence. Sync testing remains an explicit action. No schema or dependency changes.
+
 ## 2026-12-22 · Private distribution · 0.1.0-beta.10
 
 Packaged the library editor, shared Cloud connections and startup refresh from `0941ff0d92d7` on `codex/release-0.1.0-beta.10`. Android code 18 retains the beta.9 release certificate. The isolated Windows portable upgrade test verified automatic indexing and per-library opt-out across two launches. All 110 browser, 70 Rust, 30 Vitest and seven release tests passed. See the [verification report](stages/beta-10.md) for hashes, schema 12, upgrade advice and remaining physical device checks.

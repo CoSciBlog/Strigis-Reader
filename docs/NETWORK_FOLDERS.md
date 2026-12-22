@@ -2,6 +2,12 @@
 
 A library can combine local files, directories and several read-only network folders. Each network folder belongs to one library on this device. Connecting or refreshing lists supported filenames, sizes and available revision information. Book content is downloaded when you open it. There is no upload, periodic polling or remote delete. [Reading data synchronization](SYNC_PROTOCOL.md) has its own settings.
 
+## Enter a Nextcloud or WebDAV address
+
+You can enter a host such as `cloud.example.org` or `cloud.example.org:8443/nextcloud`. Strigis adds `https://` when you leave the server field or submit it. Enter the library folder separately, for example `/40Bücher`. Completing the text sends no requests. **Browse folders** and **Check and save** verify access by listing the selected directory. Failed checks leave the form open. Use a valid HTTPS endpoint. There is no fallback to plain HTTP.
+
+New synchronization accounts also accept bare hosts. Use **Test connection** in Synchronization to check the account separately.
+
 ## Save a connection for multiple libraries
 
 1. Open **Cloud** in the sidebar or under **More** on phones. Select **Add connection** and enter a unique display name. Choose a provider and follow the instructions in the table below. Use a display name that reveals no private details.

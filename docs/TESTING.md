@@ -150,6 +150,10 @@ pnpm audit
 - Exercise the disabled and re-enabled states on both platforms. Check a support ZIP with a ZIP integrity tool, parse diagnostics.json and compare with the preview. Search for planted markers and verify the event subset, counts, optional configuration and recent-events state. Never inspect a personal archive for this test.
 - Follow the [manual checklist](ACCEPTANCE.md) and record actual results independently. See the [stage report](stages/09-beta.md) and [security review](security_best_practices_report.md) for what was exercised.
 
+## DAV address completion
+
+Run `pnpm e2e tests/connections.spec.ts tests/network.spec.ts tests/sync.spec.ts` against the built UI. Try a bare host, custom port, installation path and a separate Unicode subfolder. Check blur, Enter and folder browsing. Explicit HTTP must stay visible with a localized error. Test certificate rejection and authenticated DAV listings with the native loopback HTTPS fixture.
+
 ## Library refresh on launch
 
 Run `pnpm e2e tests/startup.spec.ts tests/overview.spec.ts` after the frontend build. Check navigation during a pending scan, manual mode, cancellation, failure isolation and the shelf count after completion. Native tests cover migration from schema 11, incremental refresh, an interrupted SMB listing during first open and manual refresh after opting out. On a device, start with an unavailable server, verify a later local library refreshes, then reconnect and retry from its menu. Confirm resume alone does not restart the queue.

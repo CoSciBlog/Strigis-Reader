@@ -15,6 +15,8 @@ import {
   type Progress,
 } from "./catalog";
 
+import { davAddress } from "./davAddress";
+
 const props = defineProps<{
   library?: Library;
   draftName?: string;
@@ -48,6 +50,14 @@ const choices = ref<CloudConnection[]>([]);
 const connection = ref("");
 const selected = computed(() => choices.value.find((c) => c.id === connection.value));
 const saving = ref(false);
+function serverAddress() {
+  return form.provider === "nextcloud" || form.provider === "webdav"
+    ? davAddress(form.server)
+    : form.server;
+}
+function completeServer() {
+  if (!connection.value) form.server = serverAddress();
+}
 function input(): NetworkInput {
   return connection.value ? { connection: connection.value, path: form.path } : { ...form };
 }
@@ -110,13 +120,10 @@ watch(
     clear();
   },
 );
-watch(
-  () => form.server,
-  () => {
-    form.password = "";
-    clear();
-  },
-);
+watch(serverAddress, () => {
+  form.password = "";
+  clear();
+});
 watch(() => [form.path, form.user, form.password, form.allowPlainFtp], clear);
 function reset() {
   revision++;
@@ -135,6 +142,7 @@ function failure(e: unknown) {
 }
 async function inspect(path: string) {
   if (!ready.value) return;
+  completeServer();
   form.path = path;
   clear();
   loading.value = true;
@@ -183,6 +191,7 @@ defineExpose({ open });
 async function connect() {
   if (!ready.value) return;
   if (props.cloudMode) {
+    completeServer();
     if (!name.value.trim()) return;
     saving.value = true;
     error.value = "";
@@ -311,6 +320,7 @@ async function remove(source: string) {
                     type="text"
                     required
                     v-model.trim="form.server"
+                    @blur="completeServer"
                     :placeholder="t(`net.samples.${form.provider}`)"
                     autocapitalize="off"
                     spellcheck="false"

@@ -438,8 +438,8 @@
       "smb": "smb://nas/Books"
     },
     "hints": {
-      "nextcloud": "Enter your Nextcloud base address, user ID and an app password.",
-      "webdav": "Enter the full HTTPS address of the WebDAV folder. Leave credentials blank for public folders.",
+      "nextcloud": "Enter your Nextcloud base address, user ID and an app password. Strigis adds https:// if omitted.",
+      "webdav": "Enter the WebDAV folder address. Strigis adds https:// if omitted. Leave credentials blank for public folders.",
       "ftp": "The server must support passive FTP and MLSD. Leave the username blank for anonymous access.",
       "smb": "Use smb://server/share. Sign in through Windows File Explorer first if the share requires credentials."
     },
@@ -594,6 +594,7 @@
       "connectionName": "Choose a unique connection name.",
       "connectionMissing": "The saved connection is no longer available.",
       "connectionInUse": "Disconnect the linked network folders first.",
+      "networkHttps": "Nextcloud and WebDAV require HTTPS. Check that your server is available over https://.",
       "networkConfig": "Check the server address, folder and credentials.",
       "networkIo": "Connection failed. Check the server, network and local network permission for nearby servers.",
       "networkFolder": "The folder is missing or its listing is invalid.",
