@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.0-beta.12 (private prerelease)
+
 - Show cover previews for visible network books before first open. Use companion images, Nextcloud previews and partial EPUB or CBZ reads. Keep the offline book download on demand.
 
 ## 0.1.0-beta.11 (private prerelease)

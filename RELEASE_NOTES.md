@@ -1,13 +1,14 @@
-# Strigis Reader 0.1.0-beta.11 · build 19
+# Strigis Reader 0.1.0-beta.12 · build 20
 
-**Private testing prerelease.** Beta.11 uses the same catalog schema as beta.10. Back up your profile before upgrading from beta.9 or earlier.
+**Private testing prerelease.** Beta.12 uses the same catalog schema as beta.11. Back up your profile before upgrading from beta.9 or earlier.
 
-## Nextcloud and WebDAV addresses
+## Cover previews for online books
 
-- Enter a host such as `cloud.example.org` in Cloud or when adding a network folder. Strigis adds `https://` when you leave the field or submit. Ports, installation paths and the separate subfolder are preserved.
-- **Browse folders** and **Check and save** check the selected folder over HTTPS. Failed checks leave the form open for correction. Plain HTTP is rejected and TLS errors never trigger a cleartext retry.
-- New synchronization accounts also accept a host without a prefix. Use **Test connection** to check a sync account. Existing connections, FTP and SMB are unchanged.
-- The Android ARM64 APK uses version code 19 and the existing release certificate.
+- Open a network library to see available covers on the shelf and in book details. Existing indexed books can show previews immediately. The full book downloads when you open it for reading.
+- Strigis checks for a matching image beside the book, such as `Shore.jpg` or `Shore.epub.jpg`. It can also use Nextcloud previews and read the embedded cover of an EPUB or first image of a CBZ when the source supports partial reads.
+- Visible covers can use network data even on metered connections. The app caches thumbnails separately so they remain visible offline. A book marked **Network folder** still requires a connection for the first read.
+- When no preview is available, the title card remains. Manually assigned covers take priority. Changes to a companion image alone may require clearing generated covers.
+- The Android ARM64 APK uses version code 20 and the existing release certificate.
 
 ## What you can try
 
@@ -31,7 +32,7 @@ Verify downloads against SHA256SUMS.txt. The Windows builds are unsigned. The An
 
 Close the app and back up your reading data and originals separately. Installed Windows builds reuse the existing user profile. Extract portable updates to a new directory and move the closed portable Data folder with the app. A change of Windows account, machine, file path or drive can require reauthentication or relinking. Keep the original until you verify the new copy. Removing the portable directory also removes the data inside it.
 
-Beta.10 and beta.11 use schema 12 and retain backup format v1. Restore the original profile backup to roll back. Network connections are device-local. Reconnect them after a restore and retain separate copies of the original files. Android upgrades require the same package and signing identity and an increasing version code. Debug and release keys generally differ. Uninstalling for a key change can erase app-private data and grants.
+Beta.10 through beta.12 use schema 12 and retain backup format v1. Restore the original profile backup to roll back. Network connections are device-local. Reconnect them after a restore and retain separate copies of the original files. Android upgrades require the same package and signing identity and an increasing version code. Debug and release keys generally differ. Uninstalling for a key change can erase app-private data and grants.
 
 ## Limitations and security
 
