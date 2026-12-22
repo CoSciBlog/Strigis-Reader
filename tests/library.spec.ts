@@ -246,19 +246,19 @@ test("German folder navigation wraps long labels, paginates and resets on librar
                 network: [{ id: "cloud", name: "Nextcloud", provider: "nextcloud" }],
               },
               { id: "b", name: "Archiv", recursive: 1, copy: 0 },
+              { id: "c", name: "Leer", recursive: 1, copy: 0 },
             ];
           if (request.op === "status") return { busy: false };
-          if (request.op === "books")
-            return request.library === "a"
-              ? {
-                  items,
-                  collections: [],
-                  roots: [
-                    { id: "cloud", name: "Nextcloud", network: 1, paths: ["Bücher/"] },
-                    { id: "disk", name: "Lokal", network: 0, paths },
-                  ],
-                }
-              : { items: [], collections: [], roots: [] };
+          if (request.op === "books") {
+            if (request.library === "a")
+              return {
+                items,
+                roots: [{ id: "cloud", name: "Nextcloud", network: 1, paths: ["Bücher/"] }],
+              };
+            if (request.library === "b")
+              return { items: [], roots: [{ id: "disk", name: "Lokal", network: 0, paths }] };
+            return { items: [], roots: [] };
+          }
           throw Error(request.op);
         },
       },
@@ -271,7 +271,8 @@ test("German folder navigation wraps long labels, paginates and resets on librar
   const go = (name: string) =>
     page.locator(".folder-list").getByText(name, { exact: true }).click();
   const path = page.getByRole("navigation", { name: "Ordnerpfad" });
-  await go("Nextcloud");
+  await expect(path.locator("[aria-current=page]")).toHaveText("Nextcloud");
+  await expect(page.locator(".folder-list button")).toHaveCount(1);
   await go("Bücher");
   await expect(page.locator(".folder-list button")).toHaveCount(6);
   if (process.env.STRIGIS_SCREENSHOTS)
@@ -280,7 +281,14 @@ test("German folder navigation wraps long labels, paginates and resets on librar
       fullPage: true,
     });
   await path.getByRole("button", { name: "Lesestoff" }).click();
-  await go("Lokal");
+  await go("Nextcloud");
+  await button("Ordner").click();
+  await button("Ordner").click();
+  await expect(path.locator("[aria-current=page]")).toHaveText("Nextcloud");
+  await page.getByRole("link", { name: "Alle Bibliotheken" }).click();
+  await page.getByRole("link", { name: "Archiv", exact: true }).click();
+  await button("Ordner").click();
+  await expect(path.locator("[aria-current=page]")).toHaveText("Lokal");
   await expect(page.locator(".folder-list button")).toHaveCount(24);
   await button("Nächste Seite").click();
   await expect(page.locator(".folder-list button")).toHaveCount(2);
@@ -289,8 +297,8 @@ test("German folder navigation wraps long labels, paginates and resets on librar
   await expect(path).toContainText("Überlieferungen");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.getByRole("link", { name: "Alle Bibliotheken" }).click();
-  await page.getByRole("link", { name: "Archiv", exact: true }).click();
+  await page.getByRole("link", { name: "Leer", exact: true }).click();
   await button("Ordner").click();
-  await expect(path).toHaveText("Archiv");
+  await expect(path).toHaveText("Leer");
   await expect(page.locator(".folder-list")).toHaveCount(0);
 });

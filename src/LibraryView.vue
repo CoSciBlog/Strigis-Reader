@@ -203,7 +203,8 @@ async function openFolder(next: string[]) {
 function toggleFolders() {
   byFolder.value = !byFolder.value;
   filters.folder = "";
-  navigate([]);
+  const root = roots.value.length === 1 ? roots.value[0] : undefined;
+  navigate(byFolder.value && props.area === "libraries" && root ? [root.id] : []);
 }
 watch(filters, () => {
   page.value = 0;

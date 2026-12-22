@@ -48,7 +48,7 @@ For Nextcloud, HTTPS WebDAV, passive FTP or SMB, see [network folder setup](docs
 
 Select a book, choose the preferred format and press **Read**. After you start reading, use the floating book button in the lower right to return to the last saved position. Home offers a shortcut to resume a recent unfinished book.
 
-Select the **Folders** icon beside the sorting control to browse by source. Choose a local folder or a network source, then open a subfolder. The path above the results lets you jump back to any parent. Use the up arrow to go back one level. Select **Folders** again to show all matching books together.
+Select the **Folders** icon beside the sorting control to browse by source. With one local or network folder, the library opens its contents directly. With multiple folders, choose a source first. Select the library name in the path to reach individually added files. The path above the results lets you jump back to any parent. Use the up arrow to go back one level. Select **Folders** again to show all matching books together.
 
 The four adjacent icons switch between grid, cover gallery, compact list and detailed list without leaving the current folder. A folder count includes matching books in its descendants. Search and filters hide branches without matches. Individual files appear at the library root. For older libraries, enable **Library settings → Include subfolders** and refresh to include empty folders.
 

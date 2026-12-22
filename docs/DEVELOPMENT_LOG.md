@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-22 · Library folder entry
+
+Switching a library to folder view enters its sole local or network folder automatically. The library breadcrumb still leads to the source list and individual imports. Libraries with multiple folder sources keep the chooser. Biome, Vue type checking, the frontend build, 33 unit tests and 24 desktop and phone browser scenarios passed.
+
 ## 2026-12-22 · Library selection
 
 Removed **Select page** from flat and folder-based libraries. Book checkboxes, batch actions and **Deselect all** remain available. Collections and favorites keep their existing controls. Biome, Vue type checking, the frontend build, 33 unit tests and 10 desktop and phone browser scenarios passed.

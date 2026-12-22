@@ -41,7 +41,7 @@ For an Android device pass, use synthetic documents and a disposable folder. Pic
 
 ### Folder navigation
 
-Add local and network sources with the same label. Include an empty folder, a book at the source root, several nested folders, repeated names and a book with multiple file references. Choose the folder icon, open each source, switch layouts, navigate up and jump to the library name. Check counts, matching subtrees, page boundaries, empty states and long names on small screens. Change libraries and verify the path resets. A recursive refresh should expose empty directories. Check that offline browsing triggers no file transfer. See the [folder report](stages/library-folders.md).
+Switch a library with a single network folder to folder view. Verify its immediate contents appear and the library breadcrumb returns to the source list. Repeat with a single local folder. Add local and network sources with the same label. Include an empty folder, a book at the source root, several nested folders, repeated names and a book with multiple file references. Choose the folder icon, open each source, switch layouts, navigate up and jump to the library name. Check counts, matching subtrees, page boundaries, empty states and long names on small screens. Change libraries and verify the path resets. A recursive refresh should expose empty directories. Check that offline browsing triggers no file transfer. See the [folder report](stages/library-folders.md).
 
 ### Network folders
 

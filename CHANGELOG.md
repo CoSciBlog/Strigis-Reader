@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Open the contents of a single local or network folder directly when switching a library to folder view. Libraries with multiple folder sources still offer a choice.
+
 - Remove **Select page** from libraries. Individual checkboxes, batch actions and **Deselect all** remain available.
 
 ## 0.1.0-beta.12 (private prerelease)
