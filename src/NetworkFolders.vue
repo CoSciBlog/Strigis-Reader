@@ -4,9 +4,12 @@ import { computed, nextTick, reactive, ref, useId, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import {
   type Action,
+  type CloudConnection,
   catalog,
   type Library,
+  listConnections,
   type NetworkConfig,
+  type NetworkInput,
   type NetworkProvider,
   type NetworkSource,
   type Progress,
@@ -15,6 +18,7 @@ import {
 const props = defineProps<{
   library?: Library;
   draftName?: string;
+  cloudMode?: boolean;
   systemSmb?: boolean;
   busy: boolean;
   progress?: Progress;
@@ -23,7 +27,8 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{
   clear: [];
-  select: [name: string, config: NetworkConfig];
+  select: [name: string, config: NetworkInput];
+  saved: [];
 }>();
 const { t, te, locale } = useI18n();
 const labelId = useId();
@@ -39,6 +44,13 @@ const defaults = (provider: NetworkProvider): NetworkConfig => ({
 });
 const form = reactive(defaults("nextcloud"));
 const name = ref("");
+const choices = ref<CloudConnection[]>([]);
+const connection = ref("");
+const selected = computed(() => choices.value.find((c) => c.id === connection.value));
+const saving = ref(false);
+function input(): NetworkInput {
+  return connection.value ? { connection: connection.value, path: form.path } : { ...form };
+}
 const error = ref("");
 const loading = ref(false);
 const access = ref(false);
@@ -49,24 +61,41 @@ const adding = ref(true);
 const saved = computed(() => props.library?.network ?? []);
 const recursive = computed(() => props.library?.recursive ?? true);
 const systemSmb = computed(() => props.library?.systemSmb ?? props.systemSmb);
-const system = computed(() => form.provider === "smb" && systemSmb.value);
+const system = computed(() => !connection.value && form.provider === "smb" && systemSmb.value);
 const parts = computed(() => form.path.split("/").filter(Boolean));
 const ready = computed(
   () =>
     !loading.value &&
     !props.busy &&
-    (system.value ||
+    !saving.value &&
+    (selected.value ||
+      system.value ||
       (form.server.trim() &&
         (form.provider !== "ftp" || form.allowPlainFtp) &&
         (form.provider !== "nextcloud" || (form.user.trim() && form.password)))),
 );
 const suggested = computed(() =>
-  [t(`net.providers.${form.provider}`), parts.value.at(-1)]
+  [
+    selected.value?.name.replaceAll(/[\\/]/g, "·") ?? t(`net.providers.${form.provider}`),
+    parts.value.at(-1),
+  ]
     .filter(Boolean)
     .join(" · ")
     .slice(0, 100),
 );
+const submitLabel = computed(() => {
+  if (loading.value) return "net.loading";
+  if (props.cloudMode) return system.value ? "connectionsUi.pickSave" : "connectionsUi.save";
+  if (!props.library && (system.value || listing.value)) return "shelf.selectSource";
+  if (system.value) return "net.pick";
+  return listing.value ? "net.connect" : "net.browse";
+});
 let revision = 0;
+watch(connection, () => {
+  Object.assign(form, defaults("nextcloud"));
+  name.value = "";
+  clear();
+});
 
 function clear() {
   emit("clear");
@@ -77,7 +106,7 @@ watch(
   () => form.provider,
   (provider) => {
     Object.assign(form, defaults(provider));
-    name.value = "";
+    if (!props.cloudMode) name.value = "";
     clear();
   },
 );
@@ -91,6 +120,8 @@ watch(
 watch(() => [form.path, form.user, form.password, form.allowPlainFtp], clear);
 function reset() {
   revision++;
+  choices.value = [];
+  connection.value = "";
   loading.value = false;
   removing.value = undefined;
   adding.value = !saved.value.length;
@@ -111,7 +142,7 @@ async function inspect(path: string) {
   try {
     const result = await catalog<{ folders: string[]; books: number }>({
       op: "browseNetwork",
-      config: { ...form },
+      config: input(),
     });
     if (token !== revision) return;
     listing.value = {
@@ -136,17 +167,40 @@ async function grant() {
     failure(e);
   }
 }
-function open() {
+async function open() {
   reset();
   dialog.value?.showModal();
+  if (props.cloudMode) return;
+  const token = revision;
+  try {
+    const rows = await listConnections();
+    if (token === revision) choices.value = rows;
+  } catch (e) {
+    if (token === revision) failure(e);
+  }
 }
 defineExpose({ open });
 async function connect() {
   if (!ready.value) return;
+  if (props.cloudMode) {
+    if (!name.value.trim()) return;
+    saving.value = true;
+    error.value = "";
+    try {
+      await catalog({ op: "saveConnection", name: name.value, config: { ...form } });
+      dialog.value?.close();
+      emit("saved");
+    } catch (e) {
+      failure(e);
+    } finally {
+      saving.value = false;
+    }
+    return;
+  }
   if (!listing.value && !system.value) return inspect(form.path);
   const displayName = name.value.trim() || suggested.value;
   if (!props.library || !props.submit) {
-    emit("select", displayName, { ...form });
+    emit("select", displayName, input());
     dialog.value?.close();
     return;
   }
@@ -154,7 +208,7 @@ async function connect() {
     op: "connectNetwork",
     library: props.library.id,
     name: displayName,
-    config: { ...form },
+    config: input(),
   });
   await nextTick();
   if (!props.problem) dialog.value?.close();
@@ -172,15 +226,15 @@ async function remove(source: string) {
     class="network-dialog"
     :aria-labelledby="labelId"
     @close="reset"
-    @cancel="busy && $event.preventDefault()"
+    @cancel="(busy || saving) && $event.preventDefault()"
   >
     <div class="stack">
       <div class="tools">
-        <h2 :id="labelId">{{ t("net.title") }}</h2>
+        <h2 :id="labelId">{{ t(cloudMode ? "connectionsUi.add" : "net.title") }}</h2>
         <div class="grow"></div>
         <button
           type="button"
-          :disabled="busy"
+          :disabled="busy || saving"
           class="chip"
           :aria-label="t('close')"
           @click="dialog?.close()"
@@ -216,65 +270,89 @@ async function remove(source: string) {
         </button>
       </template>
       <form v-else class="stack" autocomplete="off" @submit.prevent="connect">
-        <fieldset :disabled="loading || busy" class="stack">
+        <fieldset :disabled="loading || busy || saving" class="stack">
+          <label v-if="cloudMode"
+            >{{ t("connectionsUi.name") }}
+            <input type="text" required maxlength="100" v-model="name" autocomplete="off">
+          </label>
           <div v-if="listing" class="tools network-account">
-            <Cloud /><strong class="grow">{{ t(`net.providers.${form.provider}`) }}</strong>
+            <Cloud /><strong class="grow">{{
+              selected?.name ?? t(`net.providers.${form.provider}`)
+            }}</strong>
             <button type="button" class="chip" @click="clear">{{ t("net.change") }}</button>
           </div>
           <div v-else class="stack">
-            <label
-              >{{ t("net.provider") }}
-              <select v-model="form.provider">
-                <option v-for="p in providers" :key="p" :value="p">
-                  {{ t(`net.providers.${p}`) }}
+            <label v-if="choices.length"
+              >{{ t("connectionsUi.choose") }}
+              <select v-model="connection">
+                <option value="">{{ t("connectionsUi.manual") }}</option>
+                <option v-for="c in choices" :key="c.id" :value="c.id">
+                  {{ c.name }} · {{ t(`net.providers.${c.provider}`) }}
                 </option>
               </select>
             </label>
-            <p class="network-hint">
-              {{ t(system ? "net.androidSmb" : `net.hints.${form.provider}`) }}
-            </p>
-            <template v-if="!system">
+            <p v-if="selected" class="network-hint">{{ t("connectionsUi.relative") }}</p>
+            <template v-else>
               <label
-                >{{ t("net.server")
-                }}<input
-                  type="text"
-                  required
-                  v-model.trim="form.server"
-                  :placeholder="t(`net.samples.${form.provider}`)"
-                  autocapitalize="off"
-                  spellcheck="false"
-                  maxlength="1024"
-                ></label
-              >
-              <div v-if="form.provider !== 'smb'" class="network-login">
+                >{{ t("net.provider") }}
+                <select v-model="form.provider">
+                  <option v-for="p in providers" :key="p" :value="p">
+                    {{ t(`net.providers.${p}`) }}
+                  </option>
+                </select>
+              </label>
+              <p class="network-hint">
+                {{ t(system ? "net.androidSmb" : `net.hints.${form.provider}`) }}
+              </p>
+              <template v-if="!system">
                 <label
-                  >{{ t("net.user")
+                  >{{ t("net.server")
                   }}<input
                     type="text"
-                    v-model="form.user"
-                    autocomplete="off"
+                    required
+                    v-model.trim="form.server"
+                    :placeholder="t(`net.samples.${form.provider}`)"
                     autocapitalize="off"
                     spellcheck="false"
-                    maxlength="512"
+                    maxlength="1024"
                   ></label
                 >
-                <label
-                  >{{ t("net.password")
-                  }}<input
-                    type="password"
-                    v-model="form.password"
-                    autocomplete="new-password"
-                    maxlength="4096"
-                  ></label
+                <div v-if="form.provider !== 'smb'" class="network-login">
+                  <label
+                    >{{ t("net.user")
+                    }}<input
+                      type="text"
+                      v-model="form.user"
+                      autocomplete="off"
+                      autocapitalize="off"
+                      spellcheck="false"
+                      maxlength="512"
+                    ></label
+                  >
+                  <label
+                    >{{ t("net.password")
+                    }}<input
+                      type="password"
+                      v-model="form.password"
+                      autocomplete="new-password"
+                      maxlength="4096"
+                    ></label
+                  >
+                </div>
+                <label v-if="form.provider === 'ftp'" class="network-plain"
+                  ><input type="checkbox" v-model="form.allowPlainFtp">{{ t("net.plain") }}</label
                 >
-              </div>
-              <label v-if="form.provider === 'ftp'" class="network-plain"
-                ><input type="checkbox" v-model="form.allowPlainFtp">{{ t("net.plain") }}</label
-              >
-              <button type="button" v-if="systemSmb" class="chip" :disabled="access" @click="grant">
-                {{ t(access ? "net.granted" : "net.grant") }}
-              </button>
+              </template>
             </template>
+            <button
+              type="button"
+              v-if="systemSmb && !system"
+              class="chip"
+              :disabled="access"
+              @click="grant"
+            >
+              {{ t(access ? "net.granted" : "net.grant") }}
+            </button>
           </div>
           <template v-if="!system">
             <label
@@ -308,7 +386,7 @@ async function remove(source: string) {
             >
               <p role="status">
                 {{
-                  !listing.books && listing.folders.length && recursive
+                  !cloudMode && !listing.books && listing.folders.length && recursive
                     ? t("net.nested")
                     : t("net.found", { count: listing.books }, listing.books)
                 }}
@@ -323,16 +401,25 @@ async function remove(source: string) {
               </button>
             </section>
           </template>
-          <label v-if="listing || system"
+          <button
+            v-if="cloudMode && !listing && !system"
+            type="button"
+            class="chip"
+            :disabled="!ready"
+            @click="inspect(form.path)"
+          >
+            <Folder />{{ t("net.browse") }}
+          </button>
+          <label v-if="!cloudMode && (listing || system)"
             >{{ t("net.name")
             }}<input type="text" v-model="name" maxlength="100" :placeholder="suggested"></label
           >
-          <p v-if="listing || system" class="network-hint">
+          <p v-if="!cloudMode && (listing || system)" class="network-hint">
             {{ t("net.offline", { library: library?.name || draftName || t("shelf.create") }) }}
             {{ t(recursive ? "net.deep" : "net.shallow") }}
           </p>
         </fieldset>
-        <div v-if="busy" class="tools" role="status">
+        <div v-if="busy || saving" class="tools" role="status">
           {{
             progress?.busy
               ? t("shelf.stats.visited", { n: progress.visited.toLocaleString(locale) })
@@ -352,20 +439,8 @@ async function remove(source: string) {
             {{ t("cancel") }}
           </button>
           <div class="grow"></div>
-          <button class="action" type="submit" :disabled="!ready">
-            {{
-              t(
-                !library && (system || listing)
-                  ? "shelf.selectSource"
-                  : system
-                    ? "net.pick"
-                    : loading
-                      ? "net.loading"
-                      : listing
-                        ? "net.connect"
-                        : "net.browse",
-              )
-            }}
+          <button class="action" type="submit" :disabled="!ready || (cloudMode && !name.trim())">
+            {{ t(submitLabel) }}
           </button>
         </div>
       </form>

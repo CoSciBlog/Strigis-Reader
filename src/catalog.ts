@@ -27,8 +27,16 @@ export interface NetworkConfig {
   password: string;
   allowPlainFtp: boolean;
 }
+export type NetworkInput = NetworkConfig | { connection: string; path: string };
+export interface CloudConnection extends NetworkSource {
+  uses: number;
+  canSync: number;
+}
+export function listConnections() {
+  return catalog<CloudConnection[]>({ op: "connections" });
+}
 export type InitialSource =
-  { kind: "folder"; ticket: string } | { kind: "network"; name: string; config: NetworkConfig };
+  { kind: "folder"; ticket: string } | { kind: "network"; name: string; config: NetworkInput };
 export interface FolderRoot extends Named {
   network: number;
   paths: string[];
@@ -107,9 +115,13 @@ export interface Progress {
 }
 export type ScanMode = "files" | "folder" | "refresh";
 export type Action =
+  | { op: "connections" }
+  | { op: "saveConnection"; name: string; config: NetworkConfig }
+  | { op: "renameConnection"; id: string; name: string }
+  | { op: "removeConnection"; id: string }
   | { op: "localAccess" }
-  | { op: "browseNetwork"; config: NetworkConfig }
-  | { op: "connectNetwork"; library: string; name: string; config: NetworkConfig }
+  | { op: "browseNetwork"; config: NetworkInput }
+  | { op: "connectNetwork"; library: string; name: string; config: NetworkInput }
   | { op: "disconnectNetwork"; library: string; source: string }
   | { op: "create"; name: string }
   | { op: "pickFolder" }

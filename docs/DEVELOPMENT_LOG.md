@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-22 · Shared Cloud connections · Unreleased
+
+Added the Cloud page, shared folder selection and optional login reuse when setting up a new DAV synchronization account on `codex/cloud-connections`. Migration 11 retains existing direct library sources. The [verification report](stages/cloud-connections.md) covers 68 Rust tests, 30 Vitest tests, 106 Edge cases, Windows compilation, Android ARM64 checks and outstanding device testing. No publication.
+
 ## 2026-12-22 · Library editor · Unreleased
 
 On `codex/library-editor`, moved local and network source selection into creation. Each library now has a three-dot menu. The editor saves its name and settings in one operation. A new library and its optional first source are committed together before indexing. See the [editor report](stages/library-editor.md) for behavior, screenshots and remaining device checks.

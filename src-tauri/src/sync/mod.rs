@@ -154,6 +154,7 @@ pub enum Request {
     Save {
         config: Box<Profile>,
         secret: Secret,
+        connection: Option<String>,
     },
     Remove {
         id: String,
@@ -188,6 +189,29 @@ fn load(db: &Connection, id: &str) -> Result<(Profile, State, String)> {
         .db()?;
     Ok((parse(&cfg)?, parse(&state)?, sealed))
 }
+// Copy a login only when the user explicitly creates a separate sync profile.
+// Resolve the endpoint and credentials together. Never pair a stored password
+// with an address supplied by the webview.
+fn apply_connection(
+    p: &mut Profile,
+    secret: &mut Secret,
+    config: crate::network::Config,
+) -> Result<()> {
+    use crate::network::Kind;
+    require(p.id.is_empty(), "config")?;
+    p.provider = match config.provider {
+        Kind::Nextcloud => "nextcloud",
+        Kind::Webdav => "webdav",
+        _ => return Err("config"),
+    }
+    .into();
+    p.server = config.server;
+    p.directory = config.path;
+    secret.user = config.user;
+    secret.password = config.password;
+    Ok(())
+}
+
 fn save(
     db: &Connection,
     mut p: Profile,
@@ -567,7 +591,21 @@ pub async fn cloud(app: tauri::AppHandle, request: Request) -> Result<Value> {
                 }
                 Ok(accounts)
             }
-            Request::Save { config, secret } => {
+            Request::Save {
+                mut config,
+                mut secret,
+                connection,
+            } => {
+                if let Some(connection) = connection {
+                    let storage = app.state::<crate::storage::Native>();
+                    let link = crate::network::connections::Reference {
+                        connection,
+                        path: config.directory.clone(),
+                    };
+                    let login = crate::network::connections::resolve(&db, &*storage, &link)
+                        .map_err(|failure| failure.0)?;
+                    apply_connection(&mut config, &mut secret, login)?;
+                }
                 let p = save(&db, *config, secret, &vault)?;
                 if !p.enabled || p.interval == 0 {
                     platform::schedule(&app, &p, &catalog.path)?;

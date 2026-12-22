@@ -12,7 +12,7 @@ import {
 import { isTauri } from "@tauri-apps/api/core";
 import { computed, nextTick, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { catalog, type Library } from "../catalog";
+import { type CloudConnection, catalog, type Library, listConnections } from "../catalog";
 import { type Account, bridge, categories, newProfile, type Profile, useCloud } from "./cloud";
 
 const { t, te, locale } = useI18n();
@@ -20,6 +20,18 @@ const cloud = useCloud(),
   native = isTauri();
 const libraries = ref<Library[]>([]);
 const config = ref<Profile>();
+const choices = ref<CloudConnection[]>([]);
+const connection = ref("");
+function selectConnection() {
+  const item = choices.value.find((c) => c.id === connection.value);
+  const p = config.value;
+  if (!p) return;
+  p.provider = item?.provider ?? "webdav";
+  p.server = "";
+  p.directory = "";
+  secret.value.user = "";
+  secret.value.password = "";
+}
 const confirm = ref("");
 const secret = ref({ user: "", password: "", passphrase: "" });
 const saving = ref(false);
@@ -47,6 +59,7 @@ function library(id: string) {
   return libraries.value.find((l) => l.id === id)?.name;
 }
 function edit(p?: Profile) {
+  connection.value = "";
   secret.value = { user: "", password: "", passphrase: "" };
   cloud.error = "";
   config.value = p
@@ -59,6 +72,7 @@ function edit(p?: Profile) {
 }
 function stop() {
   config.value = undefined;
+  connection.value = "";
   secret.value = { user: "", password: "", passphrase: "" };
   void nextTick().then(() => top.value?.scrollIntoView({ block: "start" }));
 }
@@ -124,6 +138,7 @@ onMounted(async () => {
   try {
     libraries.value = await catalog<Library[]>({ op: "list" });
     await cloud.load();
+    choices.value = (await listConnections()).filter((item) => item.canSync);
   } catch (e) {
     cloud.error = cloud.code(e);
   }
@@ -137,7 +152,7 @@ onMounted(async () => {
       <form
         class="cloud"
         v-if="config"
-        @submit.prevent="mutate('save', { config, secret })"
+        @submit.prevent="mutate('save', { config, secret, connection: connection || undefined })"
         autocomplete="off"
       >
         <div class="actions">
@@ -149,19 +164,29 @@ onMounted(async () => {
         <section class="panel">
           <h3><Server />{{ t("cloud.account") }}</h3>
           <p>{{ t("cloud.binding") }}</p>
+          <label v-if="!config.id && choices.length"
+            >{{ t("connectionsUi.choose") }}
+            <select v-model="connection" @change="selectConnection">
+              <option value="">{{ t("connectionsUi.manual") }}</option>
+              <option v-for="item in choices" :key="item.id" :value="item.id">
+                {{ item.name }} · {{ t(`net.providers.${item.provider}`) }}
+              </option>
+            </select>
+          </label>
+          <p v-if="connection">{{ t("connectionsUi.syncHint") }}</p>
           <div class="fields">
             <label
               >{{ t("cloud.name")
               }}<input required maxlength="80" v-model.trim="config.name"></label
             >
-            <label
+            <label v-if="!connection"
               >{{ t("cloud.provider")
               }}<select v-model="config.provider" :disabled="!!config.id">
                 <option value="webdav">{{ t("cloud.webdav") }}</option>
                 <option value="nextcloud">{{ t("cloud.nextcloud") }}</option>
               </select></label
             >
-            <label
+            <label v-if="!connection"
               >{{ t("cloud.server")
               }}<input
                 type="url"
@@ -192,9 +217,11 @@ onMounted(async () => {
               </select></label
             >
           </div>
-          <p>{{ t(config.provider === "nextcloud" ? "cloud.nextHint" : "cloud.webHint") }}</p>
+          <p v-if="!connection">
+            {{ t(config.provider === "nextcloud" ? "cloud.nextHint" : "cloud.webHint") }}
+          </p>
           <p v-if="config.id && !needsLogin">{{ t("cloud.unchanged") }}</p>
-          <div class="fields">
+          <div class="fields" v-if="!connection">
             <label v-if="needsLogin"
               >{{ t("cloud.user")
               }}<input

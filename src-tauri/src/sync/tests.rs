@@ -517,3 +517,29 @@ fn profile_library_and_queue() -> Result<()> {
     assert_eq!(tx.total_changes(), writes);
     Ok(())
 }
+
+#[test]
+fn shared_login_sets_the_entire_sync_destination_only_for_new_dav_profiles() {
+    use crate::network::{Config, Kind};
+    let login = |provider| Config {
+        provider,
+        server: "https://cloud.example".into(),
+        path: "Books/Sync".into(),
+        user: "reader".into(),
+        password: id(),
+        allow_plain_ftp: false,
+    };
+    let mut p = profile();
+    let mut account = secret();
+    assert!(apply_connection(&mut p, &mut account, login(Kind::Ftp)).is_err());
+    let saved = login(Kind::Nextcloud);
+    let expected = saved.password.clone();
+    apply_connection(&mut p, &mut account, saved).unwrap();
+    assert_eq!(p.server, "https://cloud.example");
+    assert_eq!(p.provider, "nextcloud");
+    assert_eq!(p.directory, "Books/Sync");
+    assert_eq!(account.password, expected);
+    assert_eq!(account.user, "reader");
+    p.id = id();
+    assert!(apply_connection(&mut p, &mut account, login(Kind::Webdav)).is_err());
+}

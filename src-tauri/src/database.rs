@@ -11,6 +11,7 @@ pub const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/008_network_folders.sql"),
     include_str!("../migrations/009_network_cache.sql"),
     include_str!("../migrations/010_library_folders.sql"),
+    include_str!("../migrations/011_connections.sql"),
 ];
 
 pub fn open(path: &std::path::Path) -> rusqlite::Result<Connection> {
@@ -51,7 +52,7 @@ mod tests {
         migrate(&mut db)?;
         migrate(&mut db)?;
         let version: u32 = db.pragma_query_value(None, "user_version", |row| row.get(0))?;
-        assert_eq!(version, 10);
+        assert_eq!(version, 11);
         let value: String = db.query_row("SELECT value FROM settings", [], |row| row.get(0))?;
         assert_eq!(value, "de");
         Ok(())

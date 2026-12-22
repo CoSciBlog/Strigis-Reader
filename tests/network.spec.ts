@@ -54,6 +54,8 @@ test.beforeEach(async ({ page }) => {
           if (cmd !== "library") throw Error(cmd);
           const r = args.request;
           switch (r.op) {
+            case "connections":
+              return [];
             case "list":
               return [
                 {
@@ -70,6 +72,7 @@ test.beforeEach(async ({ page }) => {
               if (
                 r.source.kind !== "network" ||
                 r.source.config.path !== "Nord" ||
+                !("password" in r.source.config) ||
                 r.source.config.password !== "synthetic-value"
               )
                 throw Error("network");
@@ -90,6 +93,7 @@ test.beforeEach(async ({ page }) => {
             case "localAccess":
               return true;
             case "browseNetwork": {
+              if ("connection" in r.config) throw Error("manual");
               if (r.config.server.endsWith("bad")) throw "networkAuth";
               return {
                 folders: r.config.path ? [] : ["Bücher & Meer", "Nord"],
@@ -97,6 +101,7 @@ test.beforeEach(async ({ page }) => {
               };
             }
             case "connectNetwork": {
+              if ("connection" in r.config) throw Error("manual");
               if (!r.config.path && r.config.provider === "nextcloud") throw "networkFolder";
               network.push({ id: "n1", name: r.name, provider: r.config.provider });
               return { visited: 2, added: 2, busy: false };

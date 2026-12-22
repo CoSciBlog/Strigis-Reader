@@ -2,6 +2,7 @@ use crate::{
     database,
     formats::{self, Metadata},
     log, network,
+    network::connections,
     scan::{self, Progress},
     storage::{Native, Storage},
 };
@@ -114,13 +115,25 @@ pub enum Request {
         library: String,
         mode: Mode,
     },
-    BrowseNetwork {
+    Connections,
+    SaveConnection {
+        name: String,
         config: Box<network::Config>,
+    },
+    RenameConnection {
+        id: String,
+        name: String,
+    },
+    RemoveConnection {
+        id: String,
+    },
+    BrowseNetwork {
+        config: Box<connections::Input>,
     },
     ConnectNetwork {
         library: String,
         name: String,
-        config: Box<network::Config>,
+        config: Box<connections::Input>,
     },
     DisconnectNetwork {
         library: String,
@@ -182,7 +195,7 @@ pub enum InitialSource {
     },
     Network {
         name: String,
-        config: Box<network::Config>,
+        config: Box<connections::Input>,
     },
 }
 #[derive(Clone, Deserialize, PartialEq)]
@@ -373,6 +386,15 @@ impl Catalog {
         let mut db = database::open(&self.path)?;
 
         match &req {
+            Connections => {
+                return rows(
+                    &db,
+                    "SELECT json_object('id',id,'name',name,'provider',provider,'canSync',can_sync,
+                    'uses',(SELECT count(*) FROM network_links WHERE connection=c.id))
+                     FROM network_connections c ORDER BY name COLLATE NOCASE",
+                    [],
+                );
+            }
             List => {
                 return rows(
                     &db,
@@ -498,7 +520,7 @@ impl Catalog {
                         library
                     }
                     InitialSource::Network { name: label, config } => {
-                        let draft = network::prepare(storage, &label, *config)?;
+                        let draft = network::prepare(&db, storage, &label, *config)?;
                         let tx = db.transaction()?;
                         let library = insert_name(&tx, None, name)?;
                         network::connect(&tx, storage, &library, draft)?;
@@ -541,13 +563,16 @@ impl Catalog {
                 return scan::start(self, &mut db, storage, &library, mode, None);
             }
             LocalAccess => return Ok(json!(storage.local_access())),
-            BrowseNetwork { config } => return network::browse(storage, &config),
+            SaveConnection {name,config} => return connections::save(&db, storage, &name, *config),
+            RenameConnection {id,name} => connections::rename(&db,&id,&name)?,
+            RemoveConnection {id} => connections::remove(&db,&id)?,
+            BrowseNetwork { config } => return network::browse_input(&db, storage, &config),
             ConnectNetwork {
                 library,
                 name,
                 config,
             } => {
-                let draft = network::prepare(storage, &name, *config)?;
+                let draft = network::prepare(&db, storage, &name, *config)?;
                 let tx = db.transaction()?;
                 let source = network::connect(&tx, storage, &library, draft)?;
                 tx.commit()?;

@@ -50,7 +50,7 @@ The sidebar and bottom tab open `#libraries`. This route loads only the list ope
 
 `LibraryEditor.vue` stages one optional initial source. The local picker returns a display label and a single-use ticket. Its locator stays in native memory and cancellation discards the ticket. Network configuration stays in the dialog until confirmation. Creation registers the source and library in one transaction, using the existing platform vault for network credentials. The normal refresh runs after commit, so the user can resume an interrupted scan. Empty libraries and subsequent source additions remain supported.
 
-`#libraries/{library}` opens a shelf. Existing book and reader links keep their additional path segments. An invalid library ID shows a return link without opening an unrelated library. Favorites retains a library selector. File import, directory import and network source management are exclusive to the overview.
+`#libraries/{library}` opens a shelf. Existing book and reader links keep their additional path segments. An invalid library ID shows a return link without opening an unrelated library. Favorites retains a library selector. File import, directory import and linking network sources to libraries remain in the overview.
 
 ### Collections
 
@@ -67,6 +67,10 @@ Schema 10 stores relative directory paths in `library_folders` keyed by source. 
 The books response includes each directory source’s opaque ID, display name, network flag and paths. Location records include the same ID and relative folder. The first path segment is the source ID so duplicate labels and slashes in display names cannot merge two sources. The frontend projects only immediate children, combining directory listings with existing book references. Each logical book contributes at most once to each folder count. Filtered results omit empty branches. Each page contains at most 24 directories and books combined. Choosing a layout leaves the path unchanged. Directory navigation performs no filesystem or server calls.
 
 ## Network library folders
+
+Schema 11 adds device-wide `network_connections` and per-source `network_links`. The latter cascade on disconnection and prevent deletion of connections with active links. The original source record still accepts the direct configuration. A shared source stores a sealed connection ID and a relative folder bound to the source and library IDs. The native resolver checks the connection ID inside the protected record and validates the joined path. Android SMB resolves child names through the original system-granted tree.
+
+The `#connections` page receives display names, IDs, provider types, sync eligibility and usage counts. Credentials stay in the native vault once saved. A new sync profile can explicitly import a DAV login. The resolver binds its provider, server, base path and login together, and the sync account then manages its own credentials.
 
 Schema 8 adds `network_folders` with a cascading source key and a vault-protected record bound to the source and library IDs. `NetworkFolders.vue` uses typed catalog operations for browsing, connecting, disconnecting and optional Android LAN access. The native `network::Folder` interface supplies bounded directory entries and streaming reads. Schema 9 adds a per-library eviction switch. Refresh records directory entries using relative names and local provisional IDs. A reader request verifies the cache or resolves the path through the native provider, validates the bytes and updates the existing edition and metadata. No file URLs or credentials cross the reader bridge. A failed listing leaves offline copies available. See [ADR 0009](decisions/0009-network-folders.md) and [operating limits](NETWORK_FOLDERS.md).
 

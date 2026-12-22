@@ -2,12 +2,21 @@
 
 A library can combine local files, directories and several read-only network folders. Each network folder belongs to one library on this device. Connecting or refreshing lists supported filenames, sizes and available revision information. Book content is downloaded when you open it. There is no upload, background polling or remote delete. [Reading data synchronization](SYNC_PROTOCOL.md) has its own settings.
 
+## Save a connection for multiple libraries
+
+1. Open **Cloud** in the sidebar or under **More** on phones. Select **Add connection** and enter a unique display name. Choose a provider and follow the instructions in the table below. Use a display name that reveals no private details.
+2. Optionally select a base folder. **Check and save** verifies that the folder can be listed before saving the connection on this device. Android SMB uses the system picker.
+3. When adding a network folder in any library, choose a **Cloud connection**. Leave **Subfolder** empty for the saved root or browse to a folder beneath it. Each library keeps its own index and reading data. Existing independent sources remain unchanged.
+4. Use **Check** to test access or the pencil to rename a connection. To remove it, disconnect the linked folders in their libraries first. To replace credentials or an address, create a new connection and reconnect the affected folders.
+
+An authenticated Nextcloud or WebDAV connection can initialize a new account in **Synchronization**. Its destination is relative to the saved base folder. This explicitly copies the login to an independent sync account. Changes to one do not change the other. The sync account follows the usual [backup rules](BACKUP_FORMAT.md). Adding a Cloud connection alone never enables synchronization.
+
 ## Connect a folder
 
 1. Open **Libraries**. For a new library, select **New library**, enter its name and choose **Add network folder**. New libraries include subfolders by default.
-2. For an existing library, open its three-dot menu. **Edit library** contains the subfolder option. Choose **Network folders** from the menu, then **Add another source** if already connected. Select a provider and follow the instructions below. Use only a server or share you trust.
+2. For an existing library, open its three-dot menu. **Edit library** contains the subfolder option. Choose **Network folders** from the menu, then **Add another source** if already connected. Choose a saved connection or select a provider and enter the details manually. Use only a server or share you trust.
 3. Optionally enter a subfolder such as `Books/Travel` with plain names separated by slashes. Choose **Browse folders**. Select a child folder to enter it. **Up one level** returns towards the starting server address. The count covers recognized filename extensions in the displayed directory before validation.
-4. Check the destination library and whether subfolders are included. Give the source a recognizable display name. For a new library, choose **Use selection**, then **Create library**. For an existing library, choose **Add folder**. Android SMB opens the system picker when you confirm.
+4. Check the destination library and whether subfolders are included. Give the source a recognizable display name. For a new library, choose **Use selection**, then **Create library**. For an existing library, choose **Add folder**. A new manual Android SMB source opens the system picker when you confirm.
 5. Use **Refresh** in the library to check all sources again. Cancellation keeps indexed entries. A blocked OS or network call must return before cancellation can finish. Refresh after an interruption.
 
 | Provider | Address and access |
@@ -30,14 +39,14 @@ Folder navigation reads the local catalog. Refresh with subfolders enabled for a
 
 1. Open a listed book while connected. The filename provides the initial title. The app checks the format, file size and content, then saves a private copy and extracts available metadata and cover art. Unsupported or corrupt files can appear in the listing until opened.
 2. **Available offline** in the library means that a local reference exists. Strigis checks its contents each time. You can reopen a cached book without contacting the server. An absent or damaged cache entry can be downloaded again from an available source.
-3. For automatic cleanup, return to **All libraries**. On the library card enable **Library settings → Remove cached network copies when marked as Finished**. The setting is off by default and applies to that library on this device. Choose **Finished** in book details to trigger cleanup. Turning on the setting does not purge previously finished books. Reaching the final page or receiving a status via sync does not trigger deletion.
+3. For automatic cleanup, return to **All libraries**. Open the three-dot menu and enable **Edit library → Library settings → Remove cached network copies when marked as Finished**. The setting is off by default and applies to that library on this device. Choose **Finished** in book details to trigger cleanup. Turning on the setting does not purge previously finished books. Reaching the final page or receiving a status via sync does not trigger deletion.
 4. The catalog entry, position, annotations and cover remain. Opening the book again requires a connection if no other local copy exists. The app keeps bytes still used by another cached entry. It preserves disconnected downloads, copies whose source was reported missing, legacy imports through beta.4, local files and OPDS downloads.
 
 ## Copies, privacy and limits
 
 Strigis protects the connection details with the device vault. Display names, relative book folders, filenames and metadata remain in the private catalog. Keep the profile confidential. Network source configuration and credentials are excluded from backups and reading sync. The original book files need their own backup.
 
-**Network folders → Disconnect** requires confirmation. It removes the saved Strigis connection, keeps downloaded books and reading positions and stops further refreshes for that source. Unopened entries without edits, favorites, collections or progress are removed. To change credentials, disconnect and reconnect. Manage Windows logins, Android provider accounts and system permissions separately. Removing a book on the server keeps its offline copy. A detected change to an opened file creates a separate entry.
+**Network folders → Disconnect** requires confirmation. It removes this library’s folder link, keeps a shared Cloud connection available, retains downloaded books and reading positions and stops further refreshes for that source. Unopened entries without edits, favorites, collections or progress are removed. To change credentials, disconnect and reconnect. Manage Windows logins, Android provider accounts and system permissions separately. Removing a book on the server keeps its offline copy. A detected change to an opened file creates a separate entry.
 
 Downloads are limited to 256 MiB per file and the applicable reader format limit. A listing can contain 5,000 entries, with up to 50,000 entries and 32 nested levels per source. DAV and FTP listings are limited to 4 MiB each. Use narrower folders for larger collections. Old positions stay bound to the original bytes. A server that changes bytes without changing size or revision may require disconnecting and reconnecting.
 

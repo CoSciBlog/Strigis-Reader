@@ -85,6 +85,7 @@ test("navigation, preview boundaries, diagnostics and back", async ({ page }) =>
     "Reading history",
     "Statistics",
     "OPDS catalogs",
+    "Cloud",
     "Synchronization",
     "About",
   ]) {

@@ -174,6 +174,8 @@ fn smb_system_source_survives_refresh_failures_and_disconnect() {
             }
             if location == r"\\nas\Shelf" {
                 Native.list(self.base.to_str().unwrap(), dir)
+            } else if location == r"\\nas\Shelf\Gedichte" {
+                Native.list(self.base.join("Gedichte").to_str().unwrap(), dir)
             } else {
                 assert!(std::path::Path::new(location).starts_with(&self.base));
                 Native.list(location, dir)
@@ -223,13 +225,115 @@ fn smb_system_source_survives_refresh_failures_and_disconnect() {
     database::migrate(&mut db).unwrap();
     let op = |r| catalog.handle(&storage, r).unwrap();
     let config = || config(Kind::Smb, "smb://nas/Shelf");
+    let saved = op(Request::SaveConnection {
+        name: "My share".into(),
+        config: Box::new(config()),
+    });
+    let key = saved.as_str().unwrap().to_string();
+    let link = |path: &str| {
+        Box::new(Input::Saved(Reference {
+            connection: key.clone(),
+            path: path.into(),
+        }))
+    };
+    let profiles = op(Request::Connections);
+    assert_eq!(profiles[0]["uses"], 0);
+    assert_eq!(profiles[0]["canSync"], 0);
+    assert!(!profiles.to_string().contains("nas"));
+    assert!(
+        catalog
+            .handle(
+                &storage,
+                Request::BrowseNetwork {
+                    config: link("../other")
+                }
+            )
+            .is_err()
+    );
+    assert_eq!(
+        op(Request::BrowseNetwork { config: link("") })["folders"],
+        json!(["Gedichte"])
+    );
+    let first = op(Request::CreateWithSource {
+        name: "First".into(),
+        source: crate::catalog::InitialSource::Network {
+            name: "Shelf".into(),
+            config: link(""),
+        },
+    });
+    let second = op(Request::Create {
+        name: "Second".into(),
+    });
+    let library_id = first.as_str().unwrap().to_string();
+    let sealed: String = db
+        .query_row("SELECT sealed FROM network_folders", [], |r| r.get(0))
+        .unwrap();
+    let reference = storage.vault(false, &sealed).unwrap();
+    assert!(!reference.contains("smb://"));
+    assert!(reference.contains(&key));
+    let second_id = second.as_str().unwrap().to_string();
+    assert_eq!(
+        op(Request::ConnectNetwork {
+            library: second_id.clone(),
+            name: "Other".into(),
+            config: link("Gedichte")
+        })["added"],
+        1
+    );
+    let folder = op(Request::Books {
+        library: second_id.clone(),
+    });
+    assert_eq!(
+        folder["items"][0]["files"][0]["locations"][0]["relative"],
+        ""
+    );
+    op(Request::RenameConnection {
+        id: key.clone(),
+        name: "Home".into(),
+    });
+    assert_eq!(op(Request::Connections)[0]["uses"], 2);
+    assert_eq!(
+        op(Request::Scan {
+            library: library_id.clone(),
+            mode: Mode::Refresh
+        })["added"],
+        1
+    );
+    assert_eq!(storage.opens.load(Ordering::Relaxed), 0);
+    let remove = || Request::RemoveConnection { id: key.clone() };
+    assert_eq!(
+        catalog.handle(&storage, remove()).unwrap_err().0,
+        "connectionInUse"
+    );
+    let source = op(Request::List)[0]["network"][0]["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    op(Request::DisconnectNetwork {
+        library: library_id.clone(),
+        source,
+    });
+    assert_eq!(op(Request::Connections)[0]["uses"], 1);
+    op(Request::Remove {
+        library: library_id,
+    });
+    op(Request::Remove { library: second_id });
+    op(remove());
+    assert_eq!(op(Request::Connections), json!([]));
+    assert_eq!(
+        catalog
+            .handle(&storage, Request::BrowseNetwork { config: link("") })
+            .unwrap_err()
+            .0,
+        "connectionMissing"
+    );
     let preview = browse(&storage, &config()).unwrap();
     assert_eq!(preview["folders"], json!(["Gedichte"]));
     let create = || Request::CreateWithSource {
         name: "A".into(),
         source: crate::catalog::InitialSource::Network {
             name: "Share".into(),
-            config: Box::new(config()),
+            config: Box::new(Input::Direct(config())),
         },
     };
     storage.offline.store(true, Ordering::Relaxed);
@@ -240,7 +344,7 @@ fn smb_system_source_survives_refresh_failures_and_disconnect() {
     let connect = || Request::ConnectNetwork {
         library: library.clone(),
         name: "Share".into(),
-        config: Box::new(config()),
+        config: Box::new(Input::Direct(config())),
     };
     let report = op(Request::Scan {
         library: library.clone(),

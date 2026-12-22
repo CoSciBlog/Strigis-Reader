@@ -2,7 +2,7 @@
 import { Cloud, Folder, Settings2, X } from "@lucide/vue";
 import { onMounted, onUnmounted, ref, shallowRef } from "vue";
 import { useI18n } from "vue-i18n";
-import { catalog, type InitialSource, type Library, type NetworkConfig } from "./catalog";
+import { catalog, type InitialSource, type Library, type NetworkInput } from "./catalog";
 import NetworkFolders from "./NetworkFolders.vue";
 
 const props = defineProps<{ library?: Library; systemSmb: boolean }>();
@@ -47,7 +47,7 @@ async function pickFolder() {
     busy.value = false;
   }
 }
-function selectNetwork(label: string, config: NetworkConfig) {
+function selectNetwork(label: string, config: NetworkInput) {
   problem.value = "";
   source.value = { kind: "network", name: label, config };
 }
@@ -136,7 +136,14 @@ onUnmounted(clearSource);
             <X />
           </button>
         </div>
-        <p v-if="systemSmb && source?.kind === 'network' && source.config.provider === 'smb'">
+        <p
+          v-if="
+            systemSmb &&
+            source?.kind === 'network' &&
+            'provider' in source.config &&
+            source.config.provider === 'smb'
+          "
+        >
           {{ t("shelf.smbOnCreate") }}
         </p>
       </section>

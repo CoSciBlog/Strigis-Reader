@@ -9,6 +9,7 @@ import { initialize, signal } from "./diagnostics/monitor";
 import CatalogView from "./tools/CatalogView.vue";
 import "./tools/panels.css";
 import Dashboard from "./activity/ReadingDashboard.vue";
+import ConnectionsView from "./ConnectionsView.vue";
 import { catalog, type ResumeBook, readingLink } from "./catalog";
 import { dateLabel } from "./format";
 import Home from "./HomeView.vue";
@@ -188,6 +189,7 @@ watch(
         >{{ t("cloud.review") }} · {{ cloud.reviews.toLocaleString(locale) }}</a
       >
       <Home v-if="route.page === 'home'" :recent="recent" />
+      <ConnectionsView v-else-if="route.page === 'connections'" />
       <SyncView v-else-if="route.page === 'sync'" />
       <CatalogView v-else-if="route.page === 'catalogs'" />
       <Dashboard

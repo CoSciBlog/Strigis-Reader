@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Save Nextcloud, WebDAV, FTP and SMB connections under Cloud and reuse them across libraries. Authenticated DAV connections can also initialize a separate synchronization account.
+- Back up your profile before starting this build. Schema 11 preserves existing network sources. Earlier builds cannot open an upgraded profile.
 - Choose a local or network folder when creating a library. Indexing begins after confirmation.
 - Use the three-dot menu on each library to edit its name and settings, manage sources, refresh or confirm removal.
 

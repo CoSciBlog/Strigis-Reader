@@ -12,10 +12,26 @@ impl<'a> Share<'a> {
         let root = unc(&config.server, &config.path)?;
         #[cfg(target_os = "android")]
         let root = {
-            if !config.server.starts_with("content://") || !config.path.is_empty() {
+            if !config.server.starts_with("content://") {
                 return Err(BAD);
             }
-            config.server.clone()
+            // Resolve child names only within the document tree granted by the picker.
+            let mut root = config.server.clone();
+            for part in config.path.split('/').filter(|s| !s.is_empty()) {
+                component(part)?;
+                let entries = storage
+                    .list(&root, true)
+                    .map_err(|_| Failure("networkSmb"))?;
+                if entries.len() > PAGE_LIMIT {
+                    return Err(LIMIT);
+                }
+                root = entries
+                    .into_iter()
+                    .find(|e| e.directory && e.name == part)
+                    .ok_or(LIST)?
+                    .locator;
+            }
+            root
         };
         Ok(Self { storage, root })
     }

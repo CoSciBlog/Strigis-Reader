@@ -1,6 +1,8 @@
 //! Device-local, read-only directory sources. Credentials and remote locators
 //! never enter the reader, sync protocol, diagnostic events or backup records.
 pub(crate) mod cache;
+pub(crate) mod connections;
+use connections::{Input, Reference};
 mod dav;
 mod ftp;
 mod smb;
@@ -56,7 +58,7 @@ pub struct Config {
 struct Record {
     library: String,
     source: String,
-    config: Config,
+    config: Input,
 }
 
 pub trait Folder {
@@ -219,6 +221,19 @@ pub fn browse(storage: &dyn Storage, config: &Config) -> Result<Value> {
     if config.provider == Kind::Smb {
         return Err(BAD);
     }
+    list_folder(storage, config)
+}
+
+pub fn browse_input(db: &Connection, storage: &dyn Storage, input: &Input) -> Result<Value> {
+    match input {
+        Input::Direct(config) => browse(storage, config),
+        Input::Saved(reference) => {
+            list_folder(storage, &connections::resolve(db, storage, reference)?)
+        }
+    }
+}
+
+fn list_folder(storage: &dyn Storage, config: &Config) -> Result<Value> {
     let mut client = config.open(storage)?;
     let items = client.list(&client.root())?;
     if items.len() > PAGE_LIMIT {
@@ -241,17 +256,13 @@ pub fn browse(storage: &dyn Storage, config: &Config) -> Result<Value> {
 pub struct ConnectionDraft {
     name: String,
     config: Config,
+    reference: Option<Reference>,
 }
 
-// Finish system pickers and network calls before starting a catalog write transaction.
-pub fn prepare(storage: &dyn Storage, name: &str, config: Config) -> Result<ConnectionDraft> {
-    let name = name.trim();
-    if component(name).is_err() || name.len() > 160 {
-        return Err(Failure("name"));
-    }
+fn pick_system(_storage: &dyn Storage, config: Config) -> Result<Config> {
     #[cfg(target_os = "android")]
     let config = if config.provider == Kind::Smb {
-        let server = storage
+        let server = _storage
             .pick("folder")?
             .into_iter()
             .next()
@@ -264,13 +275,40 @@ pub fn prepare(storage: &dyn Storage, name: &str, config: Config) -> Result<Conn
     } else {
         config
     };
+    Ok(config)
+}
+
+fn check_root(storage: &dyn Storage, config: &Config) -> Result<()> {
     let mut client = config.open(storage)?;
     if client.list(&client.root())?.len() > PAGE_LIMIT {
         return Err(LIMIT);
     }
+    Ok(())
+}
+
+// Finish system pickers and network calls before starting a catalog write transaction.
+pub fn prepare(
+    db: &Connection,
+    storage: &dyn Storage,
+    name: &str,
+    input: Input,
+) -> Result<ConnectionDraft> {
+    let name = name.trim();
+    if component(name).is_err() || name.len() > 160 {
+        return Err(Failure("name"));
+    }
+    let (config, reference) = match input {
+        Input::Direct(config) => (pick_system(storage, config)?, None),
+        Input::Saved(reference) => (
+            connections::resolve(db, storage, &reference)?,
+            Some(reference),
+        ),
+    };
+    check_root(storage, &config)?;
     Ok(ConnectionDraft {
         name: name.into(),
         config,
+        reference,
     })
 }
 
@@ -280,7 +318,11 @@ pub fn connect(
     library: &str,
     draft: ConnectionDraft,
 ) -> Result<String> {
-    let ConnectionDraft { name, config } = draft;
+    let ConnectionDraft {
+        name,
+        config,
+        reference,
+    } = draft;
     let source = id();
     let key = serde_json::to_vec(&(
         config.provider,
@@ -298,7 +340,10 @@ pub fn connect(
     let record = Record {
         library: library.into(),
         source: source.clone(),
-        config,
+        config: match reference {
+            Some(link) => Input::Saved(link),
+            None => Input::Direct(config),
+        },
     };
     let sealed = storage.vault(true, &serde_json::to_string(&record).map_err(|_| BAD)?)?;
     if tx.execute(
@@ -312,6 +357,12 @@ pub fn connect(
         "INSERT INTO network_folders VALUES(?,?,?)",
         params![source, provider.as_str(), sealed],
     )?;
+    if let Input::Saved(link) = record.config {
+        tx.execute(
+            "INSERT INTO network_links(source,connection) VALUES(?,?)",
+            params![source, link.connection],
+        )?;
+    }
     Ok(source)
 }
 
@@ -331,7 +382,10 @@ pub fn load<'a>(
     if record.library != library || record.source != source {
         return Err(Failure("vault"));
     }
-    record.config.open(storage)
+    match record.config {
+        Input::Direct(config) => config.open(storage),
+        Input::Saved(link) => connections::resolve(db, storage, &link)?.open(storage),
+    }
 }
 
 pub fn disconnect(db: &mut Connection, library: &str, source: &str) -> Result<()> {
