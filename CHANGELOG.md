@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-beta.8 (local)
+
+- Open Collections for the full list and expand the sidebar to jump to a collection. Create, rename or delete collections from the overview. A library starts without any collections.
+- Right-click a library book, press Shift+F10 or open the book's details to add it to a collection. In a collection, choose **Add books** to search and select several titles at once.
+- Collections show only their members. They have no folder tree or folder filter. Removing a book from a collection leaves its library entry and reading history intact.
+- Existing collections retain their library, memberships and sync scope. Schema 10 is unchanged from beta.7.
+
 ## 0.1.0-beta.7 (private prerelease)
 
 - Open Libraries to manage named shelves and see their book counts. Rename without changing the library identity. Confirm removal before deleting catalog data.

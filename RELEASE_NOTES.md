@@ -1,12 +1,19 @@
-# Strigis Reader 0.1.0-beta.7 · build 15
+# Strigis Reader 0.1.0-beta.8 · build 16
 
 **Private testing prerelease.** Schema 10 is a forward-only upgrade. Back up your profile before trying this local build.
 
-## New in beta.7
+## New in beta.8
+
+- Open Collections for the full list and expand the sidebar to jump to a collection. Create, rename or delete collections from the overview. A library starts without any collections.
+- Right-click a library book, press Shift+F10 or open the book's details to add it to a collection. In a collection, choose **Add books** to search and select several titles at once.
+- Collections show only their members. They have no folder tree or folder filter. Removing a book from a collection leaves its library entry and reading history intact.
+- Existing collections retain their library, memberships and sync scope. Schema 10 is unchanged from beta.7.
+
+## Previously in beta.7
 
 - Select Libraries to see every library and its book count. Open a shelf by name. Create, rename, configure or remove libraries in the overview. Removal requires confirmation and leaves original files in place.
 - Add files, local folders and network sources directly to the intended library in the overview. Inside a library, use the back link to return to the overview. Search, filters, folders, reading and refresh remain available.
-- This is the first distributed build since beta.4. It includes the folder navigation and on-demand downloads from the two local builds below. Beta.6 profiles use the same schema. Back up older profiles before starting the app.
+- Beta.7 was the first distributed build since beta.4. It includes the folder navigation and on-demand downloads from the two local builds below. Beta.6 profiles use the same schema. Back up older profiles before starting the app.
 
 ## Folder navigation from beta.6
 
@@ -42,7 +49,7 @@ Verify downloads against SHA256SUMS.txt. The Windows builds are unsigned. The An
 
 Close the app and back up your reading data and originals separately. Installed Windows builds reuse the existing user profile. Extract portable updates to a new directory and move the closed portable Data folder with the app. A change of Windows account, machine, file path or drive can require reauthentication or relinking. Keep the original until you verify the new copy. Removing the portable directory also removes the data inside it.
 
-Beta.6 uses schema 10 and backup format v1. Beta.5 and earlier cannot reopen a migrated database. Network connections are device-local. Reconnect them after a restore and retain separate copies of the original files. Android upgrades require the same package and signing identity and an increasing version code. Debug and release keys generally differ. Uninstalling for a key change can erase app-private data and grants.
+Beta.6 through beta.8 use schema 10 and backup format v1. Beta.5 and earlier cannot reopen a migrated database. Network connections are device-local. Reconnect them after a restore and retain separate copies of the original files. Android upgrades require the same package and signing identity and an increasing version code. Debug and release keys generally differ. Uninstalling for a key change can erase app-private data and grants.
 
 ## Limitations and security
 
