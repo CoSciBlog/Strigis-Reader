@@ -13,7 +13,6 @@ import {
   List,
   ListFilter,
   Plus,
-  RefreshCw,
   Rows3,
   Search,
   X,
@@ -550,16 +549,6 @@ onUnmounted(stop);
           >
             <option v-for="lib in libraries" :key="lib.id" :value="lib.id">{{ lib.name }}</option>
           </select>
-          <button
-            type="button"
-            class="chip"
-            :disabled="busy"
-            :title="t('shelf.refresh')"
-            :aria-label="t('shelf.refresh')"
-            @click="run({ op: 'scan', library, mode: 'refresh' })"
-          >
-            <RefreshCw />
-          </button>
         </div>
         <div class="tools notice panel" v-if="updatedCollection" role="status">
           <span class="grow">{{ t("shelf.addedTo", { name: updatedCollection.name }) }}</span>

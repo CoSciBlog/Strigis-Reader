@@ -147,6 +147,7 @@ test("manage libraries in the German overview and browse a shelf without import 
   await link("Fachbücher").click();
   await expect(page.getByRole("searchbox")).toBeVisible();
   await expect(page.locator("body")).toHaveAttribute("data-books", "two");
+  await expect(button("Bibliothek aktualisieren")).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: /Dateien hinzufügen|Ordner hinzufügen|Netzwerkordner/ }),
   ).toHaveCount(0);

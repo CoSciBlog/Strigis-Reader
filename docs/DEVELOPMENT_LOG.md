@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-22 · Manual library refresh
+
+Removed the standalone refresh button from the shared book view. The library overview retains **Refresh library** in each three-dot menu. Startup refresh, progress and cancellation are unchanged. Biome, Vue type checking, the frontend build, 33 unit tests and 10 desktop and phone browser scenarios passed.
+
 ## 2026-12-22 · Library folder entry
 
 Switching a library to folder view enters its sole local or network folder automatically. The library breadcrumb still leads to the source list and individual imports. Libraries with multiple folder sources keep the chooser. Biome, Vue type checking, the frontend build, 33 unit tests and 24 desktop and phone browser scenarios passed.
