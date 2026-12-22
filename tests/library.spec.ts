@@ -96,6 +96,7 @@ test("use the catalog, switch files and edit metadata", async ({ page }) => {
     });
   });
   await page.goto("/#libraries");
+  await page.getByRole("link", { name: "Bookshelf", exact: true }).click();
   const search = page.getByRole("searchbox");
   await expect(page.locator("article")).toHaveCount(12);
   const capture = async (name: string) => {
@@ -249,6 +250,7 @@ test("German folder navigation wraps long labels, paginates and resets on librar
   });
   await page.goto("/#libraries");
   const button = (name: string) => page.getByRole("button", { name, exact: true });
+  await page.getByRole("link", { name: "Lesestoff", exact: true }).click();
   await button("Ordner").click();
   const go = (name: string) =>
     page.locator(".folder-list").getByText(name, { exact: true }).click();
@@ -270,7 +272,9 @@ test("German folder navigation wraps long labels, paginates and resets on librar
   await go("Überlieferungen".repeat(6));
   await expect(path).toContainText("Überlieferungen");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await page.locator(".library-name").selectOption("b");
+  await page.getByRole("link", { name: "Alle Bibliotheken" }).click();
+  await page.getByRole("link", { name: "Archiv", exact: true }).click();
+  await button("Ordner").click();
   await expect(path).toHaveText("Archiv");
   await expect(page.locator(".folder-list")).toHaveCount(0);
 });

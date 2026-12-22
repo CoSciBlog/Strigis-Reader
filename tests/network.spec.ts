@@ -172,12 +172,13 @@ test("marking a cached book Finished updates availability without closing its de
   page,
 }) => {
   await page.goto("/?cached#libraries");
-  const card = page.locator("article").filter({ hasText: "Shore" });
-  await expect(card).toContainText("Available offline");
   await page.getByText("Library settings", { exact: true }).click();
   const evict = page.getByRole("checkbox", { name: /Remove cached network copies/ });
   await evict.check();
   await expect(evict).toBeEnabled();
+  await page.getByRole("link", { name: "Books", exact: true }).click();
+  const card = page.locator("article").filter({ hasText: "Shore" });
+  await expect(card).toContainText("Available offline");
   await card.getByRole("button", { name: "Shore", exact: true }).click();
   const details = page.getByRole("dialog");
   await expect(details.getByText("Available offline", { exact: true })).toBeVisible();

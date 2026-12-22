@@ -625,7 +625,7 @@
     "networkLocation": "Netzwerkordner",
     "copyHint": "Die Kopieroption gilt nur für neue lokale Dateien und Ordner.",
     "remove": "Bibliothek entfernen",
-    "confirmRemove": "Diese Bibliothek mit Sammlungen und lokalen Änderungen entfernen? Originaldateien und importierte Kopien bleiben gespeichert.",
+    "confirmRemove": "„{name}“ mit lokalem Katalog, Lesedaten und Sammlungen entfernen? Originaldateien und importierte Kopien bleiben gespeichert.",
     "deleteCollection": "Sammlung löschen",
     "confirmCollection": "Diese Sammlung löschen? Alle Bücher bleiben in der Bibliothek.",
     "scanning": "Suche läuft…",
@@ -651,7 +651,7 @@
     "assign": "Zur Sammlung hinzufügen",
     "detach": "Aus Sammlung entfernen",
     "noMatch": "Keine Bücher entsprechen diesen Filtern.",
-    "start": "Füge einen Ordner hinzu oder wähle EPUB-, PDF-, CBZ-, MOBI-, AZW3-, FB2- oder TXT-Dateien aus.",
+    "start": "Füge unter „Alle Bibliotheken“ Dateien oder Ordner hinzu.",
     "noSeries": "Einzelbände",
     "select": "{title} auswählen",
     "previous": "Vorherige Seite",
@@ -730,7 +730,11 @@
       "image": "Wähle eine gültige JPEG-, PNG-, GIF- oder WebP-Datei unter 8 MB.",
       "busy": "Ein Bibliotheksvorgang läuft. Versuche es danach erneut.",
       "invalid": "Einige Dateien konnten nicht geprüft werden. Prüfe, ob Bücher beschädigt, verschlüsselt oder zu groß sind."
-    }
+    },
+    "rename": "Bibliothek umbenennen",
+    "overview": "Alle Bibliotheken",
+    "librariesCount": "{count} Bibliothek | {count} Bibliotheken",
+    "unavailable": "Diese Bibliothek ist nicht mehr verfügbar."
   },
   "read": {
     "matches": "{count} Treffer | {count} Treffer",

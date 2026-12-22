@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ArrowUp, Cloud, Folder, FolderPlus, Unlink, X } from "@lucide/vue";
-import { computed, nextTick, reactive, ref, watch } from "vue";
+import { computed, nextTick, reactive, ref, useId, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import {
   type Action,
@@ -21,6 +21,7 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ clear: [] }>();
 const { t, te, locale } = useI18n();
+const labelId = useId();
 const dialog = ref<HTMLDialogElement>();
 const providers: NetworkProvider[] = ["nextcloud", "webdav", "ftp", "smb"];
 const defaults = (provider: NetworkProvider): NetworkConfig => ({
@@ -161,13 +162,13 @@ async function remove(source: string) {
   <dialog
     ref="dialog"
     class="network-dialog"
-    aria-labelledby="network-label"
+    :aria-labelledby="labelId"
     @close="reset"
     @cancel="busy && $event.preventDefault()"
   >
     <div class="stack">
       <div class="tools">
-        <h2 id="network-label">{{ t("net.title") }}</h2>
+        <h2 :id="labelId">{{ t("net.title") }}</h2>
         <div class="grow"></div>
         <button
           type="button"

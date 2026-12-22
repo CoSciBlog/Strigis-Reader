@@ -4,6 +4,7 @@ export interface Named {
   name: string;
 }
 export interface Library extends Named {
+  bookCount?: number;
   copy: number;
   recursive: number;
   evictFinished?: number;
@@ -105,6 +106,7 @@ export type Action =
   | { op: "connectNetwork"; library: string; name: string; config: NetworkConfig }
   | { op: "disconnectNetwork"; library: string; source: string }
   | { op: "create"; name: string }
+  | { op: "rename"; library: string; name: string }
   | { op: "collection"; name: string; library: string }
   | { op: "remove" | "books"; library: string }
   | { op: "deleteCollection" | "image"; id: string }

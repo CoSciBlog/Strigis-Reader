@@ -5,21 +5,17 @@ import {
   ChevronLeft,
   ChevronRight,
   Cloud,
-  Files,
   Folder,
-  FolderPlus,
   FolderTree,
   GalleryHorizontal,
   Heart,
   LayoutGrid,
-  LibraryBig,
   List,
   ListFilter,
   Plus,
   RefreshCw,
   Rows3,
   Search,
-  Settings2,
   X,
 } from "@lucide/vue";
 import { isTauri } from "@tauri-apps/api/core";
@@ -45,7 +41,7 @@ import {
   selectBooks,
 } from "./catalog";
 import { folderLevel } from "./folders";
-import NetworkFolders from "./NetworkFolders.vue";
+import LibraryOverview from "./LibraryOverview.vue";
 import ReaderView from "./reader/ReaderView.vue";
 import { useCloud } from "./sync/cloud";
 import "./library.css";
@@ -57,7 +53,13 @@ const views = { grid: LayoutGrid, gallery: GalleryHorizontal, compact: List, det
 const native = isTauri();
 const cloud = useCloud();
 const { t, locale, te } = useI18n();
+const [, requested, targetBook, routeAction, targetFile] = location.hash
+  .replace(/^#\/?/, "")
+  .split("/");
+const overview = props.area === "libraries" && !requested;
+const loaded = ref(false);
 const libraries = ref<Library[]>([]);
+const editing = ref<Library>();
 const library = ref("");
 const current = computed(() => libraries.value.find((item) => item.id === library.value));
 const collections = ref<Named[]>([]);
@@ -85,7 +87,7 @@ const extraFields = [
 ] as const;
 const edit = ref(false);
 const modal = ref<HTMLDialogElement>();
-const intent = ref<"create" | "collection" | "remove" | "deleteCollection">("create");
+const intent = ref<"create" | "rename" | "collection" | "remove" | "deleteCollection">("create");
 const name = ref("");
 const filters = reactive({
   search: "",
@@ -196,10 +198,11 @@ watch(filters, () => {
   page.value = 0;
   selected.value = [];
 });
-function show(action: typeof intent.value) {
+function show(action: typeof intent.value, item?: Library) {
+  editing.value = item;
   problem.value = "";
   intent.value = action;
-  name.value = "";
+  name.value = item?.name ?? "";
   modal.value?.showModal();
 }
 function error(e: unknown) {
@@ -209,7 +212,10 @@ function error(e: unknown) {
 async function load(id = library.value) {
   const data = await catalog<Library[]>({ op: "list" });
   libraries.value = data;
-  const next = data.find((l) => l.id === id)?.id ?? data[0]?.id ?? "";
+  loaded.value = true;
+  if (overview) return;
+  const next =
+    data.find((l) => l.id === id)?.id ?? (props.area === "libraries" ? "" : (data[0]?.id ?? ""));
   if (next !== library.value) {
     clear();
     navigate([]);
@@ -236,6 +242,7 @@ async function run(action: Action) {
   const scanning = action.op === "scan" || action.op === "relink" || action.op === "connectNetwork";
   try {
     if (scanning) {
+      if (overview && "library" in action) library.value = action.library;
       progress.value = undefined;
       follow();
     }
@@ -250,8 +257,8 @@ async function run(action: Action) {
       more.value = true;
     }
     if (action.op === "deleteCollection") filters.collection = "";
-    if (action.op === "disconnectNetwork") progress.value = undefined;
-    await load(action.op === "create" ? (result as string) : library.value);
+    if (action.op === "disconnectNetwork" || action.op === "remove") progress.value = undefined;
+    await load();
     if (scanning || action.op === "remove" || action.op === "disconnectNetwork")
       emit("refreshRecent");
     if (action.op === "save" || action.op === "reset" || action.op === "prefer") {
@@ -275,8 +282,12 @@ function confirm() {
   switch (intent.value) {
     case "create":
       return run({ op: "create", name: name.value });
+    case "rename":
+      if (editing.value) return run({ op: "rename", library: editing.value.id, name: name.value });
+      return;
     case "remove":
-      return run({ op: "remove", library: library.value });
+      if (editing.value) return run({ op: "remove", library: editing.value.id });
+      return;
     case "collection":
       return run({ op: "collection", library: library.value, name: name.value });
     case "deleteCollection":
@@ -345,16 +356,6 @@ async function refreshBook() {
     error(e);
   }
 }
-function configure(field: "copy" | "recursive" | "evictFinished", event: Event) {
-  run({
-    op: "configure",
-    library: library.value,
-    copy: Boolean(current.value?.copy),
-    recursive: Boolean(current.value?.recursive),
-    evictFinished: Boolean(current.value?.evictFinished),
-    [field]: (event.target as HTMLInputElement).checked,
-  });
-}
 function favorite(item: Book) {
   run({ op: "favorite", books: [item.id], enabled: !item.favorite });
 }
@@ -367,13 +368,14 @@ function availability(item: Book) {
 onMounted(async () => {
   if (!native) return;
   try {
-    const [, lib, target, action, file] = location.hash.split("/");
-    await load(lib);
-    const item = books.value.find((b) => b.id === target);
+    await load(requested);
+    const item = books.value.find((b) => b.id === targetBook);
     if (item) {
       inspect(item);
-      const edition = file ? item.files.find((entry) => entry.id === file) : preferred.value;
-      if (action === "read" && edition && !missing(edition)) {
+      const edition = targetFile
+        ? item.files.find((entry) => entry.id === targetFile)
+        : preferred.value;
+      if (routeAction === "read" && edition && !missing(edition)) {
         details.value?.close();
         readingFile.value = edition.id;
       }
@@ -395,17 +397,76 @@ onUnmounted(stop);
     <p v-if="!native" class="panel notice">{{ t("shelf.preview") }}</p>
     <template v-else>
       <p v-if="problem" role="alert" class="warning">{{ problem }}</p>
-      <section v-if="!current" class="welcome panel">
-        <LibraryBig aria-hidden="true" />
-        <h2>{{ t("shelf.welcome") }}</h2>
-        <p>{{ t("shelf.intro") }}</p>
-        <button type="button" class="action" @click="show('create')">
-          <Plus />{{ t("shelf.create") }}
-        </button>
+      <div v-if="progress" class="panel notice" role="status">
+        <div class="tools">
+          <strong v-if="overview && current">{{ current.name }}</strong>
+          <strong>{{
+            t(
+              progress.busy
+                ? "shelf.scanning"
+                : progress.cancelled
+                  ? "shelf.stopped"
+                  : "shelf.summary",
+            )
+          }}</strong>
+          <template v-for="key in stats" :key="key"
+            ><span v-if="progress[key] || key === 'visited'">{{
+              t(`shelf.stats.${key}`, { n: progress[key].toLocaleString(locale) })
+            }}</span></template
+          >
+          <button
+            type="button"
+            class="chip"
+            v-if="progress.busy"
+            @click="catalog({ op: 'cancel' }).catch(error)"
+          >
+            {{ t("cancel") }}
+          </button>
+          <button
+            type="button"
+            v-else
+            class="chip"
+            :aria-label="t('close')"
+            @click="progress = undefined"
+          >
+            <X />
+          </button>
+        </div>
+        <p v-if="progress.denied">{{ t("shelf.errors.permission") }}</p>
+        <p v-if="progress.networkError">
+          {{
+            t(
+              te(`shelf.errors.${progress.networkError}`)
+                ? `shelf.errors.${progress.networkError}`
+                : "shelf.errors.io",
+            )
+          }}
+        </p>
+        <p v-else-if="progress.failed">{{ t("shelf.errors.io") }}</p>
+        <p v-if="progress.invalid">{{ t("shelf.errors.invalid") }}</p>
+      </div>
+      <LibraryOverview
+        v-if="overview && loaded"
+        :libraries="libraries"
+        :busy="busy"
+        :progress="progress"
+        :problem="problem"
+        :submit="run"
+        @manage="show"
+        @clear="problem = ''"
+      />
+      <section v-else-if="loaded && !current" class="welcome panel">
+        <p>{{ t(requested ? "shelf.unavailable" : "shelf.intro") }}</p>
+        <a class="action" href="#libraries">{{ t("shelf.overview") }}</a>
       </section>
-      <template v-else>
-        <div class="tools sources">
+      <template v-else-if="!overview && current">
+        <div class="tools">
+          <a v-if="area === 'libraries'" href="#libraries" class="chip">
+            <ChevronLeft aria-hidden="true" />{{ t("shelf.overview") }}
+          </a>
+          <h2 v-if="area === 'libraries'" class="grow">{{ current.name }}</h2>
           <select
+            v-else
             class="library-name"
             :aria-label="t('library')"
             :value="library"
@@ -417,42 +478,6 @@ onUnmounted(stop);
           <button
             type="button"
             class="chip"
-            :title="t('shelf.create')"
-            :aria-label="t('shelf.create')"
-            :disabled="busy"
-            @click="show('create')"
-          >
-            <Plus />
-          </button>
-          <div class="grow"></div>
-          <button
-            type="button"
-            class="action"
-            :disabled="busy"
-            @click="run({ op: 'scan', library, mode: 'files' })"
-          >
-            <Files />{{ t("shelf.files") }}
-          </button>
-          <button
-            type="button"
-            class="chip"
-            :disabled="busy"
-            @click="run({ op: 'scan', library, mode: 'folder' })"
-          >
-            <FolderPlus />{{ t("shelf.folderAdd") }}
-          </button>
-          <NetworkFolders
-            :key="library"
-            :library="current"
-            :busy="busy"
-            :progress="progress"
-            :problem="problem"
-            :submit="run"
-            @clear="problem = ''"
-          />
-          <button
-            type="button"
-            class="chip"
             :disabled="busy"
             :title="t('shelf.refresh')"
             :aria-label="t('shelf.refresh')"
@@ -460,88 +485,6 @@ onUnmounted(stop);
           >
             <RefreshCw />
           </button>
-        </div>
-        <details class="config">
-          <summary><Settings2 />{{ t("shelf.config") }}</summary>
-          <div class="tools">
-            <label
-              ><input
-                type="checkbox"
-                :checked="!!current.recursive"
-                :disabled="busy"
-                @change="configure('recursive', $event)"
-              >{{ t("shelf.recursive") }}</label
-            >
-            <label
-              ><input
-                type="checkbox"
-                :checked="!!current.copy"
-                :disabled="busy"
-                @change="configure('copy', $event)"
-              >{{ t("shelf.copy") }}</label
-            >
-            <label>
-              <input
-                type="checkbox"
-                :checked="!!current.evictFinished"
-                :disabled="busy"
-                @change="configure('evictFinished', $event)"
-              >
-              {{ t("shelf.evictFinished") }}
-            </label>
-            <button type="button" class="chip" :disabled="busy" @click="show('remove')">
-              {{ t("shelf.remove") }}
-            </button>
-          </div>
-          <p>{{ t("shelf.copyHint") }}</p>
-          <p>{{ t("shelf.cacheHint") }}</p>
-        </details>
-        <div v-if="progress" class="panel notice" role="status">
-          <div class="tools">
-            <strong>{{
-              t(
-                progress.busy
-                  ? "shelf.scanning"
-                  : progress.cancelled
-                    ? "shelf.stopped"
-                    : "shelf.summary",
-              )
-            }}</strong>
-            <template v-for="key in stats" :key="key"
-              ><span v-if="progress[key] || key === 'visited'">{{
-                t(`shelf.stats.${key}`, { n: progress[key].toLocaleString(locale) })
-              }}</span></template
-            >
-            <button
-              type="button"
-              class="chip"
-              v-if="progress.busy"
-              @click="catalog({ op: 'cancel' }).catch(error)"
-            >
-              {{ t("cancel") }}
-            </button>
-            <button
-              type="button"
-              v-else
-              class="chip"
-              :aria-label="t('close')"
-              @click="progress = undefined"
-            >
-              <X />
-            </button>
-          </div>
-          <p v-if="progress.denied">{{ t("shelf.errors.permission") }}</p>
-          <p v-if="progress.networkError">
-            {{
-              t(
-                te(`shelf.errors.${progress.networkError}`)
-                  ? `shelf.errors.${progress.networkError}`
-                  : "shelf.errors.io",
-              )
-            }}
-          </p>
-          <p v-else-if="progress.failed">{{ t("shelf.errors.io") }}</p>
-          <p v-if="progress.invalid">{{ t("shelf.errors.invalid") }}</p>
         </div>
         <div class="tools browsing">
           <div class="search">
@@ -815,11 +758,15 @@ onUnmounted(stop);
         <form class="stack" @submit.prevent="confirm">
           <h2>{{ t(`shelf.${intent}`) }}</h2>
           <p v-if="problem" role="alert">{{ problem }}</p>
-          <label v-if="intent === 'create' || intent === 'collection'"
+          <label v-if="intent !== 'remove' && intent !== 'deleteCollection'"
             >{{ t("shelf.name") }}<input type="text" v-model="name" required maxlength="100"></label
           >
           <p v-else>
-            {{ t(intent === "remove" ? "shelf.confirmRemove" : "shelf.confirmCollection") }}
+            {{
+              intent === "remove"
+                ? t("shelf.confirmRemove", { name: editing?.name })
+                : t("shelf.confirmCollection")
+            }}
           </p>
           <div class="tools">
             <button type="button" class="chip" @click="modal?.close()">{{ t("cancel") }}</button
