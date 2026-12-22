@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-22 · Beta.13 release verification
+
+Build 21 packages the app-wide sync changes and library navigation improvements. All 75 Rust tests, 36 unit tests, 128 desktop and phone browser scenarios and seven release checks passed. The portable upgrade and two shutdowns passed with a disposable schema 12 profile. Windows packages and the same-signer Android ARM64 release passed distribution checks. See [the report](stages/beta-13.md) for hashes, fixture corrections and remaining device checks.
+
 ## 2026-12-22 · Application-wide synchronization
 
 Schema 13 decouples active accounts from a library and pauses previous configurations until the user approves the expanded scope. A folder picker supports stored and manual DAV logins. A compact category grid keeps individual privacy choices. Serialized transfers follow app and reader activity, including checkpoints and mark edits. The v1 wire protocol keeps legacy object names. Ambiguous copies are skipped. Windows bounds final sync and Android suspension can still interrupt the last request.

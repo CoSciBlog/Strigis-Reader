@@ -39,7 +39,7 @@ Each record carries `device` (32 hexadecimal characters from the installation), 
 
 ## Identity and category scope
 
-A book identity contains the SHA-256 `fingerprint` of the full file, detected `format`, and `work` and `identifier` hints. Nonempty hints hash a normalized catalog title and author key or edition identifier. Exact fingerprint and format permit automatic matching anywhere in the linked library. Paths, shelf labels and local book UUIDs never serve as remote identities. Metadata similarity only ranks candidates. Missing data stays remote for review or a later import. Manual links associate a remote fingerprint with one selected, same-format local file. Verify equivalent text, chapter structure or page order before confirming. Recreate the binding to clear manual associations. Two live editions cannot silently occupy one local progress or book-level slot.
+A book identity contains the SHA-256 `fingerprint` of the full file, detected `format`, and `work` and `identifier` hints. Nonempty hints hash a normalized catalog title and author key or edition identifier. Exact fingerprint and format permit automatic matching across libraries when the hash is unique. Paths, shelf labels and local book UUIDs never serve as remote identities. Metadata similarity only ranks candidates. Missing data stays remote for review or a later import. Manual links associate a remote fingerprint with one selected, same-format local file. Verify equivalent text, chapter structure or page order before confirming. Recreate the binding to clear manual associations. Two live editions cannot silently occupy one local progress or book-level slot.
 
 | Category | ID and payload |
 | --- | --- |
@@ -55,10 +55,10 @@ A book identity contains the SHA-256 `fingerprint` of the full file, detected `f
 | settings | global. Language choice and initial screen |
 | appearance | global. Theme, accent, density, font size, reduced motion and contrast |
 | metadata | File fingerprint. Manually stored overrides including custom fields |
-| collections | global for collection names within the bound library. File fingerprint for sorted membership names |
+| collections | File fingerprint for sorted membership names. Legacy library-wide names are preserved remotely and ignored in app-wide mode |
 | favorites | File fingerprint. Boolean true or a tombstone |
 
-New accounts start disabled with progress and bookmarks selected. Each toggle governs its own projection. Full sessions inherently contribute to both statistics and history. Detailed sessions take precedence over separate samples with the same UUID. History-only samples do not count as statistics. Removing a category stops new changes for it. Previously stored server records remain in the snapshot. Write-back preserves other categories. The engine never selects original file bytes, source paths, private import copies, cover blobs, search terms or credentials. Annotations may contain selected text and users may type sensitive data into fields. Inspect categories before enabling a profile.
+New accounts start disabled with progress, bookmarks and highlights selected. Each toggle governs its own projection. Full sessions inherently contribute to both statistics and history. Detailed sessions take precedence over separate samples with the same UUID. History-only samples do not count as statistics. Removing a category stops new changes for it. Previously stored server records remain in the snapshot. Write-back preserves other categories. The engine never selects original file bytes, source paths, private import copies, cover blobs, search terms or credentials. Annotations may contain selected text and users may type sensitive data into fields. Inspect categories before enabling a profile.
 
 ## Conflict and failure behavior
 

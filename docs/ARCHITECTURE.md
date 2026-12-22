@@ -108,9 +108,9 @@ See [ADR 0004](decisions/0004-reading-controls.md) for platform contracts and [t
 
 ## Synchronization
 
-Schema 5 adds cloud_profiles, cloud_queue, cloud_events and cloud_samples. A library owns at most one binding. The queue holds record keys and digests. Session projections retain fewer fields than complete sessions. A full session takes precedence by UUID in history and statistics.
+Schema 5 adds cloud_profiles, cloud_queue, cloud_events and cloud_samples. Schema 13 permits a null library owner for application-wide accounts. Legacy accounts are paused until saved again. A single enabled account covers all libraries. The queue holds record keys and digests. Session projections retain fewer fields than complete sessions. A full session takes precedence by UUID in history and statistics.
 
-The Pinia cloud store coordinates visible lifecycle events, transport-independent account settings and review choices. The Rust worker reads allowlisted records, reconciles revisions, asks a provider to conditionally replace a bounded snapshot and rechecks local data inside an immediate transaction. It keeps network waits outside SQLite locks. WebView preferences use a second acknowledgement after application. Android jobs use the same Rust engine without a WebView. See [ADR 0006](decisions/0006-sync.md) and [protocol v1](SYNC_PROTOCOL.md).
+The Pinia cloud store coordinates visible lifecycle events, transport-independent account settings and review choices. The Rust worker reads allowlisted records, reconciles revisions, asks a provider to conditionally replace a bounded snapshot and rechecks local data inside an immediate transaction. It keeps network waits outside SQLite locks. WebView preferences use a second acknowledgement after application. The store serializes lifecycle events, flushes checkpoints and queues a follow-up when events arrive during a transfer. New settings disable periodic Android jobs. Android requests a final transfer when the WebView becomes hidden. Windows waits up to six seconds for a shutdown acknowledgement. See [ADR 0006](decisions/0006-sync.md) and [protocol v1](SYNC_PROTOCOL.md).
 
 ## Catalogs, backup and maintenance
 
