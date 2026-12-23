@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-23 · Beta.22 release verification
+
+Build 30 packages large folder scans and concurrent library creation for Windows x64 and Android ARM64. The [release report](stages/beta-22.md) records verification, signing continuity, remaining acceptance work and package checksums.
+
 ## 2026-12-23 · Large scans and library creation
 
 Removed the network tree entry cutoff, raised individual listing and path limits, protected previous snapshots on partial walks and separated creation from scan ownership. Initial indexing joins an application-level queue. The [stage report](stages/large-scans.md) covers safeguards and tests.
