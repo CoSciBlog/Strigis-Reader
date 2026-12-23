@@ -1,6 +1,6 @@
 import { expect, test, vi } from "vitest";
 import { catalog } from "./catalog";
-import { observeCover } from "./networkCover";
+import { observeCover, observeLocalCover } from "./networkCover";
 
 vi.mock("./catalog", () => ({ catalog: vi.fn() }));
 
@@ -51,6 +51,37 @@ test("share visible requests, skip hidden covers and ignore stale responses", as
     expect(next.show).toHaveBeenCalledWith("fourth");
     expect(hidden.show).not.toHaveBeenCalled();
     expect(catalog).toHaveBeenCalledTimes(3);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+test("defer local cover reads and combine duplicate artwork requests", async () => {
+  const callbacks: ((entries: { isIntersecting: boolean }[]) => void)[] = [];
+  vi.stubGlobal(
+    "IntersectionObserver",
+    class {
+      constructor(fn: (typeof callbacks)[number]) {
+        callbacks.push(fn);
+      }
+      observe() {}
+      disconnect() {}
+    },
+  );
+  vi.mocked(catalog).mockClear().mockResolvedValue("data");
+  try {
+    const old = vi.fn(),
+      current = vi.fn();
+    const stop = observeLocalCover({} as Element, "art", old);
+    observeLocalCover({} as Element, "art", current);
+    expect(catalog).not.toHaveBeenCalled();
+    for (const cb of callbacks) cb([{ isIntersecting: true }]);
+    stop();
+    await Promise.resolve();
+    expect(catalog).toHaveBeenCalledTimes(1);
+    expect(catalog).toHaveBeenCalledWith({ op: "image", id: "art" });
+    expect(old).not.toHaveBeenCalled();
+    expect(current).toHaveBeenCalledWith("data", false);
   } finally {
     vi.unstubAllGlobals();
   }

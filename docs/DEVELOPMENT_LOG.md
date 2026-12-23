@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-23 · Startup and direct reading
+
+Deferred secondary views, scoped direct reading queries to a single book, shared local artwork requests and guarded against stale shelf and scan responses. The [performance report](stages/performance.md) records synthetic measurements and limits.
+
 ## 2026-12-23 · Beta.19 release verification
 
 Build 27 packages the new reading statistics for Windows x64 and Android ARM64. The [release report](stages/beta-19.md) records verification, signing continuity, remaining acceptance work and package checksums.

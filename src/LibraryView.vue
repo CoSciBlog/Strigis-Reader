@@ -54,10 +54,11 @@ import { useDirectory } from "./directory";
 import { type FolderItem, folderBooks, folderLevel } from "./folders";
 import { megabyteLabel } from "./format";
 import LibraryOverview from "./LibraryOverview.vue";
+import { lazyView } from "./lazyView";
 import MembershipDialog, { type MembershipTarget } from "./MembershipDialog.vue";
-import ReaderView from "./reader/ReaderView.vue";
 import { useCloud } from "./sync/cloud";
-import "./library.css";
+
+const ReaderView = lazyView(() => import("./reader/ReaderView.vue"));
 
 const props = defineProps<{ area: string }>();
 const emit = defineEmits<{ refreshRecent: [] }>();
@@ -141,6 +142,9 @@ const progress = ref<Progress>();
 const page = ref(0);
 const count = 24;
 let timer: number | undefined;
+let disposed = false;
+let loadTicket = 0;
+let initialShelfChanged = false;
 const filtered = computed(() => selectBooks(books.value, filters, locale.value));
 const level = computed(() =>
   byFolder.value
@@ -296,8 +300,10 @@ function error(e: unknown) {
   const key = `shelf.errors.${String(e)}`;
   problem.value = t(te(key) ? key : "shelf.errors.io");
 }
-async function load(id = library.value, reusePending = false) {
+async function load(id = library.value, reusePending = false): Promise<void> {
+  const ticket = ++loadTicket;
   const data = await directory.refresh(reusePending);
+  if (disposed || ticket !== loadTicket) return;
   if (overview) {
     loaded.value = true;
     return;
@@ -315,6 +321,7 @@ async function load(id = library.value, reusePending = false) {
     updatedCollection.value = undefined;
   }
   library.value = next;
+  initialShelfChanged = false;
   const results: Results = !next
     ? { items: [] }
     : collection.value
@@ -326,6 +333,9 @@ async function load(id = library.value, reusePending = false) {
           }),
         }
       : await catalog<Results>({ op: "books", library: next });
+  if (disposed || ticket !== loadTicket) return;
+  // A startup scan may have committed while the first query was in flight.
+  if (initialShelfChanged) return load(next, true);
   roots.value = results.roots ?? [];
   if (path.value.length && !roots.value.some((root) => root.id === path.value[0])) navigate([]);
   books.value = results.items;
@@ -413,20 +423,26 @@ function stop() {
 }
 function follow(resume = false) {
   stop();
-  timer = window.setInterval(async () => {
+  let checking = false;
+  const poll = window.setInterval(async () => {
+    if (checking) return;
+    checking = true;
     try {
       const status = await catalog<Progress>({ op: "status" });
-      if (timer === undefined) return;
+      if (timer !== poll) return;
       progress.value = status;
       if (resume && !status.busy) {
         stop();
         working.value = false;
-        await load();
+        await load().catch(error);
       }
     } catch (e) {
-      error(e);
+      if (timer === poll) error(e);
+    } finally {
+      checking = false;
     }
   }, 350);
+  timer = poll;
 }
 function openBook(item: Book, file = item.preferred, returnToInfo = false) {
   const edition = item.files.find((entry) => entry.id === file);
@@ -545,16 +561,40 @@ function availability(item: Book) {
   if (!state) return "";
   return t(state === "cached" ? "shelf.cached" : "shelf.networkLocation");
 }
+async function openDirect() {
+  if (props.area !== "libraries" || routeAction !== "read" || !targetBook || !requested)
+    return false;
+  const item = await catalog<Book | null>({
+    op: "readTarget",
+    library: requested,
+    book: targetBook,
+  });
+  if (disposed || !item) return false;
+  const file = targetFile ?? item.preferred;
+  const edition = item.files.find((f) => f.id === file);
+  if (!edition || missing(edition)) return false;
+  // Defer all shelf rows, paths, sorting and artwork until the reader closes.
+  library.value = requested;
+  books.value = [item];
+  openBook(item, file, !!targetFile);
+  return true;
+}
 onMounted(async () => {
   if (!native) return;
   try {
-    await load(requested, true);
-    const item = books.value.find((b) => b.id === targetBook);
-    if (item) {
-      if (routeAction === "read") openBook(item, targetFile, !!targetFile);
-      else inspect(item);
+    const direct = await openDirect();
+    if (disposed) return;
+    if (!direct) {
+      await load(requested, true);
+      if (disposed) return;
+      const item = books.value.find((b) => b.id === targetBook);
+      if (item) {
+        if (routeAction === "read") openBook(item, targetFile, !!targetFile);
+        else inspect(item);
+      }
     }
     const status = await catalog<Progress>({ op: "status" });
+    if (disposed) return;
     if (status.busy && !status.startup) {
       working.value = true;
       progress.value = status;
@@ -567,10 +607,13 @@ onMounted(async () => {
 watch(
   () => directory.completed,
   (id) => {
-    if (!overview && id && id === library.value) void load(id, true).catch(error);
+    if (overview || !id || id !== library.value) return;
+    if (loaded.value) void load(id, true).catch(error);
+    else if (!reading.value) initialShelfChanged = true;
   },
 );
 onUnmounted(() => {
+  disposed = true;
   stop();
   window.clearTimeout(markTimer);
 });

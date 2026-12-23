@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, ref, shallowRef } from "vue";
 import { useI18n } from "vue-i18n";
 import { activity, type Metrics, type Progress, type Status, statuses } from "./data";
 import MetricGrid from "./MetricGrid.vue";
 import { summarize } from "./statistics";
 import YearReview from "./YearReview.vue";
 
-const measurements = ref<Metrics>();
+const measurements = shallowRef<Metrics>();
 const measuredAt = ref(new Date());
 const summary = computed(() => summarize(measurements.value?.sessions ?? [], [], measuredAt.value));
 const statsFailed = ref(false);

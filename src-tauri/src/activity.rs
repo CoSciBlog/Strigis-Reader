@@ -451,8 +451,7 @@ mod tests {
     fn shelf_progress_tracks_saved_position_and_manual_status() -> Result<()> {
         let mut db = setup()?;
         let shelf = |db: &Connection| -> Result<Value> {
-            let item: String =
-                db.query_row(include_str!("books.sql"), [Some("l"), None], |r| r.get(0))?;
+            let item: String = db.query_row(include_str!("books.sql"), ["l"], |r| r.get(0))?;
             Ok(serde_json::from_str(&item).unwrap())
         };
         assert!(shelf(&db)?["progress"].is_null());

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Home loads less JavaScript. Reader, settings panels and other secondary screens load on demand.
+- Continue reading requests just the selected book. The full shelf loads when you return to it.
+- Local cover previews share pending requests and prioritize nearby cards. Remote previews still require a visible card.
+- Ignore outdated shelf responses and prevent overlapping scan status requests.
+
 ## 0.1.0-beta.19 (private prerelease)
 
 - Swipe through reading totals and pace on Home. Compare months in Statistics, open the books you spent the most time reading and expand Book statistics in any book's information panel.

@@ -5,17 +5,19 @@ import { useI18n } from "vue-i18n";
 import About from "./AboutView.vue";
 import AccentPicker from "./AccentPicker.vue";
 import Choice from "./ChoiceGroup.vue";
-import Diagnostics from "./DiagnosticsView.vue";
 import DeveloperSwitch from "./diagnostics/DeveloperSwitch.vue";
+import { lazyView } from "./lazyView";
 import { languageNames } from "./messages";
 import { type Category, categories } from "./navigation";
 import Planned from "./PlannedFeature.vue";
 import { densities, startPages, themes, usePreferences } from "./preferences";
-import Studio from "./reader/ReaderStudio.vue";
-import SyncView from "./sync/SyncView.vue";
-import BackupView from "./tools/BackupView.vue";
-import StorageView from "./tools/StorageView.vue";
 import UpdatePanel from "./UpdatePanel.vue";
+
+const Diagnostics = lazyView(() => import("./DiagnosticsView.vue"));
+const Studio = lazyView(() => import("./reader/ReaderStudio.vue"));
+const BackupView = lazyView(() => import("./tools/BackupView.vue"));
+const StorageView = lazyView(() => import("./tools/StorageView.vue"));
+const SyncView = lazyView(() => import("./sync/SyncView.vue"));
 
 const props = defineProps<{ category: Category | null }>();
 const selected = computed(() => props.category ?? "general");

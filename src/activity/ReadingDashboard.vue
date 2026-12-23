@@ -10,7 +10,7 @@ import {
   Trash2,
 } from "@lucide/vue";
 import { invoke, isTauri } from "@tauri-apps/api/core";
-import { computed, onMounted, onUnmounted, ref, watch } from "vue";
+import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { activity, diagnostic, type Snapshot } from "./data";
 import { type Dataset, type Extension, serialize } from "./export";
@@ -22,7 +22,7 @@ const props = defineProps<{ history: boolean }>();
 const emit = defineEmits<{ cleared: [] }>();
 const { t, locale } = useI18n();
 const native = isTauri();
-const data = ref<Snapshot>();
+const data = shallowRef<Snapshot>();
 const library = ref("");
 const book = ref("");
 const error = ref(false);
@@ -70,7 +70,7 @@ async function clear() {
 }
 async function saveGoal() {
   await activity("goal", { minutes: goal.value });
-  if (data.value) data.value.goal = goal.value;
+  if (data.value) data.value = { ...data.value, goal: goal.value };
   notice.value = "saved";
 }
 const libraries = computed(() => new Map(data.value?.books.map((b) => [b.library, b.name])));

@@ -107,6 +107,32 @@ fn incremental_unicode_move_duplicate_missing_and_relink() {
 }
 
 #[test]
+fn direct_read_returns_one_matching_summary_without_other_libraries() {
+    let env = Fixture::new();
+    let folder = env.dir.path().join("Bücher");
+    fs::write(folder.join("first.txt"), "First story").unwrap();
+    fs::write(folder.join("second.txt"), "Second story").unwrap();
+    env.scan(Mode::Folder);
+    let list = env.books();
+    assert_eq!(list.as_array().unwrap().len(), 2);
+    let lookup = |library: &str, book: &str| {
+        env.state
+            .handle(
+                &Native,
+                ReadTarget {
+                    library: library.into(),
+                    book: book.into(),
+                },
+            )
+            .unwrap()
+    };
+    let id = list[1]["id"].as_str().unwrap();
+    assert_eq!(lookup(&env.lib, id), list[1]);
+    assert!(lookup("other", id).is_null());
+    assert!(lookup(&env.lib, "missing").is_null());
+}
+
+#[test]
 fn folders_include_empty_descendants_and_refresh_by_source() {
     let env = Fixture::new();
     let folder = env.dir.path().join("Bücher/世界");

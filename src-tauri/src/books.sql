@@ -23,5 +23,3 @@ FROM books b JOIN files f ON f.id=b.preferred
 LEFT JOIN reading_progress p ON p.book=b.id
 LEFT JOIN favorites fav ON fav.book=b.id LEFT JOIN metadata m ON m.book=b.id
 WHERE b.library=?1
- AND (?2 IS NULL OR b.id IN (SELECT book FROM members WHERE collection=?2))
-ORDER BY b.rowid DESC

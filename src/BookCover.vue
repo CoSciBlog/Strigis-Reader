@@ -2,8 +2,8 @@
 import { BookOpen } from "@lucide/vue";
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
-import { type Book, catalog, networkState, type ShelfBook } from "./catalog";
-import { observeCover } from "./networkCover";
+import { type Book, networkState, type ShelfBook } from "./catalog";
+import { observeCover, observeLocalCover } from "./networkCover";
 
 const props = defineProps<{ book: Book | ShelfBook; artworkOnly?: boolean }>();
 const remoteFile = computed(() => {
@@ -22,31 +22,27 @@ function imageError() {
   failed.value = true;
 }
 watch(
-  [jacket, () => props.book, () => props.book.cover, remoteFile],
-  async ([element, book, cover, file], _, cleanup) => {
+  [jacket, () => props.book.id, () => props.book.cover, remoteFile],
+  ([element, book, cover, file], _, cleanup) => {
     if (!element) return;
     image.value = null;
     failed.value = false;
     if (!cover) {
       if (file) {
         cleanup(
-          observeCover(element, book.id, file, (value) => {
+          observeCover(element, book, file, (value) => {
             image.value = value;
           }),
         );
       }
       return;
     }
-    let stale = false;
-    cleanup(() => {
-      stale = true;
-    });
-    try {
-      const result = await catalog<string | null>({ op: "image", id: cover });
-      if (!stale) image.value = result;
-    } catch {
-      if (!stale) failed.value = true;
-    }
+    cleanup(
+      observeLocalCover(element, cover, (value, error) => {
+        image.value = value;
+        failed.value = !!error;
+      }),
+    );
   },
 );
 </script>

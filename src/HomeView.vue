@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { BookOpen, ChartColumnIncreasing, ChevronRight, Heart, Library } from "@lucide/vue";
 import { isTauri } from "@tauri-apps/api/core";
-import { computed, ref, watch } from "vue";
+import { computed, ref, shallowRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { activity, type Metrics } from "./activity/data";
 import MetricGrid from "./activity/MetricGrid.vue";
@@ -10,10 +10,10 @@ import BookCover from "./BookCover.vue";
 import { catalog, type ShelfBook } from "./catalog";
 import { useDirectory } from "./directory";
 
-const metrics = ref<Metrics>();
+const metrics = shallowRef<Metrics>();
 const summary = computed(() => summarize(metrics.value?.sessions ?? [], []));
 const metricsError = ref(false);
-const shelves = ref<Record<string, ShelfBook[]>>({});
+const shelves = shallowRef<Record<string, ShelfBook[]>>({});
 const failure = ref(false);
 const directory = useDirectory();
 watch(

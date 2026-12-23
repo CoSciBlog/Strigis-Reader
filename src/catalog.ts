@@ -156,6 +156,7 @@ export type Action =
   | { op: "collectionBooks"; library: string; id: string }
   | { op: "candidates"; id: string }
   | { op: "collection"; name: string; library: string }
+  | { op: "readTarget"; library: string; book: string }
   | { op: "remove" | "books"; library: string }
   | { op: "deleteCollection" | "image"; id: string }
   | { op: "networkCover"; book: string; file: string }

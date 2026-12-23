@@ -238,7 +238,11 @@ async function prepareReader(
                 return [{ id: "lib", name: "Shelf", recursive: 1, copy: 0 }];
               case "status":
                 return { busy: false };
+              case "readTarget":
+                document.body.dataset.target = "requested";
+                return items[0];
               case "books":
+                document.body.dataset.shelf = "requested";
                 return { items, collections: [] };
               case "details":
                 document.body.dataset.details = "requested";
@@ -331,6 +335,16 @@ test("a missing preferred file offers the book information and alternative forma
   await expect(page.locator("body")).not.toHaveAttribute("data-opens", /.+/);
 });
 
+test("a direct reading link requests only its book until exit", async ({ page }) => {
+  await prepareReader(page, "TXT");
+  await page.goto("/#libraries/lib/id/read");
+  await expect(page.locator("body")).toHaveAttribute("data-opens", "1");
+  await expect(page.locator("body")).toHaveAttribute("data-target", "requested");
+  await expect(page.locator("body")).not.toHaveAttribute("data-shelf", "requested");
+  await button(page, "Back to books").click();
+  await expect(page.locator("body")).toHaveAttribute("data-shelf", "requested");
+  await expect(page.getByRole("button", { name: "Actions for Islands" })).toBeVisible();
+});
 test("floating resume restores the latest anchor and works again on the same link", async ({
   page,
 }) => {

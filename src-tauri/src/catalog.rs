@@ -93,6 +93,10 @@ pub enum Request {
     List,
     Home,
     Resume,
+    ReadTarget {
+        library: String,
+        book: String,
+    },
     Books {
         library: String,
     },
@@ -300,8 +304,8 @@ fn rows(db: &Connection, sql: &str, args: impl rusqlite::Params) -> Result<Value
 fn books(db: &Connection, library: &str) -> Result<Value> {
     let items = rows(
         db,
-        include_str!("books.sql"),
-        params![library, Option::<&str>::None],
+        concat!(include_str!("books.sql"), " ORDER BY b.rowid DESC"),
+        [library],
     )?;
     // Only opaque IDs, display labels and relative paths cross the webview boundary.
     let roots = rows(
@@ -542,9 +546,25 @@ impl Catalog {
                     json!({"favorites":shelf(true)?,"added":shelf(false)?,"opened":opened,"sessions":sessions}),
                 );
             }
+            ReadTarget { library, book } => {
+                // Both predicates are required. A deep link must never escape its library.
+                let result = rows(
+                    &db,
+                    concat!(include_str!("books.sql"), " AND b.id=?2"),
+                    params![library, book],
+                )?;
+                return Ok(result[0].clone());
+            }
             Books { library } => return books(&db, library),
             CollectionBooks { library, id } => {
-                return rows(&db, include_str!("books.sql"), params![library, id]);
+                return rows(
+                    &db,
+                    concat!(
+                        include_str!("books.sql"),
+                        " AND b.id IN (SELECT book FROM members WHERE collection=?2) ORDER BY b.rowid DESC"
+                    ),
+                    params![library, id],
+                );
             }
             Candidates { id } => {
                 return rows(&db,
