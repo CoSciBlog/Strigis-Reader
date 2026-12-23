@@ -1,14 +1,13 @@
-# Strigis Reader 0.1.0-beta.23 · build 31
+# Strigis Reader 0.1.0-beta.24 · build 32
 
-**Private testing prerelease.** Beta.23 keeps the database schema and backup format from beta.22. Back up your profile before upgrading. The signed Android ARM64 package uses version code 31.
+**Private testing prerelease.** Close the app and back up your complete profile before upgrading. Beta.24 migrates the database to schema 14. Older builds cannot open the upgraded profile. The selective backup format remains at v1. The signed Android ARM64 package uses version code 32.
 
-## Download network books and folders for offline reading
+## Settings, network backups and daily logs
 
-- Choose **Download book** from the three-dot menu or book information to save the preferred file without starting a reading session or moving your reading position.
-- Select **Download folder** on a network folder or subfolder. Review the file count and known size before confirming. The selection includes all indexed descendants across filters and pages. Files already available locally are skipped.
-- Queue a download during a scan, follow progress and cancel without losing completed copies. Select the folder again to retry remaining files or include books discovered after confirmation.
-
-Keep the app open during the transfer. The queue lasts for the current session. Existing file size limits and optional cleanup when marking books finished still apply.
+- Open Cloud and Synchronization in Settings. Appearance now includes accessibility controls. Advanced includes developer options. The separate Privacy tab is gone and the floating reading shortcut stays hidden in Settings.
+- Choose **Network folder** when creating or restoring a backup. Browse an existing folder on a saved Nextcloud or HTTPS WebDAV connection with credentials. Sync can stay off. Each folder holds one plain and one encrypted copy. Enter the passphrase to restore the encrypted copy.
+- Set limits of up to 2,048 MiB for generated covers and 24 cached reader sections. Your existing values are preserved.
+- Enable Developer mode to record daily usage and error codes locally. View files under **Daily logs** and optionally set automatic deletion after 1–3,650 calendar days including today. Expiry is off by default. Saving a shorter window removes expired files immediately.
 
 ## What you can try
 
@@ -32,7 +31,7 @@ Verify downloads against SHA256SUMS.txt. The Windows builds are unsigned. The An
 
 Close the app and back up your reading data and originals separately. Installed Windows builds reuse the existing user profile. Extract portable updates to a new directory and move the closed portable Data folder with the app. A change of Windows account, machine, file path or drive can require reauthentication or relinking. Keep the original until you verify the new copy. Removing the portable directory also removes the data inside it.
 
-Beta.22 uses schema 13 and backup format v1. When upgrading from beta.12 or earlier, edit and enable a sync account to confirm sharing across all libraries. Restore the original profile backup to roll back. Network connections are device-local. Reconnect them after a restore and retain separate copies of the original files. Android upgrades require the same package and signing identity and an increasing version code. Debug and release keys generally differ. Uninstalling for a key change can erase app-private data and grants.
+Beta.24 uses schema 14 and backup format v1. When upgrading from beta.12 or earlier, edit and enable a sync account to confirm sharing across all libraries. Restore the original profile backup to roll back. Network connections are device-local. Reconnect them after a restore and retain separate copies of the original files. Android upgrades require the same package and signing identity and an increasing version code. Debug and release keys generally differ. Uninstalling for a key change can erase app-private data and grants.
 
 ## Limitations and security
 

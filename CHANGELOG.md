@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.0-beta.24 (private prerelease)
+
 - Move Cloud and Synchronization into Settings. Combine appearance with accessibility and advanced settings with developer options. Remove the Privacy tab and hide Continue reading inside Settings.
 - Save and restore backups in a chosen Nextcloud or HTTPS WebDAV folder without enabling sync.
 - Raise generated cover and reader section limits to 2,048 MiB and 24 sections. Schema 14 preserves current settings.
