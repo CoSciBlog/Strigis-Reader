@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-23 · Compact interface
+
+Updated the light and dark palettes, shared spacing, navigation, book shelves, settings and reader controls. [Interface notes](stages/compact-interface.md) describe pointer and touch sizing, the phone layout and regression checks. Catalog storage and reading profiles are unchanged.
+
 ## 2026-12-23 · Beta.17 release verification
 
 Build 25 includes shared library and collection navigation, manual cover refresh and artwork on Home and folders. All 77 Rust tests, 40 frontend unit tests, 156 browser scenarios and seven release checks passed. The [release report](stages/beta-17.md) records package hashes, the portable upgrade test and outstanding device checks.

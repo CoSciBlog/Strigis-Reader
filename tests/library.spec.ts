@@ -57,7 +57,9 @@ test("use the catalog, switch files and edit metadata", async ({ page }) => {
     Object.assign(window, {
       isTauri: true,
       __TAURI_INTERNALS__: {
-        async invoke(command: string, { request: r }: { request: Action }) {
+        async invoke(command: string, { request: r }: { request: Action | { op: "progress" } }) {
+          if (command === "activity" && r.op === "progress")
+            return { status: "reading", latest: 0.42, furthest: 0.42, lastRead: null, revision: 1 };
           if (command !== "library") throw Error(command);
           switch (r.op) {
             case "list":
@@ -65,6 +67,7 @@ test("use the catalog, switch files and edit metadata", async ({ page }) => {
                 {
                   id: "lib",
                   name: "Bookshelf",
+                  bookCount: items.length,
                   recursive: 1,
                   copy: 0,
                   collections: [{ name: "Trips", id: "a", bookCount: 0 }],
@@ -134,6 +137,24 @@ test("use the catalog, switch files and edit metadata", async ({ page }) => {
     page.getByRole("button", { name: "A Map of Winter", exact: true }),
   ).toHaveAccessibleDescription(/42%/);
   await expect(page.locator(".shelf-progress")).toHaveCount(2);
+  const layout = await page.locator(".results.grid").evaluate((grid) => {
+    const menu = grid.querySelector(".action-menu button")?.getBoundingClientRect();
+    const select = grid.querySelector(".select-book")?.getBoundingClientRect();
+    if (!menu || !select) throw Error("Missing cover actions");
+    return {
+      columns: getComputedStyle(grid).gridTemplateColumns.split(" ").length,
+      height: menu.height,
+      gap: menu.left - select.right,
+    };
+  });
+  expect(layout.gap).toBeGreaterThanOrEqual(0);
+  if (test.info().project.name === "phone") {
+    expect(layout.columns).toBe(3);
+    expect(layout.height).toBeGreaterThanOrEqual(44);
+  } else {
+    expect(layout.columns).toBeGreaterThanOrEqual(7);
+    expect(layout.height).toBeLessThanOrEqual(40);
+  }
   await capture("grid");
   const filters = page.getByRole("button", { name: "Filters", exact: true });
   await filters.click();
@@ -163,6 +184,9 @@ test("use the catalog, switch files and edit metadata", async ({ page }) => {
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("button", { name: "PDF" }).click();
   await expect(dialog.getByRole("button", { name: "PDF" })).toHaveAttribute("aria-pressed", "true");
+  await expect(dialog.getByRole("progressbar")).toHaveJSProperty("value", 0.42);
+  await expect(dialog.getByRole("alert")).toHaveCount(0);
+  await expect(dialog.locator(".jacket small")).toHaveCSS("color", "rgb(255, 255, 255)");
   await capture("details");
   await dialog.getByRole("button", { name: "Edit metadata" }).click();
   await dialog.getByRole("textbox", { name: "Title", exact: true }).fill("Polar Light");
@@ -397,6 +421,10 @@ test("German folder navigation wraps long labels, paginates and resets on librar
   await layout("Covergalerie");
   expect(await sameRow()).toBe(true);
   const gallery = await height();
+  const cover = await first.locator("img").boundingBox();
+  const menu = await page.locator(".folder-list.gallery .action-menu button").first().boundingBox();
+  if (!cover || !menu) throw Error("Missing folder cover or menu");
+  expect(menu.y).toBeGreaterThanOrEqual(cover.y + cover.height);
   await layout("Detaillierte Liste");
   expect(await sameRow()).toBe(false);
   expect(await height()).toBeGreaterThan(compact);

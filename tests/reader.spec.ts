@@ -486,6 +486,17 @@ test("reading tabs follow focus, keep the current scope and stay above long sett
   await button(page, "Reading settings").click();
   const tabs = page.getByRole("tablist", { name: "Reading settings" });
   const panel = page.getByRole("tabpanel");
+  const area = await page.locator(".reading-area").boundingBox();
+  const settings = await page.locator(".reader-panel").boundingBox();
+  if (!area || !settings) throw Error("Missing reading area or settings panel");
+  if (test.info().project.name === "phone") {
+    expect(settings.y - area.y).toBeGreaterThan(80);
+    expect(settings.width).toBe(area.width);
+    expect(settings.y + settings.height).toBeCloseTo(area.y + area.height, 0);
+  } else {
+    expect(settings.width).toBeLessThanOrEqual(400);
+    expect(settings.height).toBe(area.height);
+  }
   await expect(tabs.getByRole("tab")).toHaveCount(9);
   await expect(panel).toHaveAccessibleName("Layout");
   await readingTab(page, "Layout").press("ArrowRight");
@@ -519,6 +530,8 @@ test("reading tabs follow focus, keep the current scope and stay above long sett
   await readingTab(page, "Speed reading").press("Home");
   await expect(readingTab(page, "Layout")).toBeFocused();
   await expect(panel).toHaveAccessibleName("Layout");
+  await expect(preview).toBeInViewport();
+  expect(await preview.evaluate((el) => el.clientHeight)).toBeGreaterThan(50);
   await capture(page, "layout-tabs");
   await button(page, "Show more tabs").click();
   await expect(readingTab(page, "Widgets")).toBeInViewport({ ratio: 0.98 });

@@ -158,7 +158,7 @@ async function commit(mark: Mark, remove = false) {
 }
 .notebook article {
   border-top: 1px solid var(--line);
-  padding-block: 1rem;
+  padding-block: var(--row);
 }
 .notebook blockquote,
 .notebook article p {
@@ -168,13 +168,13 @@ async function commit(mark: Mark, remove = false) {
 }
 .notebook blockquote {
   margin: 0;
-  border-inline-start: 0.3rem solid var(--accent);
+  border-inline-start: 0.18rem solid var(--accent);
   padding-inline-start: 0.8rem;
 }
 .notebook textarea {
   color: var(--ink);
   background: var(--panel);
-  padding: 0.8rem;
+  padding: var(--row);
   border: 1px solid var(--line);
   border-radius: var(--radius);
   width: 100%;

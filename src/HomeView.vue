@@ -52,7 +52,7 @@ const sections = [
 <template>
   <p v-if="failure" class="warning" role="alert">{{ t("shelf.errors.database") }}</p>
   <div class="shelves">
-    <section class="panel" v-for="shelf in sections" :key="shelf.id">
+    <section :class="shelf.id" v-for="shelf in sections" :key="shelf.id">
       <h2>
         <a :href="`#${shelf.target}`" :aria-label="`${t(shelf.id)} · ${t('jump.all')}`">
           <component :is="shelf.icon" aria-hidden="true" />
@@ -64,19 +64,15 @@ const sections = [
         <span>{{ t("journal.sessions") }}</span
         ><strong>{{ sessions.toLocaleString(locale) }}</strong>
       </a>
-      <template v-else-if="shelves[shelf.id]?.length">
+      <div v-else-if="shelves[shelf.id]?.length" class="home-books">
         <a
           class="destination"
           v-for="item in shelves[shelf.id]"
           :key="item.id"
+          :title="item.title"
           :href="`#libraries/${item.library}/${item.id}/read`"
         >
-          <BookCover
-            v-if="shelf.id === 'opened' || shelf.id === 'added'"
-            :book="item"
-            class="home-cover"
-            aria-hidden="true"
-          />
+          <BookCover :book="item" class="home-cover" aria-hidden="true" />
           <span class="book-text">
             <span>{{ item.title }}</span>
             <small v-if="item.progress != null">
@@ -85,24 +81,112 @@ const sections = [
             </small>
           </span>
         </a>
-      </template>
+      </div>
       <p v-else>{{ t(`empty.${shelf.id}`) }}</p>
     </section>
   </div>
 </template>
 <style scoped>
+.shelves {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.4rem clamp(1.5rem, 3vw, 3rem);
+  max-width: 72rem;
+}
+.shelves section {
+  min-width: 0;
+  border-top: 1px solid var(--line);
+  padding-top: 0.5rem;
+}
+.shelves h2 {
+  margin: 0 0 0.4rem;
+  font-size: 1.03rem;
+}
 .shelves h2 a,
 .shelves small {
   display: flex;
   align-items: center;
-  gap: 0.7rem;
+  gap: 0.5rem;
 }
-progress {
+.shelves h2 a {
+  min-height: var(--tap);
+}
+.shelves h2 svg {
+  color: var(--primary);
+  width: 1.2em;
+  height: 1.2em;
+}
+.shelves h2 svg:last-child {
+  width: 1rem;
+  color: var(--secondary);
+  margin-inline-start: auto;
+}
+.shelves p {
+  color: var(--secondary);
+  font-size: 0.9rem;
+  padding-bottom: 0.6rem;
+}
+.shelves .destination {
+  padding: 0.35rem 0;
+  gap: 0.65rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  justify-content: space-between;
+}
+.shelves a:hover {
+  background: none;
+  color: var(--primary);
+}
+.home-books {
+  display: grid;
+  min-width: 0;
+}
+:is(.opened, .added) .home-books {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--gap);
+}
+:is(.opened, .added) .destination {
+  display: grid;
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+  font-size: 0.86rem;
+  min-width: 0;
+}
+.shelves .home-cover {
+  width: 100%;
+  padding: 0;
+}
+.favorites .home-cover {
+  width: 2rem;
+}
+.book-text {
+  grid-template-columns: minmax(0, 1fr);
   min-width: 0;
   flex: 1;
-  height: 0.38rem;
+  display: grid;
+  gap: 0.25rem;
+}
+.book-text > span {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.shelves small {
+  min-width: 0;
+  order: -1;
+  color: var(--primary);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.shelves progress {
+  width: 0;
+  min-width: 0;
+  flex: 1;
+  height: 0.22rem;
   appearance: none;
   border: none;
+  color: var(--primary);
   background: var(--line);
   border-radius: 1rem;
   overflow: hidden;
@@ -114,77 +198,27 @@ progress::-webkit-progress-value {
   background: currentColor;
   border-radius: 1rem;
 }
-.shelves section {
-  padding: 1rem 1.2rem;
-  min-width: 0;
-}
-.shelves h2 {
-  margin: 0;
-  font-size: 1.07rem;
-}
-.shelves h2 a {
-  flex: 1;
-  min-height: var(--tap);
-  min-width: 0;
-}
-.shelves h2 a:hover {
-  color: var(--primary);
-}
-.shelves h2 svg:first-child {
-  background: var(--selected);
-  padding: 0.5rem;
-  border-radius: var(--radius);
-  width: 2.25rem;
-  height: 2.25rem;
-}
-.shelves h2 svg:last-child {
-  width: 1rem;
-  color: var(--secondary);
-  margin-inline-start: auto;
-}
-.shelves p {
-  padding: 0.6rem 0 0.4rem;
-  color: var(--secondary);
-  font-size: 0.92rem;
-}
-.shelves .destination {
-  padding: 0.65rem 0.5rem;
-  margin-inline: -0.5rem;
-  font-size: 0.96rem;
-  justify-content: space-between;
-}
-.shelves .home-cover {
-  width: 3.5rem;
-  padding: 0;
-  border-radius: 0.18rem 0.4rem 0.4rem 0.18rem;
-  box-shadow: var(--lift);
-}
-.book-text {
-  min-width: 0;
-  flex: 1;
-  display: grid;
-  gap: 0.35rem;
-}
-.shelves .destination + .destination {
-  border-top: 1px solid var(--line);
-  border-radius: 0;
-}
-.shelves small {
-  flex: none;
-  color: var(--primary);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-.shelves progress {
-  max-width: 7rem;
-  color: var(--primary);
-}
-@container content (width < 44rem) {
-  .shelves section {
-    padding: 0.7rem 1rem;
-  }
+@container content (width < 46rem) {
   .shelves {
-    gap: 0.8rem;
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+  :is(.opened, .added) .home-books {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: min(7rem, max(5.5rem, 29%));
+    justify-content: start;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scroll-snap-type: x proximity;
+    scrollbar-width: thin;
+    padding: 0.45rem;
+    margin: -0.45rem;
+    scroll-padding-inline: 0.45rem;
+    gap: 0.75rem;
+  }
+  .home-books a {
+    scroll-snap-align: start;
   }
 }
 </style>

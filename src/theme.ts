@@ -26,18 +26,19 @@ function mix(a: string, b: string, ratio: number) {
   );
 }
 export function palette(accent: string, dark: boolean, contrast: boolean) {
-  const surface = dark ? "#1d2030" : "#ffffff";
+  const surface = dark ? "#202227" : "#ffffff";
   const foreground = dark ? "#ffffff" : "#000000";
-  const selected = mix(surface, accent, dark ? 0.2 : 0.13);
-  const panel = mix(surface, accent, dark ? 0.08 : 0.045);
-  const background = dark ? "#121521" : "#f7f8fc";
+  const selected = mix(surface, accent, dark ? 0.18 : 0.1);
+  const panel = mix(surface, accent, dark ? 0.07 : 0.04);
+  const background = dark ? "#17191d" : "#fdfdfd";
+  const nav = dark ? "#1c1e23" : "#f5f6f8";
   const minimum = contrast ? 7 : 4.5;
-  const surfaces = [surface, background, panel, selected];
+  const surfaces = [surface, background, panel, selected, nav];
   let primary = accent;
   for (let i = 1; i <= 20 && surfaces.some((base) => contrastRatio(primary, base) < minimum); i++) {
     primary = mix(accent, foreground, i / 20);
   }
-  return { primary, selected, panel, accent, surface, background };
+  return { primary, selected, panel, accent, surface, background, nav };
 }
 export function useTheme() {
   const prefs = usePreferences();

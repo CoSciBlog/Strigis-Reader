@@ -1,7 +1,8 @@
 .studio,
 .reading-tab-page:not([hidden]) {
   display: grid;
-  gap: 0.9rem;
+  gap: var(--gap);
+  font-size: 0.9rem;
   min-width: 0;
   align-content: start;
 }
@@ -22,14 +23,20 @@
 .studio button,
 .player button {
   border: 1px solid var(--line);
-  border-radius: 0.7rem;
-  padding: 0.55rem 0.7rem;
+  border-radius: var(--radius);
+  padding: 0.28rem 0.55rem;
   max-width: 100%;
   min-width: 0;
-  min-height: 44px;
-  background: var(--panel);
+  min-height: var(--tap);
+  background: var(--surface);
   color: var(--ink);
   font: inherit;
+}
+@media (width >= 21rem) {
+  .reader-panel .reading-tab-page > label:not(.adjust):has(> select) {
+    grid-template-columns: minmax(0, 1fr) 55%;
+    gap: 0.6rem;
+  }
 }
 .studio .adjust select {
   max-width: min(42vw, 12rem);
@@ -92,7 +99,7 @@
   justify-items: center;
   align-content: center;
   gap: 0.2rem;
-  padding: 0.5rem 0.1rem;
+  padding: 0.3rem 0.1rem;
   color: var(--secondary);
   background: transparent;
   font-size: 0.84rem;
@@ -104,7 +111,7 @@
   outline-offset: -3px;
 }
 .studio .reading-tabs .browse-tabs {
-  flex-basis: 40px;
+  flex-basis: 44px;
 }
 .reading-tabs .browse-tabs:disabled {
   opacity: 0.3;
@@ -115,9 +122,8 @@
   background: var(--panel);
 }
 .studio .reading-tabs [role="tab"][aria-selected="true"] {
-  background: var(--panel);
   color: var(--primary);
-  box-shadow: inset 0 -3px currentColor;
+  box-shadow: inset 0 -2px currentColor;
 }
 .reader .player .play {
   background: var(--primary);
@@ -133,7 +139,7 @@
 .studio .themes button {
   font-family: Georgia, serif;
   text-align: center;
-  min-height: 3.3rem;
+  min-height: max(2.6rem, var(--tap));
 }
 .zones {
   display: grid;
@@ -298,8 +304,21 @@
 .reader .reader-bar > .widget-row {
   max-height: 10dvh;
 }
-.reader .reader-panel {
-  width: min(100%, 26rem);
+@media (width < 42rem) and (height >= 32rem) {
+  .reader-panel:has(> .studio) {
+    inset: auto 0 0;
+    height: min(80%, 68dvh);
+    width: 100%;
+    border-inline-start: none;
+    border-top: 1px solid var(--line);
+    border-radius: var(--large) var(--large) 0 0;
+  }
+  .reader-panel .type-preview {
+    position: static;
+  }
+  .reader-panel .reading-tabs [role="tab"] svg {
+    display: none;
+  }
 }
 .reader-panel:has(> .studio) {
   gap: 0;
@@ -314,13 +333,16 @@
   margin-inline: calc(-1 * var(--gap));
 }
 .reader-panel .reading-tab-page {
+  grid-auto-rows: max-content;
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: var(--gap);
   scroll-padding: var(--gap);
 }
-.reader-panel .reading-tab-page:has(.type-preview) {
-  scroll-padding-top: calc(min(20dvh, 8rem) + var(--gap));
+@media (width >= 42rem) and (height >= 32rem) {
+  .reader-panel .reading-tab-page:has(.type-preview) {
+    scroll-padding-top: calc(min(20dvh, 8rem) + var(--gap));
+  }
 }
 @media (height < 32rem) {
   .reading-tabs [role="tab"] svg {
@@ -476,12 +498,6 @@
   z-index: 4;
 }
 @media (width < 42rem) {
-  .reader .reader-bar button {
-    width: 42px;
-  }
-  .reader .reader-footer .reader-bar button {
-    width: 38px;
-  }
   .transport {
     gap: 0.35rem;
   }

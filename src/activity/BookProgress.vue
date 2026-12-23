@@ -95,6 +95,7 @@ onMounted(() => update());
 }
 .reading-progress progress {
   display: block;
-  height: 1rem;
+  margin-top: 0.2rem;
+  height: 0.55rem;
 }
 </style>

@@ -1,3 +1,6 @@
+.diagnostics {
+  --tap: max(44px, 2.5rem);
+}
 .diagnostics .tabs button {
   display: inline-flex;
   align-items: center;

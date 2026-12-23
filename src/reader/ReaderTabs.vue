@@ -62,11 +62,11 @@ function measure() {
   if (!bar.value) return;
   // Reserve two touch targets only when the full set of labels cannot fit.
   const width = bar.value.clientWidth;
-  const label = 5.8 * Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+  const label = 5.6 * Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
   visible.value =
     width >= props.tabs.length * label
       ? props.tabs.length
-      : Math.max(1, Math.floor((width - 80) / label));
+      : Math.max(1, Math.floor((width - 88) / label));
   void nextTick().then(() => reveal());
 }
 function browse(direction: number) {

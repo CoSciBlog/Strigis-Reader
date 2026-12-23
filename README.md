@@ -6,17 +6,17 @@ Strigis Reader is an offline-first e-book and comic reader for Windows 11 x64 an
 
 **0.1.0-beta.17 · private prerelease.** Schema 13 is unchanged from beta.16. Back up your profile before upgrading. [Release notes](RELEASE_NOTES.md) · [Beta.17 verification](docs/stages/beta-17.md) · [Cover preview checks](docs/stages/network-covers.md) · [Collection checks](docs/stages/collections.md) · [Library overview checks](docs/stages/library-overview.md) · [Previous release report](docs/stages/10-release-report.md) · [Feature matrix](docs/FEATURE_MATRIX.md)
 
-![Home in German with a synthetic reading shelf](docs/screenshots/home-covers-desktop.png)
+![Home in German with a synthetic reading shelf](docs/screenshots/compact-home.png)
 
 ## Navigate your reading space
 
-Home shows cover thumbnails in **Recently opened** and **Recently added**. Select a cover or title to read. A book icon appears when artwork is unavailable. Use the floating book button to resume the last active book at its saved position.
+Home shows cover rows in **Recently opened** and **Recently added**. Swipe across either row on a phone to browse more books. Select a cover or title to read. A book icon appears when artwork is unavailable. Use the floating book button to resume the last active book at its saved position.
 
 Use the sidebar or phone navigation to switch pages. Search for individual books inside a library. The shelf headings link to history, libraries, favorites and statistics. Each library layout shows saved progress and completed titles. Remove one filter using its × button or clear all. With a mouse, hover or focus a cover to select it. Touch layouts keep selection controls visible.
 
 ## Choose how to read
 
-Open **Reading settings** for [tabbed controls](docs/stages/reading-tabs.md). Use My profiles to save a style or restore inherited settings. Press R or open Speed reading from the reader tools in a reflowable book. **In text** follows one word at a time on the original page. **Word display** pauses for local illustrations, tables and preformatted passages. Choose automatic continuation in playback settings if you prefer. See [speed reading and format limits](docs/stages/in-text-reading.md).
+Open **Reading settings** for [tabbed controls](docs/stages/reading-tabs.md). The [settings panel](docs/stages/compact-interface.md) opens below the text on portrait phones and beside it on larger screens. Use My profiles to save a style or restore inherited settings. Press R or open Speed reading from the reader tools in a reflowable book. **In text** follows one word at a time on the original page. **Word display** pauses for local illustrations, tables and preformatted passages. Choose automatic continuation in playback settings if you prefer. See [speed reading and format limits](docs/stages/in-text-reading.md).
 
 ## Install a test build
 

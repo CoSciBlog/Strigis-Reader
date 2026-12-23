@@ -61,7 +61,13 @@ test("derived foreground retains contrast with extreme user accents", () => {
     for (const dark of [true, false]) {
       for (const high of [true, false]) {
         const colors = palette(accent, dark, high);
-        for (const base of [colors.surface, colors.background, colors.panel, colors.selected]) {
+        for (const base of [
+          colors.surface,
+          colors.background,
+          colors.panel,
+          colors.selected,
+          colors.nav,
+        ]) {
           expect(contrastRatio(colors.primary, base)).toBeGreaterThanOrEqual(high ? 7 : 4.5);
         }
       }

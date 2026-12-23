@@ -152,13 +152,14 @@ watch(
   padding-right: 0.2rem;
 }
 .shelf-links {
-  margin: 0 0 0.3rem 1.65rem;
+  margin: 0 0 0.25rem 1.2rem;
   border-inline-start: 1px solid var(--line);
   padding-inline-start: 0.4rem;
 }
 .shelf-links a {
+  font-size: 0.84rem;
   justify-content: space-between;
-  padding: 0.45rem 0.8rem;
+  padding: 0.25rem 0.55rem;
   gap: 0.4rem;
   border-radius: var(--radius);
 }
@@ -169,6 +170,6 @@ watch(
   color: var(--secondary);
 }
 .shelf-links p {
-  padding: 0.6rem;
+  padding: 0.4rem 0.55rem;
 }
 </style>

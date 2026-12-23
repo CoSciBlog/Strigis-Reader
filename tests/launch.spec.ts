@@ -153,10 +153,20 @@ test("home links show local and network covers, keep progress and tolerate unava
     const online = shelf.getByRole("link", { name: /Die Insel/ });
     await expect(local.locator("img")).toHaveJSProperty("naturalWidth", 160);
     await expect(online.locator("img")).toHaveJSProperty("naturalWidth", 200);
+    const positions = await shelf
+      .locator(".home-cover")
+      .evaluateAll((covers) => covers.slice(0, 2).map((cover) => cover.getBoundingClientRect()));
+    if (!positions[0] || !positions[1]) throw Error("Missing shelf covers");
+    expect(positions[0].top).toBe(positions[1].top);
+    expect(positions[0].right).toBeLessThan(positions[1].left);
     await expect(online).toHaveAttribute("href", "#libraries/l2/b/read");
   }
   await expect(page.locator(".shelves progress").first()).toHaveJSProperty("value", 0.28);
   await expect(page.getByRole("link", { name: "Waldwege" }).locator("svg")).toBeVisible();
+  await expect(page.locator(".shelves .favorites img")).toHaveJSProperty("naturalWidth", 160);
+  for (const meter of await page.locator(".opened .book-text small").all()) {
+    expect(await meter.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  }
   await capture(page, "covers");
   await page.getByRole("link", { name: /Zuletzt hinzugefügt/ }).click();
   await expect(page).toHaveURL(/#libraries$/);

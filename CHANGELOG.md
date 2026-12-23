@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Browse recent books in cover rows on Home. On phones, swipe across a row to see more books.
+- See more books at once with a narrower sidebar, smaller desktop controls and denser grids and lists. Book details group secondary actions below the cover and reading button.
+- Adjust reading settings from the bottom of the screen on portrait phones while keeping part of the current page visible. The new interface spacing leaves reading preferences unchanged.
+
 ## 0.1.0-beta.17 (private prerelease)
 
 - Home opens directly on the shelves. Recently opened and Recently added show cover thumbnails, including online previews when available. The banner, Quick jump button and Ctrl+K shortcut have been removed.

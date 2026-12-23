@@ -14,6 +14,7 @@ hr {
   margin: 0;
 }
 body {
+  font-size: 0.9375rem;
   background: var(--background);
   color: var(--ink);
   overflow-wrap: anywhere;
@@ -53,8 +54,8 @@ button {
   outline-offset: 3px;
 }
 svg {
-  width: 1.3rem;
-  height: 1.3rem;
+  width: 1.125rem;
+  height: 1.125rem;
   stroke-width: 1.8;
   flex: none;
 }
@@ -73,7 +74,7 @@ h2 {
   font-size: var(--section);
 }
 h3 {
-  font-size: 1.07rem;
+  font-size: 1rem;
 }
 .skip {
   position: fixed;
@@ -100,7 +101,7 @@ h3 {
   width: var(--side);
   background: var(--nav);
   border-right: 1px solid var(--line);
-  padding-top: max(1rem, env(safe-area-inset-top));
+  padding-top: max(0.75rem, env(safe-area-inset-top));
   padding-left: env(safe-area-inset-left);
   overflow: hidden;
   transition: width var(--duration);
@@ -112,11 +113,11 @@ h3 {
   flex: 1;
   overflow: auto;
   overscroll-behavior: contain;
-  padding: 0.5rem 0.75rem max(1rem, env(safe-area-inset-bottom));
+  padding: 0.35rem 0.6rem max(0.75rem, env(safe-area-inset-bottom));
 }
 .rail,
 :where(.rail + main) {
-  --side: calc(4.75rem + env(safe-area-inset-left));
+  --side: calc(4rem + env(safe-area-inset-left));
 }
 .rail #sidebar-links {
   padding-inline: 0.5rem;
@@ -127,7 +128,6 @@ h3 {
 .today,
 .action,
 .back,
-.shelves h2,
 .sidebar-heading,
 .page-title {
   display: flex;
@@ -135,18 +135,18 @@ h3 {
   gap: var(--gap);
 }
 .brand {
-  font-size: 1.13rem;
+  font-size: 1rem;
   gap: 0.55rem;
   min-height: var(--tap);
 }
 .brand img {
-  width: 2.45rem;
+  width: 2rem;
   filter: var(--logo);
 }
 .sidebar-heading {
   justify-content: space-between;
   gap: 0.25rem;
-  padding: 0 0.5rem 0.65rem 1rem;
+  padding: 0 0.6rem 0.7rem 1.15rem;
 }
 .rail .sidebar-heading {
   flex-direction: column;
@@ -175,7 +175,7 @@ h3 {
 }
 .destination {
   min-height: var(--tap);
-  padding: 0.55rem 0.85rem;
+  padding: 0.35rem 0.65rem;
   font-weight: 500;
   line-height: 1.3;
   border-radius: var(--radius);
@@ -239,14 +239,13 @@ header {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--large);
-  box-shadow: var(--lift);
 }
 .action {
   display: inline-flex;
   justify-content: center;
   gap: 0.65rem;
   min-height: var(--tap);
-  padding: 0.6rem 1.15rem;
+  padding: 0.35rem 0.85rem;
   background: var(--primary);
   color: var(--surface);
   font-weight: 600;
@@ -254,20 +253,6 @@ header {
 }
 .action:hover {
   filter: brightness(0.94);
-}
-.shelves {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
-  gap: calc(1.2 * var(--gap));
-}
-.shelves h2 {
-  margin-bottom: var(--gap);
-  gap: 0.8rem;
-}
-.shelves :where(h2) svg {
-  color: var(--primary);
-  width: 1.25em;
-  height: 1.25em;
 }
 .empty {
   display: flex;
@@ -305,8 +290,8 @@ header {
   margin-bottom: var(--gap);
 }
 #app {
-  --fab-size: clamp(56px, 3.75rem, 76px);
-  --fab-gap: clamp(1rem, 2vw, 1.75rem);
+  --fab-size: clamp(48px, 3rem, 60px);
+  --fab-gap: clamp(0.75rem, 1.6vw, 1.25rem);
 }
 .app-actions {
   position: fixed;
@@ -326,15 +311,15 @@ dialog {
   background: var(--surface);
   color: var(--ink);
   border: 1px solid var(--line);
-  padding: 1.25rem;
+  padding: 1rem;
   width: min(28rem, 94%);
   border-radius: var(--large);
   box-shadow: var(--shadow);
   overflow: auto;
 }
 dialog::backdrop {
-  background: #10152d73;
-  backdrop-filter: blur(4px);
+  background: #10152d60;
+  backdrop-filter: blur(2px);
 }
 body:has(dialog[open]) {
   overflow: hidden;
@@ -374,15 +359,11 @@ body:has(dialog[open]) {
     transform: translateX(-100%);
   }
 }
-@media (min-width: 42rem) {
-  .shelves {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
+
 @media (max-width: 41.99rem) {
   :root {
     --side: 0rem;
-    --gutter: 1rem;
+    --gutter: 0.875rem;
   }
   #app {
     display: flex;
@@ -407,25 +388,25 @@ body:has(dialog[open]) {
     background: var(--nav);
     box-shadow: 0 -4px 18px #131c3709;
     border-top: 1px solid var(--line);
-    padding: 0.45rem max(0.25rem, env(safe-area-inset-right))
-      max(0.55rem, env(safe-area-inset-bottom)) max(0.25rem, env(safe-area-inset-left));
+    padding: 0.25rem max(0.25rem, env(safe-area-inset-right))
+      max(0.25rem, env(safe-area-inset-bottom)) max(0.25rem, env(safe-area-inset-left));
   }
   .bottom > * {
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 0.22rem;
+    gap: 0.12rem;
     font-size: 0.73rem;
     font-weight: 600;
     line-height: 1.2;
     min-height: 48px;
   }
   .bottom svg {
-    width: min(3.35rem, 100%);
-    height: 2rem;
+    width: min(2.7rem, 100%);
+    height: 1.65rem;
     border-radius: 1.25rem;
-    padding: 0.28rem;
+    padding: 0.18rem;
   }
   .bottom span {
     max-width: 100%;
@@ -438,10 +419,7 @@ body:has(dialog[open]) {
   header {
     margin-bottom: 1.25rem;
   }
-  .shelves {
-    grid-template-columns: 1fr;
-    gap: 1.5rem;
-  }
+
   .empty:not(.planned) {
     flex-direction: row;
     min-height: 6rem;
@@ -452,9 +430,7 @@ body:has(dialog[open]) {
     width: 2.2rem;
     height: 2.2rem;
   }
-  .shelves h2 {
-    margin-bottom: 0.75rem;
-  }
+
   main {
     scroll-padding-bottom: 6rem;
   }
@@ -472,11 +448,7 @@ body:has(dialog[open]) {
     display: none;
   }
 }
-@container content (width < 32rem) {
-  .shelves {
-    grid-template-columns: 1fr;
-  }
-}
+
 @media (horizontal-viewport-segments: 2) {
   .sidebar:not(.rail) {
     width: env(viewport-segment-width 0 0);
@@ -506,14 +478,14 @@ body:has(dialog[open]) {
   gap: 0.45rem;
 }
 .sidebar .destination {
-  font-size: 0.94rem;
-  gap: 0.8rem;
+  font-size: 0.89rem;
+  gap: 0.625rem;
   color: var(--secondary);
 }
 .sidebar .destination[aria-current="page"],
 .categories .destination[aria-current="page"] {
   color: var(--primary);
-  box-shadow: inset 3px 0 currentColor;
+  font-weight: 650;
 }
 .bottom [aria-current="page"] svg,
 .bottom .active svg {
@@ -523,15 +495,14 @@ body:has(dialog[open]) {
   stroke-width: 2.2;
 }
 .nav-label {
-  font-size: 0.7rem;
-  letter-spacing: 0.11em;
-  text-transform: uppercase;
+  font-size: 0.78rem;
+  letter-spacing: 0.01em;
   font-weight: 650;
   color: var(--secondary);
-  padding: 0.5rem 0.85rem;
+  padding: 0.4rem 0.65rem;
 }
 .sidebar hr {
-  margin: 0.8rem 0.75rem 0.45rem;
+  margin: 0.7rem 0.65rem 0.45rem;
 }
 .sidebar .nav-toggle {
   color: var(--secondary);
@@ -551,10 +522,10 @@ body:has(dialog[open]) {
     margin-inline-start: -0.5rem;
   }
   .content > header {
-    margin-bottom: 1rem;
+    margin-bottom: 0.625rem;
   }
   main {
-    padding-top: max(0.75rem, env(safe-area-inset-top));
+    padding-top: max(0.375rem, env(safe-area-inset-top));
   }
 }
 @media (hover: hover) {

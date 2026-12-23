@@ -14,11 +14,14 @@ import {
   GalleryHorizontal,
   Heart,
   HeartOff,
+  Image as ImageIcon,
   Info,
   LayoutGrid,
   List,
   ListFilter,
+  Pencil,
   Plus,
+  RotateCcw,
   Rows3,
   Search,
   X,
@@ -1093,12 +1096,6 @@ onUnmounted(() => {
             </button>
           </div>
           <p v-if="problem" role="alert">{{ problem }}</p>
-          <BookProgress
-            v-if="!reading && !edit"
-            :key="book.id"
-            :book="book.id"
-            @changed="refreshBook"
-          />
           <form
             class="stack"
             v-if="edit && metadata"
@@ -1123,10 +1120,10 @@ onUnmounted(() => {
             </div>
           </form>
           <template v-else>
-            <div class="tools">
+            <div class="book-summary">
               <BookCover :book="book" />
               <div class="grow stack">
-                <strong>{{ book.author }}</strong>
+                <strong v-if="book.author">{{ book.author }}</strong>
                 <button
                   type="button"
                   class="action"
@@ -1139,8 +1136,8 @@ onUnmounted(() => {
                 <small v-if="preferred && networkState(preferred)">{{
                   t(networkState(preferred) === "cached" ? "shelf.cached" : "shelf.remote")
                 }}</small>
-                <span>{{ book.series }} {{ book.number }}</span>
-                <span>{{ book.tags.join(" · ") }}</span>
+                <span v-if="book.series || book.number">{{ book.series }} {{ book.number }}</span>
+                <small v-if="book.tags.length">{{ book.tags.join(" · ") }}</small>
                 <span
                   v-if="updatedCollection && book.collections.includes(updatedCollection.id)"
                   role="status"
@@ -1148,29 +1145,37 @@ onUnmounted(() => {
                     t("shelf.addedTo", { name: updatedCollection.name })
                   }}</span
                 >
-                <button type="button" class="chip" :disabled="busy" @click="chooseCollection(book)">
-                  <Plus aria-hidden="true" />{{ t("shelf.assign") }}
-                </button>
-                <button type="button" class="action" :disabled="busy || !facts" @click="editBook">
-                  {{ t("shelf.edit") }}
-                </button>
-                <button
-                  type="button"
-                  class="chip"
-                  :disabled="busy"
-                  @click="run({ op: 'cover', book: book.id })"
-                >
-                  {{ t("shelf.cover") }}
-                </button>
-                <button
-                  type="button"
-                  class="chip"
-                  :disabled="busy"
-                  @click="run({ op: 'reset', book: book.id })"
-                >
-                  {{ t("shelf.restore") }}
-                </button>
               </div>
+            </div>
+            <BookProgress
+              v-if="!reading && !edit"
+              :key="book.id"
+              :book="book.id"
+              @changed="refreshBook"
+            />
+            <div class="book-actions">
+              <button type="button" class="chip" :disabled="busy" @click="chooseCollection(book)">
+                <Plus aria-hidden="true" />{{ t("shelf.assign") }}
+              </button>
+              <button type="button" class="chip" :disabled="busy || !facts" @click="editBook">
+                <Pencil aria-hidden="true" />{{ t("shelf.edit") }}
+              </button>
+              <button
+                type="button"
+                class="chip"
+                :disabled="busy"
+                @click="run({ op: 'cover', book: book.id })"
+              >
+                <ImageIcon aria-hidden="true" />{{ t("shelf.cover") }}
+              </button>
+              <button
+                type="button"
+                class="chip"
+                :disabled="busy"
+                @click="run({ op: 'reset', book: book.id })"
+              >
+                <RotateCcw aria-hidden="true" />{{ t("shelf.restore") }}
+              </button>
             </div>
             <dl v-if="facts">
               <template v-for="field in extraFields" :key="field">
