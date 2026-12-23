@@ -3,10 +3,12 @@ import { ChartColumnIncreasing } from "@lucide/vue";
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import BookCover from "../BookCover.vue";
+import type { Book } from "../catalog";
 import type { Sample, Work } from "./data";
 import { duration } from "./format";
 import MetricGrid from "./MetricGrid.vue";
 import { monthlyTotals, periodReport } from "./period";
+import StatisticsShare from "./StatisticsShare.vue";
 import type { Summary } from "./statistics";
 
 const props = defineProps<{
@@ -15,6 +17,8 @@ const props = defineProps<{
   now: Date;
   books?: Work[];
   single?: boolean;
+  item?: Book;
+  libraryName?: string;
 }>();
 const emit = defineEmits<{ month: [date: Date] }>();
 const { t, locale } = useI18n();
@@ -80,6 +84,17 @@ watch([year, selected], () => {
         <option v-for="y in years" :key="y" :value="y">{{ y }}</option>
       </select>
     </div>
+    <StatisticsShare
+      v-if="summary.total"
+      :summary="summary"
+      :year="year"
+      :month="selected"
+      :records="records"
+      :books="books"
+      :single="single"
+      :item="item"
+      :library-name="libraryName"
+    />
     <p>{{ t("journal.chartHint") }}</p>
     <div class="months">
       <button

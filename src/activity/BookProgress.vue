@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, shallowRef } from "vue";
 import { useI18n } from "vue-i18n";
+import type { Book } from "../catalog";
 import { activity, type Metrics, type Progress, type Status, statuses } from "./data";
 import MetricGrid from "./MetricGrid.vue";
 import { summarize } from "./statistics";
@@ -14,14 +15,14 @@ async function loadStats(event: Event) {
   if (!(event.target as HTMLDetailsElement).open || measurements.value) return;
   statsFailed.value = false;
   try {
-    measurements.value = await activity("metrics", { book: props.book });
+    measurements.value = await activity("metrics", { book: props.book.id });
     measuredAt.value = new Date();
   } catch {
     statsFailed.value = true;
   }
 }
 const emit = defineEmits<{ changed: [] }>();
-const props = defineProps<{ book: string }>();
+const props = defineProps<{ book: Book }>();
 const { t, locale } = useI18n();
 const progress = ref<Progress | null>();
 const failed = ref("");
@@ -34,9 +35,9 @@ async function update(status?: Status | "reset") {
   busy.value = true;
   failed.value = "";
   try {
-    if (status === "reset") await activity("reset", { book: props.book });
-    else if (status) await activity("status", { book: props.book, status });
-    progress.value = await activity("progress", { book: props.book });
+    if (status === "reset") await activity("reset", { book: props.book.id });
+    else if (status) await activity("status", { book: props.book.id, status });
+    progress.value = await activity("progress", { book: props.book.id });
     confirm.value = false;
     if (status) emit("changed");
   } catch (e) {
@@ -105,6 +106,7 @@ onMounted(() => update());
           <strong>{{ t("journal.lifetime") }}</strong>
           <MetricGrid :summary="summary" single />
           <YearReview
+            :item="book"
             :records="measurements.sessions"
             :now="measuredAt"
             :summary="summary"

@@ -2975,6 +2975,7 @@ dependencies = [
  "url",
  "uuid",
  "windows",
+ "windows-collections",
  "zip",
 ]
 

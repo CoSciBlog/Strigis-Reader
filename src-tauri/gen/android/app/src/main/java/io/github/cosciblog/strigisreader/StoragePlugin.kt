@@ -90,6 +90,34 @@ class StoragePlugin(private val activity: Activity) : Plugin(activity) {
     }
 
     @Command
+    fun shareCache(invoke: Invoke) {
+        invoke.resolveObject(activity.cacheDir.absolutePath)
+    }
+
+    @Command
+    fun shareStatistics(invoke: Invoke) {
+        try {
+            val name = invoke.getArgs().getString("name")
+            require(Regex("strigis-[a-f0-9-]{36}[.]jpg").matches(name))
+            val image = java.io.File(activity.cacheDir, "statistics-cards/$name")
+            require(image.isFile)
+            val uri = androidx.core.content.FileProvider.getUriForFile(
+                activity, "${activity.packageName}.fileprovider", image
+            )
+            val send = Intent(Intent.ACTION_SEND).apply {
+                type = "image/jpeg"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                clipData = android.content.ClipData.newRawUri("Strigis Reader", uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            activity.startActivity(Intent.createChooser(send, null))
+            invoke.resolveObject(true)
+        } catch (_: Exception) {
+            invoke.reject("share")
+        }
+    }
+
+    @Command
     fun create(invoke: Invoke) {
         val args = invoke.getArgs()
         val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
@@ -98,6 +126,7 @@ class StoragePlugin(private val activity: Activity) : Plugin(activity) {
                 "strigis" -> "application/octet-stream"
                 "zip" -> "application/zip"
                 "apk" -> "application/vnd.android.package-archive"
+                "jpg" -> "image/jpeg"
                 "csv" -> "text/csv"
                 "json" -> "application/json"
                 "log" -> "text/plain"

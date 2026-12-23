@@ -5,6 +5,14 @@ import { serialize } from "./export";
 import { monthlyTotals, periodReport } from "./period";
 import { localDay, summarize } from "./statistics";
 
+import { weekdays } from "./statisticsCard";
+
+test("the image groups local calendar days Monday through Sunday across DST", () => {
+  expect(weekdays({ "2024-03-10": 5, "2024-03-11": 8, "2024-03-17": 11 })).toEqual([
+    8, 0, 0, 0, 0, 0, 16,
+  ]);
+});
+
 const anchor = { key: "one", offset: 0, ratio: 0 };
 const point: Point = { anchor, fraction: 0, section: 0, word: 0, fixed: false, mode: "paged" };
 const book: Work = {

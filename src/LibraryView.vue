@@ -1198,7 +1198,7 @@ onUnmounted(() => {
             <BookProgress
               v-if="!reading && !edit"
               :key="book.id"
-              :book="book.id"
+              :book="book"
               @changed="refreshBook"
             />
             <div class="book-actions">

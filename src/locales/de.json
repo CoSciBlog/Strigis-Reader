@@ -1104,6 +1104,21 @@
     "padA": "Taste A",
     "padB": "Taste B"
   },
+  "card": {
+    "resolution": "Auflösung für Statistikbilder (JPG)",
+    "title": "Statistik als Bild teilen",
+    "period": "Zeitraum",
+    "save": "JPG speichern",
+    "share": "Teilen",
+    "preparing": "Vorschau wird erstellt …",
+    "global": "Meine Lesestatistik",
+    "weekdays": "Lesezeit nach Wochentag",
+    "noCover": "Kein Cover verfügbar. Im Bild erscheint stattdessen das Strigis-Symbol.",
+    "previewError": "Die Bildvorschau konnte nicht erstellt werden. Öffne die Statistik erneut.",
+    "saveError": "Das JPG konnte nicht gespeichert werden. Prüfe den Speicherort.",
+    "shareError": "Das Teilen ist fehlgeschlagen. Du kannst das JPG auch speichern.",
+    "opened": "Teilen-Dialog geöffnet."
+  },
   "journal": {
     "inventory": "Bücher im Regal",
     "activeBooks": "Bücher mit Lesezeit",

@@ -930,6 +930,21 @@
     "padA": "Button A",
     "padB": "Button B"
   },
+  "card": {
+    "resolution": "Statistics image resolution (JPG)",
+    "title": "Share statistics as an image",
+    "period": "Period",
+    "save": "Save JPG",
+    "share": "Share",
+    "preparing": "Preparing preview…",
+    "global": "My reading statistics",
+    "weekdays": "Reading time by weekday",
+    "noCover": "Cover unavailable. The image uses the Strigis initial instead.",
+    "previewError": "Could not create the preview. Reopen statistics and try again.",
+    "saveError": "Could not save the JPG. Check the destination.",
+    "shareError": "Could not share the image. You can still save the JPG.",
+    "opened": "Share dialog opened."
+  },
   "journal": {
     "inventory": "Books on shelf",
     "activeBooks": "Books with reading time",

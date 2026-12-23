@@ -37,5 +37,6 @@ suppaftp = { version = "=13.1.0", default-features = false }
 jni = "=0.21.1"
 
 [target.'cfg(windows)'.dependencies]
-windows = { version = "=0.62.2", features = ["Media_Core", "Media_SpeechSynthesis", "Storage_Streams", "System_Display", "Win32_System_Power", "Networking_Connectivity", "Win32_Security_Cryptography", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging", "System_Profile", "Win32_System_ProcessStatus", "Win32_System_Threading"] }
+windows-collections = "=0.3.2"
+windows = { version = "=0.62.2", features = ["Win32_System_WinRT", "ApplicationModel_DataTransfer", "Storage", "Media_Core", "Media_SpeechSynthesis", "Storage_Streams", "System_Display", "Win32_System_Power", "Networking_Connectivity", "Win32_Security_Cryptography", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging", "System_Profile", "Win32_System_ProcessStatus", "Win32_System_Threading"] }
 rfd = { version = "=0.18.0", default-features = false }

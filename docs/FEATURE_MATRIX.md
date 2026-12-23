@@ -46,6 +46,7 @@
 | Bookmarks and notes | Implemented | All readable formats. Titles, editable text, search, type filters, jumps and confirmed deletion |
 | Highlights and annotations | Reflow only | Four colors, exact quote and section offset. Up to 4,096 UTF-16 units in one section. Inline paint requires CSS Custom Highlight support |
 | [History and statistics](stages/reading-statistics.md) | Implemented | Foreground sessions, idle cutoff, recovery, local calendar, weekly and annual charts, month selection, book rankings, goals, streaks, activity and pace by library and title. Page rates require fixed-layout turns. |
+| [Statistics images](stages/statistics-images.md) | Preview, save and share JPEG cards by library or book, with weekday chart and available artwork | Three device-local resolutions. Live share target acceptance pending |
 | Reading data controls | Implemented | JSON and CSV, Markdown for marks, local file pickers and confirmed history and statistics deletion. [Data model and limits](decisions/0005-reading-data.md) |
 | Reading profiles | Implemented | [Tabbed settings](stages/reading-tabs.md) for global, format and book layers. Four palettes, named snapshots, live preview, typography and one private TTF or OTF up to 5 MiB. Hyphenation depends on WebView dictionaries |
 | Reader widgets | Implemented | Thirteen widgets in header, footer or top and bottom overlays. Shared preferences. Estimated time and speed require reflow. Unknown values stay hidden |

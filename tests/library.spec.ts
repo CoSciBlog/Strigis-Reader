@@ -222,6 +222,12 @@ test("use the catalog, switch files and edit metadata", async ({ page }) => {
   await expect(dialog.locator(".review li")).toHaveCount(0);
   await dialog.locator(".review").scrollIntoViewIfNeeded();
   await capture("book-statistics");
+  await dialog.getByRole("button", { name: "Share statistics as an image" }).click();
+  const preview = page.locator("dialog.statistics-card");
+  await expect(preview.locator("img")).toHaveAttribute("alt", /Robin Hart.*42%.*201/);
+  await expect(preview.getByText(/Cover unavailable/)).toBeVisible();
+  await preview.getByRole("button", { name: "Close" }).click();
+  await expect(dialog).toBeVisible();
   expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   await dialog.getByText("Book statistics", { exact: true }).click();
   await dialog.getByRole("button", { name: "Edit metadata" }).click();

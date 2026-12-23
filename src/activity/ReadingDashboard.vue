@@ -263,6 +263,7 @@ async function saveFile() {
             :records="measurements"
             :books="books"
             :single="!!book"
+            :library-name="library ? libraries.get(library) : undefined"
             :summary="summary"
             :now="now"
             @month="showMonth"

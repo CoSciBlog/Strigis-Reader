@@ -10,7 +10,7 @@ import { lazyView } from "./lazyView";
 import { languageNames } from "./messages";
 import { type Category, categories } from "./navigation";
 import Planned from "./PlannedFeature.vue";
-import { densities, startPages, themes, usePreferences } from "./preferences";
+import { cardWidths, densities, startPages, themes, usePreferences } from "./preferences";
 import UpdatePanel from "./UpdatePanel.vue";
 
 const Diagnostics = lazyView(() => import("./DiagnosticsView.vue"));
@@ -59,6 +59,14 @@ const percentage = computed(() =>
           <strong>{{ t("start") }}</strong>
           <select v-model="prefs.settings.start">
             <option v-for="id in startPages" :key="id" :value="id">{{ t(id) }}</option>
+          </select>
+        </label>
+        <label class="row">
+          <strong>{{ t("card.resolution") }}</strong>
+          <select v-model.number="prefs.cardWidth">
+            <option v-for="width in cardWidths" :key="width" :value="width">
+              {{ width }} × {{ width * 1.25 }} px
+            </option>
           </select>
         </label>
         <UpdatePanel />

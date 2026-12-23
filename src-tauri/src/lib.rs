@@ -8,6 +8,7 @@ mod maintenance;
 mod network;
 mod reader;
 mod scan;
+mod statistics_image;
 mod storage;
 mod sync;
 mod updates;
@@ -74,6 +75,7 @@ pub fn run() {
             maintenance::project_link,
             updates::updates,
             storage::export_reading,
+            statistics_image::export_statistics_image,
             device::reader_device,
             device::reader_event,
             device::reader_voices,
