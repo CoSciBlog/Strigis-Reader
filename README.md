@@ -4,7 +4,7 @@
 
 Strigis Reader is an offline-first e-book and comic reader for Windows 11 x64 and Android 11 or later. Open your own files, adjust the page to suit your eyes and return to your place without an account. English and German are built in.
 
-**0.1.0-beta.18 · private prerelease.** Schema 13 is unchanged from beta.17. Back up your profile before upgrading. [Release notes](RELEASE_NOTES.md) · [Subfolder libraries](docs/stages/subfolder-libraries.md) · [Compact interface](docs/stages/compact-interface.md) · [Cover preview checks](docs/stages/network-covers.md) · [Collection checks](docs/stages/collections.md) · [Library overview checks](docs/stages/library-overview.md) · [Previous release report](docs/stages/10-release-report.md) · [Feature matrix](docs/FEATURE_MATRIX.md)
+**0.1.0-beta.18 · private prerelease.** Schema 13 is unchanged from beta.17. Back up your profile before upgrading. [Release notes](RELEASE_NOTES.md) · [Beta.18 verification](docs/stages/beta-18.md) · [Subfolder libraries](docs/stages/subfolder-libraries.md) · [Compact interface](docs/stages/compact-interface.md) · [Cover preview checks](docs/stages/network-covers.md) · [Collection checks](docs/stages/collections.md) · [Library overview checks](docs/stages/library-overview.md) · [Previous release report](docs/stages/10-release-report.md) · [Feature matrix](docs/FEATURE_MATRIX.md)
 
 ![Home in German with a synthetic reading shelf](docs/screenshots/compact-home.png)
 
