@@ -1,13 +1,13 @@
-# Strigis Reader 0.1.0-beta.30 · build 38
+# Strigis Reader 0.1.0-beta.31 · build 39
 
-**Private testing prerelease.** Close the app and back up your entire profile before upgrading to build 38. This release migrates the database to schema 16. Beta.29 and earlier cannot reopen it. The selective backup format remains v1.
+**Private testing prerelease.** Build 39 uses database schema 16 and selective backup format v1, unchanged from beta.30. Close the app and back up your entire profile before upgrading. Beta.29 and earlier cannot open a schema 16 database.
 
-## Network downloads and offline reading
+## OneDrive, Google Drive and Dropbox
 
-- Open **Settings → Storage and cache → Download manager**. Queue network books and folders, pause jobs, view speed and estimated time remaining, and choose up to four files in parallel. Select retry and Wi-Fi rules. The queue lasts for the session. Resume keeps completed files and restarts interrupted files.
-- Choose **Keep offline** for network folders. New books join the queue after a scan. Schedule checks while the app is active and optionally preload the next two or three numbered series volumes.
-- Set cache limits per library, protect free disk space and expire unused copies. Pinned folders are protected from automatic cleanup.
-- Under **OPDS catalogs → Offline search**, update the local metadata index while online. Search it later without a connection. Direct catalog purchases are unsupported and direct book downloads stay separate from the network-folder queue.
+- Choose **Settings → Cloud → Add connection** or **Libraries → Network folders**. Select a provider and a folder available through File Explorer or the Android document picker. The installed provider must support directory access.
+- Direct sign-in requires your own registered OAuth application. OneDrive and Dropbox support direct sign-in on both platforms. Google Drive supports direct sign-in on Windows and uses the system picker on Android.
+- Browse folders, scan books and use offline downloads and pinned folders. These connections are read-only library sources. Reading sync and backup targets remain separate.
+- See [setup instructions](https://github.com/CoSciBlog/Strigis-Reader/blob/v0.1.0-beta.31/docs/stages/cloud-drives.md) for permissions and limitations. Live provider sign-in and physical Android devices still need acceptance testing.
 
 ## What you can try
 
