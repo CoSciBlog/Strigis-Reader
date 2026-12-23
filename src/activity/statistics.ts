@@ -15,15 +15,30 @@ export function uniqueSessions<T extends Sample>(records: T[]) {
   }
   return [...versions.values()].sort((a, b) => a.started - b.started || a.id.localeCompare(b.id));
 }
-export function summarize(records: Sample[], books: Work[], now = new Date(), since = 0) {
-  const days: Record<string, number> = {};
-  const sessions = uniqueSessions(records).filter(
+function activeSessions(records: Sample[], now: Date, since: number) {
+  return uniqueSessions(records).filter(
     (s) =>
       s.started < now.getTime() &&
       Math.min(s.ended, s.started + s.active) > since &&
       s.active > 0 &&
       s.ended > s.started,
   );
+}
+
+// Intervals are ordered by start time. Count concurrent reading only once.
+export function* intervals(sessions: Sample[], now: Date, since = 0) {
+  let until = since;
+  for (const s of sessions) {
+    const end = Math.min(s.ended, s.started + s.active, now.getTime());
+    const start = Math.max(s.started, until);
+    if (start >= end) continue;
+    until = end;
+    yield { session: s, start, end };
+  }
+}
+export function summarize(records: Sample[], books: Work[], now = new Date(), since = 0) {
+  const days: Record<string, number> = {};
+  const sessions = activeSessions(records, now, since);
   const activeBooks = new Set<string>();
   const started = new Set(books.filter((b) => b.started != null).map((b) => b.id));
   const today = midnight(now);
@@ -31,19 +46,17 @@ export function summarize(records: Sample[], books: Work[], now = new Date(), si
   const month = new Date(now.getFullYear(), now.getMonth(), 1);
   const year = new Date(now.getFullYear(), 0, 1);
   const totals = { total: 0, today: 0, week: 0, month: 0, year: 0 };
-  let until = since,
-    timedPages = 0,
+  let timedPages = 0,
     words = 0,
     pages = 0,
     timedText = 0;
   for (const s of sessions) {
     started.add(s.book);
     activeBooks.add(s.book);
-    const end = Math.min(s.ended, s.started + s.active, now.getTime());
-    let start = Math.max(s.started, until);
-    if (start >= end) continue;
-    // Merge overlapping devices before splitting at calendar boundaries.
-    until = end;
+  }
+  for (const span of intervals(sessions, now, since)) {
+    const { session: s, end } = span;
+    let start = span.start;
     const duration = end - start;
     const share = duration / s.active;
     if (s.words > 0) {

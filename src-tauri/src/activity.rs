@@ -184,11 +184,18 @@ fn metrics(db: &Connection, book: Option<String>) -> Result<Value> {
 fn snapshot(db: &Connection) -> Result<Value> {
     let inventory = rows(
         db,
-        "SELECT json_object('library',library,'count',count(*)) FROM books
-        WHERE preferred IS NOT NULL GROUP BY library",
+        "SELECT json_object('library',b.library,'name',l.name,'count',count(*),
+        'unread',sum(coalesce(p.status,'unread')='unread')) FROM books b JOIN libraries l ON b.library=l.id
+        LEFT JOIN reading_progress p ON p.book=b.id
+        WHERE b.preferred IS NOT NULL GROUP BY b.library",
         [],
     )?;
     let books=rows(db,"SELECT json_object('id',b.id,'title',json_extract(coalesce(m.overrides,f.metadata),'$.title'),
+      'author',json_extract(coalesce(m.overrides,f.metadata),'$.author'),
+      'publisher',json_extract(coalesce(m.overrides,f.metadata),'$.publisher'),
+      'genres',json_extract(coalesce(m.overrides,f.metadata),'$.genres'),
+      'language',json_extract(coalesce(m.overrides,f.metadata),'$.language'),
+      'fraction',p.fraction,
       'cover',(SELECT id FROM covers WHERE book=b.id ORDER BY manual DESC LIMIT 1),
       'library',b.library,'name',l.name,'started',p.started,'completed',p.completed,'status',coalesce(p.status,'unread'))
       FROM books b JOIN libraries l ON b.library=l.id JOIN files f ON b.preferred=f.id
@@ -206,10 +213,13 @@ fn snapshot(db: &Connection) -> Result<Value> {
     )?;
     let projections=rows(db,"SELECT json_set(payload,'$.id',id,'$.book',book,'$.projection',category)
         FROM cloud_samples WHERE NOT EXISTS(SELECT 1 FROM reading_sessions s WHERE s.id=cloud_samples.id)",[])?;
-    let goal: u32 = db.query_row("SELECT goal FROM reading_device", [], |r| r.get(0))?;
+    let (goal, device): (u32, String) =
+        db.query_row("SELECT goal,device FROM reading_device", [], |r| {
+            Ok((r.get(0)?, r.get(1)?))
+        })?;
     log("info", "statistics.loaded");
     Ok(
-        json!({"inventory":inventory,"books":books,"sessions":sessions,"goal":goal,"projections":projections}),
+        json!({"inventory":inventory,"books":books,"sessions":sessions,"goal":goal,"device":device,"projections":projections}),
     )
 }
 
@@ -385,11 +395,30 @@ mod tests {
         )
     }
     #[test]
+    fn snapshot_includes_statistics_dimensions_and_origin() -> Result<()> {
+        let mut db = setup()?;
+        db.execute(
+            "UPDATE files SET metadata=?",
+            [json!({"author":"A","genres":"Novel","publisher":"P","language":"de"}).to_string()],
+        )?;
+        save(&mut db, &sample(), 0.25)?;
+        let snap = handle(&mut db, Snapshot)?;
+        let book = &snap["books"][0];
+        assert_eq!(book["genres"], "Novel");
+        assert_eq!(book["author"], "A");
+        assert_eq!(book["publisher"], "P");
+        assert_eq!(book["language"], "de");
+        assert_eq!(book["fraction"], 0.25);
+        assert_eq!(snap["inventory"][0]["unread"], 0);
+        assert_eq!(snap["device"], snap["sessions"][0]["device"]);
+        Ok(())
+    }
+    #[test]
     fn metrics_keep_unread_inventory_separate_and_exclude_history_only_samples() -> Result<()> {
         let mut db = setup()?;
         assert_eq!(
             handle(&mut db, Snapshot)?["inventory"],
-            json!([{"library":"l","count":1}])
+            json!([{"library":"l","name":"Shelf","count":1,"unread":1}])
         );
         let c = sample();
         save(&mut db, &c, 0.2)?;

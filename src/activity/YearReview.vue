@@ -10,6 +10,7 @@ import MetricGrid from "./MetricGrid.vue";
 import { monthlyTotals, periodReport } from "./period";
 import StatisticsShare from "./StatisticsShare.vue";
 import type { Summary } from "./statistics";
+import YearHighlights from "./YearHighlights.vue";
 
 const props = defineProps<{
   records: Sample[];
@@ -59,13 +60,7 @@ const months = computed(() => {
   });
 });
 const report = computed(() =>
-  periodReport(
-    props.records,
-    props.single ? [] : (props.books ?? []),
-    props.now,
-    year.value,
-    selected.value,
-  ),
+  periodReport(props.records, props.books ?? [], props.now, year.value, selected.value),
 );
 function selectMonth(i: number | undefined) {
   selected.value = selected.value === i ? undefined : i;
@@ -123,10 +118,20 @@ watch([year, selected], () => {
         {{ t("journal.wholeYear") }}
       </button>
     </div>
+    <YearHighlights
+      v-if="books"
+      :year="year"
+      :month="selected"
+      :now="now"
+      :books="books"
+      :records="records"
+      :summary="summary"
+      :report="report"
+    />
     <template v-if="report.summary.total">
       <MetricGrid :summary="report.summary" :single="single" period />
       <small>{{ t("journal.paceHint") }}</small>
-      <template v-if="report.ranked.length">
+      <template v-if="!single && report.ranked.length">
         <h3>{{ t("journal.ranking") }}</h3>
         <ol>
           <li

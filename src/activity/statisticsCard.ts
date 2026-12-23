@@ -26,7 +26,14 @@ export async function loadArtwork(book: Book) {
   return image;
 }
 
+const designs = {
+  violet: ["#221c3c", "#583595", "#faf8ff", "#57369a", "#a88adc", "#e8ddff"],
+  forest: ["#082e2f", "#006754", "#f0faf4", "#076553", "#70b6a4", "#bdf8dd"],
+  sunset: ["#502143", "#b63f30", "#fff6e8", "#9e3629", "#df8967", "#ffebbc"],
+} as const;
+export type Design = keyof typeof designs;
 interface Options {
+  design?: Design;
   width: CardWidth;
   summary: Summary;
   locale: string;
@@ -39,7 +46,17 @@ interface Options {
 
 // Compose from public labels and aggregate values only. No UI screenshots,
 // filenames, raw sessions, source paths, notes or embedded image metadata.
-export function renderCard({ width, summary: s, locale, period, t, book, scope, cover }: Options) {
+export function renderCard({
+  design = "violet",
+  width,
+  summary: s,
+  locale,
+  period,
+  t,
+  book,
+  scope,
+  cover,
+}: Options) {
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = width * 1.25;
@@ -47,15 +64,14 @@ export function renderCard({ width, summary: s, locale, period, t, book, scope, 
   if (!context) throw Error("canvas");
   const ctx = context;
   ctx.scale(width / 1080, width / 1080);
+  const [start, end, paper, purple, accent, lavender] = designs[design];
   const ink = "#29233e",
     muted = "#615971",
-    purple = "#57369a",
-    white = "#fff",
-    lavender = "#e8ddff";
+    white = "#fff";
   const bg = ctx.createLinearGradient(0, 0, 1080, 620);
-  bg.addColorStop(0, "#221c3c");
-  bg.addColorStop(1, "#583595");
-  ctx.fillStyle = "#faf8ff";
+  bg.addColorStop(0, start);
+  bg.addColorStop(1, end);
+  ctx.fillStyle = paper;
   ctx.fillRect(0, 0, 1080, 1350);
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, 1080, 600);
@@ -63,7 +79,12 @@ export function renderCard({ width, summary: s, locale, period, t, book, scope, 
   ctx.lineWidth = 2;
   for (let i = 0; i < 7; i++) {
     ctx.beginPath();
-    ctx.arc(1070, 10, 180 + i * 32, 0, Math.PI * 2);
+    if (design === "forest") {
+      ctx.moveTo(500 + i * 60, 0);
+      ctx.lineTo(1080, 580 - i * 60);
+    } else if (design === "sunset") {
+      ctx.arc(540, 600, 300 + i * 42, Math.PI, Math.PI * 2);
+    } else ctx.arc(1070, 10, 180 + i * 32, 0, Math.PI * 2);
     ctx.stroke();
   }
   const lines: string[] = [];
@@ -122,9 +143,9 @@ export function renderCard({ width, summary: s, locale, period, t, book, scope, 
       ctx.drawImage(cover, x + (w - cw) / 2, y + (h - ch) / 2, cw, ch);
       ctx.restore();
     } else {
-      ctx.fillStyle = "#d6c5fc";
+      ctx.fillStyle = lavender;
       ctx.fillRect(x, y, w, h);
-      ctx.fillStyle = "#b49ee7";
+      ctx.fillStyle = accent;
       ctx.fillRect(x + 14, y, 6, h);
       text("S", x + w / 2, y + 224, 121, purple, w, 700, "center", true);
     }
@@ -194,8 +215,12 @@ export function renderCard({ width, summary: s, locale, period, t, book, scope, 
   values.forEach((v, i) => {
     const x = 132 + 136 * i;
     const h = v ? Math.max(6, (132 * v) / peak) : 3;
-    ctx.fillStyle = v === peak ? purple : v ? "#a88adc" : "#e0dbea";
-    ctx.fillRect(x - 40, 1234 - h, 80, h);
+    ctx.fillStyle = v === peak ? purple : v ? accent : "#e0dbea";
+    if (design === "sunset") {
+      ctx.beginPath();
+      ctx.roundRect(x - 30, 1234 - h, 60, h, 30);
+      ctx.fill();
+    } else ctx.fillRect(x - 40, 1234 - h, 80, h);
     text(
       new Date(2024, 0, 1 + i).toLocaleDateString(locale, { weekday: "short" }),
       x,

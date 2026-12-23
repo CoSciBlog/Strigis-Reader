@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Explore a calendar heatmap, monthly and annual comparisons, a personal year in books, longest streaks and reading patterns by hour and weekday.
+- Compare time and pace by title, genre, author, publisher, language or device. Estimate finish dates and time for unread books.
+- Set dated reading challenges, follow milestones, enable badges and choose from three statistics image designs.
+
 ## 0.1.0-beta.31 (private prerelease)
 
 - Connect OneDrive, Google Drive and Dropbox in Cloud settings or directly in a library. Browse folders, scan supported files and use existing offline cache controls.

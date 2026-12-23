@@ -8,7 +8,7 @@ import { usePreferences } from "../preferences";
 import type { Sample, Work } from "./data";
 import { periodReport } from "./period";
 import type { Summary } from "./statistics";
-import { loadArtwork, renderCard } from "./statisticsCard";
+import { type Design, loadArtwork, renderCard } from "./statisticsCard";
 
 const props = defineProps<{
   year: number;
@@ -29,6 +29,8 @@ const loading = ref(false);
 const message = ref("");
 const error = ref("");
 const missing = ref(false);
+const themes: Design[] = ["violet", "forest", "sunset"];
+const design = ref<Design>("violet");
 const range = ref<"all" | "year" | "month">("all");
 const monthLabel = computed(() =>
   new Date(props.year, props.month ?? 0, 1).toLocaleDateString(locale.value, {
@@ -80,6 +82,7 @@ async function preview() {
           : monthLabel.value;
     card.value = renderCard({
       width: prefs.cardWidth,
+      design: design.value,
       summary,
       period,
       book,
@@ -153,6 +156,12 @@ async function send(share: boolean) {
               <option value="all">{{ t("journal.lifetime") }}</option>
               <option value="year">{{ year }}</option>
               <option v-if="month != null" value="month">{{ monthLabel }}</option>
+            </select>
+          </label>
+          <label class="tools"
+            >{{ t("insights.design") }}
+            <select v-model="design" :disabled="busy" @change="preview">
+              <option v-for="d in themes" :key="d" :value="d">{{ t(`insights.${d}`) }}</option>
             </select>
           </label>
           <span v-if="loading" role="status">{{ t("card.preparing") }}</span>

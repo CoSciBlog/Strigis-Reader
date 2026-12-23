@@ -99,6 +99,13 @@ test("share a scoped JPEG, persist its resolution and keep the preview after can
     await dialog.screenshot({
       path: `${process.env.STRIGIS_SCREENSHOTS}/global-${test.info().project.name}.png`,
     });
+  const designs = new Set([await img.getAttribute("src")]);
+  for (const design of ["forest", "sunset"]) {
+    await dialog.getByLabel("Image design").selectOption(design);
+    await expect(img).toHaveAttribute("src", /^data:image\/jpeg/);
+    designs.add(await img.getAttribute("src"));
+  }
+  expect(designs.size).toBe(3);
   await dialog.getByLabel("Period").selectOption("year");
   await expect(img).toHaveAttribute("alt", /2024 · My reading statistics/);
   const save = dialog.getByRole("button", { name: "Save JPG" });

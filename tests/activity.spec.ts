@@ -98,3 +98,82 @@ test("statistics split at real local midnights across DST and export the selecte
   await page.getByRole("button", { name: "Delete permanently" }).click();
   await expect(page.locator(".log-list li")).toHaveCount(0);
 });
+
+test("year story, calendar, forecasts, groups and personal challenges stay local", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date("2024-01-03T17:00:00Z"));
+  await page.addInitScript(() => {
+    const started = new Date(2024, 0, 1, 18).getTime();
+    const snapshot = {
+      books: [
+        {
+          id: "b",
+          name: "Shelf",
+          library: "l",
+          title: "North",
+          status: "reading",
+          started,
+          fraction: 0.5,
+          genres: "Travel",
+        },
+      ],
+      sessions: [
+        {
+          id: "s",
+          book: "b",
+          started,
+          ended: started + 3600000,
+          active: 3600000,
+          words: 12000,
+          pages: 0,
+          device: "private-origin",
+          revision: 1,
+        },
+      ],
+      device: "private-origin",
+      goal: 0,
+      inventory: [{ library: "l", count: 4, unread: 3 }],
+    };
+    Object.assign(window, {
+      isTauri: true,
+      __TAURI_INTERNALS__: {
+        invoke: async (_: string, args: { request?: { op: string } }) =>
+          args?.request?.op === "snapshot" ? snapshot : null,
+      },
+    });
+  });
+  await page.goto("/#statistics");
+  const calendar = page.locator(".heat button");
+  await expect(calendar).toHaveCount(366);
+  await calendar.first().focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(calendar.nth(7)).toBeFocused();
+  await page.getByRole("button", { name: "My year in books" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Next highlight").click();
+  await expect(dialog).toContainText("North");
+  await page.keyboard.press("Escape");
+  await page.locator(".months button").first().click();
+  await expect(page.locator(".compare")).toContainText("December 2023");
+  const panel = page.locator(".insights");
+  await expect(panel).toContainText("Travel");
+  await expect(panel).toContainText("Jan 6, 2024");
+  await expect(panel).toContainText("24 hr");
+  await panel.getByRole("combobox").selectOption("device");
+  await expect(panel).toContainText("This device");
+  await expect(panel).not.toContainText("private-origin");
+  await page.getByLabel("Show badges").check();
+  await page.getByText("New challenge", { exact: true }).click();
+  await page.getByLabel("Challenge name").fill("Winter");
+  await page.getByLabel("Start date").fill("2024-01-01");
+  await page.getByLabel("Target", { exact: true }).fill("1");
+  await page.getByRole("button", { name: "Create challenge" }).click();
+  await page.reload();
+  await expect(page.getByLabel("Show badges")).toBeChecked();
+  await expect(page.locator(".challenge")).toContainText("Achieved");
+  await expect(page.locator(".challenge svg")).toHaveCount(2);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.getByRole("button", { name: "Remove challenge Winter" }).click();
+  await expect(page.locator(".challenge")).toHaveCount(0);
+});

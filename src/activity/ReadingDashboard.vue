@@ -15,6 +15,9 @@ import { useI18n } from "vue-i18n";
 import { activity, diagnostic, type Snapshot } from "./data";
 import { type Dataset, type Extension, serialize } from "./export";
 import { duration as formatDuration } from "./format";
+import { longestRun } from "./insights";
+import Challenges from "./ReadingChallenges.vue";
+import ReadingInsights from "./ReadingInsights.vue";
 import { localDay, midnight, summarize, uniqueSessions } from "./statistics";
 import YearReview from "./YearReview.vue";
 
@@ -73,7 +76,13 @@ async function saveGoal() {
   if (data.value) data.value = { ...data.value, goal: goal.value };
   notice.value = "saved";
 }
-const libraries = computed(() => new Map(data.value?.books.map((b) => [b.library, b.name])));
+const libraries = computed(() => {
+  const result = new Map(data.value?.books.map((b) => [b.library, b.name]));
+  if (!props.history)
+    for (const item of data.value?.inventory ?? [])
+      if (item.name) result.set(item.library, item.name);
+  return result;
+});
 const available = computed(() =>
   (data.value?.books ?? [])
     .filter((b) => !library.value || library.value === b.library)
@@ -90,6 +99,13 @@ function records(category: "history" | "statistics") {
 const sessions = computed(() => records("history"));
 const measurements = computed(() => records("statistics"));
 const summary = computed(() => summarize(measurements.value, books.value, now.value));
+const longest = computed(() => longestRun(summary.value.days));
+const unread = computed(() =>
+  (data.value?.inventory ?? []).reduce(
+    (n, item) => n + (!library.value || item.library === library.value ? (item.unread ?? 0) : 0),
+    0,
+  ),
+);
 const inventory = computed(() =>
   data.value?.inventory?.reduce(
     (sum, item) => (!library.value || item.library === library.value ? sum + item.count : sum),
@@ -250,6 +266,10 @@ async function saveFile() {
             <h2><Flame />{{ t("journal.streak") }}</h2>
             <strong>{{ t("journal.days", { n: number(summary.streak) }, summary.streak) }}</strong>
           </div>
+          <div>
+            <h2><Flame />{{ t("insights.longest") }}</h2>
+            <strong>{{ t("journal.days", { n: number(longest) }, longest) }}</strong>
+          </div>
         </section>
         <dl class="time-row">
           <div v-for="key in times" :key="key">
@@ -269,6 +289,23 @@ async function saveFile() {
             @month="showMonth"
           />
         </section>
+        <ReadingInsights
+          :records="measurements"
+          :books="books"
+          :now="now"
+          :unread="unread"
+          :single="!!book"
+          :device="data.device"
+          :all="data.sessions"
+        />
+        <Challenges
+          v-if="!book && !library"
+          :records="measurements"
+          :books="books"
+          :now="now"
+          :summary="summary"
+          :longest="longest"
+        />
         <div class="journal-columns">
           <section class="panel calendar">
             <h2>{{ t("journal.calendar") }}</h2>

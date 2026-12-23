@@ -28,6 +28,11 @@ export interface Progress {
   revision: number;
 }
 export interface Work {
+  author?: string | null;
+  genres?: string | null;
+  publisher?: string | null;
+  language?: string | null;
+  fraction?: number | null;
   cover?: string | null;
   id: string;
   title: string;
@@ -69,7 +74,8 @@ export interface Metrics {
   completed: number;
 }
 export interface Snapshot {
-  inventory: { library: string; count: number }[];
+  device?: string;
+  inventory: { library: string; name?: string; count: number; unread: number }[];
   books: Work[];
   sessions: Session[];
   projections?: (Session & { projection: "history" | "statistics" })[];

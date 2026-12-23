@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-23 · Reading insights and challenges
+
+Added the [calendar heatmap, year story, pace breakdowns, projections and personal challenges](stages/reading-insights.md) to Statistics. Added three JPG designs. No new schema, dependency or synchronization category.
+
 ## 2026-12-23 · Beta.31 release verification
 
 Verified Windows x64 and Android ARM64 build 39 from 896acf895fdb. The [release report](stages/beta-31.md) records package checksums, signing continuity, local test results and the GitHub Actions account limitation.
