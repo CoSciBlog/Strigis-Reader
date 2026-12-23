@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-23 · Beta.17 release verification
+
+Build 25 includes shared library and collection navigation, manual cover refresh and artwork on Home and folders. All 77 Rust tests, 40 frontend unit tests, 156 browser scenarios and seven release checks passed. The [release report](stages/beta-17.md) records package hashes, the portable upgrade test and outstanding device checks.
+
 ## 2026-12-23 · Home cover previews
 
 Removed the Home banner and the global Quick jump command. [Recent shelves](stages/home-covers.md) use the same local artwork and network preview loader as library books. Reading progress stays beside each recently opened title. The floating resume button still opens the latest active file.
