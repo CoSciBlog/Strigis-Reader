@@ -1,13 +1,15 @@
-# Strigis Reader 0.1.0-beta.31 · build 39
+# Strigis Reader 0.1.0-beta.32 · build 40
 
-**Private testing prerelease.** Build 39 uses database schema 16 and selective backup format v1, unchanged from beta.30. Close the app and back up your entire profile before upgrading. Beta.29 and earlier cannot open a schema 16 database.
+**Private testing prerelease.** Build 40 uses database schema 16 and selective backup format v1, unchanged from beta.31. Close the app and back up your entire profile before upgrading. Beta.29 and earlier cannot open a schema 16 database.
 
-## OneDrive, Google Drive and Dropbox
+## Your year in books
 
-- Choose **Settings → Cloud → Add connection** or **Libraries → Network folders**. Select a provider and a folder available through File Explorer or the Android document picker. The installed provider must support directory access.
-- Direct sign-in requires your own registered OAuth application. OneDrive and Dropbox support direct sign-in on both platforms. Google Drive supports direct sign-in on Windows and uses the system picker on Android.
-- Browse folders, scan books and use offline downloads and pinned folders. These connections are read-only library sources. Reading sync and backup targets remain separate.
-- See [setup instructions](https://github.com/CoSciBlog/Strigis-Reader/blob/v0.1.0-beta.31/docs/stages/cloud-drives.md) for permissions and limitations. Live provider sign-in and physical Android devices still need acceptance testing.
+- Open Statistics to explore the calendar heatmap and personal year story. Select a month to compare it with the previous month, or compare years in the annual view.
+- Find your longest streak and busiest hours and weekdays. Compare time and pace by book, genre, author, publisher, language and device.
+- See estimated finish dates and the time needed for unread books. Estimates depend on available progress and recorded sessions.
+- With all libraries selected, create dated challenges and turn on optional milestone badges. These preferences stay on your device.
+- Choose Violet, Forest or Sunset for JPG statistics cards.
+- See [reading insights and limitations](https://github.com/CoSciBlog/Strigis-Reader/blob/v0.1.0-beta.32/docs/stages/reading-insights.md).
 
 ## What you can try
 

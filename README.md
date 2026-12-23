@@ -4,9 +4,9 @@
 
 Strigis Reader is an offline-first e-book and comic reader for Windows 11 x64 and Android 11 or later. Open your own files, adjust the page to suit your eyes and return to your place without an account. English and German are built in.
 
-**[0.1.0-beta.31 · private prerelease](https://github.com/CoSciBlog/Strigis-Reader/releases/tag/v0.1.0-beta.31)** · Build 39 · [Release notes](RELEASE_NOTES.md) · [Changelog](CHANGELOG.md) · [Verification report](docs/stages/beta-31.md)
+**[0.1.0-beta.32 · private prerelease](https://github.com/CoSciBlog/Strigis-Reader/releases/tag/v0.1.0-beta.32)** · Build 40 · [Release notes](RELEASE_NOTES.md) · [Changelog](CHANGELOG.md) · [Verification report](docs/stages/beta-32.md)
 
-Beta.31 adds [OneDrive, Google Drive and Dropbox](docs/stages/cloud-drives.md) as read-only library sources. The database is unchanged from beta.30. Close Strigis and back up your profile before upgrading. Beta.29 and earlier cannot open a schema 16 database.
+Beta.32 adds [reading insights, challenges and new JPG designs](docs/stages/reading-insights.md). The database is unchanged from beta.31. Close Strigis and back up your profile before upgrading. Beta.29 and earlier cannot open a schema 16 database.
 
 ## Quick start
 
@@ -142,7 +142,9 @@ Open **Reading tools → Bookmarks and notes** to save a point. Select a passage
 
 Swipe the **Reading statistics** row on Home to compare shelf size, completed books, active time and pace. Open **Statistics** for daily goals, a calendar and book or library filters. In **Year in review**, choose a year and select a month to narrow the figures and the list of books ranked by time. Select **Full year** to return. Open a title and expand **Book statistics** for its lifetime and yearly figures. The calendar follows the chosen month. Exports cover all dates for the selected book or library.
 
-Choose **Share statistics as an image** to preview a JPG for all libraries, a library or one book. A book card includes the available cover and reading progress. Set **Statistics image resolution (JPG)** in **Settings → General**, then choose **Save JPG** or **Share**. [Image export options](docs/stages/statistics-images.md) cover date ranges and supported sizes.
+In the annual view, explore the heatmap or open **My year in books**. Compare reading time to the previous month or year. Below the report, explore your pace by genre, author or device, see estimated finish dates and plan time for unread books. Clear the book and library filters to create challenges and turn on badges. These settings stay on this device.
+
+Choose **Share statistics as an image** to preview a JPG for all libraries, a library or one book. Pick Violet, Forest or Sunset before saving or sharing. A book card includes the available cover and reading progress. Set **Statistics image resolution (JPG)** in **Settings → General**, then choose **Save JPG** or **Share**. [Image export options](docs/stages/statistics-images.md) cover date ranges and supported sizes.
 
 Reading days count local dates with measured activity. Speed estimates need at least ten seconds of sessions with measurable text movement or fixed-layout page turns. **Reading history** lists individual sessions. Both views offer local exports and confirmed history deletion. Exported files can contain private text. See [the data guide](docs/decisions/0005-reading-data.md) for what gets stored and how the estimates work.
 
