@@ -202,7 +202,6 @@ test("navigation, preview boundaries, diagnostics and back", async ({ page }) =>
     "Reading history",
     "Statistics",
     "OPDS catalogs",
-    "About",
   ]) {
     if (await more.isVisible()) {
       await more.click();
@@ -215,15 +214,16 @@ test("navigation, preview boundaries, diagnostics and back", async ({ page }) =>
       ).toBeVisible();
     else if (["Reading history", "Statistics"].includes(name))
       await expect(page.getByText("Reading data is available in the installed app.")).toBeVisible();
-    else if (name !== "About")
-      await expect(page.getByText("Available in the installed app.")).toBeVisible();
+    else await expect(page.getByText("Available in the installed app.")).toBeVisible();
   }
+  await page.getByRole("link", { name: "Settings", exact: true }).click();
+  await page.getByRole("link", { name: "About and licenses" }).click();
   await expect(page.getByText(pkg.version, { exact: false }).first()).toBeVisible();
   await page.getByRole("link", { name: "Diagnostics" }).click();
   await expect(page.getByText("Browser preview.", { exact: false })).toBeVisible();
   await expect(page.locator("dd").first()).toHaveText(pkg.version);
   await page.goBack();
-  await expect(page.getByRole("heading", { name: "About" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "About and licenses" })).toBeVisible();
 });
 
 test("migration and responsive navigation across folded and landscape widths", async ({ page }) => {

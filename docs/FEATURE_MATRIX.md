@@ -22,7 +22,7 @@
 | Daily log files | Opt-in | Local date, severity and allowlisted events. Paged viewer, optional calendar-day expiry and manual deletion. |
 | Settings persistence | Implemented | WebView document v2, v1 migration, validation, future-version protection. Optional sync and selective backup export |
 | Diagnostics | Implemented | Runtime and build facts, masked paths, schema, log level, uptime, local consistency checks and anonymous reading record counts |
-| About and licenses | Implemented | Logo, version, runtime, credits, AI disclosure, MIT text, offline notices and fixed repository, documentation and issue links |
+| About and licenses | Implemented | Available in Settings. Existing About links still work. Logo, version, runtime, credits, AI disclosure, MIT text, offline notices and fixed repository, documentation and issue links |
 | Developer dashboard | Opt-in | Build and platform facts, host resident memory, visible frame sample, reader and native operation timings, task activity, last reader snapshot and safe reload |
 | Event log and crash signals | Local | Five levels, 13 subsystems, filter, search, copy, retention and deletion. Save selected events or all matches as JSON or UTF-8 logs. Update errors use fixed codes. Best-effort panic and error codes only. No native dumps or telemetry |
 | Support ZIP | Manual | Exact JSON preview, selected events, optional settings and recent events, version and schema summary. Unencrypted. No automatic upload |

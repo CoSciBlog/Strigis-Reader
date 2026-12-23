@@ -5,7 +5,7 @@ import { computed, reactive, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import mark from "../src-tauri/icons/128x128.png";
 import { useDirectory } from "./directory";
-import { type Page, pageOrder, pages } from "./navigation";
+import { type Page, pages, sidebarPages } from "./navigation";
 import { useCloud } from "./sync/cloud";
 
 const props = defineProps<{ hash: string; page: Page; expanded: boolean; drawer?: boolean }>();
@@ -74,7 +74,7 @@ watch(
       </button>
     </div>
     <div id="sidebar-links">
-      <template v-for="id in pageOrder" :key="id">
+      <template v-for="id in sidebarPages" :key="id">
         <hr v-if="id === 'catalogs'">
         <span class="nav-label" v-if="expanded && (id === 'home' || id === 'catalogs')">{{
           t(id === "home" ? "jump.reading" : "jump.services")

@@ -27,3 +27,9 @@ The private folder is `diagnostic-logs` alongside the diagnostics database. A fi
 - Windows x64 debug and portable builds succeeded. A hidden portable startup with a synthetic schema 13 profile migrated to schema 14, preserved 85 MiB and five cached sections, passed SQLite integrity checks, recorded startup and WebView events in today's file and expired an old test file.
 - Android ARM64 debug APK built. Android Build Tools verified its v2 debug signature and reported arm64-v8a with minimum API 30. This development build uses the current package ID and a debug key, so it cannot update a release-signed installation. No package was published.
 - No production cloud credentials, personal books or installed profiles were used. Live server compatibility, physical Android devices and assistive technology remain unverified.
+
+## Sidebar cleanup
+
+The sidebar, collapsed rail and phone drawer now omit the duplicate About shortcut. Open **Settings → About and licenses** for app details, updates and licenses. The existing `#about` route and saved About startup preference remain supported.
+
+The navigation tests check the expanded and collapsed sidebar, the phone drawer with enlarged text, opening About in Settings, navigating to Diagnostics and returning to the same settings section. Biome, type checking, the web build, 45 unit tests and 32 desktop and phone browser tests passed.

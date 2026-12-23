@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-23 · Sidebar cleanup
+
+Removed the duplicate About entry from the sidebar and mobile drawer. Kept the settings section, direct links and saved start page. See the [navigation checks](stages/settings-and-logs.md#sidebar-cleanup).
+
 ## 2026-12-23 · OPDS library sources
 
 Added local catalog links to new and existing libraries in schema 15. Reused the catalog browser and acquisition flow with the originating library as the download target. See the [implementation and verification report](stages/opds-library-sources.md).

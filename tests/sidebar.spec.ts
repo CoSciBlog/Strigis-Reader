@@ -26,6 +26,8 @@ test("desktop and tablet sidebars remember independent choices across rotation a
   await expect(logo).toBeInViewport();
   await expect(button).toHaveAccessibleName("Collapse sidebar");
   await expect(button).toHaveAttribute("aria-expanded", "true");
+  const about = nav.locator('a[href="#about"]');
+  await expect(about).toHaveCount(0);
   await capture(page, "wide");
   const before = (await main.boundingBox())?.width ?? 0;
   await button.press("Enter");
@@ -39,6 +41,7 @@ test("desktop and tablet sidebars remember independent choices across rotation a
   await page.reload();
   await expect(favorites).toHaveAttribute("aria-current", "page");
   await expect(button).toHaveAttribute("aria-expanded", "false");
+  await expect(about).toHaveCount(0);
   await capture(page, "rail");
   await expect(brand).toHaveText("");
   await expect(logo).toBeInViewport({ ratio: 1 });
@@ -109,7 +112,8 @@ test("mobile drawer supports dismissal, route selection and resizing while open"
     document.documentElement.style.fontSize = "150%";
   });
   await open.click();
-  await expect(drawer.getByRole("link", { name: "Über die App" })).toBeVisible();
+  await expect(drawer.getByRole("link", { name: "Über die App" })).toHaveCount(0);
+  await expect(drawer.getByRole("link", { name: "Einstellungen" })).toBeVisible();
   await expect(
     drawer.locator("#sidebar-links").evaluate((el) => el.scrollWidth <= el.clientWidth),
   ).resolves.toBeTruthy();
