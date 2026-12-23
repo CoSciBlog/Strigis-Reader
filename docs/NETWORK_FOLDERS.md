@@ -25,6 +25,8 @@ An authenticated Nextcloud or WebDAV connection can initialize a new account in 
 4. Check the destination library and whether subfolders are included. Give the source a recognizable display name. For a new library, choose **Use selection**, then **Create library**. For an existing library, choose **Add folder**. A new manual Android SMB source opens the system picker when you confirm.
 5. By default Strigis checks saved sources once on launch, including on metered networks. For manual checks only, open **Libraries → ⋮ → Edit library** and clear **Refresh automatically on startup**. Select **⋮ → Rescan** to check all saved sources in that library again. Cancellation keeps indexed entries. A blocked OS or network call must return before cancellation can finish. Refresh after an interruption.
 
+To split a network folder into libraries, start from **New library** and leave the name blank. Browse to the parent and enable **Create a library for each subfolder** before **Use selection**. Review the [proposed library names](stages/subfolder-libraries.md) and confirm. Saved connections retain one relative path per library. With a manual Android SMB connection, the system picker opens for the preview.
+
 | Provider | Address and access |
 | --- | --- |
 | Nextcloud | Enter the HTTPS installation root such as `https://cloud.example.org/nextcloud`, your user ID and an app password. Strigis adds the [Nextcloud Files DAV endpoint](https://docs.nextcloud.com/server/latest/developer_manual/client_apis/WebDAV/basic.html). For an existing DAV URL, select WebDAV. |

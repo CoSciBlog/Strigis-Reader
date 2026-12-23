@@ -334,11 +334,12 @@ async function load(id = library.value, reusePending = false) {
     assign.value = collection.value?.id ?? collections.value[0]?.id ?? "";
   page.value = Math.min(page.value, Math.max(0, Math.ceil(entries.value / count) - 1));
 }
-async function librarySaved(scanId?: string) {
+async function librarySaved(scanId?: string | string[]) {
   problem.value = "";
   try {
     await load();
-    if (scanId) await run({ op: "scan", library: scanId, mode: "refresh" });
+    if (Array.isArray(scanId)) await run({ op: "refreshLibraries", libraries: scanId });
+    else if (scanId) await run({ op: "scan", library: scanId, mode: "refresh" });
   } catch (e) {
     error(e);
   }
@@ -347,10 +348,14 @@ async function run(action: Action) {
   if (busy.value) return;
   working.value = true;
   problem.value = "";
-  const scanning = action.op === "scan" || action.op === "relink" || action.op === "connectNetwork";
+  const scanning =
+    action.op === "refreshLibraries" ||
+    action.op === "scan" ||
+    action.op === "relink" ||
+    action.op === "connectNetwork";
   try {
     if (scanning) {
-      if (overview && "library" in action) library.value = action.library;
+      if (overview) library.value = "library" in action ? action.library : "";
       progress.value = undefined;
       follow();
     }

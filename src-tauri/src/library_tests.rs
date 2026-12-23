@@ -816,3 +816,76 @@ fn startup_refresh_respects_preferences_and_manual_override() {
     assert_eq!(env.scan(Mode::Refresh)["added"], 1);
     assert_eq!(env.books().as_array().unwrap().len(), 2);
 }
+
+#[test]
+fn subfolder_libraries_are_atomic_private_and_recursive() {
+    let env = Fixture::new();
+    let root = env.dir.path().join("Bücher");
+    fs::create_dir_all(root.join("00WIP/Nested")).unwrap();
+    fs::create_dir(root.join("10ToDo")).unwrap();
+    fs::create_dir(root.join("棚")).unwrap();
+    fs::write(root.join("ignore.txt"), "Outside").unwrap();
+    fs::write(root.join("00WIP/Nested/one.txt"), "One story").unwrap();
+    fs::write(root.join("10ToDo/two.txt"), "Another story").unwrap();
+    let action = |r| env.state.handle(&Native, r);
+    let pick = env.state.handle(&Pick(env.source()), PickFolder).unwrap();
+    let preview = || {
+        action(PreviewLibraries {
+            source: InitialSource::Folder {
+                ticket: pick["ticket"].as_str().unwrap().into(),
+            },
+        })
+    };
+    let first = preview().unwrap();
+    assert_eq!(first["parent"], "Bücher");
+    assert_eq!(first["folders"], json!(["00WIP", "10ToDo", "棚"]));
+    assert!(
+        !first
+            .to_string()
+            .contains(env.dir.path().file_name().unwrap().to_str().unwrap())
+    );
+    let create =
+        |preview: &Value, folders: &[&str], prefix| {
+            action(serde_json::from_value(json!({
+        "op":"createLibraries","ticket":preview["ticket"],"folders":folders,"prefix":prefix
+    })).unwrap())
+        };
+    action(DiscardPreview {
+        ticket: first["ticket"].as_str().unwrap().into(),
+    })
+    .unwrap();
+    assert_eq!(
+        create(&first, &["00WIP"], false).unwrap_err().0,
+        "cancelled"
+    );
+    let selection = preview().unwrap();
+    for folders in [
+        &[][..],
+        &["00WIP", "../other"],
+        &["00WIP", "棚"],
+        &["00WIP", "00WIP"],
+        &["ignore.txt"],
+    ] {
+        assert!(create(&selection, folders, false).is_err());
+        assert_eq!(action(List).unwrap().as_array().unwrap().len(), 1);
+    }
+    let ids = create(&selection, &["00WIP", "10ToDo"], true).unwrap();
+    assert!(preview().is_err());
+    assert!(create(&selection, &["10ToDo"], false).is_err());
+    let report = action(RefreshLibraries {
+        libraries: serde_json::from_value(ids).unwrap(),
+    })
+    .unwrap();
+    assert_eq!(report["added"], 2);
+    assert_eq!(report["busy"], false);
+    let list = action(List).unwrap();
+    assert_eq!(list.as_array().unwrap().len(), 3);
+    for name in ["Bücher - 00WIP", "Bücher - 10ToDo"] {
+        assert!(
+            list.as_array()
+                .unwrap()
+                .iter()
+                .any(|row| row["name"] == name && row["bookCount"] == 1)
+        );
+    }
+}

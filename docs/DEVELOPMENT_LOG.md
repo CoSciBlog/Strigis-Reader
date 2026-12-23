@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-23 · Libraries from subfolders
+
+Added a shared folder preview to new library creation, atomic creation from selected children and a cancellable indexing pass. Android resolves the label of each selected child within the original document tree. See the [implementation and verification report](stages/subfolder-libraries.md).
+
 ## 2026-12-23 · Compact interface
 
 Updated the light and dark palettes, shared spacing, navigation, book shelves, settings and reader controls. [Interface notes](stages/compact-interface.md) describe pointer and touch sizing, the phone layout and regression checks. Catalog storage and reading profiles are unchanged.

@@ -24,6 +24,35 @@ pub enum Input {
     Saved(Reference),
 }
 
+impl Input {
+    // Replace untrusted Android share addresses with a native document-tree grant.
+    pub(super) fn pick(self, storage: &dyn Storage) -> Result<Self> {
+        match self {
+            Self::Direct(config) => pick_system(storage, config).map(Self::Direct),
+            Self::Saved(_) => Ok(self),
+        }
+    }
+
+    pub(super) fn resolve(
+        self,
+        db: &Connection,
+        storage: &dyn Storage,
+    ) -> Result<(Config, Option<Reference>)> {
+        match self {
+            Self::Direct(config) => Ok((config, None)),
+            Self::Saved(link) => Ok((resolve(db, storage, &link)?, Some(link))),
+        }
+    }
+}
+
+pub(super) fn join(base: &str, path: &str) -> String {
+    [base.trim_matches('/'), path.trim_matches('/')]
+        .into_iter()
+        .filter(|s| !s.is_empty())
+        .collect::<Vec<_>>()
+        .join("/")
+}
+
 const MISSING: Failure = Failure("connectionMissing");
 fn valid_name(name: &str) -> Result<&str> {
     let name = name.trim();
@@ -99,14 +128,7 @@ pub(crate) fn resolve(
         return Err(Failure("vault"));
     }
     let mut config = saved.config;
-    config.path = [
-        config.path.trim_matches('/'),
-        reference.path.trim_matches('/'),
-    ]
-    .into_iter()
-    .filter(|s| !s.is_empty())
-    .collect::<Vec<_>>()
-    .join("/");
+    config.path = join(&config.path, &reference.path);
     config.validate()?;
     Ok(config)
 }

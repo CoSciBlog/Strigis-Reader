@@ -40,6 +40,16 @@ export function listConnections() {
 }
 export type InitialSource =
   { kind: "folder"; ticket: string } | { kind: "network"; name: string; config: NetworkInput };
+export interface LibraryPreview {
+  ticket: string;
+  parent: string;
+  folders: string[];
+}
+export interface LibrarySelection {
+  ticket: string;
+  prefix: boolean;
+  folders: string[];
+}
 export interface FolderRoot extends Named {
   network: number;
   paths: string[];
@@ -136,6 +146,10 @@ export type Action =
   | { op: "disconnectNetwork"; library: string; source: string }
   | { op: "create"; name: string }
   | { op: "pickFolder" }
+  | { op: "previewLibraries"; source: InitialSource }
+  | { op: "discardPreview"; ticket: string }
+  | ({ op: "createLibraries" } & LibrarySelection)
+  | { op: "refreshLibraries"; libraries: string[] }
   | { op: "discardFolder"; ticket: string }
   | { op: "createWithSource"; name: string; source: InitialSource }
   | { op: "renameCollection"; id: string; name: string }

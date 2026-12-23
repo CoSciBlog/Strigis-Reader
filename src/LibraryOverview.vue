@@ -16,7 +16,7 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{
   remove: [library: Library];
-  saved: [scanId?: string];
+  saved: [scanId?: string | string[]];
   clear: [];
   error: [error: unknown];
 }>();
@@ -68,6 +68,7 @@ async function showNetwork(id: string) {
   <LibraryEditor
     v-if="editor"
     :library="editor.library"
+    :libraries="libraries"
     :system-smb="libraries[0]?.systemSmb ?? android"
     @close="editor = undefined"
     @saved="emit('saved', $event)"

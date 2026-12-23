@@ -29,7 +29,7 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{
   clear: [];
-  select: [name: string, config: NetworkInput];
+  select: [name: string, config: NetworkInput, split: boolean];
   saved: [];
 }>();
 const { t, te, locale } = useI18n();
@@ -46,6 +46,7 @@ const defaults = (provider: NetworkProvider): NetworkConfig => ({
 });
 const form = reactive(defaults("nextcloud"));
 const name = ref("");
+const split = ref(false);
 const choices = ref<CloudConnection[]>([]);
 const connection = ref("");
 const selected = computed(() => choices.value.find((c) => c.id === connection.value));
@@ -111,6 +112,7 @@ function clear() {
   emit("clear");
   error.value = "";
   listing.value = undefined;
+  split.value = false;
 }
 watch(
   () => form.provider,
@@ -209,7 +211,7 @@ async function connect() {
   if (!listing.value && !system.value) return inspect(form.path);
   const displayName = name.value.trim() || suggested.value;
   if (!props.library || !props.submit) {
-    emit("select", displayName, input());
+    emit("select", split.value ? suggested.value : displayName, input(), split.value);
     dialog.value?.close();
     return;
   }
@@ -420,11 +422,16 @@ async function remove(source: string) {
           >
             <Folder />{{ t("net.browse") }}
           </button>
-          <label v-if="!cloudMode && (listing || system)"
+          <label v-if="!library && !cloudMode && (listing || system)" class="network-plain">
+            <input type="checkbox" v-model="split">
+            {{ t("shelf.splitFolders") }}
+          </label>
+          <label v-if="!cloudMode && !split && (listing || system)"
             >{{ t("net.name")
             }}<input type="text" v-model="name" maxlength="100" :placeholder="suggested"></label
           >
-          <p v-if="!cloudMode && (listing || system)" class="network-hint">
+          <p v-if="split" class="network-hint">{{ t("shelf.splitHint") }}</p>
+          <p v-else-if="!cloudMode && (listing || system)" class="network-hint">
             {{ t("net.offline", { library: library?.name || draftName || t("shelf.create") }) }}
             {{ t(recursive ? "net.deep" : "net.shallow") }}
           </p>

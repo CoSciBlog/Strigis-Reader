@@ -62,46 +62,84 @@ pub fn start(
     mode: Mode,
     expected: Option<String>,
 ) -> Result<Value> {
-    let (recursive, copy): (bool, bool) = db.query_row(
-        "SELECT recursive,copy FROM libraries WHERE id=?",
-        [lib],
-        |r| Ok((r.get(0)?, r.get(1)?)),
-    )?;
-    // Each completed entry is independently recoverable by refreshing its source.
-    db.pragma_update(None, "synchronous", "NORMAL")?;
-    state.cancel.store(false, Ordering::Relaxed);
-    let mut scan = Scan {
+    run_scans(state, db, storage, std::iter::once(lib), mode, expected)
+}
+
+pub fn refresh_libraries(
+    state: &Catalog,
+    db: &mut Connection,
+    storage: &dyn Storage,
+    libraries: &[String],
+) -> Result<Value> {
+    run_scans(
         state,
         db,
         storage,
-        lib,
-        generation: id(),
-        recursive,
-        expected,
-        report: Progress {
-            busy: true,
-            startup: mode == Mode::Startup,
-            ..Default::default()
-        },
+        libraries.iter().map(String::as_str),
+        Mode::Refresh,
+        None,
+    )
+}
+
+// Keep one progress report and cancellation flag across the initial indexing pass.
+fn run_scans<'a>(
+    state: &Catalog,
+    db: &mut Connection,
+    storage: &dyn Storage,
+    libraries: impl Iterator<Item = &'a str>,
+    mode: Mode,
+    expected: Option<String>,
+) -> Result<Value> {
+    db.pragma_update(None, "synchronous", "NORMAL")?;
+    state.cancel.store(false, Ordering::Relaxed);
+    let mut report = Progress {
+        busy: true,
+        startup: mode == Mode::Startup,
+        ..Default::default()
     };
-    scan.publish();
+    *state.progress.lock().unwrap() = report.clone();
     log("info", "scan.started");
     let _timer = crate::diagnostics::performance::time("scan");
-    let result = scan.run(mode, copy);
-    scan.report.busy = false;
-    scan.publish();
+    let result: Result<()> = (|| {
+        for lib in libraries {
+            let (recursive, copy): (bool, bool) = db.query_row(
+                "SELECT recursive,copy FROM libraries WHERE id=?",
+                [lib],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )?;
+            let mut scan = Scan {
+                state,
+                db,
+                storage,
+                lib,
+                generation: id(),
+                recursive,
+                expected: expected.clone(),
+                report: std::mem::take(&mut report),
+            };
+            let result = scan.run(mode.clone(), copy);
+            report = scan.report;
+            result?;
+            if report.cancelled {
+                break;
+            }
+        }
+        Ok(())
+    })();
+    report.busy = false;
+    *state.progress.lock().unwrap() = report.clone();
     log(
         "info",
         if result.is_err() {
             "scan.failed"
-        } else if scan.report.cancelled {
+        } else if report.cancelled {
             "scan.cancelled"
         } else {
             "scan.finished"
         },
     );
     result?;
-    Ok(json!(scan.report))
+    Ok(json!(report))
 }
 
 impl<'a> Scan<'a> {
@@ -222,7 +260,12 @@ impl<'a> Scan<'a> {
                 other => other?,
             }
         }
-        self.report.missing=self.db.query_row("SELECT count(*) FROM files f WHERE library=? AND NOT EXISTS(SELECT 1 FROM file_references WHERE file=f.id AND missing=0 AND locator NOT LIKE 'network:%')",[self.lib],|r|r.get(0))?;
+        self.report.missing += self.db.query_row(
+            "SELECT count(*) FROM files f WHERE library=? AND NOT EXISTS(
+             SELECT 1 FROM file_references WHERE file=f.id AND missing=0 AND locator NOT LIKE 'network:%')",
+            [self.lib],
+            |r| r.get::<_, i64>(0),
+        )?;
         Ok(())
     }
 

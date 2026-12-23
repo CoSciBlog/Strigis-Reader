@@ -1,12 +1,23 @@
 <script setup lang="ts">
 import { Cloud, Folder, Settings2, X } from "@lucide/vue";
-import { onMounted, onUnmounted, ref, shallowRef } from "vue";
+import { computed, onMounted, onUnmounted, ref, shallowRef } from "vue";
 import { useI18n } from "vue-i18n";
-import { catalog, type InitialSource, type Library, type NetworkInput } from "./catalog";
+import {
+  catalog,
+  type InitialSource,
+  type Library,
+  type LibrarySelection,
+  type NetworkInput,
+} from "./catalog";
 import NetworkFolders from "./NetworkFolders.vue";
+import SubfolderSelection from "./SubfolderSelection.vue";
 
-const props = defineProps<{ library?: Library; systemSmb: boolean }>();
-const emit = defineEmits<{ close: []; saved: [scanId?: string]; error: [error: unknown] }>();
+const props = defineProps<{ library?: Library; libraries: Library[]; systemSmb: boolean }>();
+const emit = defineEmits<{
+  close: [];
+  saved: [scanId?: string | string[]];
+  error: [error: unknown];
+}>();
 const { t, te } = useI18n();
 const dialog = ref<HTMLDialogElement>();
 const network = ref<InstanceType<typeof NetworkFolders>>();
@@ -21,7 +32,20 @@ const source = shallowRef<InitialSource>();
 const folderLabel = ref("");
 const busy = ref(false);
 const problem = ref("");
-const title = props.library ? "shelf.editLibrary" : "shelf.create";
+const split = ref(false);
+const selection = shallowRef<LibrarySelection>();
+const canSave = computed(
+  () => !busy.value && (split.value ? !!selection.value?.folders.length : !!name.value.trim()),
+);
+const title = computed(() =>
+  props.library ? "shelf.editLibrary" : split.value ? "shelf.splitTitle" : "shelf.create",
+);
+
+function setSplit(enabled: boolean) {
+  problem.value = "";
+  selection.value = undefined;
+  split.value = enabled;
+}
 
 function failure(e: unknown) {
   const key = `shelf.errors.${String(e)}`;
@@ -32,7 +56,7 @@ function clearSource() {
     catalog({ op: "discardFolder", ticket: source.value.ticket }).catch((e) => emit("error", e));
   }
   source.value = undefined;
-  problem.value = "";
+  setSplit(false);
 }
 async function pickFolder() {
   busy.value = true;
@@ -48,16 +72,16 @@ async function pickFolder() {
     busy.value = false;
   }
 }
-function selectNetwork(label: string, config: NetworkInput) {
-  problem.value = "";
+function selectNetwork(label: string, config: NetworkInput, batch: boolean) {
+  setSplit(batch);
   source.value = { kind: "network", name: label, config };
 }
 async function save() {
-  if (busy.value || !name.value.trim()) return;
+  if (!canSave.value) return;
   busy.value = true;
   problem.value = "";
   try {
-    let scanId: string | undefined;
+    let scanId: string | string[] | undefined;
     if (props.library) {
       await catalog({
         op: "configure",
@@ -65,6 +89,9 @@ async function save() {
         name: name.value,
         ...options.value,
       });
+    } else if (split.value && selection.value) {
+      scanId = await catalog<string[]>({ op: "createLibraries", ...selection.value });
+      source.value = undefined;
     } else if (source.value) {
       scanId = await catalog<string>({
         op: "createWithSource",
@@ -96,7 +123,7 @@ onUnmounted(clearSource);
   >
     <form class="stack" @submit.prevent="save">
       <h2>{{ t(title) }}</h2>
-      <label class="stack"
+      <label v-if="!split" class="stack"
         >{{ t("shelf.name") }}
         <input type="text" v-model="name" required maxlength="100" :disabled="busy">
       </label>
@@ -113,7 +140,7 @@ onUnmounted(clearSource);
         </div>
       </section>
       <section v-else class="stack">
-        <span>{{ t("shelf.sourceLabel") }}</span>
+        <span v-if="!split">{{ t("shelf.sourceLabel") }}</span>
         <template v-if="!source">
           <button type="button" class="chip" :disabled="busy" @click="pickFolder">
             <Folder aria-hidden="true" />{{ t("shelf.chooseFolder") }}
@@ -139,6 +166,7 @@ onUnmounted(clearSource);
         </div>
         <p
           v-if="
+            !split &&
             systemSmb &&
             source?.kind === 'network' &&
             'provider' in source.config &&
@@ -147,15 +175,38 @@ onUnmounted(clearSource);
         >
           {{ t("shelf.smbOnCreate") }}
         </p>
+        <label v-if="source" class="split-option">
+          <input type="checkbox" :checked="split" :disabled="busy" @change="setSplit(!split)">
+          {{ t("shelf.splitFolders") }}
+        </label>
+        <SubfolderSelection
+          v-if="source && split"
+          :source="source"
+          :libraries="libraries"
+          :busy="busy"
+          @selection="
+            selection = $event;
+            problem = '';
+          "
+          @error="emit('error', $event)"
+        />
       </section>
       <p v-if="problem" role="alert" class="warning">{{ problem }}</p>
       <div class="tools editor-actions">
         <button type="button" class="chip" :disabled="busy" @click="dialog?.close()">
           {{ t("cancel") }}
         </button>
-        <button type="submit" class="action" :disabled="busy || !name.trim()">
+        <button type="submit" class="action" :disabled="!canSave">
           {{
-            t(library ? "shelf.save" : busy && source ? "shelf.creating" : "shelf.createLibrary")
+            split
+              ? t("shelf.createCount", selection?.folders.length ?? 0)
+              : t(
+                  library
+                    ? "shelf.save"
+                    : busy && source
+                      ? "shelf.creating"
+                      : "shelf.createLibrary",
+                )
           }}
         </button>
       </div>
@@ -174,6 +225,7 @@ onUnmounted(clearSource);
 section.stack {
   gap: 0.5rem;
 }
+.split-option,
 .library-editor h3,
 .library-options label {
   display: flex;
@@ -183,6 +235,7 @@ section.stack {
 .library-options label {
   align-items: flex-start;
 }
+.split-option input,
 .library-options input {
   flex: none;
   margin: 0.2rem 0 0;

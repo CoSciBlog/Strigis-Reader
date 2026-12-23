@@ -1,3 +1,5 @@
+mod subfolders;
+
 use crate::{
     database,
     formats::{self, Metadata},
@@ -35,6 +37,7 @@ pub struct Catalog {
     scanner: Mutex<()>,
     // Only the native picker can supply a locator. The webview gets a single-use ticket.
     pending_folder: Mutex<Option<PickedFolder>>,
+    preview: Mutex<Option<subfolders::Preview>>,
 }
 impl Catalog {
     pub fn new(path: PathBuf) -> Self {
@@ -49,6 +52,7 @@ impl Catalog {
             writer: Mutex::default(),
             scanner: Mutex::default(),
             pending_folder: Mutex::default(),
+            preview: Mutex::default(),
         }
     }
     // Structural changes exclude both scans and reader cache writes. Startup
@@ -108,6 +112,20 @@ pub enum Request {
     PickFolder,
     DiscardFolder {
         ticket: String,
+    },
+    PreviewLibraries {
+        source: InitialSource,
+    },
+    DiscardPreview {
+        ticket: String,
+    },
+    CreateLibraries {
+        ticket: String,
+        folders: Vec<String>,
+        prefix: bool,
+    },
+    RefreshLibraries {
+        libraries: Vec<String>,
     },
     CreateWithSource {
         name: String,
@@ -401,6 +419,10 @@ impl Catalog {
                     .take_if(|folder| folder.ticket == ticket);
                 return Ok(Value::Null);
             }
+            DiscardPreview { ticket } => {
+                self.preview.lock().unwrap().take_if(|p| p.ticket == ticket);
+                return Ok(Value::Null);
+            }
             Status => return Ok(json!(*self.progress.lock().unwrap())),
             CancelStartup => {
                 let progress = self.progress.lock().unwrap();
@@ -560,6 +582,9 @@ impl Catalog {
             Collection { library, name } => {
                 return insert_name(&db, Some(&library), &name).map(Value::String);
             }
+            PreviewLibraries { source } => return self.preview_libraries(&db, storage, source),
+            CreateLibraries { ticket, folders, prefix } => return self.create_libraries(&mut db, storage, &ticket, folders, prefix),
+            RefreshLibraries { libraries } => return scan::refresh_libraries(self, &mut db, storage, &libraries),
             CreateWithSource { name, source } => {
                 let name = valid_name(&name)?;
                 let library = match source {

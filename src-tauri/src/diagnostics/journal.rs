@@ -81,6 +81,7 @@ fn subsystem(event: &str) -> Option<&'static str> {
         | "metadata.invalid"
         | "metadata.read"
         | "import.failed"
+        | "libraries.created"
         | "scan.started"
         | "scan.failed"
         | "scan.duplicate"

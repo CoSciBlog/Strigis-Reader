@@ -172,7 +172,8 @@ class StoragePlugin(private val activity: Activity) : Plugin(activity) {
         worker.execute {
             try {
                 val uri = Uri.parse(invoke.getArgs().getString("uri"))
-                val root = DocumentsContract.buildDocumentUriUsingTree(uri, DocumentsContract.getTreeDocumentId(uri))
+                val root = if (DocumentsContract.isDocumentUri(activity, uri)) uri
+                    else DocumentsContract.buildDocumentUriUsingTree(uri, DocumentsContract.getTreeDocumentId(uri))
                 resolver.query(root, arrayOf(Document.COLUMN_DISPLAY_NAME), null, null, null).use {
                     if (it != null && it.moveToFirst()) invoke.resolveObject(it.getString(0))
                     else invoke.reject("provider")

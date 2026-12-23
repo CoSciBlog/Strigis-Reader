@@ -310,6 +310,47 @@ fn smb_system_source_survives_refresh_failures_and_disconnect() {
         op(Request::BrowseNetwork { config: link("") })["folders"],
         json!(["Gedichte"])
     );
+    // A batch must keep saved connections relative and scope each scan to its child.
+    for saved in [true, false] {
+        let preview = op(Request::PreviewLibraries {
+            source: crate::catalog::InitialSource::Network {
+                name: "Display alias".into(),
+                config: if saved {
+                    link("")
+                } else {
+                    Box::new(Input::Direct(config()))
+                },
+            },
+        });
+        assert_eq!(preview["parent"], "Shelf");
+        assert_eq!(preview["folders"], json!(["Gedichte"]));
+        assert!(!preview.to_string().contains("nas"));
+        let ids = op(Request::CreateLibraries {
+            ticket: preview["ticket"].as_str().unwrap().into(),
+            folders: vec!["Gedichte".into()],
+            prefix: false,
+        });
+        let library = ids[0].as_str().unwrap().to_string();
+        assert_eq!(op(Request::List)[0]["name"], "Gedichte");
+        assert_eq!(
+            op(Request::Connections)[0]["uses"],
+            if saved { 1 } else { 0 }
+        );
+        let sealed: String = db
+            .query_row("SELECT sealed FROM network_folders", [], |r| r.get(0))
+            .unwrap();
+        let data = storage.vault(false, &sealed).unwrap();
+        assert!(data.contains("Gedichte"));
+        assert_eq!(data.contains("smb://"), !saved);
+        assert_eq!(
+            op(Request::RefreshLibraries {
+                libraries: vec![library.clone()]
+            })["added"],
+            1
+        );
+        op(Request::Remove { library });
+    }
+    assert_eq!(op(Request::Connections)[0]["uses"], 0);
     let first = op(Request::CreateWithSource {
         name: "First".into(),
         source: crate::catalog::InitialSource::Network {

@@ -7,6 +7,8 @@ mod dav;
 mod ftp;
 mod preview;
 mod smb;
+mod subfolders;
+pub use subfolders::FolderBatch;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
@@ -44,7 +46,7 @@ pub enum Kind {
     Smb,
 }
 
-#[derive(Deserialize, Serialize)]
+#[derive(Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub struct Config {
     pub provider: Kind,
@@ -252,6 +254,11 @@ pub fn browse_input(db: &Connection, storage: &dyn Storage, input: &Input) -> Re
 }
 
 fn list_folder(storage: &dyn Storage, config: &Config) -> Result<Value> {
+    let (folders, count) = folder_contents(storage, config)?;
+    Ok(json!({"folders":folders,"books":count}))
+}
+
+fn folder_contents(storage: &dyn Storage, config: &Config) -> Result<(Vec<String>, usize)> {
     let mut client = config.open(storage)?;
     let items = client.list(&client.root())?;
     if items.len() > PAGE_LIMIT {
@@ -268,7 +275,7 @@ fn list_folder(storage: &dyn Storage, config: &Config) -> Result<Value> {
         }
     }
     folders.sort_unstable();
-    Ok(json!({"folders":folders,"books":count}))
+    Ok((folders, count))
 }
 
 pub struct ConnectionDraft {
@@ -315,13 +322,8 @@ pub fn prepare(
     if component(name).is_err() || name.len() > 160 {
         return Err(Failure("name"));
     }
-    let (config, reference) = match input {
-        Input::Direct(config) => (pick_system(storage, config)?, None),
-        Input::Saved(reference) => (
-            connections::resolve(db, storage, &reference)?,
-            Some(reference),
-        ),
-    };
+    let input = input.pick(storage)?;
+    let (config, reference) = input.resolve(db, storage)?;
     check_root(storage, &config)?;
     Ok(ConnectionDraft {
         name: name.into(),
