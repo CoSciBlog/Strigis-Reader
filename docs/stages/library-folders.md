@@ -39,7 +39,7 @@ The library browser tests check the initial selection, switching back to newest 
 
 ## First book covers
 
-2026-12-23 · Unreleased follow-up to beta.16
+2026-12-23 · Beta.17
 
 Grid, cover gallery, compact list and detailed list now use the same book to represent each local or network folder. The first matching book directly in the folder supplies its cover. If there are no direct matches, the first matching book in the subtree supplies it. The selection follows the current search, filters and book sort order. A cached cover from a later volume cannot replace the first volume.
 

@@ -24,7 +24,7 @@ Network folder selection can contact the provider to list its contents before cr
 
 ## Sidebar shortcuts
 
-2026-12-23 · Unreleased follow-up to beta.16
+2026-12-23 · Beta.17
 
 Select **Libraries** to open management or use the arrow to show library names and book counts. Selecting a name opens its shelf and closes the phone drawer. The active library is highlighted. The icon rail keeps a link to management. Expand the sidebar or open **More** on a phone to access individual shortcuts.
 
@@ -34,7 +34,7 @@ The [desktop overview](../screenshots/library-shortcuts-desktop.png) and [phone 
 
 ## Manual rescan
 
-2026-12-23 · Unreleased follow-up to beta.16
+2026-12-23 · Beta.17
 
 Open a library’s three-dot menu and select **Rescan**. The scan checks that library’s saved sources for new files and reports successful cover reloads and cover errors separately. **Edit library** opens the settings and **Delete library** requires confirmation. Deletion removes the local catalog, reading data and collections for that library. Original files and imported copies remain on disk.
 

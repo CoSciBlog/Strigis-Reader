@@ -38,7 +38,7 @@ The Windows installer and portable binaries carry revision 6e7dd3f8bbce. The ARM
 
 ## Shared shelf controls
 
-2026-12-23 · Unreleased follow-up to beta.16
+2026-12-23 · Beta.17
 
 Libraries and collections share the overview header, empty state, list cards, keyboard-accessible three-dot menu and placement of dialog actions. The sidebar groups expand independently. The phone bar links directly to both overviews. Select the row to browse books. The back arrow returns to the relevant overview. It displays only the chevron at every width. Its tooltip and accessible name identify the destination. The plus button also retains its accessible name when compact.
 

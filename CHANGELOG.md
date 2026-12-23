@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.0-beta.17 (private prerelease)
+
 - Home opens directly on the shelves. Recently opened and Recently added show cover thumbnails, including online previews when available. The banner, Quick jump button and Ctrl+K shortcut have been removed.
 - Libraries and Collections now share an overview, editing controls and an icon-only back arrow. Use a collection’s three-dot menu to edit it, add books or delete it. Both sections are directly accessible from the phone navigation bar.
 - Show the first matching book’s cover on library folders in all four layouts, including on-demand previews of online books.

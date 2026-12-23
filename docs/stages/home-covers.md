@@ -1,6 +1,6 @@
 # Home cover previews
 
-2026-12-23 · Unreleased follow-up to beta.16
+2026-12-23 · Beta.17
 
 Home starts with the recently opened and recently added shelves. Select a cover or its title to read. The progress bar and percentage appear beneath the recently opened title. Favorites and statistics retain their existing links. The floating button resumes the latest active file. Appearance remains accessible through Settings. The global Quick jump command and its shortcut have been removed.
 
