@@ -43,8 +43,27 @@
   }
 }
 
-.collection-heading small {
-  color: var(--secondary);
+.shelf-editor {
+  width: min(31rem, 94vw);
+  max-height: 90dvh;
+  overflow-wrap: anywhere;
+}
+.shelf-editor label.stack {
+  gap: 0.5rem;
+}
+.shelf-editor .editor-actions {
+  justify-content: flex-end;
+  border-top: 1px solid var(--line);
+  padding-top: var(--gap);
+}
+@media (max-width: 440px) {
+  .shelf-editor {
+    padding: 1rem;
+  }
+  .editor-actions button {
+    flex-grow: 1;
+    justify-content: center;
+  }
 }
 
 .catalog,
@@ -75,8 +94,28 @@
 .catalog .grow {
   flex: 1;
 }
-.catalog .collection-heading .grow {
-  flex-basis: 10rem;
+.catalog .overview-heading .grow {
+  flex-basis: max-content;
+}
+.catalog .shelf-heading .grow {
+  flex-basis: 8rem;
+}
+@container content (width < 22rem) {
+  .overview-heading .action {
+    padding-inline: 0.65rem;
+    gap: 0.35rem;
+  }
+}
+.catalog .shelf-heading .shelf-back {
+  padding: 0;
+}
+@container content (width < 34rem) {
+  .shelf-heading .add-books span {
+    display: none;
+  }
+  .catalog .shelf-heading .add-books {
+    padding: 0;
+  }
 }
 .catalog .notice,
 .welcome {
@@ -271,7 +310,14 @@
   position: relative;
   display: grid;
   place-items: center;
+  aspect-ratio: 2 / 3;
   color: var(--primary);
+}
+.folder-list.grid .folder-art {
+  width: 3rem;
+}
+.folder-list.compact .folder-art {
+  width: 1.5rem;
 }
 .crumb > svg {
   color: var(--secondary);
@@ -280,6 +326,13 @@
 .folder-symbol {
   width: 1.65rem;
   height: 1.65rem;
+}
+:where(.folder-list.grid .folder-art:not(:has(img))) > .folder-symbol {
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0.5rem;
+  background: var(--selected);
+  border-radius: var(--radius);
 }
 .folder-name {
   grid-area: name;
@@ -306,7 +359,6 @@
   height: 1.2rem;
 }
 .folder-list:is(.gallery, .detailed) .folder-art {
-  aspect-ratio: 2 / 3;
   background: var(--nav);
   border-radius: 0.5rem;
 }
@@ -340,6 +392,11 @@
   position: absolute;
   inset: 0;
   width: 100%;
+  height: 100%;
+}
+:is(.grid, .compact) .folder-cover {
+  border-radius: 0.15rem 0.35rem 0.35rem 0.15rem;
+  box-shadow: 0 2px 4px #11172724;
 }
 .folder-art .folder-cover:not(:has(img)) {
   visibility: hidden;
@@ -354,6 +411,18 @@
   background: var(--surface);
   border-radius: 50%;
   box-shadow: 0 2px 6px #0002;
+}
+.folder-list:is(.grid, .compact) .folder-cover:has(img) + .folder-symbol {
+  bottom: -0.15rem;
+  left: -0.3rem;
+  width: 1.3rem;
+  height: 1.3rem;
+  padding: 0.2rem;
+}
+.folder-list.compact .folder-cover:has(img) + .folder-symbol {
+  width: 1rem;
+  height: 1rem;
+  padding: 0.12rem;
 }
 @container content (width < 34rem) {
   .catalog .view-switch {
@@ -613,8 +682,9 @@
 }
 .jacket strong {
   font:
-    600 clamp(0.72rem, 12cqi, 1.9rem) / 1.15 Georgia,
+    600 clamp(0.72rem, 11cqi, 1.9rem) / 1.15 Georgia,
     serif;
+  text-wrap: balance;
 }
 .jacket small {
   font-size: clamp(0.6rem, 7.5cqi, 1rem);
@@ -818,13 +888,6 @@
 .folder-entry:has(.folder-open:hover) {
   border-color: var(--primary);
   box-shadow: var(--lift);
-}
-.folder-list.grid .folder-symbol {
-  width: 2.5rem;
-  height: 2.5rem;
-  padding: 0.5rem;
-  background: var(--selected);
-  border-radius: var(--radius);
 }
 .folder-list.grid .folder-name {
   align-self: end;

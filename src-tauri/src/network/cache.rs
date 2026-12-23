@@ -9,6 +9,7 @@ use crate::{
 use rusqlite::{Connection, OptionalExtension, params};
 use std::{fs::File, io::Seek};
 
+/// Return the existing file ID for a known path, or None for a new file.
 pub fn index(
     db: &mut Connection,
     library: &str,
@@ -16,7 +17,7 @@ pub fn index(
     folder: &str,
     item: &Entry,
     generation: &str,
-) -> Result<bool> {
+) -> Result<Option<String>> {
     let path = format!("remote:{folder}{}", item.name);
     let tx = db.transaction()?;
     let prior = tx
@@ -50,7 +51,7 @@ pub fn index(
                 )?;
             }
             tx.commit()?;
-            return Ok(false);
+            return Ok(Some(file));
         }
         // A new revision must never inherit an old file's positions or annotations.
         tx.execute(
@@ -98,6 +99,42 @@ pub fn index(
             source, path, file, folder, item.name, item.stamp, item.size, generation
         ],
     )?;
+    tx.commit()?;
+    Ok(None)
+}
+
+/// Reuse the directory listing during an explicit scan. Only reload previews
+/// already requested by the user. Unseen books keep their lazy loading policy.
+/// Offline copies supply embedded artwork except for PDF and plain text.
+pub fn reload_preview(
+    db: &mut Connection,
+    provider: &mut dyn super::Folder,
+    siblings: &[Entry],
+    item: &Entry,
+    file: &str,
+) -> Result<bool> {
+    let target: Option<(String, String)> = db
+        .prepare_cached(
+            "SELECT b.id,f.format FROM files f JOIN editions e ON e.id=f.edition
+         JOIN books b ON b.id=e.book AND b.preferred=f.id
+         WHERE f.id=? AND EXISTS(SELECT 1 FROM covers WHERE book=b.id AND manual=0)
+         AND NOT EXISTS(SELECT 1 FROM covers WHERE book=b.id AND manual=1)
+         AND (f.format IN ('PDF','TXT') OR NOT EXISTS(
+             SELECT 1 FROM file_references WHERE file=f.id
+             AND missing=0 AND locator NOT LIKE 'remote:%' AND locator NOT LIKE 'network:%'))",
+        )?
+        .query_row([file], |r| Ok((r.get(0)?, r.get(1)?)))
+        .optional()?;
+    let Some((book, format)) = target else {
+        return Ok(false);
+    };
+    let sidecar = super::preview::sidecar(siblings, &item.name);
+    let jpeg = super::preview::thumbnail(provider, item, sidecar.as_ref(), &format)?
+        .ok_or(Failure("image"))?;
+    // The scan holds the catalog writer. Keep the last good JPEG until a
+    // replacement has decoded, and never hold a transaction over network I/O.
+    let tx = db.transaction()?;
+    catalog::store_artwork(&tx, &book, &jpeg, false)?;
     tx.commit()?;
     Ok(true)
 }

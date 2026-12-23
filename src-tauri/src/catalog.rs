@@ -220,6 +220,7 @@ pub enum Mode {
     Files,
     Folder,
     Refresh,
+    Rescan,
     Startup,
     #[serde(skip)]
     Network(String),
@@ -481,25 +482,34 @@ impl Catalog {
                 return Ok(recent[0].clone());
             }
             Home => {
+                // Return only opaque preview IDs. Never read book files or image bytes here.
+                const PREVIEW: &str = "'cover',(SELECT id FROM covers WHERE book=b.id ORDER BY manual DESC LIMIT 1),
+                     'remoteFile',CASE WHEN EXISTS (SELECT 1 FROM file_references r
+                         WHERE r.file=f.id AND r.missing=0 AND r.locator LIKE 'remote:%')
+                       AND NOT EXISTS (SELECT 1 FROM file_references r WHERE r.file=f.id AND r.missing=0
+                         AND r.locator NOT LIKE 'remote:%' AND r.locator NOT LIKE 'network:%')
+                       THEN f.id END";
                 let shelf = |favorites: bool| {
                     rows(
                         &db,
-                        "SELECT json_object('id',b.id,'library',b.library,
+                        &format!(
+                            "SELECT json_object('id',b.id,'library',b.library,{PREVIEW},
                             'title',json_extract(coalesce(m.overrides,f.metadata),'$.title'))
                      FROM books b JOIN files f ON f.id=b.preferred
                      LEFT JOIN metadata m ON m.book=b.id
                      WHERE NOT ? OR EXISTS(SELECT 1 FROM favorites WHERE book=b.id)
-                     ORDER BY b.rowid DESC LIMIT 4",
+                     ORDER BY b.rowid DESC LIMIT 4"
+                        ),
                         [favorites],
                     )
                 };
                 let opened = rows(
                     &db,
-                    "SELECT json_object('id',b.id,'library',b.library,'progress',p.fraction,'status',p.status,
+                    &format!("SELECT json_object('id',b.id,'library',b.library,{PREVIEW},'progress',p.fraction,'status',p.status,
                          'title',json_extract(coalesce(m.overrides,f.metadata),'$.title'))
                      FROM reading_progress p JOIN books b ON p.book=b.id JOIN files f ON f.id=p.file
                      LEFT JOIN metadata m ON m.book=b.id
-                     WHERE b.preferred=p.file AND p.last_read IS NOT NULL ORDER BY p.last_read DESC,p.rowid DESC LIMIT 4",
+                     WHERE b.preferred=p.file AND p.last_read IS NOT NULL ORDER BY p.last_read DESC,p.rowid DESC LIMIT 4"),
                     [],
                 )?;
                 let sessions: i64 =

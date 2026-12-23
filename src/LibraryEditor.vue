@@ -89,7 +89,7 @@ onUnmounted(clearSource);
 <template>
   <dialog
     ref="dialog"
-    class="library-editor"
+    class="shelf-editor library-editor"
     :aria-label="t(title)"
     @cancel="busy && $event.preventDefault()"
     @close="emit('close')"
@@ -149,7 +149,7 @@ onUnmounted(clearSource);
         </p>
       </section>
       <p v-if="problem" role="alert" class="warning">{{ problem }}</p>
-      <div class="tools footer">
+      <div class="tools editor-actions">
         <button type="button" class="chip" :disabled="busy" @click="dialog?.close()">
           {{ t("cancel") }}
         </button>
@@ -171,12 +171,6 @@ onUnmounted(clearSource);
   />
 </template>
 <style scoped>
-.library-editor {
-  width: min(31rem, 94vw);
-  max-height: 90dvh;
-  overflow-wrap: anywhere;
-}
-.library-editor label.stack,
 section.stack {
   gap: 0.5rem;
 }
@@ -210,19 +204,5 @@ section svg {
 }
 .choice {
   padding: 0.5rem;
-}
-.footer {
-  justify-content: flex-end;
-  border-top: 1px solid var(--line);
-  padding-top: var(--gap);
-}
-@media (max-width: 440px) {
-  .library-editor {
-    padding: 1rem;
-  }
-  .footer button {
-    flex-grow: 1;
-    justify-content: center;
-  }
 }
 </style>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ChevronDown, ChevronRight, PanelLeftClose, PanelLeftOpen, X } from "@lucide/vue";
 import { isTauri } from "@tauri-apps/api/core";
-import { computed, ref, watch } from "vue";
+import { computed, reactive, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import mark from "../src-tauri/icons/128x128.png";
 import { useDirectory } from "./directory";
@@ -13,22 +13,35 @@ const emit = defineEmits<{ toggle: []; navigate: [] }>();
 const { t } = useI18n();
 const directory = useDirectory();
 const cloud = useCloud();
-const open = ref(props.page === "collections");
-const active = computed(() =>
-  props.page === "collections" ? props.hash.replace(/^#\/?/, "").split("/")[1] : undefined,
-);
+const open = reactive({ libraries: false, collections: false });
+const groups = computed(() => ({
+  libraries: {
+    links: "library-links",
+    toggle: t("shelf.toggleLibraries"),
+    empty: t("shelf.noLibraries"),
+    items: directory.libraries,
+  },
+  collections: {
+    links: "collection-links",
+    toggle: t("shelf.toggleCollections"),
+    empty: t("shelf.noCollections"),
+    items: directory.collections,
+  },
+}));
+const active = computed(() => props.hash.replace(/^#\/?/, "").split("/")[1]);
 const failed = ref(false);
 const native = isTauri();
 watch(
-  () => props.page,
-  (page) => {
-    if (page === "collections") open.value = true;
+  [() => props.page, active],
+  ([page]) => {
+    if (page === "libraries" || page === "collections") open[page] = true;
   },
+  { immediate: true },
 );
 watch(
-  [open, () => props.expanded, () => cloud.running],
-  async () => {
-    if (!native || !open.value || !props.expanded || cloud.running) return;
+  [() => open.libraries || open.collections, () => props.expanded, () => cloud.running],
+  async ([visible, expanded, syncing]) => {
+    if (!native || !visible || !expanded || syncing) return;
     failed.value = false;
     try {
       await directory.refresh(true);
@@ -67,12 +80,12 @@ watch(
           t(id === "home" ? "jump.reading" : "jump.services")
         }}</span>
         <div v-if="id === 'settings'" class="spacer"></div>
-        <template v-if="id === 'collections' && expanded && native">
-          <div class="collection-nav">
+        <template v-if="(id === 'libraries' || id === 'collections') && expanded && native">
+          <div class="shelf-nav">
             <a
               class="destination"
-              href="#collections"
-              :aria-current="page === id && !active ? 'page' : undefined"
+              :href="`#${id}`"
+              :aria-current="page === id && (!active || !open[id]) ? 'page' : undefined"
               @click="emit('navigate')"
             >
               <component :is="pages[id]" aria-hidden="true" /><span>{{ t(id) }}</span>
@@ -80,29 +93,33 @@ watch(
             <button
               type="button"
               class="nav-toggle"
-              :aria-expanded="open"
-              aria-controls="collection-links"
-              :aria-label="t('shelf.toggleCollections')"
-              :title="t('shelf.toggleCollections')"
-              @click="open = !open"
+              :aria-expanded="open[id]"
+              :aria-controls="groups[id].links"
+              :aria-label="groups[id].toggle"
+              :title="groups[id].toggle"
+              @click="open[id] = !open[id]"
             >
-              <component :is="open ? ChevronDown : ChevronRight" aria-hidden="true" />
+              <component :is="open[id] ? ChevronDown : ChevronRight" aria-hidden="true" />
             </button>
           </div>
-          <div v-show="open" id="collection-links">
+          <div v-show="open[id]" :id="groups[id].links" class="shelf-links">
             <p v-if="failed" role="alert">{{ t("shelf.errors.database") }}</p>
-            <p v-else-if="!directory.collections.length">{{ t("shelf.noCollections") }}</p>
-            <template v-else>
+            <p v-else-if="!groups[id].items.length">{{ groups[id].empty }}</p>
+            <template v-else-if="open[id]">
               <a
-                v-for="item in directory.collections"
+                v-for="item in groups[id].items"
                 :key="item.id"
                 class="destination"
-                :href="`#collections/${item.id}`"
-                :aria-current="active === item.id ? 'page' : undefined"
+                :href="`#${id}/${item.id}`"
+                :aria-current="page === id && active === item.id ? 'page' : undefined"
                 @click="emit('navigate')"
               >
-                <span>{{ item.name }}<small>{{ item.libraryName }}</small></span>
-                <small>{{ item.bookCount }}</small>
+                <span>
+                  {{ item.name }}
+                  <small v-if="'libraryName' in item">{{ item.libraryName }}</small>
+                </span>
+                <small aria-hidden="true">{{ item.bookCount ?? 0 }}</small>
+                <span class="sr-only">{{ t("shelf.count", item.bookCount ?? 0) }}</span>
               </a>
             </template>
           </div>
@@ -123,35 +140,35 @@ watch(
   </nav>
 </template>
 <style scoped>
-.collection-nav {
+.shelf-nav {
   display: flex;
   align-items: center;
   flex: none;
 }
-.collection-nav a {
+.shelf-nav a {
   flex: 1;
   min-width: 0;
   gap: 0.65rem;
   padding-right: 0.2rem;
 }
-#collection-links {
+.shelf-links {
   margin: 0 0 0.3rem 1.65rem;
   border-inline-start: 1px solid var(--line);
   padding-inline-start: 0.4rem;
 }
-#collection-links a {
+.shelf-links a {
   justify-content: space-between;
   padding: 0.45rem 0.8rem;
   gap: 0.4rem;
   border-radius: var(--radius);
 }
-#collection-links p,
-#collection-links small {
+.shelf-links p,
+.shelf-links small {
   display: block;
   font-size: 0.8rem;
   color: var(--secondary);
 }
-#collection-links p {
+.shelf-links p {
   padding: 0.6rem;
 }
 </style>

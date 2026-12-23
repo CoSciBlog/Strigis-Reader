@@ -6,13 +6,13 @@ Strigis Reader is an offline-first e-book and comic reader for Windows 11 x64 an
 
 **0.1.0-beta.16 · private prerelease.** Schema 13 is unchanged from beta.15. Back up your profile before upgrading. [Release notes](RELEASE_NOTES.md) · [Beta.16 verification](docs/stages/beta-16.md) · [Cover preview checks](docs/stages/network-covers.md) · [Collection checks](docs/stages/collections.md) · [Library overview checks](docs/stages/library-overview.md) · [Previous release report](docs/stages/10-release-report.md) · [Feature matrix](docs/FEATURE_MATRIX.md)
 
-![Home in German with a synthetic reading shelf](docs/screenshots/beta14-home.png)
+![Home in German with a synthetic reading shelf](docs/screenshots/home-covers-desktop.png)
 
 ## Navigate your reading space
 
-Use **Quick jump** or Ctrl+K to find a page, library, collection or setting. Use the arrow keys and Enter or select a result directly. Press Escape to return. The lookup stays on your device. Search for individual books inside a library.
+Home shows cover thumbnails in **Recently opened** and **Recently added**. Select a cover or title to read. A book icon appears when artwork is unavailable. Use the floating book button to resume the last active book at its saved position.
 
-The Home banner resumes the active book. The shelf headings link to history, libraries, favorites and statistics. Each library layout shows saved progress and completed titles. Remove one filter using its × button or clear all. With a mouse, hover or focus a cover to select it. Touch layouts keep selection controls visible.
+Use the sidebar or phone navigation to switch pages. Search for individual books inside a library. The shelf headings link to history, libraries, favorites and statistics. Each library layout shows saved progress and completed titles. Remove one filter using its × button or clear all. With a mouse, hover or focus a cover to select it. Touch layouts keep selection controls visible.
 
 ## Choose how to read
 
@@ -36,7 +36,7 @@ Open **Settings → Advanced → Developer mode** in the regular app. Reproduce 
 
 ## Refresh libraries
 
-Libraries with saved sources refresh once per launch. Open **Libraries → ⋮ → Edit library** and clear **Refresh automatically on startup** to update a library manually. Use **⋮ → Refresh library** at any time after the startup queue finishes or is cancelled. [Network folders](docs/NETWORK_FOLDERS.md) list filenames and directories on refresh and download the complete book on first open.
+Libraries with saved sources refresh once per launch. Open **Libraries → ⋮ → Edit library** and clear **Refresh automatically on startup** to update a library manually. Use **⋮ → Rescan** after the startup checks finish or are cancelled. This searches the selected library for new files, rebuilds local embedded covers and reloads cached previews of online books. Custom covers stay in place. [Network folders](docs/NETWORK_FOLDERS.md) list filenames and directories on refresh and download the complete book on first open.
 
 ## Check for updates
 
@@ -50,7 +50,7 @@ Choose **Download update** and keep the view open. The app checks the size and S
 
 Open **Libraries** from the sidebar or bottom bar. The overview lists each library and its book count. Select **New library**, enter a unique name and optionally use **Choose folder** or **Add network folder**. Confirm with **Create library** to save the library and index the selected source. You can also start with an empty library.
 
-Open the three-dot menu beside a library to add more files or folders, manage network connections or refresh the index. **Edit library** lets you change its name, include subfolders, copy new local sources into app storage or clear cached copies of finished network books. Select **Save changes** to apply your choices. **Remove library** asks for confirmation before removing local catalog and reading data. Original files and imported copies remain on disk. Select the library name to open it. **All libraries** returns to the overview.
+Open the three-dot menu beside a library to add more files or folders, manage network connections or refresh the index. **Edit library** lets you change its name, include subfolders, copy new local sources into app storage or clear cached copies of finished network books. Select **Save changes** to apply your choices. **Delete library** asks for confirmation before removing the library’s local catalog, reading data and collections. Original files and imported copies remain on disk. Select the library name to open it. Use the back arrow beside the library name to return to the overview.
 
 Open **Cloud → Add connection** to save a reusable login and optional base folder on this device. For Nextcloud or WebDAV you can omit `https://`. Strigis completes the address and checks folder access when you choose **Check and save**. Choose the saved login under **Cloud connection** when adding a network folder to any library. You can also use an authenticated Nextcloud or WebDAV login to create a separate synchronization account.
 
@@ -62,7 +62,7 @@ After you start reading, use the floating book button in the lower right to retu
 
 Select the **Folders** icon beside the sorting control to browse by source. With one local or network folder, the library opens its contents directly. With multiple folders, choose a source first. Select the library name in the path to reach individually added files. The path above the results lets you jump back to any parent. Use the up arrow to go back one level. Select **Folders** again to show all matching books together.
 
-The four adjacent icons switch both folders and books between grid, cover gallery, compact list and detailed list without leaving the current folder. Gallery and detailed list show one representative cover per folder when available. Grid and compact list use folder icons. A folder count includes matching books in its descendants. Search and filters hide branches without matches. Individual files appear at the library root. For older libraries, enable **Library settings → Include subfolders** and refresh to include empty folders.
+The four adjacent icons switch both folders and books between grid, cover gallery, compact list and detailed list without leaving the current folder. All four layouts show the first matching book’s cover in the current sort order. If no books match directly inside a folder, the first match in its subfolders supplies the cover. Empty folders and books without artwork keep the folder or cloud icon. A folder count includes matching books in its descendants. Search and filters hide branches without matches. Individual files appear at the library root. For older libraries, enable **Library settings → Include subfolders** and refresh to include empty folders.
 
 Organize favorites, tags and series. Search and edit metadata without changing the source files. A book can have several file formats. Choose one in its details.
 
@@ -70,7 +70,9 @@ Organize favorites, tags and series. Search and edit metadata without changing t
 
 ## Collections
 
-Select **Collections** to create, rename or delete a collection. Pick a library when creating one. The arrow beside **Collections** expands a list of shortcuts with library names and book counts. On a phone, open the side menu first. New libraries start with no collections.
+Open **Libraries** or **Collections** from the sidebar or the phone navigation bar. The arrow beside each sidebar heading expands shortcuts with book counts. On a phone, tap **More** for these shortcuts.
+
+Select **New collection**, enter a name and choose its library. Each collection’s three-dot menu offers **Edit collection**, **Add books** and **Delete collection**. Select the collection name to browse its books. Use the back arrow beside the collection name to return to the overview. New libraries start with no collections.
 
 Right-click a book in its library or focus it and press Shift+F10. Choose a collection from the list. On touch devices, open the book’s three-dot menu and select **Add to collection**. A check mark identifies books already included.
 
@@ -80,7 +82,7 @@ To add several books, open a collection and choose **Add books**. Search by titl
 
 Collections show a flat list or grid. Each belongs to one library, and sync associates its members with matching books in their own libraries. Adding a network title does not download the book.
 
-[Desktop overview](docs/screenshots/collections-desktop-overview.png) · [Phone picker](docs/screenshots/collections-phone-picker.png)
+[Collection menu](docs/screenshots/collection-menu-desktop.png) · [Phone shelf](docs/screenshots/collection-shelf-phone.png) · [Phone picker](docs/screenshots/collections-phone-picker.png)
 
 ## Reading formats
 

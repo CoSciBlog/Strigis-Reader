@@ -35,7 +35,7 @@ test("use the catalog, switch files and edit metadata", async ({ page }) => {
       collections: [],
       added: 1700000000,
       language: "en",
-      cover: null,
+      cover: i === 11 ? "autumn" : null,
       preferred: "EPUB",
       files: (i ? ["EPUB"] : ["EPUB", "PDF"]).map((format) => ({
         format,
@@ -72,6 +72,10 @@ test("use the catalog, switch files and edit metadata", async ({ page }) => {
               ];
             case "status":
               return { busy: false };
+            case "image":
+              return r.id === "autumn" ? document.createElement("canvas").toDataURL() : null;
+            case "networkCover":
+              return null;
             case "books":
               return {
                 items,
@@ -190,6 +194,12 @@ test("use the catalog, switch files and edit metadata", async ({ page }) => {
       .getByRole("button", { name: new RegExp(`^${name}`) })
       .click();
   await expect(page.locator("article")).toHaveCount(0);
+  const localCover = page.locator('.folder-open[title="Poetry"] img');
+  await expect(localCover).toHaveJSProperty("naturalWidth", 300);
+  await sort.selectOption("added");
+  await expect(localCover).toHaveCount(0);
+  await sort.selectOption("title");
+  await expect(localCover).toHaveJSProperty("naturalWidth", 300);
   await openFolder("Travel");
   await openFolder("Sea");
   await expect(page.locator("article")).toHaveCount(6);
@@ -199,6 +209,10 @@ test("use the catalog, switch files and edit metadata", async ({ page }) => {
   await expect(path).toContainText("Sea");
   await path.getByRole("button", { name: "Bookshelf" }).click();
   await openFolder("Poetry");
+  await expect(page.locator('.folder-open[title="Poems"] img')).toHaveJSProperty(
+    "naturalWidth",
+    300,
+  );
   await openFolder("Empty");
   await expect(page.getByText(/This folder has no indexed/)).toBeVisible();
   await path.getByRole("button", { name: "Up one level" }).click();
@@ -240,10 +254,11 @@ test("German folder navigation wraps long labels, paginates and resets on librar
       "Romane",
       "Sachbücher",
       "Zeitschriften",
+      "Abenteuer",
     ];
     const items = branches.map((name, i) => ({
       id: String(i),
-      title: name,
+      title: name === "Abenteuer" ? `Abenteuer Band ${i === 0 ? 1 : 2}` : name,
       author: "",
       series: "",
       number: "",
@@ -251,7 +266,7 @@ test("German folder navigation wraps long labels, paginates and resets on librar
       collections: [],
       added: 1700000000,
       favorite: 0,
-      cover: null,
+      cover: i === 6 ? "band-2" : null,
       language: "de",
       preferred: `file-${i}`,
       files: [
@@ -283,6 +298,7 @@ test("German folder navigation wraps long labels, paginates and resets on librar
               {
                 id: "a",
                 name: "Lesestoff",
+                bookCount: items.length,
                 recursive: 1,
                 copy: 0,
                 network: [{ id: "cloud", name: "Nextcloud", provider: "nextcloud" }],
@@ -291,17 +307,28 @@ test("German folder navigation wraps long labels, paginates and resets on librar
               { id: "c", name: "Leer", recursive: 1, copy: 0 },
             ];
           if (request.op === "status") return { busy: false };
-          if (request.op === "networkCover") {
-            if (request.book !== "0") return null;
+          if (request.op === "networkCover" || request.op === "image") {
+            const cached = request.op === "image";
+            if (cached && request.id !== "band-2") throw Error("Unknown cover");
+            const n = request.op === "networkCover" ? Number(request.book) : 6;
+            if (n === 1) return null;
             const cover = document.createElement("canvas");
-            cover.width = 120;
+            cover.width = cached ? 240 : 120;
             cover.height = 180;
             const ctx = cover.getContext("2d");
             if (!ctx) throw Error("Canvas unavailable");
-            ctx.fillStyle = "#29446a";
-            ctx.fillRect(0, 0, 120, 180);
+            ctx.fillStyle =
+              ["#29446a", "#634057", "#25595a", "#763c33", "#533372", "#435535", "#634057"][n] ??
+              "#29446a";
+            ctx.fillRect(0, 0, cover.width, cover.height);
+            ctx.fillStyle = "#facb89";
+            ctx.beginPath();
+            ctx.arc(60, 106, 28, 0, 2 * Math.PI);
+            ctx.fill();
             ctx.fillStyle = "#fff";
-            ctx.fillText("Abenteuer", 30, 75);
+            ctx.textAlign = "center";
+            ctx.font = "bold 15px Georgia";
+            ctx.fillText(items[n]?.title ?? "", 60, 38, 104);
             return cover.toDataURL();
           }
           if (request.op === "books") {
@@ -328,10 +355,11 @@ test("German folder navigation wraps long labels, paginates and resets on librar
   const path = page.getByRole("navigation", { name: "Ordnerpfad" });
   await expect(path.locator("[aria-current=page]")).toHaveText("Nextcloud");
   await expect(page.locator(".folder-list .folder-open")).toHaveCount(1);
+  await expect(page.locator(".folder-open img")).toHaveJSProperty("naturalWidth", 120);
   await button("Aktionen für Bücher").click();
   await page.getByRole("menuitem", { name: "Ordner zur Sammlung hinzufügen" }).click();
   const chooser = page.getByRole("dialog", { name: "Ordner zur Sammlung hinzufügen" });
-  await expect(chooser).toContainText("6 Bücher");
+  await expect(chooser).toContainText("7 Bücher");
   await expect(chooser).toContainText("zuerst eine Sammlung");
   await expect(chooser.getByRole("link")).toHaveAttribute("href", "#collections");
   await page.keyboard.press("Escape");
@@ -349,7 +377,11 @@ test("German folder navigation wraps long labels, paginates and resets on librar
     await button(label).click();
     await expect(button(label)).toHaveAttribute("aria-pressed", "true");
     await expect(path.locator("[aria-current=page]")).toHaveText("Bücher");
-    await expect(first).toHaveAccessibleName(/Abenteuer.*1 Buch/);
+    await expect(first).toHaveAccessibleName("Abenteuer 2 Bücher");
+    await expect(first.locator("img")).toHaveJSProperty("naturalWidth", 120);
+    await expect(first.locator("img")).toBeVisible();
+    await expect(second.locator(".folder-art > svg")).toBeVisible();
+    await expect(second.locator("img")).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );
@@ -361,32 +393,39 @@ test("German folder navigation wraps long labels, paginates and resets on librar
   };
   await layout("Kompakte Liste");
   expect(await sameRow()).toBe(false);
-  await expect(first.locator(".jacket")).toHaveCount(0);
   const compact = await height();
   await layout("Covergalerie");
   expect(await sameRow()).toBe(true);
-  await expect(first.locator("img")).toHaveJSProperty("naturalWidth", 120);
-  await expect(second.locator(".folder-art > svg")).toBeVisible();
   const gallery = await height();
   await layout("Detaillierte Liste");
   expect(await sameRow()).toBe(false);
-  await expect(first.locator("img")).toHaveJSProperty("naturalWidth", 120);
   expect(await height()).toBeGreaterThan(compact);
   expect(await height()).toBeLessThan(gallery);
   await layout("Raster");
   if (info.project.name === "desktop") expect(await sameRow()).toBe(true);
-  await expect(first.locator(".jacket")).toHaveCount(0);
+  const search = page.getByRole("searchbox");
+  await search.fill("Band 2");
+  await expect(first.locator("img")).toHaveJSProperty("naturalWidth", 240);
+  await search.clear();
+  await expect(first.locator("img")).toHaveJSProperty("naturalWidth", 120);
   if (process.env.STRIGIS_SCREENSHOTS)
     await page.screenshot({
       path: `${process.env.STRIGIS_SCREENSHOTS}/library-${info.project.name}-de.png`,
       fullPage: true,
     });
+  await first.locator("img").click();
+  await expect(path.locator("[aria-current=page]")).toHaveText("Abenteuer");
+  await expect(page.locator("article .record").first()).toHaveAccessibleName("Abenteuer Band 1");
   await path.getByRole("button", { name: "Lesestoff" }).click();
   await go("Nextcloud");
   await button("Ordner").click();
   await button("Ordner").click();
   await expect(path.locator("[aria-current=page]")).toHaveText("Nextcloud");
-  await page.getByRole("link", { name: "Alle Bibliotheken" }).click();
+  const back = page.getByRole("link", { name: "Alle Bibliotheken", exact: true });
+  expect(await back.evaluate((el) => el.clientWidth === el.clientHeight)).toBe(true);
+  await expect(back.locator("svg")).toBeVisible();
+  await expect(back).toHaveAttribute("title", "Alle Bibliotheken");
+  await back.click();
   await page.getByRole("link", { name: "Archiv", exact: true }).click();
   await button("Ordner").click();
   await expect(path.locator("[aria-current=page]")).toHaveText("Lokal");
@@ -407,7 +446,7 @@ test("German folder navigation wraps long labels, paginates and resets on librar
   await go("Überlieferungen".repeat(6));
   await expect(path).toContainText("Überlieferungen");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await page.getByRole("link", { name: "Alle Bibliotheken" }).click();
+  await back.click();
   await page.getByRole("link", { name: "Leer", exact: true }).click();
   await button("Ordner").click();
   await expect(path).toHaveText("Leer");

@@ -89,6 +89,10 @@ export interface Book
   files: Edition[];
 }
 export type Candidate = Pick<Book, "id" | "title" | "author">;
+export interface ShelfBook extends Pick<Book, "id" | "title" | "cover" | "progress"> {
+  library: string;
+  remoteFile: string | null;
+}
 export interface Results {
   roots?: FolderRoot[];
   items: Book[];
@@ -118,8 +122,9 @@ export interface Progress {
   invalid: number;
   unsupported: number;
   artwork: number;
+  reloaded: number;
 }
-export type ScanMode = "files" | "folder" | "refresh";
+export type ScanMode = "files" | "folder" | "refresh" | "rescan";
 export type Action =
   | { op: "connections" }
   | { op: "saveConnection"; name: string; config: NetworkConfig }

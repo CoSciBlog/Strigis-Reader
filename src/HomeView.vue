@@ -1,29 +1,12 @@
 <script setup lang="ts">
-import {
-  ArrowRight,
-  BookOpen,
-  ChartColumnIncreasing,
-  ChevronRight,
-  Heart,
-  Library,
-  SlidersHorizontal,
-} from "@lucide/vue";
+import { BookOpen, ChartColumnIncreasing, ChevronRight, Heart, Library } from "@lucide/vue";
 import { isTauri } from "@tauri-apps/api/core";
 import { ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
-import { catalog, type ResumeBook, readingLink } from "./catalog";
-
+import BookCover from "./BookCover.vue";
+import { catalog, type ShelfBook } from "./catalog";
 import { useDirectory } from "./directory";
 
-defineProps<{ recent: ResumeBook | null }>();
-
-interface ShelfBook {
-  id: string;
-  library: string;
-  title: string;
-  progress?: number;
-  status?: string;
-}
 const sessions = ref(0);
 const shelves = ref<Record<string, ShelfBook[]>>({});
 const failure = ref(false);
@@ -67,33 +50,6 @@ const sections = [
 ];
 </script>
 <template>
-  <section class="scenery">
-    <template v-if="recent">
-      <span class="eyebrow"><BookOpen aria-hidden="true" />{{ t("continue") }}</span>
-      <h2><a :href="readingLink(recent)" :title="recent.title">{{ recent.title }}</a></h2>
-      <div class="reading-meter">
-        <progress :value="recent.progress" max="1" :aria-label="t('read.progress')"></progress>
-        {{ recent.progress.toLocaleString(locale, { style: "percent" }) }}
-      </div>
-    </template>
-    <template v-else>
-      <h2>{{ t("continue") }}</h2>
-      <p>{{ t("nextRead") }}</p>
-    </template>
-    <div class="hero-actions">
-      <a class="action" :href="recent ? readingLink(recent) : '#libraries'">
-        {{ recent ? t("continue") : t("jump.browse") }}<ArrowRight aria-hidden="true" />
-      </a>
-      <a
-        class="personalize"
-        href="#settings/appearance"
-        :aria-label="t('personalize')"
-        :title="t('personalize')"
-      >
-        <SlidersHorizontal aria-hidden="true" /><span>{{ t("personalize") }}</span>
-      </a>
-    </div>
-  </section>
   <p v-if="failure" class="warning" role="alert">{{ t("shelf.errors.database") }}</p>
   <div class="shelves">
     <section class="panel" v-for="shelf in sections" :key="shelf.id">
@@ -115,11 +71,19 @@ const sections = [
           :key="item.id"
           :href="`#libraries/${item.library}/${item.id}/read`"
         >
-          <span>{{ item.title }}</span>
-          <small v-if="item.progress != null">
-            <progress aria-hidden="true" max="1" :value="item.progress"></progress>
-            {{ item.progress.toLocaleString(locale, { style: "percent" }) }}
-          </small>
+          <BookCover
+            v-if="shelf.id === 'opened' || shelf.id === 'added'"
+            :book="item"
+            class="home-cover"
+            aria-hidden="true"
+          />
+          <span class="book-text">
+            <span>{{ item.title }}</span>
+            <small v-if="item.progress != null">
+              <progress aria-hidden="true" max="1" :value="item.progress"></progress>
+              {{ item.progress.toLocaleString(locale, { style: "percent" }) }}
+            </small>
+          </span>
         </a>
       </template>
       <p v-else>{{ t(`empty.${shelf.id}`) }}</p>
@@ -127,64 +91,11 @@ const sections = [
   </div>
 </template>
 <style scoped>
-.hero-actions,
-.personalize,
-.eyebrow,
-.reading-meter,
 .shelves h2 a,
 .shelves small {
   display: flex;
   align-items: center;
   gap: 0.7rem;
-}
-.hero-actions {
-  margin-top: calc(1.25 * var(--gap));
-  flex-wrap: wrap;
-  max-width: 100%;
-}
-.hero-actions .action {
-  margin: 0;
-}
-.personalize {
-  padding: 0.6rem 1rem;
-  min-height: var(--tap);
-  border-radius: var(--radius);
-  border: 1px solid #ffffff80;
-  background: #11173555;
-  font-weight: 550;
-}
-.personalize:hover {
-  background: #121531;
-}
-.scenery :where(a:focus-visible) {
-  outline-color: white;
-}
-.scenery h2 {
-  max-width: min(100%, 32rem);
-}
-.scenery h2 a {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-}
-.scenery h2 :where(a:hover) {
-  text-decoration: underline;
-  text-underline-offset: 0.1em;
-}
-.eyebrow {
-  font-weight: 600;
-  letter-spacing: 0.065em;
-  text-transform: uppercase;
-  font-size: 0.8rem;
-  margin-bottom: 0.6rem;
-}
-.reading-meter {
-  width: min(17rem, 100%);
-  margin-top: 0.8rem;
-  font-variant-numeric: tabular-nums;
-  font-size: 0.9rem;
-  font-weight: 600;
 }
 progress {
   min-width: 0;
@@ -192,7 +103,7 @@ progress {
   height: 0.38rem;
   appearance: none;
   border: none;
-  background: #ffffff4d;
+  background: var(--line);
   border-radius: 1rem;
   overflow: hidden;
 }
@@ -202,9 +113,6 @@ progress::-webkit-progress-bar {
 progress::-webkit-progress-value {
   background: currentColor;
   border-radius: 1rem;
-}
-.reading-meter progress {
-  color: white;
 }
 .shelves section {
   padding: 1rem 1.2rem;
@@ -245,6 +153,18 @@ progress::-webkit-progress-value {
   font-size: 0.96rem;
   justify-content: space-between;
 }
+.shelves .home-cover {
+  width: 3.5rem;
+  padding: 0;
+  border-radius: 0.18rem 0.4rem 0.4rem 0.18rem;
+  box-shadow: var(--lift);
+}
+.book-text {
+  min-width: 0;
+  flex: 1;
+  display: grid;
+  gap: 0.35rem;
+}
 .shelves .destination + .destination {
   border-top: 1px solid var(--line);
   border-radius: 0;
@@ -256,21 +176,10 @@ progress::-webkit-progress-value {
   font-variant-numeric: tabular-nums;
 }
 .shelves progress {
-  width: 3.5rem;
-  flex: none;
+  max-width: 7rem;
   color: var(--primary);
-  background: var(--line);
 }
 @container content (width < 44rem) {
-  .personalize {
-    width: var(--tap);
-    justify-content: center;
-    padding: 0;
-  }
-  .personalize span,
-  .shelves progress {
-    display: none;
-  }
   .shelves section {
     padding: 0.7rem 1rem;
   }

@@ -49,6 +49,13 @@ export function folderLevel(
   const prefix = parts.length ? `${parts.join("/")}/` : "";
   const children = new Map<string, FolderItem>();
   const direct: Book[] = [];
+  // Books arrive in shelf order. Prefer the first book in the folder itself,
+  // falling back to the first matching descendant for a folder of subfolders.
+  const descendants = new Map<FolderItem, Book>();
+  function include(item: FolderItem, book: Book, inside: boolean) {
+    if (inside) item.preview ??= book;
+    else if (!descendants.has(item)) descendants.set(item, book);
+  }
   function child(relative: string) {
     if (!relative.startsWith(prefix)) return;
     const key = relative.slice(prefix.length).split("/", 1)[0];
@@ -73,23 +80,25 @@ export function folderLevel(
           if (!source) here = true;
         } else if (!source) {
           const root = sources.get(loc.source);
-          if (root) seen.add(root);
+          if (root) {
+            seen.add(root);
+            include(root, book, !loc.relative);
+          }
         } else if (loc.source === source) {
           const relative = loc.relative ?? "";
           if (relative === prefix) here = true;
           else {
             const next = child(relative);
-            if (next) seen.add(next);
+            if (next) {
+              seen.add(next);
+              include(next, book, relative === `${prefix}${next.key}/`);
+            }
           }
         }
       }
     }
     // A cached copy and its remote original belong to the same book.
-    for (const item of seen) {
-      item.count++;
-      // Prefer existing artwork over requesting a preview for an online book.
-      if (!item.preview || (!item.preview.cover && book.cover)) item.preview = book;
-    }
+    for (const item of seen) item.count++;
     if (here || seen.size) total++;
     if (here) direct.push(book);
   }
@@ -97,6 +106,7 @@ export function folderLevel(
   const folders = Array.from((source ? children : sources).values())
     .filter((entry) => !filtered || entry.count)
     .sort((a, b) => compare(a.name, b.name));
+  for (const [item, first] of descendants) item.preview ??= first;
   const crumbs = source ? [sources.get(source)?.name ?? unnamed, ...parts] : [];
   return { folders, direct, crumbs, total };
 }

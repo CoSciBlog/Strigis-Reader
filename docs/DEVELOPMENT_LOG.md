@@ -1,5 +1,25 @@
 # Development log
 
+## 2026-12-23 · Home cover previews
+
+Removed the Home banner and the global Quick jump command. [Recent shelves](stages/home-covers.md) use the same local artwork and network preview loader as library books. Reading progress stays beside each recently opened title. The floating resume button still opens the latest active file.
+
+## 2026-12-23 · Consistent library and collection views
+
+Libraries and collections now share [overview cards, menus and shelf controls](stages/collections.md#shared-shelf-controls). Both sections have direct phone navigation. Their icon-only back links retain localized tooltips and accessible names at every width. Opening the book picker from an overview loads candidates for the selected collection. The library name distinguishes otherwise identical collections. Folder navigation remains specific to libraries.
+
+## 2026-12-23 · First book covers for folders
+
+All four layouts now use the first matching book in the current shelf order for [folder previews](stages/library-folders.md#first-book-covers). Direct books take precedence over descendants. An online first volume keeps its place even if another volume has cached artwork. The existing thumbnail loader handles network requests.
+
+## 2026-12-23 · Manual library rescan
+
+The library menu now explains what [Rescan](stages/library-editor.md#manual-rescan) does alongside Edit library and Delete library. The manual scan checks saved sources and reloads generated covers for the selected library. Startup checks stay incremental. Neither operation overwrites a user-selected cover.
+
+## 2026-12-23 · Library sidebar shortcuts
+
+Libraries and collections share sidebar controls and can expand independently. The [shortcut list](stages/library-editor.md#sidebar-shortcuts) uses the existing directory summaries and direct shelf routes on desktop, tablet and phone.
+
 ## 2026-12-23 · Beta.16 release verification
 
 Build 24 packages the default title order for shelves and folder contents. All 76 Rust tests, 39 unit tests, 150 browser scenarios and seven release checks passed. See [the report](stages/beta-16.md) for package hashes and device testing limits.

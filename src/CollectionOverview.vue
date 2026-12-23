@@ -1,67 +1,40 @@
 <script setup lang="ts">
-import { BookMarked, ChevronRight, Pencil, Plus, Trash2 } from "@lucide/vue";
-import { useI18n } from "vue-i18n";
+import { Pencil, Plus, Trash2 } from "@lucide/vue";
 import type { Named } from "./catalog";
 import { useDirectory } from "./directory";
+import ShelfOverview from "./ShelfOverview.vue";
 
 defineProps<{ busy: boolean }>();
-defineEmits<{
-  manage: [action: "collection" | "renameCollection" | "deleteCollection", item?: Named];
-}>();
 const directory = useDirectory();
-const { t } = useI18n();
+type Entry = (typeof directory.collections)[number];
+const emit = defineEmits<{
+  manage: [action: "collection" | "editCollection" | "deleteCollection", item?: Named];
+  add: [collection: Entry];
+}>();
+function actions(item: Entry) {
+  return [
+    {
+      icon: Pencil,
+      label: "shelf.editCollection",
+      run: () => emit("manage", "editCollection", item),
+    },
+    { icon: Plus, label: "shelf.addBooks", run: () => emit("add", item) },
+    {
+      icon: Trash2,
+      label: "shelf.deleteCollection",
+      divider: true,
+      run: () => emit("manage", "deleteCollection", item),
+    },
+  ];
+}
 </script>
 <template>
-  <div class="tools">
-    <strong class="grow">{{ t("shelf.collectionsCount", directory.collections.length) }}</strong>
-    <button
-      v-if="directory.libraries.length"
-      type="button"
-      class="action"
-      :disabled="busy"
-      @click="$emit('manage', 'collection')"
-    >
-      <Plus aria-hidden="true" />{{ t("shelf.collection") }}
-    </button>
-  </div>
-  <section v-if="!directory.collections.length" class="welcome panel">
-    <BookMarked aria-hidden="true" />
-    <h2>{{ t("shelf.noCollections") }}</h2>
-    <p>{{ t(directory.libraries.length ? "shelf.collectionsIntro" : "shelf.intro") }}</p>
-    <a v-if="!directory.libraries.length" class="action" href="#libraries">{{
-      t("shelf.overview")
-    }}</a>
-  </section>
-  <ul v-else class="library-overview stack">
-    <li v-for="item in directory.collections" :key="item.id" class="panel tools">
-      <a class="library-link grow" :href="`#collections/${item.id}`">
-        <BookMarked aria-hidden="true" />
-        <div>
-          <h2>{{ item.name }}</h2>
-          <span>{{ item.libraryName }} · {{ t("shelf.count", item.bookCount) }}</span>
-        </div>
-        <ChevronRight aria-hidden="true" />
-      </a>
-      <button
-        type="button"
-        class="chip"
-        :disabled="busy"
-        :title="t('shelf.renameCollection')"
-        :aria-label="t('shelf.renameCollection')"
-        @click="$emit('manage', 'renameCollection', item)"
-      >
-        <Pencil aria-hidden="true" />
-      </button>
-      <button
-        type="button"
-        class="chip"
-        :disabled="busy"
-        :title="t('shelf.deleteCollection')"
-        :aria-label="t('shelf.deleteCollection')"
-        @click="$emit('manage', 'deleteCollection', item)"
-      >
-        <Trash2 aria-hidden="true" />
-      </button>
-    </li>
-  </ul>
+  <ShelfOverview
+    area="collections"
+    :items="directory.collections"
+    :busy="busy"
+    :needs-library="!directory.libraries.length"
+    :actions="actions"
+    @create="emit('manage', 'collection')"
+  />
 </template>

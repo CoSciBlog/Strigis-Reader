@@ -36,3 +36,15 @@ The first packaging run detected an earlier UI revision in an Android intermedia
 The shared shelf opens with **Title** selected. Each level lists folders by name first and books by title second. Both use the current language and compare numbers naturally. Selecting **Newest first**, **Author** or **Group by series** changes the book order within the current view.
 
 The library browser tests check the initial selection, switching back to newest first, title order inside a network folder and pagination of 26 local folders supplied in reverse order.
+
+## First book covers
+
+2026-12-23 · Unreleased follow-up to beta.16
+
+Grid, cover gallery, compact list and detailed list now use the same book to represent each local or network folder. The first matching book directly in the folder supplies its cover. If there are no direct matches, the first matching book in the subtree supplies it. The selection follows the current search, filters and book sort order. A cached cover from a later volume cannot replace the first volume.
+
+A small folder or cloud symbol distinguishes the thumbnail from a book. Selecting the thumbnail opens the folder. Empty folders and unavailable covers keep the existing icon. Network thumbnails use the book preview queue and do not create an offline book copy. Viewing a folder can trigger preview requests on metered networks. No additional cache, schema change or dependency is required.
+
+[Desktop grid](../screenshots/folder-covers-grid.png) · [Compact phone list](../screenshots/folder-covers-compact.png)
+
+Biome, type checking, 40 unit tests, 152 browser scenarios and the frontend and Windows x64 test builds passed. The four library scenarios passed again with the thumbnail click check. The desktop and phone layouts used synthetic books and a simulated native bridge. Live server access and a physical Android device were not tested.

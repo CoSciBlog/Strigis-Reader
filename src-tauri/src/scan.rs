@@ -1,3 +1,5 @@
+mod covers;
+
 use crate::{
     catalog::{self, Catalog, Failure, Mode, Result, id},
     formats::{Embedded, Metadata, MetadataProvider},
@@ -29,6 +31,7 @@ pub struct Progress {
     denied: usize,
     failed: usize,
     missing: i64,
+    reloaded: usize,
     artwork: usize,
     #[serde(rename = "networkError", skip_serializing_if = "Option::is_none")]
     network_error: Option<&'static str>,
@@ -121,8 +124,19 @@ impl<'a> Scan<'a> {
         Ok(())
     }
     fn run(&mut self, mode: Mode, copy: bool) -> Result<()> {
+        // Newly indexed files already supply their artwork in index_file.
+        let rescan = mode == Mode::Rescan;
+        let last_file = if rescan {
+            self.db
+                .query_row("SELECT coalesce(max(rowid),0) FROM files", [], |r| r.get(0))?
+        } else {
+            0
+        };
         let mut roots = Vec::new();
-        if matches!(mode, Mode::Refresh | Mode::Startup | Mode::Network(_)) {
+        if matches!(
+            mode,
+            Mode::Refresh | Mode::Rescan | Mode::Startup | Mode::Network(_)
+        ) {
             let only = if let Mode::Network(source) = mode {
                 Some(source)
             } else {
@@ -184,7 +198,7 @@ impl<'a> Scan<'a> {
                 self.check_copies(&root)
             } else if remote {
                 self.check_copies(&root)
-                    .and_then(|_| self.walk_network(&root))
+                    .and_then(|_| self.walk_network(&root, rescan))
             } else {
                 self.walk(&root)
             };
@@ -199,6 +213,12 @@ impl<'a> Scan<'a> {
                     self.publish();
                     log("warn", "import.failed");
                 }
+                other => other?,
+            }
+        }
+        if rescan && !self.report.cancelled {
+            match self.reload_local_covers(last_file) {
+                Err(Failure("cancelled")) => self.report.cancelled = true,
                 other => other?,
             }
         }
@@ -224,7 +244,7 @@ impl<'a> Scan<'a> {
         Ok(())
     }
 
-    fn walk_network(&mut self, root: &Root) -> Result<()> {
+    fn walk_network(&mut self, root: &Root, rescan: bool) -> Result<()> {
         self.check()?;
         let mut provider = network::load(self.db, self.storage, self.lib, &root.key)?;
         let mut queue = vec![(provider.root(), String::new(), 0u32)];
@@ -241,7 +261,7 @@ impl<'a> Scan<'a> {
             if entries > 50_000 || items.len() > network::PAGE_LIMIT {
                 return Err(Failure("networkLimit"));
             }
-            for item in items {
+            for item in &items {
                 self.check()?;
                 network::component(&item.name)?;
                 if item.directory {
@@ -249,7 +269,11 @@ impl<'a> Scan<'a> {
                         if depth >= 32 || folder.len() + item.name.len() > 4096 {
                             return Err(Failure("networkLimit"));
                         }
-                        queue.push((item.locator, format!("{folder}{}/", item.name), depth + 1));
+                        queue.push((
+                            item.locator.clone(),
+                            format!("{folder}{}/", item.name),
+                            depth + 1,
+                        ));
                     }
                     continue;
                 }
@@ -262,17 +286,27 @@ impl<'a> Scan<'a> {
                 if item.size > network::FILE_LIMIT as i64 {
                     self.report.failed += 1;
                     self.report.network_error = Some("fileLimit");
-                } else if network::cache::index(
+                } else if let Some(file) = network::cache::index(
                     self.db,
                     self.lib,
                     &root.key,
                     &folder,
-                    &item,
+                    item,
                     &self.generation,
                 )? {
-                    self.report.added += 1;
-                } else {
                     self.report.unchanged += 1;
+                    if rescan {
+                        let result = network::cache::reload_preview(
+                            self.db,
+                            &mut *provider,
+                            &items,
+                            item,
+                            &file,
+                        );
+                        self.cover_result(result)?;
+                    }
+                } else {
+                    self.report.added += 1;
                 }
                 self.publish();
             }

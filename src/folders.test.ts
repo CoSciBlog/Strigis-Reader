@@ -72,13 +72,26 @@ test("old paths work before refresh and cache references never double counts", (
   expect(level(["cloud", "Shelf 2", "Volume 1"]).direct).toEqual([items[4]]);
 });
 
-test("folder artwork follows matching descendants and prefers cached covers", () => {
+test("the first book in shelf order supplies the cover even when only a later cover is cached", () => {
   const first = book("one", "cloud", "Series/");
-  const covered = { ...book("two", "cloud", "Series/Sub/"), cover: "image" };
+  const covered = { ...book("two", "cloud", "Series/"), cover: "image" };
   const series = (books: Book[]) =>
     folderLevel(roots, books, ["cloud"], "en", true, "Folder").folders[0];
-  expect(series([first, covered])).toMatchObject({ count: 2, preview: covered });
-  expect(series([first])?.preview).toBe(first);
+  expect(series([first, covered])).toMatchObject({ count: 2, preview: first });
+  expect(series([covered, first])?.preview).toBe(covered);
+  expect(series([covered])?.preview).toBe(covered);
+});
+
+test("direct books take precedence over descendants at source and subfolder levels", () => {
+  const nested = book("A", "local", "Shelf 2/Sub/");
+  const direct = book("B", "local", "Shelf 2/");
+  const root = book("C", "local", "");
+  const preview = (books: Book[], path: string[]) =>
+    folderLevel(roots, books, path, "en", true, "Folder").folders[0]?.preview;
+  expect(preview([nested, direct, root], [])).toBe(root);
+  expect(preview([nested, direct, root], ["local"])).toBe(direct);
+  expect(preview([nested, direct], [])).toBe(nested);
+  expect(preview([nested], ["local"])).toBe(nested);
   expect(level(["local", "Shelf 2"]).folders[0]?.preview).toBeUndefined();
 });
 

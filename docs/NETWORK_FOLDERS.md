@@ -23,7 +23,7 @@ An authenticated Nextcloud or WebDAV connection can initialize a new account in 
 2. For an existing library, open its three-dot menu. **Edit library** contains the subfolder option. Choose **Network folders** from the menu, then **Add another source** if already connected. Choose a saved connection or select a provider and enter the details manually. Use only a server or share you trust.
 3. Optionally enter a subfolder such as `Books/Travel` with plain names separated by slashes. Choose **Browse folders**. Select a child folder to enter it. **Up one level** returns towards the starting server address. The count covers recognized filename extensions in the displayed directory before validation.
 4. Check the destination library and whether subfolders are included. Give the source a recognizable display name. For a new library, choose **Use selection**, then **Create library**. For an existing library, choose **Add folder**. A new manual Android SMB source opens the system picker when you confirm.
-5. By default Strigis checks saved sources once on launch, including on metered networks. For manual checks only, open **Libraries → ⋮ → Edit library** and clear **Refresh automatically on startup**. Select **⋮ → Refresh library** to check all sources again. Cancellation keeps indexed entries. A blocked OS or network call must return before cancellation can finish. Refresh after an interruption.
+5. By default Strigis checks saved sources once on launch, including on metered networks. For manual checks only, open **Libraries → ⋮ → Edit library** and clear **Refresh automatically on startup**. Select **⋮ → Rescan** to check all saved sources in that library again. Cancellation keeps indexed entries. A blocked OS or network call must return before cancellation can finish. Refresh after an interruption.
 
 | Provider | Address and access |
 | --- | --- |
@@ -37,7 +37,7 @@ On Android 17 and later, use **Allow local network access** for a server on your
 
 ## Navigate the indexed folders
 
-In **Libraries**, select the library name, then the **Folders** icon next to sorting. When a library has one connected folder, its immediate subfolders and books appear automatically. Select the library name in the path to see the source and individually added files. With multiple folders, choose a source first. Cloud icons identify network sources. Open a child folder or choose an earlier segment in the path. The four layouts apply to folders and books together. Switching layouts keeps the current folder and page. The cover gallery and detailed list can fetch a preview for a visible folder using one matching book from its subtree. Strigis prefers an existing cover and shows a folder icon if no preview is available. Only opening a book can trigger a book download.
+In **Libraries**, select the library name, then the **Folders** icon next to sorting. When a library has one connected folder, its immediate subfolders and books appear automatically. Select the library name in the path to see the source and individually added files. With multiple folders, choose a source first. Cloud icons identify network sources. Open a child folder or choose an earlier segment in the path. The four layouts apply to folders and books together. Switching layouts keeps the current folder and page. Each visible folder uses the first matching book in the current sort order, looking in subfolders if needed. If that book is online, Strigis can request its thumbnail even when a later book has cached artwork. A folder or cloud icon remains if the first cover is unavailable. Only opening a book can trigger a book download.
 
 Folder navigation reads the local catalog. Refresh with subfolders enabled for an up-to-date listing that includes empty folders. Older catalogs can display the paths of indexed books immediately. A cancelled scan may show only some books. A previously indexed path may remain visible for missing books or saved copies. See the [verification report](stages/library-folders.md).
 
@@ -50,6 +50,8 @@ The shelf and book details can show a cover while the book still says **Network 
 - For EPUB and CBZ, Strigis can also read selected parts of the archive for the embedded cover or first comic image. This requires a known file size and support for partial reads. A server or Android document provider may restrict this.
 
 If none of these options works, the title stays visible. Revisit the shelf after reconnecting to retry. Clearing the cover cache removes generated previews. A refresh discards a pending book's generated preview if its size or revision changes. Manually assigned covers take priority.
+
+Use **Libraries → ⋮ → Rescan** after replacing a companion image. For online-only books the manual scan requests fresh copies of already cached previews. If a replacement cannot be decoded and the book is unchanged, the last good preview stays visible. Books without a cached preview still load artwork when they come into view. Rescanning does not download full network books.
 
 ## Reading and freeing space
 

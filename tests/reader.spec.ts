@@ -395,7 +395,7 @@ test("reflow, stable reopening, keyboard, search and rotation", async ({ page })
   await page.evaluate(() => {
     location.hash = "home";
   });
-  await page.locator(".scenery a").filter({ hasText: "Islands" }).click();
+  await page.locator(".shelves a").filter({ hasText: "Islands" }).click();
   await expect(page.locator(".leaf p").filter({ hasText: "Marker 140" })).toBeInViewport();
   await button(page, "Reading settings").click();
   await page.getByRole("combobox", { name: "Layout", exact: true }).selectOption("scroll");

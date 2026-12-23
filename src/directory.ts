@@ -5,15 +5,22 @@ import { catalog, type Library, type Progress } from "./catalog";
 // Share summaries between the shelf and navigation without loading any books.
 export const useDirectory = defineStore("directory", () => {
   const libraries = shallowRef<Library[]>([]);
-  const collections = computed(() =>
-    libraries.value.flatMap((library) =>
+  const collections = computed(() => {
+    const entries = libraries.value.flatMap((library) =>
       (library.collections ?? []).map((item) => ({
         ...item,
         library: library.id,
         libraryName: library.name,
       })),
-    ),
-  );
+    );
+    // Two libraries can each have a collection with the same name.
+    const counts = new Map<string, number>();
+    for (const { name } of entries) counts.set(name, (counts.get(name) ?? 0) + 1);
+    return entries.map((item) => ({
+      ...item,
+      label: counts.get(item.name) === 1 ? item.name : `${item.name} · ${item.libraryName}`,
+    }));
+  });
   let pending: Promise<Library[]> | undefined;
   async function refresh(reusePending = false): Promise<Library[]> {
     if (pending && reusePending) return pending;

@@ -77,7 +77,7 @@ const owner = ref("");
 const updatedCollection = ref<Named>();
 const loaded = ref(false);
 const libraries = computed(() => directory.libraries);
-const editing = ref<Named>();
+const editing = ref<Named & { label?: string }>();
 const library = ref("");
 const current = computed(() => libraries.value.find((item) => item.id === library.value));
 const collections = computed(() => current.value?.collections ?? []);
@@ -107,7 +107,11 @@ const extraFields = [
 ] as const;
 const edit = ref(false);
 const modal = ref<HTMLDialogElement>();
-const intent = ref<"collection" | "remove" | "renameCollection" | "deleteCollection">("collection");
+const intent = ref<"collection" | "remove" | "editCollection" | "deleteCollection">("collection");
+const editingName = computed(
+  () => intent.value === "collection" || intent.value === "editCollection",
+);
+const backLabel = computed(() => t(inCollections ? "shelf.allCollections" : "shelf.overview"));
 const name = ref("");
 const filters = reactive({
   search: "",
@@ -204,6 +208,7 @@ const hasFilters = computed(() => activeFilters.value.length > 0);
 const stats = [
   "visited",
   "added",
+  "reloaded",
   "unchanged",
   "duplicates",
   "missing",
@@ -269,12 +274,19 @@ function chooseCollection(item: Book, event?: Event) {
   problem.value = "";
   membership.value = { book: item };
 }
-function show(action: typeof intent.value, item?: Named) {
+function addBooks(target: Named & { library: string }) {
+  library.value = target.library;
+  problem.value = "";
+  updatedCollection.value = undefined;
+  membership.value = { collection: target };
+}
+async function show(action: typeof intent.value, item?: Named) {
   if (action === "collection") owner.value = libraries.value[0]?.id ?? "";
   editing.value = item;
   problem.value = "";
   intent.value = action;
   name.value = item?.name ?? "";
+  await nextTick();
   modal.value?.showModal();
 }
 function error(e: unknown) {
@@ -316,7 +328,7 @@ async function load(id = library.value, reusePending = false) {
   books.value = results.items;
   loaded.value = true;
   if (!collections.value.some((c) => c.id === assign.value))
-    assign.value = collections.value[0]?.id ?? "";
+    assign.value = collection.value?.id ?? collections.value[0]?.id ?? "";
   page.value = Math.min(page.value, Math.max(0, Math.ceil(entries.value / count) - 1));
 }
 async function librarySaved(scanId?: string) {
@@ -379,7 +391,7 @@ function confirm() {
       return;
     case "collection":
       return run({ op: "collection", library: owner.value, name: name.value });
-    case "renameCollection":
+    case "editCollection":
       if (editing.value)
         return run({ op: "renameCollection", id: editing.value.id, name: name.value });
       return;
@@ -608,7 +620,12 @@ onUnmounted(() => {
         <p v-else-if="progress.failed">{{ t("shelf.errors.io") }}</p>
         <p v-if="progress.invalid">{{ t("shelf.errors.invalid") }}</p>
       </div>
-      <CollectionOverview v-if="inCollections && overview && loaded" :busy="busy" @manage="show" />
+      <CollectionOverview
+        v-if="inCollections && overview && loaded"
+        :busy="busy"
+        @manage="show"
+        @add="addBooks"
+      />
       <LibraryOverview
         v-else-if="overview && loaded"
         :libraries="libraries"
@@ -630,33 +647,29 @@ onUnmounted(() => {
         <a class="action" href="#libraries">{{ t("shelf.overview") }}</a>
       </section>
       <template v-else-if="!overview && loaded && current">
-        <div v-if="collection" class="tools collection-heading">
-          <a class="chip" href="#collections"
-            ><ChevronLeft aria-hidden="true" />{{ t("shelf.allCollections") }}</a
+        <div v-if="area === 'libraries' || collection" class="tools shelf-heading">
+          <a
+            class="chip shelf-back"
+            :href="collection ? '#collections' : '#libraries'"
+            :title="backLabel"
           >
-          <div class="grow">
-            <h2>{{ collection.name }}</h2>
-            <small>{{ current.name }}</small>
-          </div>
+            <ChevronLeft aria-hidden="true" /><span class="sr-only">{{ backLabel }}</span>
+          </a>
+          <h2 class="grow">{{ collection?.label ?? current.name }}</h2>
           <button
-            class="action"
+            v-if="collection"
             type="button"
+            class="chip add-books"
             :disabled="busy"
-            @click="
-              problem = '';
-              membership = { collection };
-            "
+            :title="t('shelf.addBooks')"
+            :aria-label="t('shelf.addBooks')"
+            @click="addBooks(collection)"
           >
-            <Plus aria-hidden="true" />{{ t("shelf.addBooks") }}
+            <Plus aria-hidden="true" /><span>{{ t("shelf.addBooks") }}</span>
           </button>
         </div>
         <div v-else class="tools">
-          <a v-if="area === 'libraries'" href="#libraries" class="chip">
-            <ChevronLeft aria-hidden="true" />{{ t("shelf.overview") }}
-          </a>
-          <h2 v-if="area === 'libraries'" class="grow">{{ current.name }}</h2>
           <select
-            v-else
             class="library-name"
             :aria-label="t('library')"
             :value="library"
@@ -808,7 +821,7 @@ onUnmounted(() => {
           <button
             type="button"
             class="chip"
-            v-if="selected.length || (area !== 'libraries' && visible.length)"
+            v-if="selected.length || (area === 'favorites' && visible.length)"
             @click="selected = selected.length ? [] : visible.map((b) => b.id)"
           >
             {{ t(selected.length ? "shelf.none" : "shelf.all") }}
@@ -832,22 +845,16 @@ onUnmounted(() => {
           >
             {{ t("shelf.unstar") }}
           </button>
-          <button
-            v-if="collection"
-            class="chip"
-            type="button"
-            :disabled="busy"
-            @click="
-              run({ op: 'assign', books: selected, collection: collection.id, enabled: false })
-            "
-          >
-            {{ t("shelf.detach") }}
-          </button>
-          <template v-else-if="collections.length">
-            <select v-model="assign" :aria-label="t('shelf.target')">
+          <template v-if="collections.length">
+            <select
+              v-if="!collection || collections.length > 1"
+              v-model="assign"
+              :aria-label="t('shelf.target')"
+            >
               <option v-for="c in collections" :key="c.id" :value="c.id">{{ c.name }}</option>
             </select>
             <button
+              v-if="assign !== collection?.id"
               type="button"
               class="action"
               :disabled="busy"
@@ -876,9 +883,10 @@ onUnmounted(() => {
             >
               <span class="folder-art" aria-hidden="true">
                 <BookCover
-                  v-if="dir.preview && (view === 'gallery' || view === 'detailed')"
+                  v-if="dir.preview"
                   class="folder-cover"
                   :book="dir.preview"
+                  artwork-only
                 />
                 <component :is="dir.network ? Cloud : Folder" class="folder-symbol" />
               </span>
@@ -1018,30 +1026,50 @@ onUnmounted(() => {
         @close="membership = undefined"
         @add="(id, ids) => run({ op: 'assign', collection: id, books: ids, enabled: true })"
       />
-      <dialog ref="modal" :aria-label="t(`shelf.${intent}`)">
+      <dialog
+        ref="modal"
+        class="shelf-editor"
+        :aria-label="t(`shelf.${intent}`)"
+        @cancel="busy && $event.preventDefault()"
+      >
         <form class="stack" @submit.prevent="confirm">
           <h2>{{ t(`shelf.${intent}`) }}</h2>
-          <p v-if="problem" role="alert">{{ problem }}</p>
-          <label v-if="intent === 'collection'" class="stack">
-            {{ t("library") }}
-            <select v-model="owner" required>
-              <option v-for="lib in libraries" :value="lib.id" :key="lib.id">{{ lib.name }}</option>
-            </select>
-          </label>
-          <label v-if="intent !== 'remove' && intent !== 'deleteCollection'"
-            >{{ t("shelf.name") }}<input type="text" v-model="name" required maxlength="100"></label
-          >
+          <template v-if="editingName">
+            <label class="stack"
+              >{{ t("shelf.name") }}
+              <input type="text" v-model="name" required maxlength="100" :disabled="busy">
+            </label>
+            <label v-if="intent === 'collection'" class="stack">
+              {{ t("library") }}
+              <select v-model="owner" required :disabled="busy">
+                <option v-for="lib in libraries" :value="lib.id" :key="lib.id">
+                  {{ lib.name }}
+                </option>
+              </select>
+            </label>
+          </template>
           <p v-else>
             {{
-              intent === "remove"
-                ? t("shelf.confirmRemove", { name: editing?.name })
-                : t("shelf.confirmCollection", { name: editing?.name })
+              t(intent === "remove" ? "shelf.confirmRemove" : "shelf.confirmCollection", {
+                name: editing?.label ?? editing?.name,
+              })
             }}
           </p>
-          <div class="tools">
-            <button type="button" class="chip" @click="modal?.close()">{{ t("cancel") }}</button
-            ><button type="submit" class="action" :disabled="busy">
-              {{ t(`shelf.${intent}`) }}
+          <p v-if="problem" role="alert" class="warning">{{ problem }}</p>
+          <div class="tools editor-actions">
+            <button type="button" class="chip" :disabled="busy" @click="modal?.close()">
+              {{ t("cancel") }}
+            </button>
+            <button type="submit" class="action" :disabled="busy || (editingName && !name.trim())">
+              {{
+                t(
+                  intent === "collection"
+                    ? "shelf.createCollection"
+                    : intent === "editCollection"
+                      ? "shelf.save"
+                      : `shelf.${intent}`,
+                )
+              }}
             </button>
           </div>
         </form>
@@ -1120,13 +1148,7 @@ onUnmounted(() => {
                     t("shelf.addedTo", { name: updatedCollection.name })
                   }}</span
                 >
-                <button
-                  v-if="!inCollections"
-                  type="button"
-                  class="chip"
-                  :disabled="busy"
-                  @click="chooseCollection(book)"
-                >
+                <button type="button" class="chip" :disabled="busy" @click="chooseCollection(book)">
                   <Plus aria-hidden="true" />{{ t("shelf.assign") }}
                 </button>
                 <button type="button" class="action" :disabled="busy || !facts" @click="editBook">

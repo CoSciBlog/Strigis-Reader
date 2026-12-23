@@ -498,6 +498,52 @@ fn archive(entries: &[(&str, &[u8])]) -> File {
     zip.finish().unwrap()
 }
 #[test]
+fn rescan_finds_new_files_and_restores_generated_but_not_manual_covers() {
+    use std::io::Seek;
+    let env = Fixture::new();
+    let folder = env.dir.path().join("Bücher");
+    let mut comic = archive(&[("page.png", &png())]);
+    comic.rewind().unwrap();
+    io::copy(
+        &mut comic,
+        &mut File::create(folder.join("Book.cbz")).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(env.scan(Mode::Folder)["added"], 1);
+    let original = env.books()[0].clone();
+    let book = original["id"].as_str().unwrap();
+    assert!(original["cover"].is_string());
+    let cover = || {
+        env.books()
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|item| item["id"] == book)
+            .unwrap()["cover"]
+            .clone()
+    };
+    let db = database::open(&env.state.path).unwrap();
+    db.execute("DELETE FROM covers WHERE book=?", [book])
+        .unwrap();
+    assert_eq!(env.scan(Mode::Startup)["reloaded"], 0);
+    assert!(cover().is_null());
+    fs::write(folder.join("new.txt"), "Second book").unwrap();
+    let report = env.scan(Mode::Rescan);
+    assert_eq!(report["added"], 1);
+    assert_eq!(report["reloaded"], 1);
+    assert_eq!(report["unchanged"], 1);
+    let regenerated = cover();
+    assert!(regenerated.is_string());
+    assert_eq!(env.scan(Mode::Rescan)["reloaded"], 1);
+    assert_ne!(cover(), regenerated);
+    artwork(&db, book, &png(), true).unwrap();
+    let manual = cover();
+    assert_eq!(env.scan(Mode::Rescan)["reloaded"], 0);
+    assert_eq!(cover(), manual);
+    assert_eq!(env.books().as_array().unwrap().len(), 2);
+}
+
+#[test]
 fn epub_comic_and_manual_cover() {
     let mut epub=archive(&[("mimetype",b"application/epub+zip"),("META-INF/container.xml",br#"<container><rootfile full-path="Book/main.opf"/></container>"#),
  ("Book/main.opf",br#"<package><metadata><title>A Shore</title><creator>Sam</creator><meta name="calibre:series" content="Ocean"/></metadata><manifest><item properties="cover-image" href="cover.png"/></manifest></package>"#),
@@ -529,6 +575,23 @@ fn epub_comic_and_manual_cover() {
             },
         )
         .unwrap();
+    let book = &env.books()[0];
+    let db = database::open(&env.state.path).unwrap();
+    db.execute(
+        "INSERT INTO reading_progress(book,file,locator,fraction,furthest,updated,last_read)
+         VALUES(?,?,'{}',0.4,0.4,100,100)",
+        [
+            book["id"].as_str().unwrap(),
+            book["preferred"].as_str().unwrap(),
+        ],
+    )
+    .unwrap();
+    let home = env.state.handle(&Native, Home).unwrap();
+    for shelf in ["added", "opened"] {
+        assert_eq!(home[shelf][0]["cover"], book["cover"]);
+        assert!(home[shelf][0]["remoteFile"].is_null());
+    }
+    assert_eq!(home["opened"][0]["progress"], 0.4);
     let image = env
         .state
         .handle(

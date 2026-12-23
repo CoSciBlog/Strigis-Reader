@@ -3,9 +3,10 @@ import { EllipsisVertical } from "@lucide/vue";
 import { type Component, nextTick, ref, useId, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
-interface MenuAction {
+export interface MenuAction {
   icon: Component;
   label: string;
+  description?: string;
   run: () => void;
   divider?: boolean;
   disabled?: boolean;
@@ -104,13 +105,16 @@ watch(
         role="menuitem"
         tabindex="-1"
         :class="{ divider: action.divider }"
+        :aria-label="action.description ? t(action.label) : undefined"
+        :aria-description="action.description ? t(action.description) : undefined"
         :aria-disabled="action.disabled || undefined"
         @click="activate(action)"
       >
         <component :is="action.icon" aria-hidden="true" />
-        <span
-          >{{ t(action.label) }}<template v-if="action.count"> ({{ action.count }})</template></span
-        >
+        <span>
+          {{ t(action.label) }}<template v-if="action.count"> ({{ action.count }})</template>
+          <small v-if="action.description">{{ t(action.description) }}</small>
+        </span>
       </button>
     </div>
   </div>
@@ -151,6 +155,13 @@ watch(
 }
 [role="menuitem"] svg {
   flex: none;
+}
+[role="menuitem"] small {
+  display: block;
+  margin-top: 0.15rem;
+  max-width: 24ch;
+  color: var(--secondary);
+  line-height: 1.35;
 }
 [role="menuitem"][aria-disabled="true"] {
   cursor: default;

@@ -426,6 +426,12 @@ fn smb_system_source_survives_refresh_failures_and_disconnect() {
             mode: Mode::Refresh,
         })
     };
+    let rescan = || {
+        op(Request::Scan {
+            library: library.clone(),
+            mode: Mode::Rescan,
+        })
+    };
     assert_eq!(op(Request::List)[0]["hasSources"], 1);
     let startup = op(Request::Scan {
         library: library.clone(),
@@ -433,6 +439,7 @@ fn smb_system_source_survives_refresh_failures_and_disconnect() {
     });
     assert_eq!(startup["unchanged"], 1);
     assert_eq!(refresh()["unchanged"], 1);
+    assert_eq!(rescan()["reloaded"], 0);
     assert_eq!(storage.opens.load(Ordering::Relaxed), 0);
     assert!(!catalog.network_cache().exists());
     let books = op(Request::Books {
@@ -445,6 +452,10 @@ fn smb_system_source_survives_refresh_failures_and_disconnect() {
         json!(["Gedichte/", "Gedichte/Empty/"])
     );
     let item = &books["items"][0];
+    let home = op(Request::Home);
+    assert_eq!(home["added"][0]["remoteFile"], item["preferred"]);
+    assert!(!home.to_string().contains("remote:"));
+    assert_eq!(storage.opens.load(Ordering::Relaxed), 0);
     assert_eq!(item["files"][0]["locations"][0]["relative"], "Gedichte/");
     assert_eq!(item["title"], "Am Ufer");
     assert_eq!(item["files"][0]["locations"][0]["remote"], 1);
@@ -480,6 +491,7 @@ fn smb_system_source_survives_refresh_failures_and_disconnect() {
         .unwrap();
     let path = catalog.network_cache().join(&fp);
     assert_eq!(fs::read_to_string(&path).unwrap(), words);
+    assert!(op(Request::Home)["added"][0]["remoteFile"].is_null());
     assert_eq!(storage.opens.load(Ordering::Relaxed), 1);
     assert_eq!(refresh()["unchanged"], 1);
     storage.offline.store(true, Ordering::Relaxed);
@@ -623,9 +635,36 @@ fn smb_system_source_survives_refresh_failures_and_disconnect() {
     assert!(preview().is_null()); // ambiguous generic sidecar in a multi-book folder
     fs::write(storage.base.join("Comic.cbz.png"), icon).unwrap();
     assert_eq!(preview(), image);
+    let sidecar = storage.base.join("Comic.cbz.png");
+    fs::write(&sidecar, include_bytes!("../../icons/128x128.png")).unwrap();
+    assert_eq!(refresh()["reloaded"], 0);
+    assert_eq!(preview(), image);
+    assert_eq!(rescan()["reloaded"], 1);
+    let updated = preview();
+    assert!(updated.is_string());
+    assert_ne!(updated, image);
+    fs::write(&sidecar, b"broken image").unwrap();
+    assert_eq!(rescan()["artwork"], 1);
+    assert_eq!(preview(), updated);
+    assert_eq!(online()["files"][0]["locations"][0]["remote"], 1);
+    assert_eq!(fs::read_dir(catalog.network_cache()).unwrap().count(), 1);
     fs::remove_file(comic).unwrap();
     refresh();
     assert_eq!(list()["items"].as_array().unwrap().len(), 2);
+
+    // A cached text book still relies on its companion image for a cover.
+    let jacket = storage.base.join("duplicate.txt.png");
+    let text_preview = || {
+        op(Request::NetworkCover {
+            book: duplicate["id"].as_str().unwrap().into(),
+            file: duplicate["preferred"].as_str().unwrap().into(),
+        })
+    };
+    fs::write(&jacket, icon).unwrap();
+    assert_eq!(text_preview(), image);
+    fs::write(&jacket, include_bytes!("../../icons/128x128.png")).unwrap();
+    assert_eq!(rescan()["reloaded"], 1);
+    assert_eq!(text_preview(), updated);
 
     fs::write(storage.base.join("broken.epub"), "not a book").unwrap();
     assert_eq!(refresh()["added"], 1);

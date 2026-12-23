@@ -57,7 +57,7 @@ export const categories = {
 export type Page = keyof typeof pages;
 export type Category = keyof typeof categories;
 export const pageOrder = Object.keys(pages) as Page[];
-export const tabs = ["home", "libraries", "settings"] as const;
+export const tabs = ["home", "libraries", "collections", "settings"] as const;
 export function useNavigationLayout() {
   const wide = matchMedia("(min-width: 64rem), (horizontal-viewport-segments: 2)");
   const phone = matchMedia("(max-width: 41.99rem)");

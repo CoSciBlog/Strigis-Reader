@@ -194,7 +194,7 @@ fn fiction(bytes: &[u8]) -> Result<Vec<Section>> {
 
 // A bounded private snapshot works for non-seekable SAF streams and prevents a
 // changed source being read under another book's saved anchor.
-fn snapshot(
+pub(crate) fn snapshot(
     catalog: &Catalog,
     storage: &dyn Storage,
     db: &rusqlite::Connection,
@@ -203,6 +203,9 @@ fn snapshot(
     size: u64,
     cancel: &impl Fn() -> bool,
 ) -> Result<File> {
+    if fp.len() != 64 || !fp.bytes().all(|c| c.is_ascii_hexdigit()) || size == 0 {
+        return Err("invalid");
+    }
     let mut stmt=db.prepare("SELECT locator FROM file_references WHERE file=? AND missing=0 AND locator NOT LIKE 'network:%' AND locator NOT LIKE 'remote:%' ORDER BY locator LIKE 'managed:%' DESC").map_err(|_|"database")?;
     let refs = stmt
         .query_map([file], |r| r.get::<_, String>(0))
@@ -417,7 +420,7 @@ impl Reader {
         let digest = fp.split(':').next().ok_or("invalid")?;
         let local = if fp.starts_with("pending:") {
             Err("access")
-        } else if digest.len() == 64 && digest.bytes().all(|c| c.is_ascii_hexdigit()) && size > 0 {
+        } else if size > 0 {
             snapshot(
                 catalog,
                 storage,

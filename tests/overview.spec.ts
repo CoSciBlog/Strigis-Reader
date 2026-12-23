@@ -33,7 +33,7 @@ test("manage libraries in the German overview and browse a shelf without import 
               return { items: [], collections: [] };
             case "scan":
               document.body.dataset.scan = `${r.library}/${r.mode}`;
-              return { busy: false, visited: 1, added: 1 };
+              return { busy: false, visited: 1, added: 1, reloaded: r.mode === "rescan" ? 7 : 0 };
             case "pickFolder":
               return { ticket: "local", label: "Bücher" };
             case "discardFolder":
@@ -78,9 +78,14 @@ test("manage libraries in the German overview and browse a shelf without import 
   const link = (name: string) => page.getByRole("link", { name, exact: true });
   const dialog = page.getByRole("dialog");
   const rows = page.locator(".library-overview > li");
+  const shortcuts = page.locator("#library-links");
   const row = rows.filter({ hasText: "Sachbücher" });
   await expect(rows).toHaveCount(2);
   await expect(rows.first()).toContainText("83 Bücher");
+  if (info.project.name === "phone") await button("Mehr").click();
+  await expect(shortcuts.locator("a")).toHaveCount(2);
+  await expect(shortcuts.locator("a").first()).toHaveAccessibleName("Romane 83 Bücher");
+  if (info.project.name === "phone") await page.keyboard.press("Escape");
   await expect(page.locator("body")).not.toHaveAttribute("data-books", /.+/);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   if (process.env.STRIGIS_SCREENSHOTS)
@@ -98,7 +103,7 @@ test("manage libraries in the German overview and browse a shelf without import 
       path: `${process.env.STRIGIS_SCREENSHOTS}/menu-${info.project.name}.png`,
     });
   await page.keyboard.press("End");
-  await expect(action("Bibliothek entfernen")).toBeFocused();
+  await expect(action("Bibliothek löschen")).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(kebab).toBeFocused();
   await kebab.click();
@@ -136,19 +141,23 @@ test("manage libraries in the German overview and browse a shelf without import 
   await expect(dialog.getByRole("alert")).toBeVisible();
   await input.fill("Fachbücher");
   await button("Änderungen speichern").click();
+  await expect(shortcuts.locator('[href="#libraries/two"]')).toContainText("Fachbücher");
   await button("Aktionen für Fachbücher").click();
   await action("Bibliothek bearbeiten").click();
   await expect(recursive).not.toBeChecked();
   await expect(automatic).not.toBeChecked();
   await dialog.getByRole("button", { name: "Abbrechen" }).click();
   await button("Aktionen für Fachbücher").click();
-  await action("Bibliothek aktualisieren").click();
-  await expect(page.locator("body")).toHaveAttribute("data-scan", "two/refresh");
+  const rescan = action("Neu scannen");
+  await expect(rescan).toHaveAccessibleDescription("Neue Dateien suchen und Cover neu laden");
+  await rescan.click();
+  await expect(page.locator("body")).toHaveAttribute("data-scan", "two/rescan");
+  await expect(page.getByRole("status")).toContainText("7 Cover neu geladen");
   await expect(link("Fachbücher")).toHaveAttribute("href", "#libraries/two");
   await link("Fachbücher").click();
   await expect(page.getByRole("searchbox")).toBeVisible();
   await expect(page.locator("body")).toHaveAttribute("data-books", "two");
-  await expect(button("Bibliothek aktualisieren")).toHaveCount(0);
+  await expect(button("Neu scannen")).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: /Dateien hinzufügen|Ordner hinzufügen|Netzwerkordner/ }),
   ).toHaveCount(0);
@@ -172,7 +181,8 @@ test("manage libraries in the German overview and browse a shelf without import 
   await expect(page.locator("body")).toHaveAttribute("data-source", "local");
   await expect(page.locator("body")).toHaveAttribute("data-scan", "three/refresh");
   await expect(rows).toHaveCount(3);
-  const remove = action("Bibliothek entfernen");
+  await expect(shortcuts.locator('[href="#libraries/three"]')).toContainText("Test");
+  const remove = action("Bibliothek löschen");
   await button("Aktionen für Test").click();
   await remove.click();
   await expect(dialog).toContainText("Test");
@@ -180,11 +190,12 @@ test("manage libraries in the German overview and browse a shelf without import 
   await expect(rows).toHaveCount(3);
   await button("Aktionen für Test").click();
   await remove.click();
-  await dialog.getByRole("button", { name: "Bibliothek entfernen" }).click();
+  await dialog.getByRole("button", { name: "Bibliothek löschen" }).click();
   await expect(rows).toHaveCount(2);
+  await expect(shortcuts.locator('[href="#libraries/three"]')).toHaveCount(0);
   await button("Aktionen für Fachbücher").click();
-  await action("Bibliothek aktualisieren").click();
-  await expect(page.locator("body")).toHaveAttribute("data-scan", "two/refresh");
+  await rescan.click();
+  await expect(page.locator("body")).toHaveAttribute("data-scan", "two/rescan");
   await expect(link("Fachbücher")).toBeVisible();
   await page.evaluate(() => {
     location.hash = "libraries/three";

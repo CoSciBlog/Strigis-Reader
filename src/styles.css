@@ -241,31 +241,6 @@ header {
   border-radius: var(--large);
   box-shadow: var(--lift);
 }
-.scenery {
-  background:
-    linear-gradient(90deg, #101631e8, #191736a8 40%, transparent 75%),
-    url(../assets/design/lake.png) center 46% / cover;
-  color: var(--banner-ink);
-  padding: clamp(1.5rem, 3vw, 3rem);
-  min-height: clamp(15rem, 20vw, 21rem);
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: flex-start;
-  border-radius: var(--large);
-}
-.scenery h2 {
-  font-size: clamp(1.65rem, 2.9vw, 2.55rem);
-}
-.scenery p {
-  margin-top: 0.55rem;
-  font-size: 1.05rem;
-  max-width: min(26rem, 55%);
-  text-wrap: balance;
-}
-.scenery :is(h2, p) {
-  text-shadow: 0 1px 5px #0f112e99;
-}
 .action {
   display: inline-flex;
   justify-content: center;
@@ -277,25 +252,13 @@ header {
   font-weight: 600;
   border-radius: var(--radius);
 }
-.scenery .action {
-  margin-top: calc(1.5 * var(--gap));
-  background: #ffffff;
-  color: #151e3b;
-}
 .action:hover {
   filter: brightness(0.94);
-}
-.scenery .action:focus-visible {
-  outline-color: white;
-}
-.contrast .scenery {
-  background: #121531;
 }
 .shelves {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
   gap: calc(1.2 * var(--gap));
-  margin-top: calc(1.35 * var(--gap));
 }
 .shelves h2 {
   margin-bottom: var(--gap);
@@ -416,11 +379,6 @@ body:has(dialog[open]) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-@media (max-width: 63.99rem) {
-  .scenery p {
-    max-width: 62%;
-  }
-}
 @media (max-width: 41.99rem) {
   :root {
     --side: 0rem;
@@ -445,7 +403,7 @@ body:has(dialog[open]) {
   .bottom {
     container: tabs / inline-size;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: minmax(48px, 0.85fr) repeat(3, minmax(0, 1.15fr)) minmax(48px, 0.7fr);
     background: var(--nav);
     box-shadow: 0 -4px 18px #131c3709;
     border-top: 1px solid var(--line);
@@ -480,25 +438,9 @@ body:has(dialog[open]) {
   header {
     margin-bottom: 1.25rem;
   }
-  .scenery {
-    background-position:
-      0 0,
-      85% 50%;
-    background-image:
-      linear-gradient(35deg, #0b1536f5 20%, #141736af 51%, transparent 80%),
-      url(../assets/design/lake.png);
-    min-height: 16.5rem;
-    padding: 1.35rem;
-    justify-content: flex-end;
-  }
-  .scenery p {
-    max-width: 85%;
-    font-size: 1rem;
-  }
   .shelves {
     grid-template-columns: 1fr;
     gap: 1.5rem;
-    margin-top: 1.5rem;
   }
   .empty:not(.planned) {
     flex-direction: row;
@@ -550,12 +492,6 @@ body:has(dialog[open]) {
   }
 }
 
-.page-actions {
-  display: flex;
-  align-items: center;
-  gap: 1.35rem;
-  margin-inline-start: auto;
-}
 .content > header {
   flex-wrap: nowrap;
 }

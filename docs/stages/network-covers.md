@@ -18,4 +18,4 @@ Generated JPEGs fit within 240 × 360 pixels and count against the existing cove
 
 ## Limits
 
-Only EPUB and CBZ support embedded extraction before opening. Other formats require a companion image or a server preview. Missing sizes, unsupported archive layouts, oversized images, restricted partial reads or offline sources can leave a title card. Changing a companion image alone does not invalidate a cached preview. Clear generated covers to reload it. Live Nextcloud, FTP and SMB servers and physical Android devices were not tested.
+Only EPUB and CBZ support embedded extraction before opening. Other formats require a companion image or a server preview. Missing sizes, unsupported archive layouts, oversized images, restricted partial reads or offline sources can leave a title card. Startup checks do not detect changes to companion images alone. Use [Rescan](library-editor.md#manual-rescan) to reload cached online previews. Live Nextcloud, FTP and SMB servers and physical Android devices were not tested.

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Home opens directly on the shelves. Recently opened and Recently added show cover thumbnails, including online previews when available. The banner, Quick jump button and Ctrl+K shortcut have been removed.
+- Libraries and Collections now share an overview, editing controls and an icon-only back arrow. Use a collection’s three-dot menu to edit it, add books or delete it. Both sections are directly accessible from the phone navigation bar.
+- Show the first matching book’s cover on library folders in all four layouts, including on-demand previews of online books.
+- Choose **Rescan** in a library’s three-dot menu to find new files, rebuild embedded covers and refresh cached previews of online books. The scan preserves custom covers and reports how many covers it reloaded.
+- Expand Libraries in the sidebar or phone menu to open a library directly and see its book count. The Libraries heading still opens management.
+
 ## 0.1.0-beta.16 (private prerelease)
 
 - Default to title order when opening a shelf. Folders stay above books, with numbered names in natural order. Newest first, author and series remain available.

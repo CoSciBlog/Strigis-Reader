@@ -21,3 +21,31 @@ Native tests use temporary storage. The folder test checks label privacy, cancel
 ## Limits
 
 Network folder selection can contact the provider to list its contents before creation. Android SMB opens the system picker on confirmation. Verify the platform pickers, permissions and a real server on a physical Android device before distribution. No database migration or new dependency is required.
+
+## Sidebar shortcuts
+
+2026-12-23 · Unreleased follow-up to beta.16
+
+Select **Libraries** to open management or use the arrow to show library names and book counts. Selecting a name opens its shelf and closes the phone drawer. The active library is highlighted. The icon rail keeps a link to management. Expand the sidebar or open **More** on a phone to access individual shortcuts.
+
+The library list follows the same directory data as the overview. Creating, renaming or removing a library updates its shortcut. Expanding a group requests summaries only. No library content or cover needs to be downloaded to display the list.
+
+The [desktop overview](../screenshots/library-shortcuts-desktop.png) and [phone drawer](../screenshots/library-shortcuts-phone.png) show the German interface with synthetic libraries. Browser checks cover keyboard expansion, independent groups, current-page highlighting, opening a shelf and returning to management.
+
+## Manual rescan
+
+2026-12-23 · Unreleased follow-up to beta.16
+
+Open a library’s three-dot menu and select **Rescan**. The scan checks that library’s saved sources for new files and reports successful cover reloads and cover errors separately. **Edit library** opens the settings and **Delete library** requires confirmation. Deletion removes the local catalog, reading data and collections for that library. Original files and imported copies remain on disk.
+
+[Desktop menu](../screenshots/library-rescan-desktop.png) · [Phone menu](../screenshots/library-rescan-phone.png)
+
+The manual pass reads verified local files, including managed and offline copies, to rebuild embedded artwork from EPUB, CBZ, FB2, MOBI and AZW3. It prefers the selected edition. Newly indexed files already supply their own artwork. Startup refresh stays incremental. User-selected covers are skipped.
+
+For online-only books, the scan reuses the directory listing to reload cached previews. For PDF and plain text, the scan also refreshes cached network previews when a copy of the book is available offline. Missing previews are still requested on demand. A failed replacement leaves the last good image for an unchanged book intact. Reading large local files and requesting previews can take time. Cancellation takes effect between operations and during local file verification. A pending network request may need to finish first.
+
+### Rescan verification
+
+Formatting, lint, type checking, Clippy, the frontend build and the Windows x64 test build passed. Vite reported the existing stream compatibility and chunk size warnings. The Windows linker reported import library creation.
+
+All 77 native tests, 39 unit tests and 152 browser scenarios passed. A temporary local folder and a simulated SMB share covered new files, restored and replaced covers, protected custom images, corrupt replacements and network cache behavior. Desktop and phone browser tests used synthetic libraries to verify menu navigation, the selected library, scan results, editing and confirmed deletion. No live server or physical Android device was used for this check.

@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import pkg from "../package.json" with { type: "json" };
+import type { Action } from "../src/catalog";
 
 async function capture(page: Page, name: string) {
   await page.evaluate(() => document.fonts.ready);
@@ -18,7 +19,9 @@ async function category(page: Page, name: string) {
   if (await back.isVisible()) await back.click();
   await page.getByRole("link", { name, exact: true }).click();
 }
-test("home, personalize, switch languages and restore preferences offline", async ({ page }) => {
+test("home, appearance settings, switch languages and restore preferences offline", async ({
+  page,
+}) => {
   const errors: string[] = [];
   page.on("pageerror", (err) => errors.push(err.message));
   page.on("console", (message) => {
@@ -32,8 +35,13 @@ test("home, personalize, switch languages and restore preferences offline", asyn
   await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
   await expect(page.getByText("No books opened yet")).toBeVisible();
   await expect(page.locator(".resume-fab")).toHaveCount(0);
+  await expect(page.locator(".scenery")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Quick jump" })).toHaveCount(0);
+  await page.keyboard.press("Control+k");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await capture(page, "home");
-  await page.getByRole("link", { name: "Personalize" }).click();
+  await page.getByRole("link", { name: "Settings", exact: true }).click();
+  await category(page, "Appearance");
   await expect(page.getByRole("radio", { name: "System" })).toBeChecked();
   await capture(page, "appearance");
   await page.emulateMedia({ colorScheme: "dark" });
@@ -73,6 +81,86 @@ test("home, personalize, switch languages and restore preferences offline", asyn
   await expect(root).toHaveAttribute("lang", "en");
   await expect(root).toHaveCSS("font-size", "16px");
   expect(errors).toEqual([]);
+});
+
+test("home links show local and network covers, keep progress and tolerate unavailable artwork", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "language", { value: "de-DE" });
+    const cover = (label: string, color: string, width: number) => {
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = width * 1.5;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw Error("Canvas unavailable");
+      ctx.fillStyle = color;
+      ctx.fillRect(0, 0, width, canvas.height);
+      ctx.fillStyle = "#ffdda5";
+      ctx.beginPath();
+      ctx.arc(width / 2, width * 0.71, width * 0.25, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#182640";
+      for (let i = 0; i < 5; i++) ctx.fillRect(0, width * (0.78 + i * 0.065), width, width * 0.04);
+      ctx.fillStyle = "white";
+      ctx.textAlign = "center";
+      ctx.font = `bold ${width * 0.16}px Georgia`;
+      ctx.fillText(label, width / 2, width * 0.29);
+      return canvas.toDataURL();
+    };
+    const local = { id: "a", library: "l1", title: "Nordlicht", cover: "custom", remoteFile: null };
+    const online = {
+      id: "b",
+      library: "l2",
+      title: "Die Insel am Ende des Sommers",
+      cover: null,
+      remoteFile: "file-b",
+    };
+    Object.assign(window, {
+      isTauri: true,
+      __TAURI_INTERNALS__: {
+        async invoke(cmd: string, { request: r }: { request: Action }) {
+          if (cmd !== "library") return null;
+          switch (r.op) {
+            case "list":
+              return [];
+            case "home":
+              return {
+                sessions: 8,
+                favorites: [local],
+                opened: [
+                  { ...local, progress: 0.28 },
+                  { ...online, progress: 0.64 },
+                ],
+                added: [online, local, { ...local, id: "c", title: "Waldwege", cover: "missing" }],
+              };
+            case "image":
+              return r.id === "custom" ? cover("Nordlicht", "#356368", 160) : null;
+            case "networkCover":
+              if (r.book !== "b" || r.file !== "file-b") throw Error("wrong preview");
+              return cover("Die Insel", "#824661", 200);
+            default:
+              return null;
+          }
+        },
+      },
+    });
+  });
+  await page.goto("/");
+  for (const name of ["Zuletzt geöffnet", "Zuletzt hinzugefügt"]) {
+    const shelf = page.locator(".shelves section").filter({ hasText: name });
+    const local = shelf.getByRole("link", { name: /Nordlicht/ });
+    const online = shelf.getByRole("link", { name: /Die Insel/ });
+    await expect(local.locator("img")).toHaveJSProperty("naturalWidth", 160);
+    await expect(online.locator("img")).toHaveJSProperty("naturalWidth", 200);
+    await expect(online).toHaveAttribute("href", "#libraries/l2/b/read");
+  }
+  await expect(page.locator(".shelves progress").first()).toHaveJSProperty("value", 0.28);
+  await expect(page.getByRole("link", { name: "Waldwege" }).locator("svg")).toBeVisible();
+  await capture(page, "covers");
+  await page.getByRole("link", { name: /Zuletzt hinzugefügt/ }).click();
+  await expect(page).toHaveURL(/#libraries$/);
+  await expect(page.getByRole("button", { name: "Schnellzugriff" })).toHaveCount(0);
 });
 
 test("navigation, preview boundaries, diagnostics and back", async ({ page }) => {
@@ -196,33 +284,4 @@ test("all settings sections can be reached and deferred controls are labeled", a
       await expect(page.getByText("Available in the installed app.")).toBeVisible();
     }
   }
-});
-
-test("quick jump supports keyboard navigation, recovery and direct settings links", async ({
-  page,
-}) => {
-  await page.goto("/");
-  await page.getByRole("link", { name: "Browse libraries" }).click();
-  await expect(page).toHaveURL(/#libraries$/);
-  const trigger = page.getByRole("button", { name: "Quick jump" });
-  await trigger.click();
-  const dialog = page.getByRole("dialog", { name: "Quick jump" });
-  const input = dialog.getByRole("combobox");
-  await expect(input).toBeFocused();
-  await input.press("ArrowDown");
-  await expect(dialog.getByRole("option", { selected: true })).toContainText("Libraries");
-  await input.fill("no-result-here");
-  await expect(dialog.getByRole("status")).toHaveText("No matching destinations.");
-  await input.press("Escape");
-  await expect(trigger).toBeFocused();
-  await page.keyboard.press("Control+k");
-  await expect(input).toHaveValue("");
-  await input.fill("appearance");
-  await expect(dialog.getByRole("option", { selected: true })).toBeVisible();
-  await expect(dialog.getByRole("option", { selected: true })).toContainText("Appearance");
-  await capture(page, "jump");
-  await input.press("Enter");
-  await expect(page).toHaveURL(/#settings\/appearance$/);
-  await expect(dialog).not.toBeVisible();
-  await expect(page.getByRole("radio", { name: "System" })).toBeChecked();
 });
