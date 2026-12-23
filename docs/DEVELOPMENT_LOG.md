@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-23 · Reader widget zones
+
+Replaced separate visibility, position and alignment menus with six zone checklists. Migrated existing placements and preserved individual styles. See the [widget zone report](stages/widget-zones.md).
+
 ## 2026-12-23 · Reader header and footer
 
 Added an opt-in preference shared by all books. The reader starts with both bars hidden and uses the existing center zone to toggle them. The saved center action and independent upper and lower widgets are preserved. See the [reader verification report](stages/reader-bars.md).

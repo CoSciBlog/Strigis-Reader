@@ -630,6 +630,94 @@ test("hide both reader bars on open and toggle them from the center zone", async
   await expect(footer).toBeVisible();
 });
 
+test("German global widget settings allow independent choices in each zone", async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, "language", { value: "de-DE" }));
+  await page.goto("/#settings/reader");
+  await readingTab(page, "Widgets").click();
+  await button(page, "Unten rechts").click();
+  const battery = page.getByRole("checkbox", { name: "Akku", exact: true });
+  await battery.check();
+  await page.getByLabel("Restzeit im Buch", { exact: true }).check();
+  await capture(page, "widgets-de");
+  await button(page, "Oben links").click();
+  await expect(battery).not.toBeChecked();
+  await button(page, "Unten rechts").click();
+  await expect(battery).toBeChecked();
+  const panel = page.getByRole("tabpanel");
+  expect(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+});
+
+test("six widget zones have independent checklists and keep their positions across reload", async ({
+  page,
+}) => {
+  await launch(page, "EPUB");
+  await button(page, "Reading settings").click();
+  await readingTab(page, "Widgets").click();
+  const zones = page.getByRole("group", { name: "Widget zone" });
+  await expect(zones.getByRole("button")).toHaveCount(6);
+  const check = (name: string) => page.getByRole("checkbox", { name, exact: true });
+  await expect(check("Book title")).toBeChecked();
+  await expect(page.locator("[data-widget=page]")).toBeVisible();
+  await capture(page, "widget-settings");
+  await button(page, "Top center").click();
+  await check("Current time").check();
+  await button(page, "Top right").click();
+  await check("Total pages").check();
+  await button(page, "Bottom left").click();
+  await check("Chapter time left").check();
+  await button(page, "Bottom right").click();
+  await check("Book time left").check();
+  await check("Current time").check();
+  await button(page, "Bottom center").click();
+  await expect(check("Current time")).not.toBeChecked();
+  await expect(check("Book progress")).toBeChecked();
+  await expect(check("Current page")).toBeChecked();
+  await button(page, "Close").click();
+  const widget = (zone: string, value: string) =>
+    page.locator(`[data-zone="${zone}"] [data-widget="${value}"]`);
+  await expect(widget("topLeft", "title")).toBeVisible();
+  await expect(widget("topCenter", "clock")).toBeVisible();
+  await expect(widget("topRight", "pages")).toHaveText(/^\d+$/);
+  await expect(widget("bottomLeft", "chapterTime")).toContainText("≈");
+  await expect(widget("bottomCenter", "pages")).toHaveText(/^\/ \d+$/);
+  await expect(widget("bottomRight", "bookTime")).toContainText("≈");
+  await expect(widget("bottomRight", "clock")).toBeVisible();
+  await capture(page, "widget-zones");
+  for (const row of ["top", "bottom"]) {
+    const boxes = await page
+      .locator(`[data-widget-row="${row}"] > div`)
+      .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().x + el.clientWidth / 2));
+    if (boxes[1] === undefined) throw Error("Missing center zone");
+    expect(boxes[0]).toBeLessThan(boxes[1]);
+    expect(boxes[1]).toBeCloseTo((page.viewportSize()?.width ?? 0) / 2, -1);
+    expect(boxes[2]).toBeGreaterThan(boxes[1]);
+  }
+  await button(page, "Back to book details").click();
+  await page.reload();
+  await button(page, "Read EPUB").click();
+  await expect(widget("bottomRight", "clock")).toBeVisible();
+  await button(page, "Reading settings").click();
+  await readingTab(page, "Widgets").click();
+  await button(page, "Top center").click();
+  await check("Current time").uncheck();
+  await page.getByText("Widget appearance", { exact: true }).click();
+  await page.getByRole("combobox", { name: "Widget", exact: true }).selectOption("clock");
+  await check("Keep visible when bars are hidden").check();
+  await button(page, "Reset appearance").click();
+  await expect(check("Keep visible when bars are hidden")).toBeChecked();
+  await button(page, "Close").click();
+  await expect(widget("topCenter", "clock")).toHaveCount(0);
+  await expect(widget("bottomRight", "clock")).toBeVisible();
+  await button(page, "Reading settings").click();
+  await readingTab(page, "Controls").click();
+  await page.getByLabel("Hide header and footer when reading").check();
+  await button(page, "Close").click();
+  await expect(page.locator(".widget-row.overlay [data-widget=clock]")).toBeVisible();
+  await expect(page.locator(".widget-row.overlay [data-widget=bookTime]")).toHaveCount(0);
+  await tapReadingArea(page);
+  await expect(page.locator(".reader-footer")).toBeVisible();
+  await expect(widget("bottomRight", "clock")).toHaveCount(1);
+});
 test("custom profile, widget placement, focus mode and native fullscreen lifecycle", async ({
   page,
 }) => {
@@ -648,11 +736,11 @@ test("custom profile, widget placement, focus mode and native fullscreen lifecyc
   await readingTab(page, "Colors").click();
   await capture(page, "colors");
   await readingTab(page, "Widgets").click();
-  await page.getByRole("combobox", { name: "Widget", exact: true }).selectOption("clock");
-  await page.getByLabel("Visible", { exact: true }).check();
-  await page.getByRole("combobox", { name: "Position", exact: true }).selectOption("upper");
+  await button(page, "Top center").click();
+  await page.getByLabel("Current time", { exact: true }).check();
+  await page.getByLabel("Battery", { exact: true }).check();
   await button(page, "Close").click();
-  await expect(page.locator(".upper [data-widget=clock]")).toBeVisible();
+  await expect(page.locator("[data-zone=topCenter] [data-widget=clock]")).toBeVisible();
   await expect(page.locator("[data-widget=battery]")).toHaveCount(0);
   await page.keyboard.press("f");
   await expect(button(page, "Reading settings")).toBeHidden();
@@ -666,7 +754,7 @@ test("custom profile, widget placement, focus mode and native fullscreen lifecyc
   await page.reload();
   await button(page, "Read EPUB").click();
   await expect(page.locator(".reader-stage")).toHaveCSS("background-color", "rgb(245, 229, 196)");
-  await expect(page.locator(".upper [data-widget=clock]")).toBeVisible();
+  await expect(page.locator("[data-zone=topCenter] [data-widget=clock]")).toBeVisible();
 });
 test("RSVP retains the exact word across close and reopen", async ({ page }) => {
   await launch(page, "EPUB");

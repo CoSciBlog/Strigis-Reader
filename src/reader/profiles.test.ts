@@ -45,11 +45,40 @@ test("widgets and named profiles survive a round trip, rejecting invalid setting
   expect(documentV1(JSON.parse(JSON.stringify(data)))).toEqual(data);
   expect(data.widgets.clock).toMatchObject({
     opacity: 50,
-    place: "upper",
-    visible: true,
+    zones: ["topCenter"],
+    keepVisible: true,
     size: 14,
   });
   expect(data.saved[0]?.profile).toEqual(themes.sepia);
+});
+test("legacy widgets migrate by row and alignment and preserve visibility", () => {
+  const { widgets } = documentV1({
+    widgets: {
+      title: { visible: false },
+      page: { place: "header", align: "end" },
+      chapter: { place: "footer", align: "start" },
+      battery: { visible: true, place: "lower", align: "end" },
+    },
+  });
+  expect(widgets.title.zones).toEqual([]);
+  expect(widgets.page.zones).toEqual(["topRight"]);
+  expect(widgets.chapter.zones).toEqual(["bottomLeft"]);
+  expect(widgets.battery).toMatchObject({ zones: ["bottomRight"], keepVisible: true });
+  expect(widgets.progress.zones).toEqual(["bottomCenter"]);
+});
+test("widget zones accept multiple positions, reject duplicates and persist empty choices", () => {
+  const { widgets } = documentV1({
+    widgets: {
+      title: { zones: [] },
+      clock: {
+        zones: ["bottomRight", "invalid", "topCenter", "topCenter", 1],
+        keepVisible: "false",
+      },
+    },
+  });
+  expect(widgets.title.zones).toEqual([]);
+  expect(widgets.clock).toMatchObject({ zones: ["topCenter", "bottomRight"], keepVisible: false });
+  expect(documentV1(JSON.parse(JSON.stringify({ widgets }))).widgets).toEqual(widgets);
 });
 test("hiding the reader bars temporarily takes over only the center tap", () => {
   for (const hideBars of [undefined, "false", 1]) {

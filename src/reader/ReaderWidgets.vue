@@ -1,24 +1,52 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
-import { aligns, useReading, type WidgetName, widgetNames } from "./profiles";
+import { useReading, type WidgetName, widgetNames, widgetRows } from "./profiles";
 
-const props = defineProps<{ place: string; values: Partial<Record<WidgetName, string>> }>();
+const props = defineProps<{
+  row: keyof typeof widgetRows;
+  overlay?: boolean;
+  values: Partial<Record<WidgetName, string>>;
+}>();
 const prefs = useReading();
 const { t } = useI18n();
-const widgets = computed(() =>
-  widgetNames
-    .map((id) => ({ id, ...prefs.data.widgets[id], value: props.values[id] }))
-    .filter((w) => w.visible && w.place === props.place && w.value),
+const columns = computed(() =>
+  widgetRows[props.row].map((zone) => {
+    const ids = widgetNames.filter((id) => {
+      const widget = prefs.data.widgets[id];
+      return (
+        props.values[id] && widget.zones.includes(zone) && (!props.overlay || widget.keepVisible)
+      );
+    });
+    return {
+      zone,
+      widgets: ids.map((id) => {
+        const widget = prefs.data.widgets[id];
+        const together = id === "pages" && !widget.label && ids.includes("page");
+        return { id, ...widget, value: together ? `/ ${props.values[id]}` : props.values[id] };
+      }),
+    };
+  }),
+);
+const occupied = computed(() => columns.value.filter((column) => column.widgets.length));
+const wide = computed(() =>
+  occupied.value.some(({ zone }) => zone !== (props.row === "top" ? "topLeft" : "bottomCenter")),
 );
 </script>
 <template>
-  <div v-if="widgets.length" class="widget-row" :class="place">
-    <div v-for="align in aligns" :key="align" :class="align">
+  <div
+    v-if="occupied.length"
+    class="widget-row"
+    dir="ltr"
+    :data-widget-row="row"
+    :class="{ overlay, wide, single: occupied.length === 1 }"
+  >
+    <div v-for="column in columns" :key="column.zone" :data-zone="column.zone">
       <span
-        v-for="w in widgets.filter((v) => v.align === align)"
+        v-for="w in column.widgets"
         :key="w.id"
         :data-widget="w.id"
+        dir="auto"
         :style="{ fontSize: `${w.size}px`, opacity: w.opacity / 100, color: w.color || undefined }"
         :title="t(`widget.${w.id}`)"
       >

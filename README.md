@@ -124,6 +124,8 @@ These screenshots show the running Windows beta.2 portable build. The [Android h
 
 Open **Settings → Reader** to set defaults for all books or one format. Inside a book, open **Reading settings** to override individual values, import a private font or save a named profile. Changes apply immediately. Controls and widgets are shared. Use **Reading tools** (the three dots) for fullscreen and distraction-free reading. Double-tap toggles the controls by default.
 
+Open **Reading settings → Widgets** to choose a zone at the top or bottom of the page. Select left, center or right, then check the values to show there. Each zone accepts multiple widgets. For example, put the time at the top right, page numbers at the bottom center and remaining reading time at the bottom right. Under **Widget appearance** you can change the style of a value and keep it visible while the bars are hidden.
+
 To start each book with more room for the page, enable **Hide header and footer when reading** under **Settings → Controls and gestures → Touch and taps** or **Reading settings → Controls**. Tap or click the center zone to show both bars, then tap it again to hide them. The edge zones keep their usual actions. Turning the option off restores your previous center tap action.
 
 For reflowable text choose **Text-to-speech** to use an installed offline voice or **Speed reading** for timed word groups. The gear opens playback options. Stopping either mode returns to the passage in the book. See [the reading guide](docs/stages/05-reading-profiles.md) for shortcuts and platform differences.

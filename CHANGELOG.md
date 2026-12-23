@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Choose any of six positions in **Reading settings → Widgets** and check the values to show there. A value can appear in more than one zone. Existing placements and styles carry over.
+
 - Open books with the header and footer hidden using **Hide header and footer when reading** in **Controls and gestures**. Click or tap the center zone to toggle both bars. Disabling the option restores the previous center action.
 
 ## 0.1.0-beta.26 (private prerelease)

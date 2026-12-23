@@ -115,12 +115,16 @@ export const widgetNames = [
   "speed",
 ] as const;
 export type WidgetName = (typeof widgetNames)[number];
-export const places = ["header", "footer", "upper", "lower"];
-export const aligns = ["start", "center", "end"];
+export const widgetRows = {
+  top: ["topLeft", "topCenter", "topRight"],
+  bottom: ["bottomLeft", "bottomCenter", "bottomRight"],
+} as const;
+export const widgetZones = [...widgetRows.top, ...widgetRows.bottom];
+export type WidgetZone = (typeof widgetZones)[number];
+
 export interface Widget {
-  visible: boolean;
-  place: string;
-  align: string;
+  zones: WidgetZone[];
+  keepVisible: boolean;
   label: boolean;
   size: number;
   color: string;
@@ -128,9 +132,13 @@ export interface Widget {
 }
 export function widgetDefault(id: WidgetName): Widget {
   return {
-    visible: ["title", "chapter", "page", "pages", "progress", "position"].includes(id),
-    place: id === "title" ? "header" : "footer",
-    align: id === "title" ? "start" : "center",
+    zones:
+      id === "title"
+        ? ["topLeft"]
+        : ["chapter", "page", "pages", "progress", "position"].includes(id)
+          ? ["bottomCenter"]
+          : [],
+    keepVisible: false,
     label: false,
     size: id === "title" ? 16 : 14,
     color: "",
@@ -267,10 +275,21 @@ export function documentV1(raw?: unknown): DocumentV1 {
   for (const id of widgetNames) {
     const w = object(object(input.widgets)[id]),
       v = widgetDefault(id);
-    if (typeof w.visible === "boolean") v.visible = w.visible;
+    const zones = w.zones;
+    if (Array.isArray(zones)) {
+      v.zones = widgetZones.filter((zone) => zones.includes(zone));
+      v.keepVisible = w.keepVisible === true;
+    } else {
+      // Earlier profiles stored one toolbar or overlay placement per widget.
+      const place = w.place ?? (id === "title" ? "header" : "footer");
+      const align = w.align ?? (id === "title" ? "start" : "center");
+      const row = place === "header" || place === "upper" ? widgetRows.top : widgetRows.bottom;
+      const column = align === "start" ? 0 : align === "end" ? 2 : 1;
+      const visible = typeof w.visible === "boolean" ? w.visible : v.zones.length > 0;
+      v.zones = visible ? [row[column]] : [];
+      v.keepVisible = w.place === "upper" || w.place === "lower";
+    }
     if (typeof w.label === "boolean") v.label = w.label;
-    if (typeof w.place === "string" && places.includes(w.place)) v.place = w.place;
-    if (typeof w.align === "string" && aligns.includes(w.align)) v.align = w.align;
     if (valid(w.size, 10, 32)) v.size = w.size;
     if (valid(w.opacity, 10, 100)) v.opacity = w.opacity;
     if (color(w.color)) v.color = w.color;

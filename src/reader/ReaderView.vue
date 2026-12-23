@@ -364,14 +364,7 @@ const values = computed(() => {
   if (battery.value !== undefined) w.battery = percent(battery.value / 100);
   if (fixed.value || options.layout === "paged") {
     w.page = t("read.page", { n: fmt(fixed.value ? index.value + 1 : page.value) });
-    const current = prefs.data.widgets.page;
-    const count = prefs.data.widgets.pages;
-    const together =
-      current.visible &&
-      current.place === count.place &&
-      current.align === count.align &&
-      !count.label;
-    w.pages = `${together ? "/ " : ""}${fmt(fixed.value ? total.value : pages.value)}`;
+    w.pages = fmt(fixed.value ? total.value : pages.value);
   }
   if (!fixed.value) {
     w.local = percent(chapter.value);
@@ -808,7 +801,7 @@ onMounted(async () => {
       elapsed.value++;
       stamp.value = new Date();
       if (elapsed.value % 60 === 0) {
-        if (prefs.data.widgets.battery.visible) deviceUpdate();
+        if (prefs.data.widgets.battery.zones.length) deviceUpdate();
         if (cloud.accounts.some((account) => account.config.enabled)) {
           flush();
           void cloud.trigger("reading");
@@ -883,7 +876,7 @@ onUnmounted(() => {
         <button type="button" data-exit :aria-label="backLabel" @click="exit">
           <ArrowLeft />
         </button>
-        <Widgets place="header" :values="values" />
+        <Widgets row="top" :values="values" />
         <template v-if="adapter">
           <button
             type="button"
@@ -945,8 +938,10 @@ onUnmounted(() => {
             boxShadow: `inset 0 0 0 200vmax rgba(0,0,0,${profile.dim / 100})`,
           }"
         ></div>
-        <Widgets v-if="bars !== 'focus' && !mode" place="upper" :values="values" />
-        <Widgets v-if="bars !== 'focus' && !mode" place="lower" :values="values" />
+        <template v-if="bars === 'hidden' && !mode && adapter">
+          <Widgets row="top" overlay :values="values" />
+          <Widgets row="bottom" overlay :values="values" />
+        </template>
         <Player
           v-if="mode"
           :key="mode"
@@ -1066,7 +1061,7 @@ onUnmounted(() => {
       </div>
       <div class="reader-footer" v-if="adapter">
         <progress
-          v-if="prefs.data.widgets.progress.visible"
+          v-if="prefs.data.widgets.progress.zones.length"
           :value="fraction"
           max="1"
           :aria-label="t('read.progress')"
@@ -1084,7 +1079,7 @@ onUnmounted(() => {
           <button type="button" :aria-label="t('read.prev')" @click="step(-1)">
             <ChevronLeft />
           </button>
-          <div class="read-status" dir="ltr"><Widgets place="footer" :values="values" /></div>
+          <div class="read-status" dir="ltr"><Widgets row="bottom" :values="values" /></div>
           <button type="button" :aria-label="t('read.next')" @click="step(1)">
             <ChevronRight />
           </button>
