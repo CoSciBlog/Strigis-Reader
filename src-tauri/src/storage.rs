@@ -8,6 +8,12 @@ pub struct Entry {
     pub stamp: i64,
 }
 pub trait Storage: Sync {
+    fn cloud_list(&self, path: &str) -> io::Result<Vec<Entry>> {
+        self.list(path, true)
+    }
+    fn authorize(&self, _url: &str) -> io::Result<()> {
+        Err(io::ErrorKind::Unsupported.into())
+    }
     fn network(&self) -> String {
         #[cfg(windows)]
         return crate::sync::platform::connection_kind();
@@ -56,9 +62,12 @@ pub struct Native;
 #[cfg(windows)]
 impl Native {
     fn entry(path: &std::path::Path) -> io::Result<Entry> {
+        Self::inspect(path, false)
+    }
+    fn inspect(path: &std::path::Path, cloud: bool) -> io::Result<Entry> {
         let m = path.symlink_metadata()?;
         use std::os::windows::fs::MetadataExt;
-        if m.file_attributes() & 0x400 != 0 {
+        if m.file_attributes() & 0x400 != 0 && !(cloud && cloud_placeholder(path)?) {
             return Err(io::ErrorKind::InvalidInput.into());
         }
         Ok(Entry {
@@ -74,8 +83,39 @@ impl Native {
         })
     }
 }
+// Cloud Files placeholders use IO_REPARSE_TAG_CLOUD or CLOUD_1 through
+// CLOUD_F. Do not follow junctions and symlinks in a granted directory.
+#[cfg(windows)]
+fn cloud_placeholder(path: &std::path::Path) -> io::Result<bool> {
+    use windows::{
+        Win32::Storage::FileSystem::{FindClose, FindFirstFileW, WIN32_FIND_DATAW},
+        core::HSTRING,
+    };
+    let mut info = WIN32_FIND_DATAW::default();
+    unsafe {
+        let handle = FindFirstFileW(&HSTRING::from(path), &mut info)?;
+        FindClose(handle)?;
+    }
+    Ok(info.dwReserved0 & !0xf000 == 0x9000001a)
+}
 #[cfg(windows)]
 impl Storage for Native {
+    fn cloud_list(&self, path: &str) -> io::Result<Vec<Entry>> {
+        Self::inspect(path.as_ref(), true)?;
+        std::fs::read_dir(path)?
+            .filter_map(|child| {
+                let item = child.and_then(|child| Self::inspect(&child.path(), true));
+                match item {
+                    Err(e) if e.kind() == io::ErrorKind::InvalidInput => None,
+                    result => Some(result),
+                }
+            })
+            .take(crate::network::PAGE_LIMIT + 1)
+            .collect()
+    }
+    fn authorize(&self, url: &str) -> io::Result<()> {
+        crate::maintenance::launch_link(url).map_err(|_| io::ErrorKind::PermissionDenied.into())
+    }
     fn vault(&self, seal: bool, data: &str) -> crate::catalog::Result<String> {
         crate::sync::platform::protect(seal, data).map_err(crate::catalog::Failure)
     }
@@ -130,6 +170,10 @@ impl Native {
 }
 #[cfg(target_os = "android")]
 impl Storage for Native {
+    fn authorize(&self, url: &str) -> io::Result<()> {
+        self.invoke::<bool>("driveLogin", serde_json::json!({"url":url}))
+            .map(|_| ())
+    }
     fn network(&self) -> String {
         self.invoke("cloudNetwork", serde_json::json!({}))
             .unwrap_or_else(|_| "offline".into())

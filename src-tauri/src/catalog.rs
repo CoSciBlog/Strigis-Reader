@@ -40,6 +40,7 @@ pub struct Catalog {
     creation: Mutex<()>,
     // Only the native picker can supply a locator. The webview gets a single-use ticket.
     pending_folder: Mutex<Option<PickedFolder>>,
+    drive_login: network::cloud::Login,
     preview: Mutex<Option<subfolders::Preview>>,
 }
 impl Catalog {
@@ -56,6 +57,7 @@ impl Catalog {
             scanner: Mutex::default(),
             creation: Mutex::default(),
             pending_folder: Mutex::default(),
+            drive_login: Default::default(),
             preview: Mutex::default(),
         }
     }
@@ -207,6 +209,21 @@ pub enum Request {
     DisconnectNetwork {
         library: String,
         source: String,
+    },
+    DrivePick {
+        provider: network::Kind,
+    },
+    DriveLogin {
+        provider: network::Kind,
+        client: String,
+        secret: String,
+    },
+    DriveFinish {
+        ticket: String,
+        code: String,
+    },
+    DriveCancel {
+        ticket: String,
     },
     LocalAccess,
     Relink {
@@ -462,6 +479,19 @@ impl Catalog {
     pub fn handle(&self, storage: &dyn Storage, req: Request) -> Result<Value> {
         use Request::*;
         match req {
+            DrivePick { provider } => {
+                let _guard = self.creation_guard()?;
+                return network::cloud::pick(storage, provider);
+            }
+            DriveLogin {
+                provider,
+                client,
+                secret,
+            } => return self.drive_login.start(storage, provider, client, secret),
+            DriveFinish { ticket, code } => {
+                return self.drive_login.finish(storage, &ticket, &code);
+            }
+            DriveCancel { ticket } => return self.drive_login.cancel(&ticket),
             PickFolder => {
                 let _guard = self.creation_guard()?;
                 let Some(uri) = storage.pick("folder")?.into_iter().next() else {

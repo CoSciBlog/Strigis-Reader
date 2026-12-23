@@ -19,7 +19,8 @@ export interface Library extends Named {
   catalogs?: Named[];
   systemSmb?: boolean;
 }
-export type NetworkProvider = "nextcloud" | "webdav" | "ftp" | "smb";
+export type DriveProvider = "onedrive" | "googledrive" | "dropbox";
+export type NetworkProvider = "nextcloud" | "webdav" | "ftp" | "smb" | DriveProvider;
 export interface NetworkSource extends Named {
   provider: NetworkProvider;
 }
@@ -167,6 +168,10 @@ export type Action =
   | { op: "renameConnection"; id: string; name: string }
   | { op: "removeConnection"; id: string }
   | { op: "localAccess" }
+  | { op: "drivePick"; provider: DriveProvider }
+  | { op: "driveLogin"; provider: DriveProvider; client: string; secret: string }
+  | { op: "driveFinish"; ticket: string; code: string }
+  | { op: "driveCancel"; ticket: string }
   | { op: "browseNetwork"; config: NetworkInput }
   | { op: "connectNetwork"; library: string; name: string; config: NetworkInput }
   | { op: "disconnectNetwork"; library: string; source: string }

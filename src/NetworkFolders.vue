@@ -6,6 +6,7 @@ import {
   type Action,
   type CloudConnection,
   catalog,
+  type DriveProvider,
   type Library,
   listConnections,
   type NetworkConfig,
@@ -15,6 +16,7 @@ import {
   type Progress,
 } from "./catalog";
 
+import DriveLogin from "./DriveLogin.vue";
 import { davAddress } from "./davAddress";
 
 const props = defineProps<{
@@ -35,7 +37,15 @@ const emit = defineEmits<{
 const { t, te, locale } = useI18n();
 const labelId = useId();
 const dialog = ref<HTMLDialogElement>();
-const providers: NetworkProvider[] = ["nextcloud", "webdav", "ftp", "smb"];
+const providers: NetworkProvider[] = [
+  "nextcloud",
+  "webdav",
+  "ftp",
+  "smb",
+  "onedrive",
+  "googledrive",
+  "dropbox",
+];
 const defaults = (provider: NetworkProvider): NetworkConfig => ({
   provider,
   server: "",
@@ -45,6 +55,16 @@ const defaults = (provider: NetworkProvider): NetworkConfig => ({
   allowPlainFtp: false,
 });
 const form = reactive(defaults("nextcloud"));
+const drive = computed<DriveProvider | undefined>(() => {
+  const p = form.provider;
+  if (!connection.value && (p === "onedrive" || p === "googledrive" || p === "dropbox")) return p;
+  return undefined;
+});
+function grantDrive(config?: NetworkConfig) {
+  if (!drive.value || (config && config.provider !== drive.value)) return;
+  Object.assign(form, config ?? defaults(drive.value));
+  clear();
+}
 const name = ref("");
 const split = ref(false);
 const choices = ref<CloudConnection[]>([]);
@@ -123,7 +143,7 @@ watch(
   },
 );
 watch(serverAddress, () => {
-  form.password = "";
+  if (!drive.value) form.password = "";
   clear();
 });
 watch(() => [form.path, form.user, form.password, form.allowPlainFtp], clear);
@@ -312,10 +332,20 @@ async function remove(source: string) {
                   </option>
                 </select>
               </label>
-              <p class="network-hint">
+              <DriveLogin
+                v-if="drive"
+                :key="drive"
+                :provider="drive"
+                :android="!!systemSmb"
+                :connected="!!form.password"
+                @connected="grantDrive"
+                @error="failure"
+                @clear="clear"
+              />
+              <p v-else class="network-hint">
                 {{ t(system ? "net.androidSmb" : `net.hints.${form.provider}`) }}
               </p>
-              <template v-if="!system">
+              <template v-if="!system && !drive">
                 <label
                   >{{ t("net.server")
                   }}<input
@@ -358,7 +388,7 @@ async function remove(source: string) {
             </template>
             <button
               type="button"
-              v-if="systemSmb && !system"
+              v-if="systemSmb && !system && !drive && !selected"
               class="chip"
               :disabled="access"
               @click="grant"
@@ -366,7 +396,7 @@ async function remove(source: string) {
               {{ t(access ? "net.granted" : "net.grant") }}
             </button>
           </div>
-          <template v-if="!system">
+          <template v-if="!system && (!drive || form.password)">
             <label
               >{{ t("net.path")
               }}<input
@@ -414,7 +444,7 @@ async function remove(source: string) {
             </section>
           </template>
           <button
-            v-if="cloudMode && !listing && !system"
+            v-if="cloudMode && !listing && !system && (!drive || form.password)"
             type="button"
             class="chip"
             :disabled="!ready"

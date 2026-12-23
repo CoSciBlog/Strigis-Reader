@@ -185,7 +185,38 @@ test.beforeEach(async ({ page }) => {
               return cancelTransfer ? { ...pending, busy: true } : { busy: false };
             case "localAccess":
               return true;
+            case "driveLogin":
+              return { ticket: r.provider, userCode: r.provider === "onedrive" ? "TEST-CODE" : "" };
+            case "driveCancel":
+              document.body.dataset.aborted = r.ticket;
+              return;
+            case "driveFinish":
+              if (r.ticket === "onedrive") return null;
+              if (r.ticket === "dropbox" && r.code !== "sample") throw "networkAuth";
+              return {
+                provider: r.ticket,
+                server: "drive-v1",
+                password: "sealed-test",
+                user: "test",
+                path: "",
+                allowPlainFtp: false,
+              };
+            case "drivePick":
+              return {
+                provider: r.provider,
+                server: "drive-v1",
+                password: "sealed-test",
+                user: "test",
+                path: "",
+                allowPlainFtp: false,
+              };
             case "browseNetwork": {
+              if (
+                "provider" in r.config &&
+                ["onedrive", "googledrive", "dropbox"].includes(r.config.provider) &&
+                r.config.password !== "sealed-test"
+              )
+                throw "networkAuth";
               if ("connection" in r.config) throw Error("manual");
               if (r.config.server.endsWith("bad")) throw "networkAuth";
               return {
@@ -511,4 +542,63 @@ test("pin a source, pause the queue and resume in the manager", async ({ page })
   await panel.getByRole("button", { name: "Stop keeping offline" }).click();
   await expect(panel).not.toContainText("North");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("cloud storage grant browses subfolders and connects the correct provider", async ({
+  page,
+}) => {
+  for (const [provider, label] of [
+    ["onedrive", "OneDrive"],
+    ["googledrive", "Google Drive"],
+    ["dropbox", "Dropbox"],
+  ] as const) {
+    await page.goto(`/?android&${provider}#libraries`);
+    await menu(page);
+    await page.getByRole("menuitem", { name: /Network folders/ }).click();
+    const sheet = page.getByRole("dialog");
+    await sheet.getByRole("combobox", { name: "Provider", exact: true }).selectOption(provider);
+    await expect(sheet.getByLabel("Server address")).toHaveCount(0);
+    if (provider === "googledrive")
+      await expect(sheet.getByText(/Connect directly/)).toHaveCount(0);
+    await sheet.getByRole("button", { name: `Choose a ${label} folder` }).click();
+    await sheet.getByRole("button", { name: "Browse folders" }).click();
+    await sheet.getByRole("button", { name: "Nord" }).click();
+    await sheet.getByRole("button", { name: "Add folder" }).click();
+    await expect(sheet).not.toBeVisible();
+    await menu(page);
+    await page.getByRole("menuitem", { name: /Network folders/ }).click();
+    await expect(sheet.getByText(`${label} · Nord`, { exact: true })).toBeVisible();
+    await expect(sheet).not.toContainText("sealed-test");
+    await expect(sheet.getByText(label, { exact: true })).toBeVisible();
+  }
+});
+test("switching drives cancels pending sign-in and only an authorized account can browse", async ({
+  page,
+}) => {
+  await page.goto("/#libraries");
+  await menu(page);
+  await page.getByRole("menuitem", { name: /Network folders/ }).click();
+  const sheet = page.getByRole("dialog");
+  const provider = sheet.getByRole("combobox", { name: "Provider", exact: true });
+  await provider.selectOption("onedrive");
+  await sheet.getByText(/Connect directly/).click();
+  await sheet.getByLabel("OAuth client ID").fill("example");
+  await sheet.getByRole("button", { name: "Sign in with OneDrive" }).click();
+  await expect(sheet.getByText("TEST-CODE")).toBeVisible();
+  await provider.selectOption("googledrive");
+  await expect(page.locator("body")).toHaveAttribute("data-aborted", "onedrive");
+  await sheet.getByText(/Connect directly/).click();
+  await expect(sheet.getByLabel("Desktop OAuth client secret")).toBeVisible();
+  await provider.selectOption("dropbox");
+  await sheet.getByText(/Connect directly/).click();
+  await sheet.getByLabel("Dropbox app key").fill("fixture");
+  await expect(sheet.getByRole("button", { name: "Browse folders" })).toBeDisabled();
+  await sheet.getByRole("button", { name: "Sign in with Dropbox" }).click();
+  await sheet.getByLabel("Authorization code from Dropbox").fill("sample");
+  await sheet.getByRole("button", { name: "Finish sign-in" }).click();
+  await expect(sheet.getByText("Access to Dropbox selected")).toBeVisible();
+  await expect(sheet.getByRole("button", { name: "Browse folders" })).toBeEnabled();
+  await sheet.getByRole("button", { name: "Change access" }).click();
+  await expect(sheet.getByRole("button", { name: "Browse folders" })).toBeDisabled();
+  expect(await sheet.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBeTruthy();
 });

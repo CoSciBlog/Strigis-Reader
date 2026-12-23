@@ -5,8 +5,23 @@ use super::*;
 pub(super) struct Share<'a> {
     storage: &'a dyn Storage,
     root: String,
+    cloud: bool,
 }
 impl<'a> Share<'a> {
+    pub(super) fn cloud(storage: &'a dyn Storage, root: String) -> Self {
+        Self {
+            storage,
+            root,
+            cloud: true,
+        }
+    }
+    fn error(&self) -> Failure {
+        if self.cloud {
+            Failure("driveFolder")
+        } else {
+            Failure("networkSmb")
+        }
+    }
     pub(super) fn new(storage: &'a dyn Storage, config: &Config) -> Result<Self> {
         #[cfg(windows)]
         let root = unc(&config.server, &config.path)?;
@@ -33,7 +48,11 @@ impl<'a> Share<'a> {
             }
             root
         };
-        Ok(Self { storage, root })
+        Ok(Self {
+            storage,
+            root,
+            cloud: false,
+        })
     }
 }
 
@@ -75,25 +94,25 @@ impl Folder for Share<'_> {
         self.root.clone()
     }
     fn list(&mut self, location: &str) -> Result<Vec<Entry>> {
-        self.storage
-            .list(location, true)
-            .map_err(|_| Failure("networkSmb"))
+        let items = if self.cloud {
+            self.storage.cloud_list(location)
+        } else {
+            self.storage.list(location, true)
+        }
+        .map_err(|_| self.error())?;
+        if items.len() > PAGE_LIMIT {
+            return Err(LIMIT);
+        }
+        Ok(items)
     }
     fn range(&mut self, item: &Entry, offset: u64, buf: &mut [u8]) -> Result<()> {
         use std::io::{Seek, SeekFrom};
-        let mut file = self
-            .storage
-            .open(&item.locator)
-            .map_err(|_| Failure("networkSmb"))?;
+        let mut file = self.storage.open(&item.locator).map_err(|_| self.error())?;
         file.seek(SeekFrom::Start(offset))?;
         file.read_exact(buf)?;
         Ok(())
     }
     fn fetch(&mut self, location: &str, transfer: &mut Transfer<'_>) -> Result<()> {
-        transfer.receive(
-            self.storage
-                .open(location)
-                .map_err(|_| Failure("networkSmb"))?,
-        )
+        transfer.receive(self.storage.open(location).map_err(|_| self.error())?)
     }
 }

@@ -1,4 +1,25 @@
 {
+  "drive": {
+    "ready": "Access to {name} selected",
+    "change": "Change access",
+    "device": "Enter this code on the Microsoft sign-in page. Only use the code shown here.",
+    "microsoft": "Open Microsoft sign-in",
+    "code": "Authorization code from Dropbox",
+    "complete": "Finish sign-in",
+    "wait": "Waiting for authorization in the browser…",
+    "cancel": "Cancel sign-in",
+    "windows": "Select a folder from {name} in File Explorer. Install the provider’s desktop app and sign in first. Strigis reads files without changing the originals.",
+    "android": "Select a folder under {name} in the Android file picker. Your installed document provider must support folder access. Some apps only offer individual files.",
+    "pick": "Choose a {name} folder",
+    "direct": "Connect directly to {name} via API",
+    "client": "OAuth client ID",
+    "key": "Dropbox app key",
+    "secret": "Desktop OAuth client secret",
+    "login": "Sign in with {name}",
+    "onedrive": "Register a public client in Microsoft Entra with delegated Files.Read access. Enable public client flows. Sign-in uses a device code.",
+    "googledrive": "Enable the Drive API and create a Desktop OAuth client in Google Cloud. Sign in with an authorized account to grant read-only Drive access.",
+    "dropbox": "Create a scoped Dropbox app with files.metadata.read and files.content.read access. Choose Full Dropbox to access existing books. Paste the code from the browser here."
+  },
   "transfer": {
     "title": "Download manager",
     "connection": "Network",
@@ -383,7 +404,7 @@
     "save": "Check and save",
     "pickSave": "Choose SMB folder and save",
     "empty": "No connections yet",
-    "providers": "Connect Nextcloud, WebDAV, FTP or an SMB share.",
+    "providers": "Connect OneDrive, Google Drive, Dropbox, Nextcloud, WebDAV, FTP or SMB.",
     "uses": "No linked folders | One linked folder | {count} linked folders",
     "test": "Check",
     "success": "“{name}” is reachable.",
@@ -496,7 +517,10 @@
       "nextcloud": "Nextcloud",
       "webdav": "WebDAV",
       "ftp": "FTP",
-      "smb": "SMB"
+      "smb": "SMB",
+      "onedrive": "OneDrive",
+      "googledrive": "Google Drive",
+      "dropbox": "Dropbox"
     },
     "samples": {
       "nextcloud": "https://cloud.example.org",
@@ -690,6 +714,9 @@
       "connectionMissing": "The saved connection is no longer available.",
       "connectionInUse": "Disconnect the linked network folders first.",
       "networkHttps": "Nextcloud and WebDAV require HTTPS. Check that your server is available over https://.",
+      "driveBrowser": "Unable to open the browser for sign-in.",
+      "driveFolder": "The cloud folder is unavailable. Check your account and folder access.",
+      "driveDuplicate": "More than one item has the same name. Use unique names in this cloud folder.",
       "networkConfig": "Check the server address, folder and credentials.",
       "wifiOnly": "This download requires Wi-Fi.",
       "freeSpace": "The download would use reserved disk space.",

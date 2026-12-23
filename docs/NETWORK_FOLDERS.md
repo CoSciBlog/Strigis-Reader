@@ -1,6 +1,10 @@
 # Network folders
 
-A library can combine local files, directories and several read-only network folders. Each network folder belongs to one library on this device. Connecting or refreshing lists supported filenames, sizes and available revision information. Strigis downloads the complete book when you open it or request an offline copy. There is no upload, periodic polling or remote delete. [Reading data synchronization](SYNC_PROTOCOL.md) has its own settings.
+A library can combine local files, directories and several read-only network folders. Each network folder belongs to one library on this device. Connecting or refreshing lists supported filenames, sizes and available revision information. Strigis downloads the complete book when you open it or request an offline copy. Optional foreground scans can refresh listings. Strigis never uploads or deletes remote books. [Reading data synchronization](SYNC_PROTOCOL.md) has its own settings.
+
+## OneDrive, Google Drive and Dropbox
+
+See [cloud drive setup](stages/cloud-drives.md) for the system picker, direct OAuth registration, granted permissions and platform differences. These providers are read-only library sources.
 
 ## Enter a Nextcloud or WebDAV address
 
@@ -29,6 +33,9 @@ To split a network folder into libraries, start from **New library** and leave t
 
 | Provider | Address and access |
 | --- | --- |
+| OneDrive | Use a system folder or a registered public client and Microsoft device code. |
+| Google Drive | Select a system folder. On Windows you can also use a Google Desktop OAuth client. |
+| Dropbox | Use a system folder or a scoped app key with browser authorization. |
 | Nextcloud | Enter the HTTPS installation root such as `https://cloud.example.org/nextcloud`, your user ID and an app password. Strigis adds the [Nextcloud Files DAV endpoint](https://docs.nextcloud.com/server/latest/developer_manual/client_apis/WebDAV/basic.html). For an existing DAV URL, select WebDAV. |
 | WebDAV | Enter a direct, final HTTPS folder URL. Use Basic credentials or leave both fields blank for anonymous access. The server must support Depth 1 PROPFIND and GET. Redirects, embedded credentials, query strings and untrusted TLS certificates are rejected. |
 | FTP | Enter a host and optional port such as `ftp://nas.example.org:21`. Put the directory in **Subfolder**. Leave the user blank for anonymous access. Passive data ports above 1023 and [MLSD](https://www.rfc-editor.org/rfc/rfc3659.html) with UTF-8 names are required. **FTP transmits credentials and files in cleartext.** Only proceed on a trusted network after explicit consent. SFTP and FTPS are unsupported. |
@@ -59,7 +66,7 @@ Use **Libraries → ⋮ → Rescan** after replacing a companion image. For onli
 
 - Choose **⋮ → Download book** on an online title, or **Download book** in book information. This saves the preferred file without changing reading progress.
 - In **Folders**, choose **⋮ → Download folder** for a network source, folder or subfolder. Review the file count and known size before confirming. The selection includes all indexed files under that folder, across formats, filters and pages. Files already available locally are skipped.
-- If a scan is running, one download can wait in the queue. Cancel the queued download independently of the scan. The selection reflects the index at the time of the request. Repeat the action after scanning to include newly discovered books.
+- If a scan is running, downloads wait in the queue. Cancel the queued download independently of the scan. The selection reflects the index at the time of the request. Repeat the action after scanning to include newly discovered books.
 - Keep the app open during the transfer. Cancelling leaves completed files available offline. Retry the same folder to download remaining files. Check the connection and free space if a transfer stops early.
 
 ## Reading and freeing space

@@ -106,7 +106,12 @@ pub fn cache_files(
                     || !matches!(
                         result,
                         Err(Failure(
-                            "networkIo" | "networkFolder" | "networkSmb" | "busy" | "io"
+                            "networkIo"
+                                | "networkFolder"
+                                | "networkSmb"
+                                | "driveFolder"
+                                | "busy"
+                                | "io"
                         ))
                     )
                 {

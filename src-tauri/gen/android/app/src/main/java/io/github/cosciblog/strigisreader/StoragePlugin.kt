@@ -49,6 +49,19 @@ class StoragePlugin(private val activity: Activity) : Plugin(activity) {
     }
 
     @Command
+    fun driveLogin(invoke: Invoke) {
+        try {
+            val url = invoke.getArgs().getString("url")
+            require(url == "https://microsoft.com/devicelogin" ||
+                url.startsWith("https://www.dropbox.com/oauth2/authorize?"))
+            activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+            invoke.resolveObject(true)
+        } catch (_: Exception) {
+            invoke.reject("access")
+        }
+    }
+
+    @Command
     fun projectLink(invoke: Invoke) {
         try {
             val url = invoke.getArgs().getString("url")

@@ -1,6 +1,7 @@
 //! Device-local, read-only directory sources. Credentials and remote locators
 //! never enter the reader, sync protocol, diagnostic events or backup records.
 pub(crate) mod cache;
+pub(crate) mod cloud;
 pub(crate) mod connections;
 pub(crate) mod policy;
 use connections::{Input, Reference};
@@ -45,6 +46,9 @@ pub enum Kind {
     Webdav,
     Ftp,
     Smb,
+    Onedrive,
+    Googledrive,
+    Dropbox,
 }
 
 #[derive(Clone, Deserialize, Serialize)]
@@ -183,7 +187,7 @@ impl Config {
             || self.path.len() > 2048
             || self.server.chars().any(char::is_control)
             || self.user.len() > 512
-            || self.password.len() > 4096
+            || self.password.len() > if self.provider.drive() { 32768 } else { 4096 }
             || self.user.contains(':')
             || self
                 .user
@@ -238,6 +242,7 @@ impl Config {
             Kind::Nextcloud | Kind::Webdav => Box::new(dav::Dav::new(self)?),
             Kind::Ftp => Box::new(ftp::Ftp::new(self)?),
             Kind::Smb => Box::new(smb::Share::new(storage, self)?),
+            Kind::Onedrive | Kind::Googledrive | Kind::Dropbox => cloud::open(storage, self)?,
         })
     }
 }
@@ -309,10 +314,14 @@ fn pick_system(_storage: &dyn Storage, config: Config) -> Result<Config> {
     Ok(config)
 }
 
-fn check_root(storage: &dyn Storage, config: &Config) -> Result<()> {
+fn check_root(storage: &dyn Storage, config: &mut Config) -> Result<()> {
     let mut client = config.open(storage)?;
-    if client.list(&client.root())?.len() > PAGE_LIMIT {
+    let root = client.root();
+    if client.list(&root)?.len() > PAGE_LIMIT {
         return Err(LIMIT);
+    }
+    if config.provider.drive() && !config.path.trim_matches('/').is_empty() {
+        cloud::anchor(storage, config, root)?;
     }
     Ok(())
 }
@@ -329,8 +338,8 @@ pub fn prepare(
         return Err(Failure("name"));
     }
     let input = input.pick(storage)?;
-    let (config, reference) = input.resolve(db, storage)?;
-    check_root(storage, &config)?;
+    let (mut config, reference) = input.resolve(db, storage)?;
+    check_root(storage, &mut config)?;
     Ok(ConnectionDraft {
         name: name.into(),
         config,

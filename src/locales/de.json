@@ -1,4 +1,25 @@
 {
+  "drive": {
+    "ready": "Zugriff auf {name} ausgewählt",
+    "change": "Zugriff ändern",
+    "device": "Gib diesen Code bei der Microsoft-Anmeldung ein. Verwende nur den hier angezeigten Code.",
+    "microsoft": "Microsoft-Anmeldung öffnen",
+    "code": "Bestätigungscode von Dropbox",
+    "complete": "Anmeldung abschließen",
+    "wait": "Warte auf die Freigabe im Browser …",
+    "cancel": "Anmeldung abbrechen",
+    "windows": "Wähle im Explorer einen Ordner aus {name}. Installiere dafür die Desktop-App des Anbieters und melde dich dort an. Strigis liest die Dateien, ohne die Originale zu verändern.",
+    "android": "Wähle in der Android-Dateiauswahl einen Ordner unter {name}. Der installierte Dokumentanbieter muss Ordner freigeben können. Manche Apps bieten nur einzelne Dateien an.",
+    "pick": "Ordner aus {name} auswählen",
+    "direct": "Direkt mit {name} verbinden (API)",
+    "client": "OAuth-Client-ID",
+    "key": "Dropbox-App-Schlüssel",
+    "secret": "Clientschlüssel der Desktop-OAuth-App",
+    "login": "Bei {name} anmelden",
+    "onedrive": "Registriere in Microsoft Entra einen öffentlichen Client mit der delegierten Berechtigung Files.Read. Aktiviere öffentliche Clientflows. Die Anmeldung erfolgt über einen Gerätecode.",
+    "googledrive": "Aktiviere die Drive API und erstelle in Google Cloud einen OAuth-Client vom Typ Desktop. Melde dich mit einem zugelassenen Konto an und erlaube den Lesezugriff auf Drive.",
+    "dropbox": "Erstelle eine Dropbox-App mit den Berechtigungen files.metadata.read und files.content.read. Für vorhandene Bücher wähle „Full Dropbox“. Füge anschließend den Code aus dem Browser hier ein."
+  },
   "transfer": {
     "title": "Downloadmanager",
     "connection": "Netzwerk",
@@ -557,7 +578,7 @@
     "save": "Prüfen und speichern",
     "pickSave": "SMB-Ordner auswählen und speichern",
     "empty": "Noch keine Verbindungen",
-    "providers": "Verbinde Nextcloud, WebDAV, FTP oder eine SMB-Freigabe.",
+    "providers": "Verbinde OneDrive, Google Drive, Dropbox, Nextcloud, WebDAV, FTP oder SMB.",
     "uses": "Keine verknüpften Ordner | Ein verknüpfter Ordner | {count} verknüpfte Ordner",
     "test": "Prüfen",
     "success": "„{name}“ ist erreichbar.",
@@ -670,7 +691,10 @@
       "nextcloud": "Nextcloud",
       "webdav": "WebDAV",
       "ftp": "FTP",
-      "smb": "SMB"
+      "smb": "SMB",
+      "onedrive": "OneDrive",
+      "googledrive": "Google Drive",
+      "dropbox": "Dropbox"
     },
     "samples": {
       "nextcloud": "https://cloud.example.org",
@@ -864,6 +888,9 @@
       "connectionMissing": "Die gespeicherte Verbindung ist nicht mehr verfügbar.",
       "connectionInUse": "Trenne zuerst die verknüpften Netzwerkordner.",
       "networkHttps": "Für Nextcloud und WebDAV ist HTTPS erforderlich. Prüfe, ob dein Server über https:// erreichbar ist.",
+      "driveBrowser": "Die Anmeldung konnte nicht im Browser geöffnet werden.",
+      "driveFolder": "Der Cloud-Ordner ist nicht erreichbar. Prüfe die Anmeldung und die Ordnerfreigabe.",
+      "driveDuplicate": "Mehrere Einträge haben denselben Namen. Verwende eindeutige Namen im Cloud-Ordner.",
       "networkConfig": "Prüfe Serveradresse, Ordner und Anmeldedaten.",
       "wifiOnly": "Für diesen Download ist WLAN erforderlich.",
       "freeSpace": "Die Speicherreserve würde unterschritten.",

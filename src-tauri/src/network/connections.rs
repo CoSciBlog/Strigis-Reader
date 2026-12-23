@@ -64,8 +64,8 @@ fn valid_name(name: &str) -> Result<&str> {
 
 pub fn save(db: &Connection, storage: &dyn Storage, name: &str, config: Config) -> Result<Value> {
     let name = valid_name(name)?;
-    let config = pick_system(storage, config)?;
-    check_root(storage, &config)?;
+    let mut config = pick_system(storage, config)?;
+    check_root(storage, &mut config)?;
     let key = id();
     let provider = json!(config.provider);
     let can_sync = matches!(config.provider, Kind::Webdav | Kind::Nextcloud)

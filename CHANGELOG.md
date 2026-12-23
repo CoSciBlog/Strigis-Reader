@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Connect OneDrive, Google Drive and Dropbox in Cloud settings or directly in a library. Browse folders, scan supported files and use existing offline cache controls.
+- Choose a folder through the operating system or configure a provider OAuth client. Direct Google Drive sign-in is available on Windows. Android uses a compatible document provider for Google Drive.
+
 ## 0.1.0-beta.30 (private prerelease)
 
 - Queue, pause and resume network book downloads. See network status, transfer rates and estimated time remaining. Choose simultaneous files, retry count and Wi-Fi requirements.

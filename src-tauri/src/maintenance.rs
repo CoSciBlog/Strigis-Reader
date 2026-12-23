@@ -206,29 +206,35 @@ pub fn project_link(app: tauri::AppHandle, page: String) -> std::result::Result<
     #[cfg(windows)]
     {
         let _ = app;
-        use windows::{
-            Win32::UI::{Shell::ShellExecuteW, WindowsAndMessaging::SW_SHOWNORMAL},
-            core::{HSTRING, w},
-        };
-        // Only the fixed project URLs above can reach the operating system.
-        let result = unsafe {
-            ShellExecuteW(
-                None,
-                w!("open"),
-                &HSTRING::from(url),
-                None,
-                None,
-                SW_SHOWNORMAL,
-            )
-        };
-        if (result.0 as isize) <= 32 {
-            return Err("access");
-        }
+        launch_link(&url)?;
     }
     #[cfg(target_os = "android")]
     app.state::<crate::storage::Native>()
         .invoke::<bool>("projectLink", json!({"url":url}))
         .map_err(|_| "access")?;
+    Ok(())
+}
+
+#[cfg(windows)]
+pub(crate) fn launch_link(url: &str) -> std::result::Result<(), &'static str> {
+    use windows::{
+        Win32::UI::{Shell::ShellExecuteW, WindowsAndMessaging::SW_SHOWNORMAL},
+        core::{HSTRING, w},
+    };
+    // Callers construct project or provider URLs in native code.
+    let result = unsafe {
+        ShellExecuteW(
+            None,
+            w!("open"),
+            &HSTRING::from(url),
+            None,
+            None,
+            SW_SHOWNORMAL,
+        )
+    };
+    if (result.0 as isize) <= 32 {
+        return Err("access");
+    }
     Ok(())
 }
 

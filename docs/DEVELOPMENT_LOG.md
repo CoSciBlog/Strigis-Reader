@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-23 · Cloud drive library sources
+
+Added system folder grants and read-only API clients for OneDrive, Dropbox and Google Drive. Native code handles provider calls and device-protected grants. The [stage report](stages/cloud-drives.md) covers OAuth setup, Google Drive's system picker on Android and pending live tests.
+
 ## 2026-12-23 · Beta.30 release verification
 
 Verified Windows x64 and Android ARM64 build 38 from 2b3e93c7af5b. The [release report](stages/beta-30.md) records package checksums, signing continuity, local test results and the GitHub Actions account limitation.
