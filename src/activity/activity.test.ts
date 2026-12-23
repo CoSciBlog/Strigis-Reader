@@ -2,6 +2,7 @@ import { expect, test } from "vitest";
 import { type Checkpoint, type Point, ReadingClock } from "./clock";
 import type { Mark, Session, Work } from "./data";
 import { serialize } from "./export";
+import { monthlyTotals, periodReport } from "./period";
 import { localDay, summarize } from "./statistics";
 
 const anchor = { key: "one", offset: 0, ratio: 0 };
@@ -133,4 +134,61 @@ test("private exports quote spreadsheet formulas and leave Markdown text inert",
   expect(exportAs("csv")).toContain(`"'  +1""`);
   expect(exportAs("md")).toContain("\n    ![image]");
   expect(JSON.parse(exportAs("json")).rows[0]).toMatchObject(m);
+});
+
+test("pace uses only the corresponding measured time and averages across active days", () => {
+  const start = new Date(2024, 0, 1, 12).getTime();
+  const data = summarize(
+    [
+      { ...session(start, 60000, "text"), words: 230 },
+      { ...session(start + 60000, 120000, "pages"), pages: 3 },
+      session(start + 86400000, 60000, "stationary"),
+    ],
+    [book],
+    new Date(2024, 0, 5),
+  );
+  expect(data).toMatchObject({
+    secondsPerPage: 40,
+    pagesPerHour: 90,
+    wpm: 230,
+    activeDays: 2,
+    dailyAverage: 120000,
+    activeBooks: 1,
+  });
+  expect(summarize([{ ...session(start, 9000), words: 20, pages: 1 }], [])).toMatchObject({
+    secondsPerPage: null,
+    pagesPerHour: null,
+    wpm: null,
+  });
+});
+
+test("year and month reports prorate boundary sessions and rank titles independently", () => {
+  const start = new Date(2024, 11, 31, 23, 59).getTime();
+  const now = new Date(2025, 2, 1);
+  const records = [
+    { ...session(start, 120000, "first", 2), words: 240 },
+    session(start, 150000, "first", 1),
+    { ...session(start + 90000, 120000, "second"), book: "other", pages: 4 },
+  ];
+  const books = [book, { ...book, id: "other", completed: start + 60000 }];
+  const totals = summarize(records, books, now);
+  expect(monthlyTotals(totals.days, 2024)[11]).toBe(60000);
+  expect(monthlyTotals(totals.days, 2025)[0]).toBe(150000);
+  const january = periodReport(records, books, now, 2025, 0);
+  expect(january.completed).toBe(1);
+  expect(periodReport(records, books, now, 2024).completed).toBe(0);
+  expect(january.summary).toMatchObject({
+    total: 150000,
+    activeBooks: 2,
+    words: 120,
+    wpm: 120,
+    pages: 3,
+    pagesPerHour: 120,
+  });
+  expect(january.ranked.map((r) => [r.book.id, r.total])).toEqual([
+    ["other", 120000],
+    ["book", 60000],
+  ]);
+  expect(periodReport(records, books, now, 2024).summary.total).toBe(60000);
+  expect(periodReport(records, books, now, 2025, 1).ranked).toEqual([]);
 });

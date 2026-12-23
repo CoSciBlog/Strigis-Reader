@@ -7,7 +7,7 @@
 | Android 11+ | ARM64 packages | API 36 x86_64 emulator exercised. Physical ARM64 validation pending |
 | Branding | Implemented | Original logo in About, owl variation, icons and splash assets |
 | Shelf controls | Implemented | Individually removable filter chips and reading indicators in grid, gallery and list views. Positions remain stored when marked unread |
-| [Home and quick resume](stages/home-covers.md) | Implemented | Recently opened and recently added titles show local or online covers. Direct reading links, progress, favorites and session count. The floating button resumes the latest active book using its saved file and position. |
+| [Home and quick resume](stages/home-covers.md) | Implemented | Recently opened and recently added titles show local or online covers. Direct reading links, progress, favorites and a scrollable summary of inventory, reading time and pace. The floating button resumes the latest active book using its saved file and position. |
 | Navigation | Implemented | The Strigis logo links to Home in both the expanded sidebar and the icon rail. Desktop and tablet layouts remember separate choices. Phones have a dismissible side drawer and bottom shortcuts. Settings list and detail panes |
 | Phones, tablets and foldables | Responsive layout | Portrait and landscape browser tests, physical hinge and device testing pending |
 | Internationalization | Implemented | Automatic, German and English, fallback, localized dates, numbers and duration plurals |
@@ -44,7 +44,7 @@
 | Metadata and artwork | Implemented with limits | Local overrides, offline extraction, bounded thumbnails. See [format limits](stages/03-libraries.md) |
 | Bookmarks and notes | Implemented | All readable formats. Titles, editable text, search, type filters, jumps and confirmed deletion |
 | Highlights and annotations | Reflow only | Four colors, exact quote and section offset. Up to 4,096 UTF-16 units in one section. Inline paint requires CSS Custom Highlight support |
-| History and statistics | Implemented | Foreground sessions, idle cutoff, recovery, local calendar and week chart, daily goal, streaks, counts, time, movement estimates and library or book filters |
+| [History and statistics](stages/reading-statistics.md) | Implemented | Foreground sessions, idle cutoff, recovery, local calendar, weekly and annual charts, month selection, book rankings, goals, streaks, activity and pace by library and title. Page rates require fixed-layout turns. |
 | Reading data controls | Implemented | JSON and CSV, Markdown for marks, local file pickers and confirmed history and statistics deletion. [Data model and limits](decisions/0005-reading-data.md) |
 | Reading profiles | Implemented | [Tabbed settings](stages/reading-tabs.md) for global, format and book layers. Four palettes, named snapshots, live preview, typography and one private TTF or OTF up to 5 MiB. Hyphenation depends on WebView dictionaries |
 | Reader widgets | Implemented | Thirteen widgets in header, footer or top and bottom overlays. Shared preferences. Estimated time and speed require reflow. Unknown values stay hidden |

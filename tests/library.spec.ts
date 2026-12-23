@@ -57,7 +57,29 @@ test("use the catalog, switch files and edit metadata", async ({ page }) => {
     Object.assign(window, {
       isTauri: true,
       __TAURI_INTERNALS__: {
-        async invoke(command: string, { request: r }: { request: Action | { op: "progress" } }) {
+        async invoke(
+          command: string,
+          {
+            request: r,
+          }: { request: Action | { op: "progress" } | { op: "metrics"; book: string } },
+        ) {
+          if (command === "activity" && r.op === "metrics" && r.book === "0") {
+            const started = new Date(2023, 1, 3, 14).getTime();
+            return {
+              sessions: [
+                {
+                  id: "sample",
+                  book: "0",
+                  started,
+                  ended: started + 60000,
+                  active: 60000,
+                  words: 201,
+                  pages: 0,
+                  revision: 1,
+                },
+              ],
+            };
+          }
           if (command === "activity" && r.op === "progress")
             return { status: "reading", latest: 0.42, furthest: 0.42, lastRead: null, revision: 1 };
           if (command !== "library") throw Error(command);
@@ -188,6 +210,20 @@ test("use the catalog, switch files and edit metadata", async ({ page }) => {
   await expect(dialog.getByRole("alert")).toHaveCount(0);
   await expect(dialog.locator(".jacket small")).toHaveCSS("color", "rgb(255, 255, 255)");
   await capture("details");
+  await dialog.getByText("Book statistics", { exact: true }).click();
+  await expect(dialog.getByLabel("Select year")).toHaveValue("2023");
+  await expect(dialog.locator(".book-stats .metrics").first()).toContainText("201");
+  await dialog.getByLabel("Select year").selectOption({ index: 0 });
+  await expect(dialog.locator(".review")).toContainText(
+    "No reading time recorded for this period.",
+  );
+  await dialog.getByLabel("Select year").selectOption("2023");
+  await expect(dialog.locator(".review .metrics")).toContainText("201");
+  await expect(dialog.locator(".review li")).toHaveCount(0);
+  await dialog.locator(".review").scrollIntoViewIfNeeded();
+  await capture("book-statistics");
+  expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await dialog.getByText("Book statistics", { exact: true }).click();
   await dialog.getByRole("button", { name: "Edit metadata" }).click();
   await dialog.getByRole("textbox", { name: "Title", exact: true }).fill("Polar Light");
   await dialog.getByRole("button", { name: "Save changes" }).click();

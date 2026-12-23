@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-23 · Reading statistics
+
+Added a Home summary, an interactive year and month report with ranked books, and expandable statistics in book details. Local and synchronized measurements share the same interval and pace calculations. See the [implementation and verification report](stages/reading-statistics.md).
+
 ## 2026-12-23 · Beta.18 release verification
 
 Build 26 packages the compact interface and separate libraries for selected subfolders. The [release report](stages/beta-18.md) records the automated checks, Windows upgrade simulation, Android signing continuity and verified package hashes.

@@ -1,8 +1,25 @@
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { activity, type Progress, type Status, statuses } from "./data";
+import { activity, type Metrics, type Progress, type Status, statuses } from "./data";
+import MetricGrid from "./MetricGrid.vue";
+import { summarize } from "./statistics";
+import YearReview from "./YearReview.vue";
 
+const measurements = ref<Metrics>();
+const measuredAt = ref(new Date());
+const summary = computed(() => summarize(measurements.value?.sessions ?? [], [], measuredAt.value));
+const statsFailed = ref(false);
+async function loadStats(event: Event) {
+  if (!(event.target as HTMLDetailsElement).open || measurements.value) return;
+  statsFailed.value = false;
+  try {
+    measurements.value = await activity("metrics", { book: props.book });
+    measuredAt.value = new Date();
+  } catch {
+    statsFailed.value = true;
+  }
+}
 const emit = defineEmits<{ changed: [] }>();
 const props = defineProps<{ book: string }>();
 const { t, locale } = useI18n();
@@ -80,9 +97,35 @@ onMounted(() => update());
         </template>
       </template>
     </div>
+    <details @toggle="loadStats" class="book-stats">
+      <summary>{{ t("journal.bookStats") }}</summary>
+      <p v-if="statsFailed" role="alert">{{ t("journal.error") }}</p>
+      <template v-else-if="measurements">
+        <div class="stack" v-if="summary.total">
+          <strong>{{ t("journal.lifetime") }}</strong>
+          <MetricGrid :summary="summary" single />
+          <YearReview
+            :records="measurements.sessions"
+            :now="measuredAt"
+            :summary="summary"
+            single
+          />
+        </div>
+        <p v-else>{{ t("journal.noBookTime") }}</p>
+      </template>
+    </details>
   </div>
 </template>
 <style scoped>
+.book-stats {
+  min-width: 0;
+}
+.book-stats summary {
+  cursor: pointer;
+  font-weight: 650;
+  color: var(--primary);
+  padding-block: 0.75rem;
+}
 .reading-progress {
   flex-basis: 100%;
 }

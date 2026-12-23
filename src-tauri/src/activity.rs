@@ -140,6 +140,7 @@ pub struct Mark {
 #[serde(tag = "op", rename_all = "camelCase")]
 pub enum Request {
     Snapshot,
+    Metrics { book: Option<String> },
     Progress { book: String },
     Status { book: String, status: String },
     Reset { book: String },
@@ -165,8 +166,30 @@ fn marks(db: &Connection, book: Option<String>) -> Result<Value> {
       FROM annotations WHERE ?1 IS NULL OR book=?1 ORDER BY updated DESC,rowid DESC",[book])?))
 }
 
+// Home and book details only need measurements, never locators or device IDs.
+fn metrics(db: &Connection, book: Option<String>) -> Result<Value> {
+    let sessions = rows(db, "SELECT json_object('id',id,'book',book,'started',started,'ended',ended,
+        'active',active,'revision',revision,'words',words,'pages',pages)
+        FROM reading_sessions WHERE started IS NOT NULL AND ended IS NOT NULL AND (?1 IS NULL OR book=?1)
+        UNION ALL
+        SELECT json_set(payload,'$.id',id,'$.book',book,'$.revision',0)
+        FROM cloud_samples WHERE category='statistics' AND (?1 IS NULL OR book=?1)
+        AND NOT EXISTS(SELECT 1 FROM reading_sessions s WHERE s.id=cloud_samples.id)", [&book])?;
+    let (inventory, completed): (i64,i64) = db.query_row(
+        "SELECT count(*),count(p.completed) FROM books b LEFT JOIN reading_progress p ON b.id=p.book
+         WHERE b.preferred IS NOT NULL AND (?1 IS NULL OR b.id=?1)",[book],|r| Ok((r.get(0)?,r.get(1)?)))?;
+    Ok(json!({"sessions":sessions,"inventory":inventory,"completed":completed}))
+}
+
 fn snapshot(db: &Connection) -> Result<Value> {
+    let inventory = rows(
+        db,
+        "SELECT json_object('library',library,'count',count(*)) FROM books
+        WHERE preferred IS NOT NULL GROUP BY library",
+        [],
+    )?;
     let books=rows(db,"SELECT json_object('id',b.id,'title',json_extract(coalesce(m.overrides,f.metadata),'$.title'),
+      'cover',(SELECT id FROM covers WHERE book=b.id ORDER BY manual DESC LIMIT 1),
       'library',b.library,'name',l.name,'started',p.started,'completed',p.completed,'status',coalesce(p.status,'unread'))
       FROM books b JOIN libraries l ON b.library=l.id JOIN files f ON b.preferred=f.id
       LEFT JOIN metadata m ON m.book=b.id LEFT JOIN reading_progress p ON p.book=b.id
@@ -185,20 +208,23 @@ fn snapshot(db: &Connection) -> Result<Value> {
         FROM cloud_samples WHERE NOT EXISTS(SELECT 1 FROM reading_sessions s WHERE s.id=cloud_samples.id)",[])?;
     let goal: u32 = db.query_row("SELECT goal FROM reading_device", [], |r| r.get(0))?;
     log("info", "statistics.loaded");
-    Ok(json!({"books":books,"sessions":sessions,"goal":goal,"projections":projections}))
+    Ok(
+        json!({"inventory":inventory,"books":books,"sessions":sessions,"goal":goal,"projections":projections}),
+    )
 }
 
 fn handle(db: &mut Connection, request: Request) -> Result<Value> {
     use Request::*;
     let stamp = now();
     let tx = db.transaction_with_behavior(match request {
-        Snapshot | Progress { .. } | Marks { .. } | Check | Event { .. } => {
+        Snapshot | Metrics { .. } | Progress { .. } | Marks { .. } | Check | Event { .. } => {
             TransactionBehavior::Deferred
         }
         _ => TransactionBehavior::Immediate,
     })?;
     let result=match request {
         Snapshot=>snapshot(&tx)?,
+        Metrics{book}=>metrics(&tx,book)?,
         Progress{book}=>rows(&tx,"SELECT json_object('status',status,'latest',fraction,'furthest',furthest,'lastRead',last_read,'revision',revision)
             FROM reading_progress WHERE book=?",[book])?.pop().unwrap_or(Value::Null),
         Status{book,status}=>{
@@ -357,6 +383,36 @@ mod tests {
             },
             x,
         )
+    }
+    #[test]
+    fn metrics_keep_unread_inventory_separate_and_exclude_history_only_samples() -> Result<()> {
+        let mut db = setup()?;
+        assert_eq!(
+            handle(&mut db, Snapshot)?["inventory"],
+            json!([{"library":"l","count":1}])
+        );
+        let c = sample();
+        save(&mut db, &c, 0.2)?;
+        db.execute_batch(
+            "INSERT INTO cloud_samples VALUES('h','history','b','f','{}'),
+          ('s','statistics','b','f',json_object('words',42));
+          INSERT INTO cloud_samples SELECT id,'statistics',book,file,'{}' FROM reading_sessions;",
+        )?;
+        let data = handle(&mut db, Metrics { book: None })?;
+        assert_eq!(data["inventory"], 1);
+        assert_eq!(data["sessions"].as_array().unwrap().len(), 2);
+        assert!(data["sessions"][0].get("initial").is_none());
+        assert_eq!(data["sessions"][1]["words"], 42);
+        assert_eq!(
+            handle(
+                &mut db,
+                Metrics {
+                    book: Some("other".into())
+                }
+            )?["sessions"],
+            json!([])
+        );
+        Ok(())
     }
     #[test]
     fn replay_crash_and_forget() -> Result<()> {

@@ -22,8 +22,8 @@ test("statistics split at real local midnights across DST and export the selecte
         started,
         ended,
         active: ended - started,
-        words: 0,
-        pages: 0,
+        words: id === "A" ? 13800 : 0,
+        pages: id === "B" ? 1500 : 0,
         revision: 1,
         mode: "paged",
       };
@@ -37,7 +37,16 @@ test("statistics split at real local midnights across DST and export the selecte
             document.body.dataset.result = args.content;
             return true;
           }
-          if (args.request?.op === "snapshot") return { books, sessions, goal: 30 };
+          if (args.request?.op === "snapshot")
+            return {
+              books,
+              sessions,
+              goal: 30,
+              inventory: [
+                { library: "A", count: 16 },
+                { library: "B", count: 9 },
+              ],
+            };
           if (args.request?.op === "clear") sessions = [];
           return null;
         },
@@ -55,6 +64,18 @@ test("statistics split at real local midnights across DST and export the selecte
       fullPage: true,
     });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  const review = page.locator(".review");
+  await expect(review.locator(".months button")).toHaveCount(12);
+  await expect(review.getByRole("link").first()).toHaveAttribute("href", "#libraries/B/B");
+  await expect(review.getByText("60 pages/hr")).toBeVisible();
+  await review.getByRole("button", { name: /March 2024/ }).click();
+  await expect(review.getByRole("link")).toHaveCount(1);
+  await expect(review.getByText("10 words/min")).toBeVisible();
+  await expect(page.locator(".calendar strong")).toHaveText("March 2024");
+  await review.getByRole("button", { name: /April 2024/ }).click();
+  await expect(review.getByText("No reading time recorded for this period.")).toBeVisible();
+  await review.getByRole("button", { name: "Full year" }).click();
+  await expect(review.getByRole("link")).toHaveCount(2);
   const library = page.getByRole("combobox", { name: "Library", exact: true });
   await library.selectOption("A");
   await expect(total).toContainText("23 hr");

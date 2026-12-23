@@ -112,7 +112,9 @@ For reflowable text choose **Text-to-speech** to use an installed offline voice 
 
 Open **Reading tools → Bookmarks and notes** to save a point. Select a passage in reflowable text first to highlight or annotate it. Book details show the latest and furthest positions. Choose **Finished** there when you finish a book. Resetting progress requires confirmation.
 
-Open **Statistics** for active time, daily goals, a calendar and book or library filters. **Reading history** lists individual sessions. Both views offer local exports and confirmed history deletion. Exported files can contain private text. See [the data guide](docs/decisions/0005-reading-data.md) for what gets stored and how the estimates work.
+Swipe the **Reading statistics** row on Home to compare shelf size, completed books, active time and pace. Open **Statistics** for daily goals, a calendar and book or library filters. In **Year in review**, choose a year and select a month to narrow the figures and the list of books ranked by time. Select **Full year** to return. Open a title and expand **Book statistics** for its lifetime and yearly figures. The calendar follows the chosen month. Exports cover all dates for the selected book or library.
+
+Reading days count local dates with measured activity. Speed estimates need at least ten seconds of sessions with measurable text movement or fixed-layout page turns. **Reading history** lists individual sessions. Both views offer local exports and confirmed history deletion. Exported files can contain private text. See [the data guide](docs/decisions/0005-reading-data.md) for what gets stored and how the estimates work.
 
 **Settings → Accessibility** offers text scaling, high contrast and reduced motion. The reader also supports custom typography, day, night and sepia presets, optional overlays and adjustable controls. Voice and device features depend on the operating system.
 

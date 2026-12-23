@@ -1,13 +1,18 @@
 <script setup lang="ts">
 import { BookOpen, ChartColumnIncreasing, ChevronRight, Heart, Library } from "@lucide/vue";
 import { isTauri } from "@tauri-apps/api/core";
-import { ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
+import { activity, type Metrics } from "./activity/data";
+import MetricGrid from "./activity/MetricGrid.vue";
+import { summarize } from "./activity/statistics";
 import BookCover from "./BookCover.vue";
 import { catalog, type ShelfBook } from "./catalog";
 import { useDirectory } from "./directory";
 
-const sessions = ref(0);
+const metrics = ref<Metrics>();
+const summary = computed(() => summarize(metrics.value?.sessions ?? [], []));
+const metricsError = ref(false);
 const shelves = ref<Record<string, ShelfBook[]>>({});
 const failure = ref(false);
 const directory = useDirectory();
@@ -21,19 +26,27 @@ watch(
     if (!isTauri()) return;
     try {
       const snapshot = await catalog<{
-        sessions: number;
         added: ShelfBook[];
         opened: ShelfBook[];
         favorites: ShelfBook[];
       }>({ op: "home" });
       if (stale) return;
       failure.value = false;
-      sessions.value = snapshot.sessions;
+
       shelves.value = {
         added: snapshot.added,
         opened: snapshot.opened,
         favorites: snapshot.favorites,
       };
+      try {
+        const result = await activity("metrics", {});
+        if (!stale) {
+          metrics.value = result;
+          metricsError.value = false;
+        }
+      } catch {
+        if (!stale) metricsError.value = true;
+      }
     } catch {
       if (!stale) failure.value = true;
     }
@@ -60,10 +73,14 @@ const sections = [
           <ChevronRight aria-hidden="true" />
         </a>
       </h2>
-      <a class="destination" v-if="shelf.id === 'stats' && sessions" href="#statistics">
-        <span>{{ t("journal.sessions") }}</span
-        ><strong>{{ sessions.toLocaleString(locale) }}</strong>
-      </a>
+      <p v-if="shelf.id === 'stats' && metricsError" role="alert">{{ t("journal.error") }}</p>
+      <MetricGrid
+        v-else-if="shelf.id === 'stats' && metrics && (metrics.inventory || summary.total)"
+        :summary="summary"
+        :inventory="metrics.inventory"
+        :completed="metrics.completed"
+        compact
+      />
       <div v-else-if="shelves[shelf.id]?.length" class="home-books">
         <a
           class="destination"

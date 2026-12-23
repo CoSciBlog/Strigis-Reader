@@ -18,7 +18,7 @@ A foreground timer checks wall and monotonic clocks. A gap above 30 seconds, bac
 
 A repeated checkpoint, older revision, different origin for an existing ID, closed session or deleted ID cannot add more time. One database retry uses the original revision. Session time is never added to a persisted aggregate. For dashboards, keep the highest revision per ID and take the union of active intervals before allocating milliseconds to local civil days. Simultaneous devices can contribute separate session counts. The displayed average divides unique time by distinct sessions. Time-zone changes regroup dates. Weeks start on Monday. A streak continues through yesterday until today ends.
 
-Words count small positive movement within one text section. Fixed pages count adjacent forward turns after at least a second. Overlaps prorate movement. Speed uses text intervals with observed movement and at least ten seconds in total. These are estimates. Skips, reflow, automatic playback and scripts without space-separated words affect them.
+Words count small positive movement within one text section. Fixed pages count adjacent forward turns after at least a second. Overlaps prorate movement. Speed uses text intervals with observed movement and at least ten seconds in total. Page speed uses a separate denominator of at least ten seconds from sessions with observed fixed-layout turns. Active days require positive elapsed time. The daily average divides union time by active days. The year and month views clip sessions to local calendar boundaries and prorate movement. Book rankings merge intervals separately per book, so overlapping devices can make the sum of book times greater than overall time. These are estimates. Skips, reflow, automatic playback and scripts without space-separated words affect them.
 
 ## Marks and privacy
 
@@ -34,7 +34,7 @@ The current library and book filters apply. Choose one dataset. The app writes U
 
 | Dataset | Fields |
 | --- | --- |
-| statistics | total, today, week, month, year and average in milliseconds, days keyed by local YYYY-MM-DD, timeZone, goal in minutes, streak in days, distinct started, completed and current books, sessions, estimated words, pages and wpm |
+| statistics | total, today, week, month, year and average in milliseconds, days keyed by local YYYY-MM-DD, timeZone, goal in minutes, streak in days, distinct started, completed and current books, sessions, estimated words, pages and wpm, activeDays, activeBooks, dailyAverage in milliseconds per active day, secondsPerPage and pagesPerHour |
 | history | session id, book, file, title, mode, state, started, ended, active milliseconds, initial and final anchors, estimated words and pages, revision, device and updated |
 | marks | id, book, file, bookTitle, kind, title, body, quote, color, anchor, revision, device and updated |
 

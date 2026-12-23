@@ -1,4 +1,4 @@
-import type { Session, Work } from "./data";
+import type { Sample, Work } from "./data";
 export function midnight(date: Date, offset = 0) {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate() + offset);
 }
@@ -7,29 +7,38 @@ export function localDay(date: Date) {
     .map((n) => String(n).padStart(2, "0"))
     .join("-");
 }
-export function uniqueSessions(records: Session[]) {
-  const versions = new Map<string, Session>();
+export function uniqueSessions<T extends Sample>(records: T[]) {
+  const versions = new Map<string, T>();
   for (const session of records) {
     const old = versions.get(session.id);
     if (!old || old.revision < session.revision) versions.set(session.id, session);
   }
-  return [...versions.values()].sort((a, b) => a.started - b.started);
+  return [...versions.values()].sort((a, b) => a.started - b.started || a.id.localeCompare(b.id));
 }
-export function summarize(records: Session[], books: Work[], now = new Date()) {
+export function summarize(records: Sample[], books: Work[], now = new Date(), since = 0) {
   const days: Record<string, number> = {};
-  const sessions = uniqueSessions(records);
+  const sessions = uniqueSessions(records).filter(
+    (s) =>
+      s.started < now.getTime() &&
+      Math.min(s.ended, s.started + s.active) > since &&
+      s.active > 0 &&
+      s.ended > s.started,
+  );
+  const activeBooks = new Set<string>();
   const started = new Set(books.filter((b) => b.started != null).map((b) => b.id));
   const today = midnight(now);
   const week = midnight(now, -((now.getDay() + 6) % 7));
   const month = new Date(now.getFullYear(), now.getMonth(), 1);
   const year = new Date(now.getFullYear(), 0, 1);
   const totals = { total: 0, today: 0, week: 0, month: 0, year: 0 };
-  let until = 0,
+  let until = since,
+    timedPages = 0,
     words = 0,
     pages = 0,
     timedText = 0;
   for (const s of sessions) {
     started.add(s.book);
+    activeBooks.add(s.book);
     const end = Math.min(s.ended, s.started + s.active, now.getTime());
     let start = Math.max(s.started, until);
     if (start >= end) continue;
@@ -41,7 +50,10 @@ export function summarize(records: Session[], books: Work[], now = new Date()) {
       words += s.words * share;
       timedText += duration;
     }
-    pages += s.pages * share;
+    if (s.pages > 0) {
+      pages += s.pages * share;
+      timedPages += duration;
+    }
     while (start < end) {
       const date = new Date(start);
       const next = Math.min(end, midnight(date, 1).getTime());
@@ -62,8 +74,14 @@ export function summarize(records: Session[], books: Work[], now = new Date()) {
     streak++;
     day = midnight(day, -1);
   }
+  const activeDays = Object.keys(days).length;
   return {
     ...totals,
+    activeDays,
+    activeBooks: activeBooks.size,
+    dailyAverage: activeDays ? Math.round(totals.total / activeDays) : 0,
+    secondsPerPage: timedPages >= 10_000 ? timedPages / (pages * 1000) : null,
+    pagesPerHour: timedPages >= 10_000 ? (pages * 3600000) / timedPages : null,
     days,
     streak,
     started: started.size,

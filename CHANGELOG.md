@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Swipe through reading totals and pace on Home. Compare months in Statistics, open the books you spent the most time reading and expand Book statistics in any book's information panel.
+- See reading days, average time per reading day, seconds per fixed-layout page and pages per hour in local statistics and exports.
+
 ## 0.1.0-beta.18 (private prerelease)
 
 - Create separate libraries from the direct subfolders of a local or network folder. Preview the names, omit individual folders or prefix each name with its parent.

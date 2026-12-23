@@ -28,6 +28,7 @@ export interface Progress {
   revision: number;
 }
 export interface Work {
+  cover?: string | null;
   id: string;
   title: string;
   library: string;
@@ -58,7 +59,17 @@ export interface Session extends Measurement {
   device: string;
   updated: number;
 }
+export type Sample = Pick<
+  Session,
+  "id" | "book" | "started" | "ended" | "active" | "revision" | "words" | "pages"
+>;
+export interface Metrics {
+  sessions: Sample[];
+  inventory: number;
+  completed: number;
+}
 export interface Snapshot {
+  inventory: { library: string; count: number }[];
   books: Work[];
   sessions: Session[];
   projections?: (Session & { projection: "history" | "statistics" })[];
@@ -70,6 +81,7 @@ export interface Check {
 }
 interface Operations {
   snapshot: [object, Snapshot];
+  metrics: [{ book?: string }, Metrics];
   progress: [{ book: string }, Progress | null];
   marks: [{ book?: string }, Mark[]];
   put: [{ mark: Mark }, null];

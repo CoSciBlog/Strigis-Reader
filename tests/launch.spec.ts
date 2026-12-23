@@ -119,7 +119,24 @@ test("home links show local and network covers, keep progress and tolerate unava
     Object.assign(window, {
       isTauri: true,
       __TAURI_INTERNALS__: {
-        async invoke(cmd: string, { request: r }: { request: Action }) {
+        async invoke(cmd: string, { request: r }: { request: Action | { op: "metrics" } }) {
+          if (cmd === "activity" && r.op === "metrics")
+            return {
+              inventory: 34,
+              completed: 8,
+              sessions: [
+                {
+                  id: "one",
+                  book: "a",
+                  started: 10000,
+                  ended: 70000,
+                  active: 60000,
+                  words: 191,
+                  pages: 0,
+                  revision: 1,
+                },
+              ],
+            };
           if (cmd !== "library") return null;
           switch (r.op) {
             case "list":
@@ -167,6 +184,8 @@ test("home links show local and network covers, keep progress and tolerate unava
   for (const meter of await page.locator(".opened .book-text small").all()) {
     expect(await meter.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   }
+  await expect(page.locator(".stats .metrics")).toContainText("Wörter pro Minute");
+  await expect(page.locator(".stats .metrics")).toContainText("191");
   await capture(page, "covers");
   await page.getByRole("link", { name: /Zuletzt hinzugefügt/ }).click();
   await expect(page).toHaveURL(/#libraries$/);

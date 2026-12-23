@@ -14,7 +14,9 @@ import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { activity, diagnostic, type Snapshot } from "./data";
 import { type Dataset, type Extension, serialize } from "./export";
+import { duration as formatDuration } from "./format";
 import { localDay, midnight, summarize, uniqueSessions } from "./statistics";
+import YearReview from "./YearReview.vue";
 
 const props = defineProps<{ history: boolean }>();
 const emit = defineEmits<{ cleared: [] }>();
@@ -86,7 +88,18 @@ function records(category: "history" | "statistics") {
   ).reverse();
 }
 const sessions = computed(() => records("history"));
-const summary = computed(() => summarize(records("statistics"), books.value, now.value));
+const measurements = computed(() => records("statistics"));
+const summary = computed(() => summarize(measurements.value, books.value, now.value));
+const inventory = computed(() =>
+  data.value?.inventory?.reduce(
+    (sum, item) => (!library.value || item.library === library.value ? sum + item.count : sum),
+    0,
+  ),
+);
+function showMonth(date: Date) {
+  month.value = date;
+  calendarDay.value = "";
+}
 const dates = computed(() => {
   const year = month.value.getFullYear(),
     m = month.value.getMonth();
@@ -139,23 +152,11 @@ function number(n: number) {
   return n.toLocaleString(locale.value);
 }
 function duration(ms: number) {
-  const seconds = Math.floor(ms / 1000);
-  const items = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60];
-  return items
-    .map((n, i) =>
-      n || (!seconds && i === 2)
-        ? new Intl.NumberFormat(locale.value, {
-            style: "unit",
-            unit: ["hour", "minute", "second"][i],
-            unitDisplay: "short",
-          }).format(n)
-        : "",
-    )
-    .filter(Boolean)
-    .join(" ");
+  return formatDuration(ms, locale.value);
 }
 const times = ["today", "week", "month", "year"] as const;
-const counts = ["started", "completed", "current", "sessions"] as const;
+const counts = ["started", "completed", "current", "sessions", "activeDays"] as const;
+const rates = ["wpm", "secondsPerPage", "pagesPerHour"] as const;
 async function saveFile() {
   const marks =
     selection.value === "marks"
@@ -256,6 +257,17 @@ async function saveFile() {
             <dd>{{ duration(summary[key]) }}</dd>
           </div>
         </dl>
+        <section class="panel">
+          <YearReview
+            :key="JSON.stringify([library, book])"
+            :records="measurements"
+            :books="books"
+            :single="!!book"
+            :summary="summary"
+            :now="now"
+            @month="showMonth"
+          />
+        </section>
         <div class="journal-columns">
           <section class="panel calendar">
             <h2>{{ t("journal.calendar") }}</h2>
@@ -310,12 +322,18 @@ async function saveFile() {
           </section>
           <div class="journal">
             <section class="panel">
-              <h2>{{ t("journal.books") }}</h2>
+              <h2>{{ t("journal.lifetime") }}</h2>
               <dl class="pairs">
+                <template v-if="!book && inventory != null">
+                  <dt>{{ t("journal.inventory") }}</dt>
+                  <dd>{{ number(inventory) }}</dd>
+                </template>
                 <template v-for="key in counts" :key="key"
                   ><dt>{{ t(`journal.${key}`) }}</dt>
                   <dd>{{ number(summary[key]) }}</dd></template
                 >
+                <dt>{{ t("journal.dailyAverage") }}</dt>
+                <dd>{{ duration(summary.dailyAverage) }}</dd>
                 <dt>{{ t("journal.average") }}</dt>
                 <dd>{{ duration(summary.average) }}</dd>
               </dl>
@@ -325,8 +343,15 @@ async function saveFile() {
                 <dd>{{ number(summary.words) }}</dd>
                 <dt>{{ t("journal.pages") }}</dt>
                 <dd>{{ number(summary.pages) }}</dd>
-                <dt>{{ t("journal.wpm") }}</dt>
-                <dd>{{ summary.wpm === null ? t("unavailable") : number(summary.wpm) }}</dd>
+                <template v-for="key in rates" :key="key">
+                  <dt>{{ t(`journal.${key}`) }}</dt>
+                  <dd>
+                    {{
+                      summary[key]?.toLocaleString(locale, { maximumFractionDigits: 1 }) ??
+                      t("unavailable")
+                    }}
+                  </dd>
+                </template>
               </dl>
             </section>
             <section class="panel" v-if="!book && !library">
