@@ -1,14 +1,14 @@
-# Strigis Reader 0.1.0-beta.22 · build 30
+# Strigis Reader 0.1.0-beta.23 · build 31
 
-**Private testing prerelease.** Beta.22 keeps the database schema and backup format from beta.21. Back up your profile before upgrading. The signed Android ARM64 package uses version code 30.
+**Private testing prerelease.** Beta.23 keeps the database schema and backup format from beta.22. Back up your profile before upgrading. The signed Android ARM64 package uses version code 31.
 
-## Large folders and library creation
+## Download network books and folders for offline reading
 
-- Add local and network libraries while another library is scanning or refreshing. Saved libraries appear immediately. Their first scans run in order after the active job, even when you change pages.
-- Scan network trees without the previous 50,000-entry total cutoff. Individual network folders now allow up to 50,000 entries. WebDAV, Nextcloud and FTP listings allow up to 32 MiB each.
-- Oversized network subfolders no longer prevent scanning their siblings. Incomplete listings preserve the prior directory snapshot. Local scans support longer relative folder paths.
+- Choose **Download book** from the three-dot menu or book information to save the preferred file without starting a reading session or moving your reading position.
+- Select **Download folder** on a network folder or subfolder. Review the file count and known size before confirming. The selection includes all indexed descendants across filters and pages. Files already available locally are skipped.
+- Queue a download during a scan, follow progress and cancel without losing completed copies. Select the folder again to retry remaining files or include books discovered after confirmation.
 
-After upgrading, run **Rescan** on any library that previously stopped early. The queue lives for the current app session. Device permissions, server limits and the 256 MiB network file limit still apply.
+Keep the app open during the transfer. The queue lasts for the current session. Existing file size limits and optional cleanup when marking books finished still apply.
 
 ## What you can try
 

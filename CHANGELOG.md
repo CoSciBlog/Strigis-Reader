@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.0-beta.23 (private prerelease)
+
 - Download a network book from its menu or details without starting a reading session. Download indexed folders and subfolders after reviewing the file count and known size. Queue a download during a scan, cancel it or retry remaining files.
 
 ## 0.1.0-beta.22 (private prerelease)
