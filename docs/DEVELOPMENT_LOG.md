@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-23 · Beta.31 release verification
+
+Verified Windows x64 and Android ARM64 build 39 from 896acf895fdb. The [release report](stages/beta-31.md) records package checksums, signing continuity, local test results and the GitHub Actions account limitation.
+
 ## 2026-12-23 · Cloud drive library sources
 
 Added system folder grants and read-only API clients for OneDrive, Dropbox and Google Drive. Native code handles provider calls and device-protected grants. The [stage report](stages/cloud-drives.md) covers OAuth setup, Google Drive's system picker on Android and pending live tests.
