@@ -1,15 +1,13 @@
-# Strigis Reader 0.1.0-beta.32 · build 40
+# Strigis Reader 0.1.0-beta.33 · build 41
 
-**Private testing prerelease.** Build 40 uses database schema 16 and selective backup format v1, unchanged from beta.31. Close the app and back up your entire profile before upgrading. Beta.29 and earlier cannot open a schema 16 database.
+**Private testing prerelease.** Build 41 uses database schema 16 and selective backup format v1, unchanged from beta.32. Close the app and back up your entire profile before upgrading. Beta.29 and earlier cannot open a schema 16 database.
 
-## Your year in books
+## Faster library scans
 
-- Open Statistics to explore the calendar heatmap and personal year story. Select a month to compare it with the previous month, or compare years in the annual view.
-- Find your longest streak and busiest hours and weekdays. Compare time and pace by book, genre, author, publisher, language and device.
-- See estimated finish dates and the time needed for unread books. Estimates depend on available progress and recorded sessions.
-- With all libraries selected, create dated challenges and turn on optional milestone badges. These preferences stay on your device.
-- Choose Violet, Forest or Sunset for JPG statistics cards.
-- See [reading insights and limitations](https://github.com/CoSciBlog/Strigis-Reader/blob/v0.1.0-beta.32/docs/stages/reading-insights.md).
+- Import large folders and refresh unchanged books faster. The scanner groups catalog writes, reuses database queries and looks up cover files once per network directory.
+- Resume an interrupted scan by refreshing the library. Already committed entries remain available. Your manual covers keep priority.
+- In three Windows debug runs with 15,489 simulated network entries, median initial indexing time fell from 67.3 to 23.2 seconds. A refresh took 0.46 seconds instead of 3.16 seconds. Server response time, book sizes, artwork and device storage affect real results.
+- See the [measurements and test conditions](https://github.com/CoSciBlog/Strigis-Reader/blob/v0.1.0-beta.33/docs/stages/scan-performance.md).
 
 ## What you can try
 

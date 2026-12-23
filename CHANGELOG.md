@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.0-beta.33 (private prerelease)
+
 - Speed up initial imports, refreshes and rescans of large local and network libraries. Reuse cover lookups within each network folder.
 
 ## 0.1.0-beta.32 (private prerelease)
