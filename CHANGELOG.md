@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.1.0-beta.26 (private prerelease)
+
+- Read the complete project credits offline in **Settings → About and licenses**. The credits describe who contributed to the reader, where its artwork came from and which projects power each feature.
+- Update the quick start, library source comparison, statistics image export and upgrade instructions.
+- Identify the existing MIT license in the license file and package metadata. The license terms, database schema 15 and selective backup format v1 are unchanged from beta.25.
+
 ## 0.1.0-beta.25 (private prerelease)
 
 - Remove the duplicate About shortcut from the sidebar and phone drawer. About and licenses remains in Settings.

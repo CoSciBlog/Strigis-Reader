@@ -1,8 +1,9 @@
 {
   "name": "strigis-reader",
   "private": true,
+  "license": "MIT",
   "repository": "https://github.com/CoSciBlog/Strigis-Reader",
-  "version": "0.1.0-beta.25",
+  "version": "0.1.0-beta.26",
   "type": "module",
   "packageManager": "pnpm@11.25.0",
   "scripts": {

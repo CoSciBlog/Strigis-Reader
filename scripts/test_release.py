@@ -53,6 +53,15 @@ class ReleaseTests(unittest.TestCase):
         struct.pack_into("<Q", elf, 112, 16384)
         verify_elf(elf)
 
+    def test_project_license(self):
+        files = notice_files()
+        license_text = notice_bytes("LICENSE", files)
+        self.assertIn(b"SPDX-License-Identifier: MIT", license_text)
+        self.assertIn(b"Copyright (c) 2026 Strigis Reader contributors", license_text)
+        self.assertEqual(json.loads((ROOT / "package.json").read_text(encoding="utf-8"))["license"], "MIT")
+        self.assertIn(b"](LICENSE)", notice_bytes("CREDITS.md", files))
+        self.assertIn(b"](CREDITS.md)", notice_bytes("THIRD_PARTY_NOTICES.md", files))
+
     def test_archive_credits(self):
         files = notice_files()
         credits = notice_bytes("CREDITS.md", files)

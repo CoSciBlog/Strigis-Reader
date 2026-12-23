@@ -1,17 +1,12 @@
-# Strigis Reader 0.1.0-beta.25 · build 33
+# Strigis Reader 0.1.0-beta.26 · build 34
 
-**Private testing prerelease.** Close Strigis Reader and back up your complete profile before upgrading. Beta.25 migrates the database to schema 15. Beta.24 and earlier cannot open an upgraded profile. The selective backup format remains at v1. The signed Android ARM64 package uses version code 33.
+**Private testing prerelease.** Build 34 uses database schema 15 and selective backup format v1, unchanged from beta.25. Before upgrading, close the app and back up the full profile. Beta.24 and earlier cannot open a schema 15 profile.
 
-## OPDS library sources
+## Documentation and credits
 
-- Open **Libraries → New library → Choose OPDS catalog**. Select one or more saved catalogs or add a new HTTPS feed. A single selection suggests a library name if the field is empty.
-- For an existing library, open its three-dot menu and select **OPDS catalogs**. The same catalog can serve several libraries. Remove a check mark to unlink a catalog without losing downloaded books.
-- Open a catalog above the library's book list to browse it online. Download a book directly into that library for offline reading. Folder scans skip remote catalogs. Only downloaded books appear in offline searches and book counts.
-- Catalogs and their links stay on this device. Saving a new catalog registers it even if you later cancel library creation.
-
-## Navigation
-
-- Find app details, updates and licenses under **Settings → About and licenses**. The duplicate sidebar shortcut has been removed. Existing direct links and saved startup preferences still work.
+- Open **Settings → About and licenses → CREDITS.md** to read the complete project credits offline. The project license and third-party notices are available in the same section.
+- The README now compares local folders, network folders and OPDS catalogs. It also explains how to save and share reading statistics as JPG images.
+- The project license and package metadata now include the MIT identifier. The copyright notice and license terms are unchanged. Artwork and third-party components have their own provenance and notices.
 
 ## What you can try
 
@@ -35,7 +30,7 @@ Verify downloads against SHA256SUMS.txt. The Windows builds are unsigned. The An
 
 Close the app and back up your reading data and originals separately. Installed Windows builds reuse the existing user profile. Extract portable updates to a new directory and move the closed portable Data folder with the app. A change of Windows account, machine, file path or drive can require reauthentication or relinking. Keep the original until you verify the new copy. Removing the portable directory also removes the data inside it.
 
-Beta.25 uses schema 15 and backup format v1. When upgrading from beta.12 or earlier, edit and enable a sync account to confirm sharing across all libraries. Restore the original profile backup to roll back. Network connections are device-local. Reconnect them after a restore and retain separate copies of the original files. Android upgrades require the same package and signing identity and an increasing version code. Debug and release keys generally differ. Uninstalling for a key change can erase app-private data and grants.
+When upgrading from beta.12 or earlier, edit and enable a sync account to confirm sharing across all libraries. Restore the original profile backup to roll back. Network connections are device-local. Reconnect them after a restore and retain separate copies of the original files. Android upgrades require the same package and signing identity and an increasing version code. Debug and release keys generally differ. Uninstalling for a key change can erase app-private data and grants.
 
 ## Limitations and security
 

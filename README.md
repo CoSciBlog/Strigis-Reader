@@ -4,7 +4,17 @@
 
 Strigis Reader is an offline-first e-book and comic reader for Windows 11 x64 and Android 11 or later. Open your own files, adjust the page to suit your eyes and return to your place without an account. English and German are built in.
 
-**0.1.0-beta.25 · private prerelease.** Schema 15 adds [OPDS library sources](docs/stages/opds-library-sources.md). Back up your profile before upgrading. [Release notes](RELEASE_NOTES.md) · [Settings and network backups](docs/stages/settings-and-logs.md) · [Share statistics](docs/stages/statistics-images.md) · [Reading statistics](docs/stages/reading-statistics.md) · [Performance](docs/stages/performance.md) · [Large scans](docs/stages/large-scans.md) · [Offline downloads](docs/stages/offline-downloads.md) · [Beta.25 verification](docs/stages/beta-25.md) · [Subfolder libraries](docs/stages/subfolder-libraries.md) · [Compact interface](docs/stages/compact-interface.md) · [Cover preview checks](docs/stages/network-covers.md) · [Collection checks](docs/stages/collections.md) · [Library overview checks](docs/stages/library-overview.md) · [Previous release report](docs/stages/10-release-report.md) · [Feature matrix](docs/FEATURE_MATRIX.md)
+**[0.1.0-beta.26 · private prerelease](https://github.com/CoSciBlog/Strigis-Reader/releases/tag/v0.1.0-beta.26)** · Build 34 · [Release notes](RELEASE_NOTES.md) · [Changelog](CHANGELOG.md)
+
+Beta.26 brings the full project credits into **Settings → About and licenses**. It uses the same database schema as beta.25. If you are upgrading from beta.24 or earlier, close the app and back up your entire profile first. Those versions cannot open a schema 15 database.
+
+## Quick start
+
+1. [Install the Windows or Android build](#install-a-test-build) for your device.
+2. Open **Libraries → New library** and [choose a source](#create-a-library). A local folder works offline. A network folder lists files you can download later. An OPDS catalog lets you browse online and choose individual books.
+3. Open a title to start reading. Return to **Home → Recently opened** to continue. [Reading settings](#personalize-reading) let you change the layout and save a profile.
+
+[Reading formats](#reading-formats) · [Statistics](#keep-track-of-reading) · [Sync](#synchronize-selected-data) · [Catalogs and backups](#catalogs-and-backups) · [Troubleshooting](#troubleshoot-a-problem) · [Project guides](#project-guides)
 
 ![Home in German with a synthetic reading shelf](docs/screenshots/compact-home.png)
 
@@ -36,11 +46,11 @@ Open **Settings → Advanced and developer options → Developer mode** in the r
 
 ## Refresh libraries
 
-Libraries with saved sources refresh once per launch. Open **Libraries → ⋮ → Edit library** and clear **Refresh automatically on startup** to update a library manually. Use **⋮ → Rescan** after the startup checks finish or are cancelled. This searches the selected library for new files, rebuilds local embedded covers and reloads cached previews of online books. Custom covers stay in place. [Network folders](docs/NETWORK_FOLDERS.md) list filenames and directories on refresh. Use **⋮ → Download book** or **⋮ → Download folder** to save books and indexed subfolders for offline reading. Opening an online book also saves a copy.
+Libraries with local or network folders can refresh on startup. OPDS catalogs open on demand. Open **Libraries → ⋮ → Edit library** and clear **Refresh automatically on startup** to update a library manually. Use **⋮ → Rescan** after the startup checks finish or are cancelled. This searches the selected library for new files, rebuilds local embedded covers and reloads cached previews of online books. Custom covers stay in place. [Network folders](docs/NETWORK_FOLDERS.md) list filenames and directories on refresh. Use **⋮ → Download book** or **⋮ → Download folder** to save books and indexed subfolders for offline reading. Opening an online book also saves a copy.
 
 ## Check for updates
 
-Open **Settings → General** or **About** and select **Check for updates**. Test builds include pre-releases by default. Change the checkbox to search for stable versions only. No background check runs. The request sends no reading data.
+Open **Settings → General** or **Settings → About and licenses** and select **Check for updates**. Test builds include pre-releases by default. Change the checkbox to search for stable versions only. No background check runs. The request sends no reading data.
 
 If GitHub requires access to this project, expand **Access private releases**. Use a fine-grained GitHub token restricted to CoSciBlog/Strigis-Reader with read-only Contents access for [listing releases](https://docs.github.com/en/rest/releases/releases#list-releases) and [downloading assets](https://docs.github.com/en/rest/releases/assets#get-a-release-asset). The app keeps the token in memory for this view. Alternatively, open [Releases on GitHub](https://github.com/CoSciBlog/Strigis-Reader/releases) in a signed-in browser.
 
@@ -48,7 +58,15 @@ Choose **Download update** and keep the view open. The app checks the size and S
 
 ## Create a library
 
-Open **Libraries** from the sidebar or bottom bar. The overview lists each library and its book count. Select **New library**, enter a unique name and optionally use **Choose folder** or **Add network folder**. Confirm with **Create library** to save the library and index the selected source. You can also start with an empty library.
+Open **Libraries → New library** from the sidebar or bottom bar. Give the library a unique name. Pick a source or leave it empty to add files later.
+
+| Source | What happens when you select **Create library** |
+| --- | --- |
+| **Choose folder** | Strigis indexes supported local files. |
+| **Add network folder** | Strigis lists files and folders. Open a book to cache it or [download a folder for offline reading](docs/stages/offline-downloads.md). |
+| **Choose OPDS catalog** | Strigis links one or more catalogs. Open a catalog above the book list and choose which books to download. |
+
+You can create another library during a scan. New folder scans wait their turn. See [large library scans](docs/stages/large-scans.md).
 
 To create several libraries, choose the parent folder under **New library** and enable **Create a library for each subfolder**. For network folders you can enable this before **Use selection**. Check the preview and deselect any folders to skip. Enable **Prefix names** to turn `Travel` into `Books - Travel` when the parent is `Books`. Existing names are unavailable. Confirm the count to create the libraries and start indexing. Each library includes its deeper folders. Files directly in the parent folder are skipped.
 
@@ -114,6 +132,8 @@ Open **Reading tools → Bookmarks and notes** to save a point. Select a passage
 
 Swipe the **Reading statistics** row on Home to compare shelf size, completed books, active time and pace. Open **Statistics** for daily goals, a calendar and book or library filters. In **Year in review**, choose a year and select a month to narrow the figures and the list of books ranked by time. Select **Full year** to return. Open a title and expand **Book statistics** for its lifetime and yearly figures. The calendar follows the chosen month. Exports cover all dates for the selected book or library.
 
+Choose **Share statistics as an image** to preview a JPG for all libraries, a library or one book. A book card includes the available cover and reading progress. Set **Statistics image resolution (JPG)** in **Settings → General**, then choose **Save JPG** or **Share**. [Image export options](docs/stages/statistics-images.md) cover date ranges and supported sizes.
+
 Reading days count local dates with measured activity. Speed estimates need at least ten seconds of sessions with measurable text movement or fixed-layout page turns. **Reading history** lists individual sessions. Both views offer local exports and confirmed history deletion. Exported files can contain private text. See [the data guide](docs/decisions/0005-reading-data.md) for what gets stored and how the estimates work.
 
 **Settings → Appearance and accessibility** offers text scaling, high contrast and reduced motion. The reader also supports custom typography, day, night and sepia presets, optional overlays and adjustable controls. Voice and device features depend on the operating system.
@@ -122,7 +142,7 @@ Reading days count local dates with measured activity. Speed estimates need at l
 
 To sync, add the same books on both devices. In **Settings → Synchronization → Add account**, select a saved cloud login or enter your credentials. Browse to the same existing HTTPS folder and use the same encryption mode and passphrase. Test the connection, choose categories, enable sync and save. This applies to every library. Original files and covers stay local.
 
-After upgrading, edit and enable one account to approve the wider scope. Sync runs on startup, resume, book open and close, changes to bookmarks and highlights, and every minute of visible reading. Windows attempts a final transfer at exit. Android attempts it when the app is backgrounded. A forced stop can interrupt transfers. Check **Sync now** before switching devices if necessary.
+If upgrading from beta.12 or earlier, edit and enable one account to approve the wider scope. Sync runs on startup, resume, book open and close, changes to bookmarks and highlights, and every minute of visible reading. Windows attempts a final transfer at exit. Android attempts it when the app is backgrounded. A forced stop can interrupt transfers. Check **Sync now** before switching devices if necessary.
 
 Use Nextcloud or another WebDAV server that supports conditional writes and strong ETags. Choose only the categories you want to send. Review conflicts and unmatched editions before relying on another device. [Protocol and privacy](docs/SYNC_PROTOCOL.md).
 
@@ -172,10 +192,16 @@ Run `pnpm lint`, `pnpm test`, `pnpm build` and `pnpm e2e` before submitting chan
 
 ## Project guides
 
+- [Subfolder libraries](docs/stages/subfolder-libraries.md), [library overview](docs/stages/library-overview.md), [cover previews](docs/stages/network-covers.md) and [collections](docs/stages/collections.md)
+- [Reading statistics](docs/stages/reading-statistics.md), [settings and backups](docs/stages/settings-and-logs.md) and [performance](docs/stages/performance.md)
 - [Product context](docs/PROJECT_CONTEXT.md), [roadmap](docs/ROADMAP.md) and [feature matrix](docs/FEATURE_MATRIX.md)
 - [Architecture](docs/ARCHITECTURE.md), [testing](docs/TESTING.md) and [release preparation](docs/RELEASING.md)
 - [Contributing](CONTRIBUTING.md), [security](SECURITY.md), [conduct](CODE_OF_CONDUCT.md) and [changelog](CHANGELOG.md)
 
-Original code uses the [MIT license](LICENSE). See [credits](CREDITS.md) and [third-party notices](THIRD_PARTY_NOTICES.md) for artwork and dependencies.
+## Credits and licensing
+
+The original code uses the [MIT license](LICENSE). See [Credits](CREDITS.md) for contributors and artwork provenance. The [third-party notices](THIRD_PARTY_NOTICES.md) and [dependency inventory](docs/dependencies.csv) describe components with separate terms.
+
+In the app, open **Settings → About and licenses** to review the credits, MIT text and third-party notices offline. The release includes a separate notices ZIP with license texts and covered source archives.
 
 Strigis Reader is developed with the assistance of generative AI and AI-powered coding tools, including OpenAI Codex.
