@@ -18,8 +18,7 @@ const eta = computed(() => {
 </script>
 <template>
   <span v-if="received"
-    >{{ bytes(received)
-    }}<template v-if="direct?.total"> / {{ bytes(direct.total) }}</template> ·
+    >{{ bytes(received) }}<template v-if="direct?.total"> / {{ bytes(direct.total) }}</template> ·
     {{ bytes(rate) }}/s
     <template v-if="eta"> · {{ t("transfer.eta", { time: eta }) }}</template></span
   >
