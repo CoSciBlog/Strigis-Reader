@@ -1,5 +1,25 @@
 # Development log
 
+## 2026-12-23 · Beta.34
+
+Prepared [beta.34](stages/beta-34.md) for private testing on Windows x64 and Android ARM64. The Android version code advances from 41 to 42.
+
+## 2026-12-23 · Library pagination
+
+Added [numbered page navigation](stages/library-pagination.md) for books and folders. The shelf supports direct jumps, adjustable page sizes and first and last page controls. Navigating returns focus to the results summary.
+
+## 2026-12-23 · Library folder navigation
+
+Removed the extra source level when a library has one local or network folder. [Single-folder navigation](stages/single-folder-root.md) keeps the source ID for downloads, offline pins and collection membership. Libraries with multiple folders retain their source picker.
+
+## 2026-12-23 · Reader input and page turns
+
+Reproduced missed page turns at desktop margins, on horizontal touch swipes, during slow page loads and on successive taps. [Reader navigation](stages/reader-navigation.md) now distinguishes panning, independent taps and queued page turns. No settings migration is required.
+
+## 2026-12-23 · Notification center
+
+Moved global notices into a [notification center](stages/notification-center.md). The application now tracks scan progress across navigation. The center and storage settings share download controls. History stays in memory and clearing it leaves work in progress intact.
+
 ## 2026-12-23 · Beta.33 release verification
 
 Verified Windows x64 and Android ARM64 build 41 from b6f5c33118df. The [release report](stages/beta-33.md) includes package checksums, signing continuity, the browser retest and the GitHub Actions account limitation.

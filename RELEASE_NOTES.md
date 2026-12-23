@@ -1,13 +1,13 @@
-# Strigis Reader 0.1.0-beta.33 · build 41
+# Strigis Reader 0.1.0-beta.34 · build 42
 
-**Private testing prerelease.** Build 41 uses database schema 16 and selective backup format v1, unchanged from beta.32. Close the app and back up your entire profile before upgrading. Beta.29 and earlier cannot open a schema 16 database.
+**Private testing prerelease.** Build 42 uses database schema 16 and selective backup format v1, unchanged from beta.33. Close the app and back up your entire profile before upgrading. Beta.29 and earlier cannot open a schema 16 database.
 
-## Faster library scans
+## Notifications, reading and library navigation
 
-- Import large folders and refresh unchanged books faster. The scanner groups catalog writes, reuses database queries and looks up cover files once per network directory.
-- Resume an interrupted scan by refreshing the library. Already committed entries remain available. Your manual covers keep priority.
-- In three Windows debug runs with 15,489 simulated network entries, median initial indexing time fell from 67.3 to 23.2 seconds. A refresh took 0.46 seconds instead of 3.16 seconds. Server response time, book sizes, artwork and device storage affect real results.
-- See the [measurements and test conditions](https://github.com/CoSciBlog/Strigis-Reader/blob/v0.1.0-beta.33/docs/stages/scan-performance.md).
+- Open the bell to check scan progress, queued downloads, sync tasks and recent errors. Clear the session history without stopping active work.
+- Turn pages from the outer margins of the reading area. Horizontal swipes now work on fitted pages, and separate page turns wait for a slow page to finish loading.
+- Open a library with a single folder directly at its contents. The path shows only subfolders. Use the heading menu for actions on the entire folder.
+- Jump to a page by number or use the first, previous, next and last page buttons. Choose 12, 24, 48 or 96 entries per page. The default is 24.
 
 ## What you can try
 

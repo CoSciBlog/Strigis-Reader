@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## 0.1.0-beta.34 (private prerelease)
+
+- Jump to any library page, use numbered buttons or move directly to the first or last page. Choose 12, 24, 48 or 96 items per page.
+
+- Treat a library’s only folder as its root. Going up now stops at the books and subfolders, and the library heading menu keeps the actions for the entire folder.
+
+- Fix missed page turns on wide screens, when swiping fitted pages, during slow page loads and when tapping separate spots in quick succession. Small wheel movements now accumulate.
+
+- Open the bell to check queued work, cancel scans, manage downloads and review recent errors and results without losing space above the library.
+
 ## 0.1.0-beta.33 (private prerelease)
 
 - Speed up initial imports, refreshes and rescans of large local and network libraries. Reuse cover lookups within each network folder.
