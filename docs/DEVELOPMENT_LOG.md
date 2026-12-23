@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-23 · Beta.16 release verification
+
+Build 24 packages the default title order for shelves and folder contents. All 76 Rust tests, 39 unit tests, 150 browser scenarios and seven release checks passed. See [the report](stages/beta-16.md) for package hashes and device testing limits.
+
 ## 2026-12-23 · Default shelf order
 
 Libraries, favorites and collections open in title order. The existing locale-aware numeric comparison orders numbered titles naturally before pagination. Folder navigation keeps each level's folders above the books. See the [sorting checks](stages/library-folders.md#default-title-order).
