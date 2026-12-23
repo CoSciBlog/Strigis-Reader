@@ -1,6 +1,7 @@
 //! Index paths without opening documents. Preview requests store thumbnails only.
 //! Reader and explicit offline requests share the same validation and cache.
 pub(crate) mod offline;
+pub(crate) use super::preview::Sidecars;
 use super::{Entry, Failure, Result, Storage, Transfer, id, load};
 use crate::{
     catalog::{self, Catalog},
@@ -12,7 +13,7 @@ use std::{fs::File, io::Seek};
 
 /// Return the existing file ID for a known path, or None for a new file.
 pub fn index(
-    db: &mut Connection,
+    tx: &rusqlite::Transaction<'_>,
     library: &str,
     source: &str,
     folder: &str,
@@ -20,45 +21,37 @@ pub fn index(
     generation: &str,
 ) -> Result<Option<String>> {
     let path = format!("remote:{folder}{}", item.name);
-    let tx = db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
     let prior = tx
-        .query_row(
+        .prepare_cached(
             "SELECT r.file, r.stamp, r.size, f.fingerprint LIKE 'pending:%'
          FROM file_references r JOIN files f ON f.id=r.file WHERE r.source=? AND r.locator=?",
-            params![source, path],
-            |r| {
-                Ok((
-                    r.get::<_, String>(0)?,
-                    r.get::<_, i64>(1)?,
-                    r.get::<_, i64>(2)?,
-                    r.get::<_, bool>(3)?,
-                ))
-            },
-        )
+        )?
+        .query_row(params![source, path], |r| {
+            Ok((
+                r.get::<_, String>(0)?,
+                r.get::<_, i64>(1)?,
+                r.get::<_, i64>(2)?,
+                r.get::<_, bool>(3)?,
+            ))
+        })
         .optional()?;
     if let Some((file, stamp, size, pending)) = prior {
         let changed = (stamp != 0 && item.stamp != 0 && stamp != item.stamp)
             || (size >= 0 && item.size >= 0 && size != item.size);
         if pending || !changed {
-            tx.execute("UPDATE file_references SET generation=?,missing=0,stamp=?,size=? WHERE source=? AND locator=?",
-                params![generation,item.stamp,item.size,source,path])?;
+            tx.prepare_cached("UPDATE file_references SET generation=?,missing=0,stamp=?,size=? WHERE source=? AND locator=?")?.execute(params![generation,item.stamp,item.size,source,path])?;
             if pending && changed {
-                tx.execute("DELETE FROM covers WHERE manual=0 AND book=(SELECT book FROM editions e JOIN files f ON f.edition=e.id WHERE f.id=?)",[&file])?;
+                tx.prepare_cached("DELETE FROM covers WHERE manual=0 AND book=(SELECT book FROM editions e JOIN files f ON f.edition=e.id WHERE f.id=?)")?.execute([&file])?;
             }
-            if pending {
-                tx.execute(
-                    "UPDATE files SET size=? WHERE id=?",
-                    params![item.size, file],
-                )?;
+            if pending && item.size != size {
+                tx.prepare_cached("UPDATE files SET size=? WHERE id=?")?
+                    .execute(params![item.size, file])?;
             }
-            tx.commit()?;
             return Ok(Some(file));
         }
         // A new revision must never inherit an old file's positions or annotations.
-        tx.execute(
-            "DELETE FROM file_references WHERE source=? AND locator=?",
-            params![source, path],
-        )?;
+        tx.prepare_cached("DELETE FROM file_references WHERE source=? AND locator=?")?
+            .execute(params![source, path])?;
     }
     let (stem, ext) = item.name.rsplit_once('.').ok_or(super::LIST)?;
     let data = Metadata {
@@ -70,17 +63,12 @@ pub fn index(
         ..Metadata::default()
     };
     let (book, edition, file) = (id(), id(), id());
-    tx.execute(
-        "INSERT INTO books(id,library) VALUES(?,?)",
-        params![book, library],
-    )?;
-    tx.execute(
-        "INSERT INTO editions VALUES(?,?,'')",
-        params![edition, book],
-    )?;
-    tx.execute(
-        "INSERT INTO files VALUES(?,?,?,?,?,?,'','',?)",
-        params![
+    tx.prepare_cached("INSERT INTO books(id,library) VALUES(?,?)")?
+        .execute(params![book, library])?;
+    tx.prepare_cached("INSERT INTO editions VALUES(?,?,'')")?
+        .execute(params![edition, book])?;
+    tx.prepare_cached("INSERT INTO files VALUES(?,?,?,?,?,?,'','',?)")?
+        .execute(params![
             file,
             library,
             edition,
@@ -88,19 +76,13 @@ pub fn index(
             ext.to_ascii_uppercase(),
             item.size,
             serde_json::json!(data).to_string()
-        ],
-    )?;
-    tx.execute(
-        "UPDATE books SET preferred=? WHERE id=?",
-        params![file, book],
-    )?;
-    tx.execute(
-        "INSERT INTO file_references VALUES(?,?,?,?,?,?,?,0,?)",
-        params![
+        ])?;
+    tx.prepare_cached("UPDATE books SET preferred=? WHERE id=?")?
+        .execute(params![file, book])?;
+    tx.prepare_cached("INSERT INTO file_references VALUES(?,?,?,?,?,?,?,0,?)")?
+        .execute(params![
             source, path, file, folder, item.name, item.stamp, item.size, generation
-        ],
-    )?;
-    tx.commit()?;
+        ])?;
     Ok(None)
 }
 
@@ -110,7 +92,7 @@ pub fn index(
 pub fn reload_preview(
     db: &mut Connection,
     provider: &mut dyn super::Folder,
-    siblings: &[Entry],
+    siblings: &mut Sidecars<'_>,
     item: &Entry,
     file: &str,
 ) -> Result<bool> {
@@ -129,11 +111,11 @@ pub fn reload_preview(
     let Some((book, format)) = target else {
         return Ok(false);
     };
-    let sidecar = super::preview::sidecar(siblings, &item.name);
-    let jpeg = super::preview::thumbnail(provider, item, sidecar.as_ref(), &format)?
-        .ok_or(Failure("image"))?;
-    // The scan holds the catalog writer. Keep the last good JPEG until a
-    // replacement has decoded, and never hold a transaction over network I/O.
+    let sidecar = siblings.find(&item.name);
+    let jpeg =
+        super::preview::thumbnail(provider, item, sidecar, &format)?.ok_or(Failure("image"))?;
+    // Manual rescans hold the catalog writer. Keep the last good JPEG until
+    // a replacement has decoded, outside any SQLite transaction.
     let tx = db.transaction()?;
     catalog::store_artwork(&tx, &book, &jpeg, false)?;
     tx.commit()?;
@@ -276,7 +258,10 @@ impl Remote {
             return Err(super::LIST);
         }
         self.check_entry(item)?;
-        Ok((item.clone(), super::preview::sidecar(&items, &item.name)))
+        Ok((
+            item.clone(),
+            Sidecars::new(&items).find(&item.name).cloned(),
+        ))
     }
 }
 

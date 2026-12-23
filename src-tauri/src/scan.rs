@@ -17,6 +17,9 @@ use std::{
 };
 use tempfile::NamedTempFile;
 
+// Bound writer lock time and pending work, including during automatic refresh.
+const SCAN_BATCH: usize = 128;
+const LOCAL_BATCH: usize = 32;
 const MAX_FOLDER_BYTES: usize = 16 * 1024;
 
 #[derive(Default, Serialize, Clone)]
@@ -41,6 +44,14 @@ pub struct Progress {
     artwork: usize,
     #[serde(rename = "networkError", skip_serializing_if = "Option::is_none")]
     network_error: Option<&'static str>,
+}
+
+struct PendingFile {
+    entry: Entry,
+    fp: String,
+    size: i64,
+    publication: Option<crate::formats::Publication>,
+    existing: Option<String>,
 }
 
 struct Root {
@@ -213,6 +224,9 @@ fn run_scans<'a>(
     expected: Option<String>,
 ) -> Result<Value> {
     db.pragma_update(None, "synchronous", "NORMAL")?;
+    // This connection is scoped to the scan. Let SQLite keep the hot index
+    // pages of large collections in memory instead of cycling the default cache.
+    db.pragma_update(None, "cache_size", -8192)?;
     state.cancel.store(false, Ordering::Relaxed);
     let mut report = Progress {
         busy: true,
@@ -441,59 +455,56 @@ impl<'a> Scan<'a> {
                 }
                 Err(e) => return Err(e),
             };
-            for item in &items {
-                self.check()?;
-                network::component(&item.name)?;
-                if item.directory {
-                    if self.recursive {
-                        if depth >= 128
-                            || folder.len() + item.name.len() >= MAX_FOLDER_BYTES
-                            || queue.len() >= 100_000
-                        {
-                            self.network_failure("networkLimit");
-                            complete = false;
-                            continue;
+            let mut sidecars = network::cache::Sidecars::new(&items);
+            for chunk in items.chunks(SCAN_BATCH) {
+                let mut books = Vec::new();
+                for item in chunk {
+                    self.check()?;
+                    network::component(&item.name)?;
+                    if item.directory {
+                        if self.recursive {
+                            if depth >= 128
+                                || folder.len() + item.name.len() >= MAX_FOLDER_BYTES
+                                || queue.len() >= 100_000
+                            {
+                                self.network_failure("networkLimit");
+                                complete = false;
+                                continue;
+                            }
+                            queue.push((
+                                item.locator.clone(),
+                                format!("{folder}{}/", item.name),
+                                depth + 1,
+                            ));
                         }
-                        queue.push((
-                            item.locator.clone(),
-                            format!("{folder}{}/", item.name),
-                            depth + 1,
-                        ));
+                        continue;
                     }
-                    continue;
-                }
-                self.report.visited += 1;
-                if !network::supported(&item.name) {
-                    self.report.unsupported += 1;
-                    continue;
-                }
-                let _guard = self.entry_guard()?;
-                if item.size > network::FILE_LIMIT as i64 {
-                    self.report.failed += 1;
-                    self.report.network_error = Some("fileLimit");
-                } else if let Some(file) = network::cache::index(
-                    self.db,
-                    self.lib,
-                    &root.key,
-                    &folder,
-                    item,
-                    &self.generation,
-                )? {
-                    self.report.unchanged += 1;
-                    if rescan {
-                        let result = network::cache::reload_preview(
-                            self.db,
-                            &mut *provider,
-                            &items,
-                            item,
-                            &file,
-                        );
-                        self.cover_result(result)?;
+                    if !network::supported(&item.name) {
+                        self.report.unsupported += 1;
+                        self.report.visited += 1;
+                    } else if item.size > network::FILE_LIMIT as i64 {
+                        self.report.failed += 1;
+                        self.report.visited += 1;
+                        self.report.network_error = Some("fileLimit");
+                    } else {
+                        books.push(item);
                     }
-                } else {
-                    self.report.added += 1;
                 }
+                let previews = self.index_network_batch(root, &folder, &books, rescan)?;
                 self.publish();
+                // Do not block SQLite writers on network requests or image decoding.
+                for (item, file) in previews {
+                    self.check()?;
+                    let result = network::cache::reload_preview(
+                        self.db,
+                        &mut *provider,
+                        &mut sidecars,
+                        item,
+                        &file,
+                    );
+                    self.cover_result(result)?;
+                    self.publish();
+                }
             }
             if !folder.is_empty() {
                 paths.push(folder);
@@ -509,7 +520,51 @@ impl<'a> Scan<'a> {
         self.save_folders(root, paths)
     }
 
+    fn index_network_batch<'b>(
+        &mut self,
+        root: &Root,
+        folder: &str,
+        books: &[&'b Entry],
+        rescan: bool,
+    ) -> Result<Vec<(&'b Entry, String)>> {
+        if books.is_empty() {
+            return Ok(Vec::new());
+        }
+        let _guard = self.entry_guard()?;
+        let tx = self
+            .db
+            .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
+        let mut previews = Vec::new();
+        let mut known = 0;
+        for item in books {
+            if self.state.cancel.load(Ordering::Relaxed) {
+                return Err(Failure("cancelled"));
+            }
+            if let Some(file) =
+                network::cache::index(&tx, self.lib, &root.key, folder, item, &self.generation)?
+            {
+                known += 1;
+                if rescan {
+                    previews.push((*item, file));
+                }
+            }
+        }
+        tx.commit()?;
+        self.report.visited += books.len();
+        self.report.added += books.len() - known;
+        self.report.unchanged += known;
+        Ok(previews)
+    }
+
     fn walk(&mut self, root: &Root) -> Result<()> {
+        let excluded = [
+            self.state.copies(),
+            self.state.network_cache(),
+            self.state.downloads(true),
+            self.state.downloads(false),
+        ];
+        let mut unchanged = Vec::with_capacity(SCAN_BATCH);
+
         let mut queue = vec![(root.uri.clone(), String::new())];
         let mut seen = HashSet::new();
         let mut paths = Vec::new();
@@ -534,17 +589,16 @@ impl<'a> Scan<'a> {
                 self.register(root)?;
                 registered = true;
             }
+            let mut pending = Vec::new();
             for entry in entries {
-                self.check()?;
+                if self.state.cancel.load(Ordering::Relaxed) {
+                    self.flush_files(root, &folder, &mut pending)?;
+                    return Err(Failure("cancelled"));
+                }
                 // Never re-import our own temporary files or managed copies.
-                if [
-                    self.state.copies(),
-                    self.state.network_cache(),
-                    self.state.downloads(true),
-                    self.state.downloads(false),
-                ]
-                .iter()
-                .any(|d| std::path::Path::new(&entry.locator).starts_with(d))
+                if excluded
+                    .iter()
+                    .any(|d| std::path::Path::new(&entry.locator).starts_with(d))
                 {
                     continue;
                 }
@@ -559,7 +613,16 @@ impl<'a> Scan<'a> {
                     continue;
                 }
                 self.report.visited += 1;
-                match self.process(root, &entry, &folder) {
+                if self.unchanged(root, &entry)? {
+                    self.report.unchanged += 1;
+                    unchanged.push(entry.locator);
+                    if unchanged.len() == SCAN_BATCH {
+                        self.mark_seen(root, &mut unchanged)?;
+                        self.publish();
+                    }
+                    continue;
+                }
+                match self.process(root, entry, &folder, &mut pending) {
                     Ok(()) => {}
                     Err(Failure("invalid")) => {
                         self.report.invalid += 1;
@@ -579,15 +642,21 @@ impl<'a> Scan<'a> {
                         complete = false;
                         log("warn", "import.failed")
                     }
+                    Err(Failure("cancelled")) => {
+                        self.flush_files(root, &folder, &mut pending)?;
+                        return Err(Failure("cancelled"));
+                    }
                     Err(e) => return Err(e),
                 }
                 self.publish();
             }
+            self.flush_files(root, &folder, &mut pending)?;
             if !folder.is_empty() {
                 paths.push(folder);
             }
         }
         self.check()?;
+        self.mark_seen(root, &mut unchanged)?;
         if complete {
             self.save_folders(root, paths)?;
             // A shallow refresh cannot infer anything about descendants.
@@ -634,20 +703,51 @@ impl<'a> Scan<'a> {
         )?;
         Ok(())
     }
-    fn process(&mut self, root: &Root, e: &Entry, folder: &str) -> Result<()> {
-        if self.expected.is_none() && e.stamp > 0 && e.size >= 0 {
-            let prior:Option<String>=self.db.query_row("SELECT fingerprint FROM file_references r JOIN files f ON f.id=r.file WHERE source=? AND locator=? AND stamp=? AND r.size=? AND missing=0",params![root.key,e.locator,e.stamp,e.size],|r|r.get(0)).optional()?;
-            if let Some(fp) = prior
-                && (!root.copy || self.state.copies().join(fp).is_file())
-            {
-                self.db.execute(
-                    "UPDATE file_references SET generation=? WHERE source=? AND locator=?",
-                    params![self.generation, root.key, e.locator],
-                )?;
-                self.report.unchanged += 1;
-                return Ok(());
+    fn unchanged(&self, root: &Root, e: &Entry) -> Result<bool> {
+        if self.expected.is_some() || e.stamp <= 0 || e.size < 0 {
+            return Ok(false);
+        }
+        let prior: Option<String> = self
+            .db
+            .prepare_cached(
+                "SELECT fingerprint FROM file_references r JOIN files f ON f.id=r.file
+            WHERE source=? AND locator=? AND stamp=? AND r.size=? AND missing=0",
+            )?
+            .query_row(params![root.key, e.locator, e.stamp, e.size], |r| r.get(0))
+            .optional()?;
+        Ok(prior.is_some_and(|fp| !root.copy || self.state.copies().join(fp).is_file()))
+    }
+
+    // Only the final reconciliation interprets a missing generation. A cancelled
+    // walk never reconciles, so it can drop a partially filled buffer safely.
+    fn mark_seen(&mut self, root: &Root, locators: &mut Vec<String>) -> Result<()> {
+        if locators.is_empty() {
+            return Ok(());
+        }
+        let _guard = self.entry_guard()?;
+        let tx = self
+            .db
+            .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
+        {
+            let mut update = tx.prepare_cached(
+                "UPDATE file_references SET generation=? WHERE source=? AND locator=?",
+            )?;
+            for path in locators.iter() {
+                update.execute(params![self.generation, root.key, path])?;
             }
         }
+        tx.commit()?;
+        locators.clear();
+        Ok(())
+    }
+
+    fn process(
+        &mut self,
+        root: &Root,
+        e: Entry,
+        folder: &str,
+        pending: &mut Vec<PendingFile>,
+    ) -> Result<()> {
         let mut file = self.storage.open(&e.locator)?;
         let mut temp = if root.copy || file.stream_position().is_err() {
             let dir = self.state.copies();
@@ -679,13 +779,15 @@ impl<'a> Scan<'a> {
             return Err(Failure("mismatch"));
         }
         let _guard = self.entry_guard()?;
+        // Preserve first-file identity and format detection for copies in
+        // the same batch, including identical bytes with another extension.
+        if pending.iter().any(|item| item.fp == fp) {
+            self.flush_files(root, folder, pending)?;
+        }
         let existing: Option<String> = self
             .db
-            .query_row(
-                "SELECT id FROM files WHERE library=? AND fingerprint=?",
-                [self.lib, &fp],
-                |r| r.get(0),
-            )
+            .prepare_cached("SELECT id FROM files WHERE library=? AND fingerprint=?")?
+            .query_row([self.lib, &fp], |r| r.get(0))
             .optional()?;
         let publication = if existing.is_none() {
             let data = temp.as_mut().map_or(&mut file, NamedTempFile::as_file_mut);
@@ -709,22 +811,57 @@ impl<'a> Scan<'a> {
         if self.expected.is_some() {
             self.register(root)?;
         }
-        let tx = self
-            .db
-            .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
-        let key = index_file(
-            &tx,
-            self.lib,
-            &fp,
+        let has_cover = publication.as_ref().is_some_and(|p| p.cover.is_some());
+        if has_cover {
+            self.flush_files(root, folder, pending)?;
+        }
+        pending.push(PendingFile {
+            entry: e,
+            fp,
             size,
             publication,
             existing,
-            &mut self.report,
-        )?;
-        let reference = |uri: &str| {
-            tx.execute(
-                "INSERT OR REPLACE INTO file_references VALUES(?,?,?,?,?,?,?,0,?)",
-                params![
+        });
+        // Only batch lightweight references. Cover bytes, managed files,
+        // relinks and interruptible startup work stay single-entry operations.
+        if pending.len() >= LOCAL_BATCH
+            || has_cover
+            || root.copy
+            || self.expected.is_some()
+            || self.report.startup
+        {
+            self.flush_files(root, folder, pending)?;
+        }
+        Ok(())
+    }
+
+    fn flush_files(
+        &mut self,
+        root: &Root,
+        folder: &str,
+        pending: &mut Vec<PendingFile>,
+    ) -> Result<()> {
+        if pending.is_empty() {
+            return Ok(());
+        }
+        let mut report = self.report.clone();
+        let tx = self
+            .db
+            .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
+        for PendingFile {
+            entry: e,
+            fp,
+            size,
+            publication,
+            existing,
+        } in pending.drain(..)
+        {
+            let key = index_file(&tx, self.lib, &fp, size, publication, existing, &mut report)?;
+            let reference = |uri: &str| {
+                tx.prepare_cached(
+                    "INSERT OR REPLACE INTO file_references VALUES(?,?,?,?,?,?,?,0,?)",
+                )?
+                .execute(params![
                     root.key,
                     uri,
                     key,
@@ -733,14 +870,15 @@ impl<'a> Scan<'a> {
                     e.stamp,
                     size,
                     self.generation
-                ],
-            )
-        };
-        reference(&e.locator)?;
-        if root.copy {
-            reference(&format!("managed:{fp}"))?;
+                ])
+            };
+            reference(&e.locator)?;
+            if root.copy {
+                reference(&format!("managed:{fp}"))?;
+            }
         }
         tx.commit()?;
+        self.report = report;
         Ok(())
     }
 }
@@ -790,31 +928,35 @@ fn index_file(
         let data = &publication.data;
         let (group, work) = identity(data);
         // Prefer a shared identifier. Different editions may have distinct ISBNs.
+        // Separate equality probes let SQLite use both composite indexes,
+        // even for the common case of an empty author/work key.
         let book: Option<String> = tx
-            .query_row(
-                "SELECT e.book FROM files f JOIN editions e ON e.id=f.edition
-                 WHERE f.library=?1 AND (f.grouping_key=?2 OR (?3<>'' AND f.work_key=?3))
-                 AND NOT EXISTS(SELECT 1 FROM editions other JOIN files x ON x.edition=other.id
+            .prepare_cached(
+                "SELECT e.book FROM (
+                   SELECT rowid AS rid,edition,0 AS priority FROM files
+                     WHERE library=?1 AND grouping_key=?2
+                   UNION ALL
+                   SELECT rowid,edition,1 FROM files
+                     WHERE ?3<>'' AND library=?1 AND work_key=?3
+                 ) f JOIN editions e ON e.id=f.edition
+                 WHERE NOT EXISTS(SELECT 1 FROM editions other JOIN files x ON x.edition=other.id
                                 WHERE other.book=e.book AND x.format=?4)
-                 ORDER BY f.grouping_key=?2 DESC, f.rowid LIMIT 1",
-                params![lib, group, work, publication.format],
-                |r| r.get(0),
-            )
+                 ORDER BY f.priority, f.rid LIMIT 1",
+            )?
+            .query_row(params![lib, group, work, publication.format], |r| r.get(0))
             .optional()?;
         let new = book.is_none();
         let book = book.unwrap_or_else(id);
         if new {
-            tx.execute("INSERT INTO books(id,library) VALUES(?,?)", [&book, lib])?;
+            tx.prepare_cached("INSERT INTO books(id,library) VALUES(?,?)")?
+                .execute([&book, lib])?;
         }
         let edition = id();
         let key = id();
-        tx.execute(
-            "INSERT INTO editions VALUES(?,?,?)",
-            params![edition, book, data.identifier],
-        )?;
-        tx.execute(
-            "INSERT INTO files VALUES(?,?,?,?,?,?,?,?,?)",
-            params![
+        tx.prepare_cached("INSERT INTO editions VALUES(?,?,?)")?
+            .execute(params![edition, book, data.identifier])?;
+        tx.prepare_cached("INSERT INTO files VALUES(?,?,?,?,?,?,?,?,?)")?
+            .execute(params![
                 key,
                 lib,
                 edition,
@@ -824,11 +966,11 @@ fn index_file(
                 group,
                 work,
                 json!(data).to_string()
-            ],
-        )?;
+            ])?;
         if new {
-            tx.execute("UPDATE books SET preferred=? WHERE id=?", [&key, &book])?;
-            catalog::index(tx, &book)?;
+            tx.prepare_cached("UPDATE books SET preferred=? WHERE id=?")?
+                .execute([&key, &book])?;
+            catalog::index_metadata(tx, &book, data)?;
         }
         if let Some(bytes) = publication.cover {
             match catalog::artwork(tx, &book, &bytes, false) {

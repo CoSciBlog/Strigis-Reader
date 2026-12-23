@@ -945,3 +945,144 @@ fn smb_system_source_survives_refresh_failures_and_disconnect() {
         0
     );
 }
+
+/// Use STRIGIS_SCAN_PROFILE=1 to replay a large directory with no network latency.
+#[cfg(windows)]
+#[test]
+fn scan_profile_network() {
+    use crate::{
+        catalog::{Catalog, InitialSource, Mode, Request},
+        database,
+    };
+    use std::{fs::File, io};
+    struct Shelf(usize);
+    impl Storage for Shelf {
+        fn vault(&self, seal: bool, data: &str) -> Result<String> {
+            Native.vault(seal, data)
+        }
+        fn pick(&self, _: &str) -> io::Result<Vec<String>> {
+            unreachable!()
+        }
+        fn open(&self, _: &str) -> io::Result<File> {
+            panic!("scan fetched an unseen file")
+        }
+        fn list(&self, _: &str, _: bool) -> io::Result<Vec<Entry>> {
+            Ok((0..self.0)
+                .map(|i| Entry {
+                    locator: format!("item-{i}"),
+                    name: format!("Book {i}.epub"),
+                    directory: false,
+                    size: 4096,
+                    stamp: 1,
+                })
+                .collect())
+        }
+    }
+    let count = if std::env::var_os("STRIGIS_SCAN_PROFILE").is_some() {
+        15489
+    } else {
+        321
+    };
+    let temp = tempfile::tempdir().unwrap();
+    let state = Catalog::new(temp.path().join("catalog.db"));
+    let mut db = database::open(&state.path).unwrap();
+    db.pragma_update(None, "journal_mode", "WAL").unwrap();
+    database::migrate(&mut db).unwrap();
+    let op = |r| state.handle(&Shelf(count), r).unwrap();
+    let library = op(Request::CreateWithSource {
+        name: "Books".into(),
+        source: InitialSource::Network {
+            name: "Shelf".into(),
+            config: Box::new(Input::Direct(config(Kind::Smb, "smb://nas/Shelf"))),
+        },
+    })
+    .as_str()
+    .unwrap()
+    .to_string();
+    for (mode, metric) in [
+        (Mode::Refresh, "added"),
+        (Mode::Refresh, "unchanged"),
+        (Mode::Rescan, "unchanged"),
+    ] {
+        let start = Instant::now();
+        let stats = op(Request::Scan {
+            library: library.clone(),
+            mode,
+        });
+        eprintln!("network {count} {metric}: {:?}", start.elapsed());
+        assert_eq!(stats[metric], count);
+        assert_eq!(stats["visited"], count);
+        assert_eq!(stats["failed"], 0);
+        assert_eq!(stats["missing"], 0);
+    }
+
+    // A failed batch must not publish uncommitted progress or reconcile
+    // unvisited paths. Retrying should find every original record.
+    let old: String = db
+        .query_row(
+            "SELECT generation FROM file_references LIMIT 1",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    db.execute_batch(
+        "CREATE TRIGGER stop_batch BEFORE UPDATE ON file_references
+        WHEN NEW.name='Book 150.epub' BEGIN SELECT RAISE(ABORT,'test'); END;",
+    )
+    .unwrap();
+    let refresh = || Request::Scan {
+        library: library.clone(),
+        mode: Mode::Refresh,
+    };
+    assert_eq!(
+        state.handle(&Shelf(count), refresh()).unwrap_err().0,
+        "database"
+    );
+    let committed: i64 = db
+        .query_row(
+            "SELECT count(*) FROM file_references WHERE generation<>?",
+            [old],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(committed, 128);
+    assert_eq!(op(Request::Status)["unchanged"], committed);
+    db.execute_batch("DROP TRIGGER stop_batch").unwrap();
+    assert_eq!(op(refresh())["unchanged"], count);
+}
+
+#[test]
+fn scan_cover_lookup_preserves_priority_and_fallback() {
+    let entries = [
+        "Cover.JPG",
+        "A.epub",
+        "A.png",
+        "A.gif",
+        "A.epub.jpg",
+        "B.pdf",
+    ]
+    .map(|name| Entry {
+        locator: name.into(),
+        name: name.into(),
+        directory: false,
+        size: 1,
+        stamp: 1,
+    });
+    let mut lookup = cache::Sidecars::new(&entries);
+    assert_eq!(lookup.find("A.epub").unwrap().name, "A.epub.jpg");
+    assert!(lookup.find("B.pdf").is_none());
+    assert_eq!(
+        cache::Sidecars::new(&entries[..4])
+            .find("A.epub")
+            .unwrap()
+            .name,
+        "A.png"
+    );
+    assert_eq!(
+        cache::Sidecars::new(&entries[..2])
+            .find("A.epub")
+            .unwrap()
+            .name,
+        "Cover.JPG"
+    );
+}

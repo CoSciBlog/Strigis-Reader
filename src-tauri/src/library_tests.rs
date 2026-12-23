@@ -1051,3 +1051,79 @@ fn subfolder_libraries_are_atomic_private_and_recursive() {
     assert_eq!(rescan["unchanged"], 2);
     assert_eq!(rescan["reloaded"], 1);
 }
+
+/// Keep the regular test small. For comparison set STRIGIS_SCAN_PROFILE=1.
+#[test]
+fn scan_profile_local() {
+    let count = if std::env::var_os("STRIGIS_SCAN_PROFILE").is_some() {
+        3000
+    } else {
+        321
+    };
+    let fixture = Fixture::new();
+    let root = fixture.dir.path().join("Bücher");
+    for i in 0..count {
+        fs::write(
+            root.join(format!("Volume {i}.txt")),
+            format!("Text number {i}"),
+        )
+        .unwrap();
+    }
+    for (mode, metric) in [
+        (Mode::Folder, "added"),
+        (Mode::Refresh, "unchanged"),
+        (Mode::Rescan, "unchanged"),
+    ] {
+        let start = std::time::Instant::now();
+        let stats = fixture.scan(mode);
+        eprintln!("local {count} {metric}: {:?}", start.elapsed());
+        assert_eq!(stats[metric], count);
+        assert_eq!(stats["visited"], count);
+        assert_eq!(stats["failed"], 0);
+        assert_eq!(stats["missing"], 0);
+    }
+
+    fs::remove_file(root.join("Volume 1.txt")).unwrap();
+    fs::write(
+        root.join("Volume 2.txt"),
+        "Longer text for the revised edition",
+    )
+    .unwrap();
+    let updated = fixture.scan(Mode::Refresh);
+    assert_eq!(updated["added"], 1);
+    assert_eq!(updated["unchanged"], count - 2);
+    assert_eq!(updated["missing"], 2);
+}
+
+#[test]
+fn local_batch_rolls_back_on_error_and_reuses_identical_files() {
+    let f = Fixture::new();
+    let folder = f.dir.path().join("Bücher");
+    fs::write(folder.join("First.txt"), "First text").unwrap();
+    fs::write(folder.join("Second.txt"), "Second text").unwrap();
+    let db = database::open(&f.state.path).unwrap();
+    db.execute_batch(
+        "CREATE TRIGGER stop_batch BEFORE INSERT ON file_references
+         WHEN EXISTS(SELECT 1 FROM file_references)
+         BEGIN SELECT RAISE(ABORT,'test'); END;",
+    )
+    .unwrap();
+    let err = f
+        .state
+        .handle(&Pick(f.source()), f.request(Mode::Folder))
+        .unwrap_err();
+    assert_eq!(err.0, "database");
+    assert_eq!(f.state.handle(&Native, Status).unwrap()["added"], 0);
+    assert_eq!(
+        db.query_row("SELECT count(*) FROM files", [], |r| r.get::<_, i64>(0))
+            .unwrap(),
+        0
+    );
+
+    db.execute_batch("DROP TRIGGER stop_batch").unwrap();
+    fs::copy(folder.join("First.txt"), folder.join("Copy.txt")).unwrap();
+    let retry = f.scan(Mode::Refresh);
+    assert_eq!(retry["added"], 2);
+    assert_eq!(retry["duplicates"], 1);
+    assert_eq!(f.scan(Mode::Refresh)["unchanged"], 3);
+}

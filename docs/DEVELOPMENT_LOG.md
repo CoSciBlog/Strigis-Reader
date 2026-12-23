@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-23 · Faster library scans
+
+Reduced SQLite round trips and repeated directory searches during [local and network scans](stages/scan-performance.md). Added repeatable large-directory profiles and regression coverage for failed batches, retries, duplicates and cover matching. No database migration or new dependencies.
+
 ## 2026-12-23 · Beta.32 release verification
 
 Verified Windows x64 and Android ARM64 build 40 from 08ad57782824. The [release report](stages/beta-32.md) records package checksums, signing continuity, local test results and the GitHub Actions account limitation.

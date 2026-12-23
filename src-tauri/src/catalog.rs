@@ -426,27 +426,32 @@ pub fn index(db: &Connection, book: &str) -> Result<()> {
     db.execute("DELETE FROM authors WHERE book=?", [book])?;
     db.execute("DELETE FROM tags WHERE book=?", [book])?;
     db.execute("DELETE FROM series WHERE book=?", [book])?;
+    index_metadata(db, book, &meta)
+}
+
+// A newly inserted book already has decoded metadata and no stale index rows.
+pub(crate) fn index_metadata(db: &Connection, book: &str, meta: &Metadata) -> Result<()> {
     for name in meta
         .author
         .split(';')
         .map(str::trim)
         .filter(|s| !s.is_empty())
     {
-        db.execute("INSERT OR IGNORE INTO authors VALUES(?,?)", [book, name])?;
+        db.prepare_cached("INSERT OR IGNORE INTO authors VALUES(?,?)")?
+            .execute([book, name])?;
     }
-    for tag in [meta.genres, meta.tags]
+    for tag in [&meta.genres, &meta.tags]
         .iter()
         .flat_map(|s| s.split([',', ';']))
         .map(str::trim)
         .filter(|s| !s.is_empty())
     {
-        db.execute("INSERT OR IGNORE INTO tags VALUES(?,?)", [book, tag])?;
+        db.prepare_cached("INSERT OR IGNORE INTO tags VALUES(?,?)")?
+            .execute([book, tag])?;
     }
     if !meta.series.is_empty() {
-        db.execute(
-            "INSERT INTO series VALUES(?,?,?)",
-            params![book, meta.series, meta.number],
-        )?;
+        db.prepare_cached("INSERT INTO series VALUES(?,?,?)")?
+            .execute(params![book, meta.series, meta.number])?;
     }
     Ok(())
 }

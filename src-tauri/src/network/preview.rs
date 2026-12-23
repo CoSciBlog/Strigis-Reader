@@ -5,38 +5,56 @@ use crate::{formats, log};
 use std::io::{self, Read, Seek, SeekFrom};
 use std::time::{Duration, Instant};
 
-pub(super) fn sidecar(items: &[Entry], name: &str) -> Option<Entry> {
-    let (stem, _) = name.rsplit_once('.')?;
-    let single = items
-        .iter()
-        .filter(|e| !e.directory && supported(&e.name))
-        .count()
-        == 1;
-    items
-        .iter()
-        .filter_map(|e| {
-            let (base, ext) = e.name.rsplit_once('.')?;
-            if e.directory
-                || !matches!(
+/// Build the lookup only when a preview is actually requested. Keep the
+/// first match for each name, including a generic cover in single-book folders.
+pub(crate) struct Sidecars<'a> {
+    entries: &'a [Entry],
+    images: Option<std::collections::HashMap<&'a str, &'a Entry>>,
+    fallback: Option<&'a Entry>,
+}
+impl<'a> Sidecars<'a> {
+    pub(crate) fn new(entries: &'a [Entry]) -> Self {
+        Self {
+            entries,
+            images: None,
+            fallback: None,
+        }
+    }
+
+    pub(super) fn find(&mut self, name: &str) -> Option<&'a Entry> {
+        let (stem, _) = name.rsplit_once('.')?;
+        let images = self.images.get_or_insert_with(|| {
+            let mut images = std::collections::HashMap::new();
+            let mut books = 0;
+            for entry in self.entries.iter().filter(|e| !e.directory) {
+                if supported(&entry.name) {
+                    books += 1;
+                    continue;
+                }
+                let Some((base, ext)) = entry.name.rsplit_once('.') else {
+                    continue;
+                };
+                if matches!(
                     ext.to_ascii_lowercase().as_str(),
                     "jpeg" | "jpg" | "png" | "webp" | "gif"
-                )
-            {
-                return None;
+                ) {
+                    images.entry(base).or_insert(entry);
+                    if base.eq_ignore_ascii_case("cover") {
+                        self.fallback.get_or_insert(entry);
+                    }
+                }
             }
-            let priority = if base == name {
-                0
-            } else if base == stem {
-                1
-            } else if single && base.eq_ignore_ascii_case("cover") {
-                2
-            } else {
-                return None;
-            };
-            Some((priority, e))
-        })
-        .min_by_key(|(priority, _)| *priority)
-        .map(|(_, e)| e.clone())
+            if books != 1 {
+                self.fallback = None;
+            }
+            images
+        });
+        images
+            .get(name)
+            .or_else(|| images.get(stem))
+            .copied()
+            .or(self.fallback)
+    }
 }
 
 pub(super) fn thumbnail(
