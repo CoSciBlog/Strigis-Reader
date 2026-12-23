@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.0-beta.22 (private prerelease)
+
 - Add local and network libraries while another library is scanning or refreshing. Saved libraries appear immediately. Their first scans run in order after the active job, even when you change pages.
 - Scan network trees without the previous 50,000-entry total cutoff. Individual network folders now allow up to 50,000 entries. WebDAV, Nextcloud and FTP listings allow up to 32 MiB each.
 - Oversized network subfolders no longer prevent scanning their siblings. Incomplete listings preserve the prior directory snapshot. Local scans support longer relative folder paths.
