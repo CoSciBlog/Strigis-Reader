@@ -405,7 +405,13 @@
     "auth": "Anmeldung geschützt gespeichert",
     "browse": "Durchsuchen",
     "remove": "Katalog entfernen",
-    "keep": "Katalog und Anmeldung entfernen? Heruntergeladene Bücher bleiben in der Bibliothek."
+    "keep": "Katalog und Anmeldung entfernen und alle Bibliotheken davon trennen? Heruntergeladene Bücher bleiben erhalten.",
+    "asSource": "OPDS-Katalog auswählen",
+    "count": "{count} OPDS-Katalog | {count} OPDS-Kataloge",
+    "sourceHint": "Wähle die Kataloge aus, die du in der Bibliothek durchsuchen möchtest. Bücher werden einzeln heruntergeladen und bleiben beim Trennen erhalten.",
+    "apply": "Auswahl übernehmen",
+    "retry": "Erneut versuchen",
+    "localEmpty": "Öffne oben einen OPDS-Katalog. Heruntergeladene Bücher erscheinen hier."
   },
   "recovery": {
     "create": "Sicherung erstellen",
@@ -834,7 +840,8 @@
       "mismatch": "Der Inhalt weicht von der fehlenden Datei ab. Wähle eine identische Kopie.",
       "image": "Wähle eine gültige JPEG-, PNG-, GIF- oder WebP-Datei unter 8 MB.",
       "busy": "Ein Bibliotheksvorgang läuft. Versuche es danach erneut.",
-      "invalid": "Einige Dateien konnten nicht geprüft werden. Prüfe, ob Bücher beschädigt, verschlüsselt oder zu groß sind."
+      "invalid": "Einige Dateien konnten nicht geprüft werden. Prüfe, ob Bücher beschädigt, verschlüsselt oder zu groß sind.",
+      "catalogMissing": "Dieser Katalog ist nicht mehr verfügbar oder mit der Bibliothek verknüpft."
     },
     "editLibrary": "Bibliothek bearbeiten",
     "actionsFor": "Aktionen für {name}",

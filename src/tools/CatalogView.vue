@@ -13,13 +13,14 @@ import {
 } from "@lucide/vue";
 import { isTauri } from "@tauri-apps/api/core";
 import { onMounted, onUnmounted, ref } from "vue";
-import { catalog, type Named } from "../catalog";
+import type { Library, Named } from "../catalog";
+import { useDirectory } from "../directory";
+import CatalogForm from "./CatalogForm.vue";
+import { type Feed, listFeeds } from "./feeds";
 import { service, useLabels } from "./service";
 
-interface Feed extends Named {
-  server: string;
-  private: number;
-}
+const props = defineProps<{ source?: { library: string; feed: string } }>();
+const directory = useDirectory();
 interface Item {
   title: string;
   author: string;
@@ -43,8 +44,8 @@ interface Visit {
 const { t, bytes, failure } = useLabels(),
   native = isTauri();
 const feeds = ref<Feed[]>([]),
-  libraries = ref<Named[]>([]);
-const current = ref<Feed>(),
+  libraries = ref<Library[]>([]);
+const current = ref<Named>(),
   page = ref<PageData>(),
   item = ref<Item>(),
   cover = ref(""),
@@ -57,7 +58,7 @@ const busy = ref(false),
   removing = ref(""),
   downloading = ref(false),
   saved = ref("");
-const form = ref<{ server: string; name: string; user: string; password: string }>();
+const form = ref(false);
 const progress = ref({ received: 0, total: 0 });
 let timer: number | undefined;
 const call = <T>(op: string, args: object = {}) =>
@@ -75,20 +76,32 @@ async function run(job: () => Promise<void>) {
   }
 }
 async function refresh() {
-  feeds.value = await service<Feed[]>("opds", "list");
-  libraries.value = await catalog<Named[]>({ op: "list" });
+  feeds.value = await listFeeds();
+  libraries.value = await directory.refresh();
   library.value = libraries.value[0]?.id ?? "";
 }
+async function openSource() {
+  const source = props.source;
+  if (!source) return;
+  const shelf = (await directory.refresh()).find((l) => l.id === source.library);
+  const feed = shelf?.catalogs?.find((f) => f.id === source.feed);
+  if (!shelf || !feed) throw "catalogMissing";
+  libraries.value = [shelf];
+  library.value = shelf.id;
+  current.value = feed;
+  await loadPage();
+}
+async function loadPage(token = "", search = "", back = false) {
+  const data = await call<PageData>("browse", { token, query: search });
+  if (back) history.value.pop();
+  else history.value.push({ token, query: search });
+  page.value = data;
+  item.value = undefined;
+  query.value = "";
+  window.scrollTo(0, 0);
+}
 function visit(token = "", search = "", back = false) {
-  void run(async () => {
-    const data = await call<PageData>("browse", { token, query: search });
-    if (back) history.value.pop();
-    else history.value.push({ token, query: search });
-    page.value = data;
-    item.value = undefined;
-    query.value = "";
-    window.scrollTo(0, 0);
-  });
+  void run(() => loadPage(token, search, back));
 }
 function close() {
   if (item.value) {
@@ -136,6 +149,7 @@ function download() {
     try {
       const id = await call<string>("download", { library: shelf, token: format.value });
       saved.value = `#libraries/${shelf}/${id}`;
+      await directory.refresh();
     } finally {
       clearInterval(timer);
       downloading.value = false;
@@ -147,14 +161,6 @@ function cancel() {
     error.value = failure(e);
   });
 }
-function save() {
-  void run(async () => {
-    if (!form.value) return;
-    await service("opds", "save", form.value);
-    form.value = undefined;
-    await refresh();
-  });
-}
 function remove(id: string) {
   void run(async () => {
     await service("opds", "remove", { catalog: id });
@@ -163,7 +169,7 @@ function remove(id: string) {
   });
 }
 onMounted(() => {
-  if (native) void run(refresh);
+  if (native) void run(props.source ? openSource : refresh);
 });
 onUnmounted(() => {
   clearInterval(timer);
@@ -174,43 +180,31 @@ onUnmounted(() => {
   <div class="tools">
     <p class="panel" v-if="!native">{{ t("tools.native") }}</p>
     <template v-else>
+      <div v-if="source" class="rowbar">
+        <a class="quiet" :href="`#libraries/${source.library}`"
+          ><ArrowLeft aria-hidden="true" />{{ libraries[0]?.name ?? t("libraries") }}</a
+        >
+        <strong v-if="current"><Radio aria-hidden="true" /> {{ current.name }}</strong>
+      </div>
       <p v-if="error" role="alert" class="warning">{{ error }}</p>
       <p v-if="busy && !downloading" role="status">{{ t("read.loading") }}</p>
-      <form class="panel" autocomplete="off" v-if="form" @submit.prevent="save">
-        <h2>{{ t("feeds.add") }}</h2>
-        <div class="fields">
-          <label
-            >{{ t("feeds.name") }}<input required maxlength="100" v-model.trim="form.name"></label
-          >
-          <label
-            >{{ t("cloud.server")
-            }}<input type="url" pattern="https://.+" required v-model.trim="form.server"></label
-          >
-          <label>{{ t("cloud.user") }}<input autocomplete="off" v-model.trim="form.user"></label>
-          <label
-            >{{ t("cloud.password")
-            }}<input type="password" autocomplete="new-password" v-model="form.password"></label
-          >
-        </div>
-        <p>{{ t("feeds.login") }}</p>
+      <CatalogForm
+        v-if="form"
+        @cancel="form = false"
+        @saved="
+          form = false;
+          run(refresh);
+        "
+      />
+      <template v-else-if="page">
         <div class="rowbar">
-          <button type="submit" class="action" :disabled="busy">{{ t("feeds.save") }}</button>
           <button
             type="button"
             class="quiet"
+            v-if="!source || item || history.length > 1"
             :disabled="busy"
-            @click="
-              form = undefined;
-              error = '';
-            "
+            @click="close"
           >
-            {{ t("cancel") }}
-          </button>
-        </div>
-      </form>
-      <template v-else-if="page">
-        <div class="rowbar">
-          <button type="button" class="quiet" :disabled="busy" @click="close">
             <ArrowLeft />{{ t("tools.back") }}
           </button>
           <h2>{{ page.title || current?.name }}</h2>
@@ -240,7 +234,7 @@ onUnmounted(() => {
                   </option>
                 </select></label
               >
-              <label
+              <label v-if="!source"
                 >{{ t("journal.library")
                 }}<select v-model="library" :disabled="busy">
                   <option v-for="l in libraries" :key="l.id" :value="l.id">{{ l.name }}</option>
@@ -331,6 +325,11 @@ onUnmounted(() => {
           </div>
         </template>
       </template>
+      <div v-else-if="source" class="rowbar">
+        <button v-if="!busy" class="quiet" type="button" @click="run(openSource)">
+          {{ t("feeds.retry") }}
+        </button>
+      </div>
       <template v-else>
         <section class="heading">
           <Radio />
@@ -345,7 +344,7 @@ onUnmounted(() => {
             class="action"
             :disabled="busy"
             @click="
-              form = { name: '', server: '', user: '', password: '' };
+              form = true;
               error = '';
             "
           >

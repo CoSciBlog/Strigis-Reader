@@ -128,7 +128,11 @@ Use Nextcloud or another WebDAV server that supports conditional writes and stro
 
 ## Catalogs and backups
 
-Use **OPDS catalogs → Add catalog** with a direct HTTPS feed address. Choose a book, format and destination library, then select **Download book**. Feed navigation, pagination, search and cover previews depend on the catalog. Only supported direct acquisitions on the same origin are offered. Books remain available locally when you disconnect.
+In the development build, choose **Libraries → New library → Choose OPDS catalog**. Select saved catalogs or add a new one. For an existing library, open its three-dot menu and select **OPDS catalogs**. Clear a selection to unlink it. A saved catalog can serve several libraries.
+
+Open a catalog above the library's book list to browse online. Downloads go directly into this library. Folder scans skip catalogs. Only downloaded books count toward the library total and appear in offline searches. [Schema 15 and testing notes](docs/stages/opds-library-sources.md).
+
+You can also use **OPDS catalogs → Add catalog** with a direct HTTPS feed address. Choose a book, format and destination library, then select **Download book**. Feed navigation, pagination, search and cover previews depend on the catalog. Only supported direct acquisitions on the same origin are offered. Books remain available locally when you disconnect.
 
 Open **Settings → Backup and restore** to keep a copy on this device, save a file, use an enabled WebDAV account or select **Network folder**. For a network folder, pick an authenticated Nextcloud or HTTPS WebDAV connection saved under **Settings → Cloud** and browse to an existing folder. Synchronization can stay off. Select that folder again to restore. Each folder holds one plain and one encrypted backup. Enter the passphrase to select the encrypted copy. Choose categories and use encryption for sensitive data. Protect your passphrase separately. Keep your original books too. Backups exclude them. Preview a backup and match libraries before applying changes. See [restore instructions](docs/BACKUP_FORMAT.md).
 

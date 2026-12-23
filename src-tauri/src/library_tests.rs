@@ -13,6 +13,72 @@ use std::{
 };
 use tempfile::{TempDir, tempdir};
 
+#[test]
+fn opds_sources_persist_share_and_unlink_without_copying_logins() {
+    let f = Fixture::new();
+    let db = database::open(&f.state.path).unwrap();
+    db.execute_batch(
+        "INSERT INTO feeds VALUES('a','Shelf A','https://private.invalid','sealed'),
+        ('b','Shelf B','https://other.invalid','');",
+    )
+    .unwrap();
+    let run = |req| f.state.handle(&Native, req);
+    let create = |catalogs| CreateWithSource {
+        name: "Online".into(),
+        source: InitialSource::Opds { catalogs },
+    };
+    assert!(run(create(vec!["a".into(), "missing".into()])).is_err());
+    assert_eq!(run(List).unwrap().as_array().unwrap().len(), 1);
+    let id = run(create(vec!["b".into(), "a".into()]))
+        .unwrap()
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let set = |catalogs| SetCatalogs {
+        library: f.lib.clone(),
+        catalogs,
+    };
+    run(set(vec!["a".into()])).unwrap();
+    assert!(run(set(vec!["b".into(), "unknown".into()])).is_err());
+    let reopened = Catalog::new(f.state.path.clone());
+    let summary = |id: &str| {
+        reopened
+            .handle(&Native, List)
+            .unwrap()
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|row| row["id"] == id)
+            .unwrap()
+            .clone()
+    };
+    assert_eq!(
+        summary(&id)["catalogs"],
+        json!([{"id":"a","name":"Shelf A"},{"id":"b","name":"Shelf B"}])
+    );
+    assert_eq!(summary(&id)["hasSources"], 0);
+    assert_eq!(
+        summary(&f.lib)["catalogs"],
+        json!([{"id":"a","name":"Shelf A"}])
+    );
+    run(set(vec![])).unwrap();
+    assert_eq!(summary(&f.lib)["catalogs"], json!([]));
+    db.execute("DELETE FROM feeds WHERE id='b'", []).unwrap();
+    assert_eq!(summary(&id)["catalogs"].as_array().unwrap().len(), 1);
+    run(Remove { library: id }).unwrap();
+    assert_eq!(
+        db.query_row("SELECT count(*) FROM library_catalogs", [], |r| r
+            .get::<_, i64>(0))
+            .unwrap(),
+        0
+    );
+    assert_eq!(
+        db.query_row("SELECT count(*) FROM feeds", [], |r| r.get::<_, i64>(0))
+            .unwrap(),
+        1
+    );
+}
+
 struct Fixture {
     dir: TempDir,
     state: Catalog,

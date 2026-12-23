@@ -1,12 +1,14 @@
 <script setup lang="ts">
-import { Cloud, Folder, Settings2, X } from "@lucide/vue";
+import { Cloud, Folder, Radio, Settings2, X } from "@lucide/vue";
 import { computed, onMounted, onUnmounted, ref, shallowRef } from "vue";
 import { useI18n } from "vue-i18n";
+import CatalogPicker from "./CatalogPicker.vue";
 import {
   catalog,
   type InitialSource,
   type Library,
   type LibrarySelection,
+  type Named,
   type NetworkInput,
 } from "./catalog";
 import NetworkFolders from "./NetworkFolders.vue";
@@ -51,7 +53,15 @@ function failure(e: unknown) {
   const key = `shelf.errors.${String(e)}`;
   problem.value = t(te(key) ? key : "shelf.errors.io");
 }
+const picking = ref(false);
+const feeds = ref<Named[]>([]);
+function chooseCatalogs(items: Named[]) {
+  feeds.value = items;
+  if (!name.value.trim() && items.length === 1 && items[0])
+    name.value = items[0].name.slice(0, 100);
+}
 function clearSource() {
+  feeds.value = [];
   if (source.value?.kind === "folder") {
     catalog({ op: "discardFolder", ticket: source.value.ticket }).catch((e) => emit("error", e));
   }
@@ -92,6 +102,12 @@ async function save() {
     } else if (split.value && selection.value) {
       scanId = await catalog<string[]>({ op: "createLibraries", ...selection.value });
       source.value = undefined;
+    } else if (feeds.value.length) {
+      await catalog({
+        op: "createWithSource",
+        name: name.value,
+        source: { kind: "opds", catalogs: feeds.value.map((f) => f.id) },
+      });
     } else if (source.value) {
       scanId = await catalog<string>({
         op: "createWithSource",
@@ -141,12 +157,29 @@ onUnmounted(clearSource);
       </section>
       <section v-else class="stack">
         <span v-if="!split">{{ t("shelf.sourceLabel") }}</span>
-        <template v-if="!source">
+        <div v-if="feeds.length" class="tools choice">
+          <button type="button" class="chip grow" :disabled="busy" @click="picking = true">
+            <Radio aria-hidden="true" />{{ feeds.map((f) => f.name).join(", ") }}
+          </button>
+          <button
+            type="button"
+            class="chip"
+            :disabled="busy"
+            :aria-label="t('shelf.clearSource')"
+            @click="clearSource"
+          >
+            <X aria-hidden="true" />
+          </button>
+        </div>
+        <template v-else-if="!source">
           <button type="button" class="chip" :disabled="busy" @click="pickFolder">
             <Folder aria-hidden="true" />{{ t("shelf.chooseFolder") }}
           </button>
           <button type="button" class="chip" :disabled="busy" @click="network?.open()">
             <Cloud aria-hidden="true" />{{ t("shelf.addNetwork") }}
+          </button>
+          <button type="button" class="chip" :disabled="busy" @click="picking = true">
+            <Radio aria-hidden="true" />{{ t("feeds.asSource") }}
           </button>
         </template>
         <div v-else class="panel tools choice">
@@ -212,6 +245,12 @@ onUnmounted(clearSource);
       </div>
     </form>
   </dialog>
+  <CatalogPicker
+    v-if="picking"
+    :selected="feeds"
+    @close="picking = false"
+    @select="chooseCatalogs"
+  />
   <NetworkFolders
     v-if="!library"
     ref="network"

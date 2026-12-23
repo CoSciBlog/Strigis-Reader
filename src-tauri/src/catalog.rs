@@ -145,6 +145,10 @@ pub enum Request {
     RefreshLibraries {
         libraries: Vec<String>,
     },
+    SetCatalogs {
+        library: String,
+        catalogs: Vec<String>,
+    },
     CreateWithSource {
         name: String,
         source: InitialSource,
@@ -242,6 +246,9 @@ pub enum Request {
 #[derive(Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum InitialSource {
+    Opds {
+        catalogs: Vec<String>,
+    },
     Folder {
         ticket: String,
     },
@@ -332,6 +339,28 @@ fn books(db: &Connection, library: &str) -> Result<Value> {
     )?;
     Ok(json!({"items":items,"roots":roots}))
 }
+// Never copy an endpoint or a sealed login into a library. A stale selection
+// must roll back both the previous links and any new library in this transaction.
+fn set_catalogs(tx: &rusqlite::Transaction<'_>, library: &str, catalogs: &[String]) -> Result<()> {
+    if !tx.query_row(
+        "SELECT EXISTS(SELECT 1 FROM libraries WHERE id=?)",
+        [library],
+        |r| r.get::<_, bool>(0),
+    )? {
+        return Err(Failure("unavailable"));
+    }
+    tx.execute("DELETE FROM library_catalogs WHERE library=?", [library])?;
+    let mut add = tx.prepare(
+        "INSERT OR IGNORE INTO library_catalogs(library,feed) SELECT ?,id FROM feeds WHERE id=?",
+    )?;
+    for feed in catalogs {
+        if add.execute(params![library, feed])? != 1 {
+            return Err(Failure("catalogMissing"));
+        }
+    }
+    Ok(())
+}
+
 fn valid_name(name: &str) -> Result<&str> {
     let name = name.trim();
     if name.is_empty() || name.len() > 512 {
@@ -497,6 +526,9 @@ impl Catalog {
                     'collections',json((SELECT json_group_array(json_object(
                      'id',c.id,'name',c.name,'bookCount',(SELECT count(*) FROM members WHERE collection=c.id))
                      ORDER BY c.name COLLATE NOCASE) FROM collections c WHERE c.library=l.id)),
+                    'catalogs',json((SELECT json_group_array(json_object(
+                     'id',f.id,'name',f.label) ORDER BY f.label COLLATE NOCASE,f.id)
+                     FROM library_catalogs lc JOIN feeds f ON f.id=lc.feed WHERE lc.library=l.id)),
                     'network',json((SELECT json_group_array(json_object(
                      'id',s.id,'name',rtrim(s.label,'/'),'provider',n.provider))
                      FROM sources s JOIN network_folders n ON n.source=s.id WHERE s.library=l.id)),
@@ -618,6 +650,7 @@ impl Catalog {
             Create { .. }
             | PreviewLibraries { .. }
             | CreateLibraries { .. }
+            | SetCatalogs { .. }
             | CreateWithSource { .. }
             | LocalAccess
             | BrowseNetwork { .. } => (Some(self.creation_guard()?), None),
@@ -634,9 +667,22 @@ impl Catalog {
             PreviewLibraries { source } => return self.preview_libraries(&db, storage, source),
             CreateLibraries { ticket, folders, prefix } => return self.create_libraries(&mut db, storage, &ticket, folders, prefix),
             RefreshLibraries { libraries } => return scan::refresh_libraries(self, &mut db, storage, &libraries),
+            SetCatalogs { library, catalogs } => {
+                let tx = db.transaction()?;
+                set_catalogs(&tx, &library, &catalogs)?;
+                tx.commit()?;
+            }
             CreateWithSource { name, source } => {
                 let name = valid_name(&name)?;
                 let library = match source {
+                    InitialSource::Opds { catalogs } => {
+                        if catalogs.is_empty() { return Err(Failure("catalogMissing")); }
+                        let tx = db.transaction()?;
+                        let library = insert_name(&tx, None, name)?;
+                        set_catalogs(&tx, &library, &catalogs)?;
+                        tx.commit()?;
+                        library
+                    }
                     InitialSource::Folder { ticket } => {
                         let mut pending = self.pending_folder.lock().unwrap();
                         let folder = pending

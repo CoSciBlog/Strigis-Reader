@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { Cloud, Files, FolderPlus, Pencil, RefreshCw, Trash2 } from "@lucide/vue";
+import { Cloud, Files, FolderPlus, Pencil, Radio, RefreshCw, Trash2 } from "@lucide/vue";
 import { computed, nextTick, ref } from "vue";
+import CatalogPicker from "./CatalogPicker.vue";
 import type { Action, Library, Progress, ScanMode } from "./catalog";
 import LibraryEditor from "./LibraryEditor.vue";
 import NetworkFolders from "./NetworkFolders.vue";
@@ -20,6 +21,7 @@ const emit = defineEmits<{
   clear: [];
   error: [error: unknown];
 }>();
+const catalogTarget = ref<Library>();
 const editor = ref<{ library?: Library }>();
 const network = ref<InstanceType<typeof NetworkFolders>>();
 const networkId = ref<string>();
@@ -48,6 +50,14 @@ function actions(library: Library) {
       count: library.network?.length,
       run: () => showNetwork(library.id),
     },
+    {
+      icon: Radio,
+      label: "catalogs",
+      count: library.catalogs?.length,
+      run: () => {
+        catalogTarget.value = library;
+      },
+    },
     { icon: Trash2, label: "shelf.remove", divider: true, run: () => emit("remove", library) },
   ];
 }
@@ -73,6 +83,12 @@ async function showNetwork(id: string) {
     @close="editor = undefined"
     @saved="emit('saved', $event)"
     @error="emit('error', $event)"
+  />
+  <CatalogPicker
+    v-if="catalogTarget"
+    :library="catalogTarget"
+    @close="catalogTarget = undefined"
+    @saved="emit('saved')"
   />
   <NetworkFolders
     v-if="target"

@@ -16,6 +16,7 @@ export interface Library extends Named {
   refreshOnStart?: number;
   hasSources?: number;
   network?: NetworkSource[];
+  catalogs?: Named[];
   systemSmb?: boolean;
 }
 export type NetworkProvider = "nextcloud" | "webdav" | "ftp" | "smb";
@@ -156,7 +157,12 @@ export type Action =
   | ({ op: "createLibraries" } & LibrarySelection)
   | { op: "refreshLibraries"; libraries: string[] }
   | { op: "discardFolder"; ticket: string }
-  | { op: "createWithSource"; name: string; source: InitialSource }
+  | { op: "setCatalogs"; library: string; catalogs: string[] }
+  | {
+      op: "createWithSource";
+      name: string;
+      source: InitialSource | { kind: "opds"; catalogs: string[] };
+    }
   | { op: "renameCollection"; id: string; name: string }
   | { op: "collectionBooks"; library: string; id: string }
   | { op: "candidates"; id: string }

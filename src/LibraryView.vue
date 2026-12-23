@@ -22,6 +22,7 @@ import {
   ListFilter,
   Pencil,
   Plus,
+  Radio,
   RotateCcw,
   Rows3,
   Search,
@@ -807,6 +808,20 @@ onUnmounted(() => {
             <option v-for="lib in libraries" :key="lib.id" :value="lib.id">{{ lib.name }}</option>
           </select>
         </div>
+        <nav
+          class="tools catalog-links"
+          v-if="area === 'libraries' && current.catalogs?.length"
+          :aria-label="t('catalogs')"
+        >
+          <strong>{{ t("catalogs") }}</strong>
+          <a
+            v-for="feed in current.catalogs"
+            class="chip"
+            :key="feed.id"
+            :href="`#libraries/${current.id}/opds/${feed.id}`"
+            ><Radio aria-hidden="true" />{{ feed.name }}<ChevronRight aria-hidden="true" /></a
+          >
+        </nav>
         <div class="tools notice panel" v-if="updatedCollection" role="status">
           <span class="grow">{{ t("shelf.addedTo", { name: updatedCollection.name }) }}</span>
           <a class="chip" :href="`#collections/${updatedCollection.id}`">{{
@@ -1033,7 +1048,9 @@ onUnmounted(() => {
                   ? "shelf.emptyCollection"
                   : level && path.length
                     ? "shelf.emptyFolder"
-                    : "shelf.start",
+                    : area === "libraries" && current.catalogs?.length
+                      ? "feeds.localEmpty"
+                      : "shelf.start",
             )
           }}
         </p>

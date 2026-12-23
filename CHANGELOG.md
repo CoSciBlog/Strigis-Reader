@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Link one or more OPDS catalogs to new or existing libraries. Browse a linked catalog on demand and download books straight into that library. Unlinking keeps downloaded books.
+- Store catalog links locally in schema 15. Back up the closed profile before upgrading. Beta.24 cannot open the upgraded profile.
+
 ## 0.1.0-beta.24 (private prerelease)
 
 - Move Cloud and Synchronization into Settings. Combine appearance with accessibility and advanced settings with developer options. Remove the Privacy tab and hide Continue reading inside Settings.

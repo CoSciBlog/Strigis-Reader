@@ -1,7 +1,14 @@
 <script
   setup
   lang="ts"
-  generic="T extends Named & { bookCount?: number; libraryName?: string; label?: string }"
+  generic="
+    T extends Named & {
+      bookCount?: number;
+      libraryName?: string;
+      label?: string;
+      catalogs?: Named[];
+    },
+  "
 >
 import { BookMarked, ChevronRight, LibraryBig, Plus } from "@lucide/vue";
 import { computed } from "vue";
@@ -24,7 +31,13 @@ const entries = computed(() =>
   props.items.map((item) => ({
     item,
     label: item.label ?? item.name,
-    summary: [t("shelf.count", item.bookCount ?? 0), item.libraryName].filter(Boolean).join(" · "),
+    summary: [
+      t("shelf.count", item.bookCount ?? 0),
+      item.libraryName,
+      item.catalogs?.length ? t("feeds.count", item.catalogs.length) : "",
+    ]
+      .filter(Boolean)
+      .join(" · "),
   })),
 );
 </script>

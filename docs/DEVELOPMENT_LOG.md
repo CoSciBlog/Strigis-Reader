@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-23 · OPDS library sources
+
+Added local catalog links to new and existing libraries in schema 15. Reused the catalog browser and acquisition flow with the originating library as the download target. See the [implementation and verification report](stages/opds-library-sources.md).
+
 ## 2026-12-23 · Beta.24 release verification
 
 Verified build 32 for Windows x64 and Android ARM64. The [release report](stages/beta-24.md) records schema migration, the portable startup check, local test results, package checksums, signer continuity and the unavailable hosted runner.

@@ -231,7 +231,13 @@
     "auth": "Login saved securely",
     "browse": "Browse",
     "remove": "Remove catalog",
-    "keep": "Forget this catalog and its login? Downloaded books will stay in your library."
+    "keep": "Remove this catalog and its login from all libraries? Downloaded books will stay available.",
+    "asSource": "Choose OPDS catalog",
+    "count": "{count} OPDS catalog | {count} OPDS catalogs",
+    "sourceHint": "Choose catalogs to browse in this library. Books download individually and stay available when you unlink a catalog.",
+    "apply": "Use selection",
+    "retry": "Try again",
+    "localEmpty": "Open an OPDS catalog above. Downloaded books will appear here."
   },
   "recovery": {
     "create": "Create backup",
@@ -660,7 +666,8 @@
       "mismatch": "The content differs from the missing file. Select an identical copy.",
       "image": "Choose a valid JPEG, PNG, GIF or WebP under 8 MB.",
       "busy": "A library operation is in progress. Try again when it finishes.",
-      "invalid": "Some files could not be validated. Check for damaged, encrypted or oversized books."
+      "invalid": "Some files could not be validated. Check for damaged, encrypted or oversized books.",
+      "catalogMissing": "This catalog is no longer available or linked to this library."
     },
     "editLibrary": "Edit library",
     "actionsFor": "Actions for {name}",

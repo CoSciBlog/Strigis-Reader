@@ -28,6 +28,10 @@ const Settings = lazyView(() => import("./SettingsView.vue"));
 const { t, locale } = useI18n();
 const prefs = usePreferences();
 const route = useRoute();
+const linkedCatalog = computed(() => {
+  const match = /^#\/?libraries\/([^/]+)\/opds\/([^/]+)$/.exec(route.value.hash);
+  return match?.[1] && match[2] ? { library: match[1], feed: match[2] } : undefined;
+});
 const cloud = useCloud();
 const directory = useDirectory();
 const recent = ref<ResumeBook | null>(null);
@@ -219,7 +223,11 @@ watch(
         </button>
       </div>
       <Home v-if="route.page === 'home'" />
-      <CatalogView v-else-if="route.page === 'catalogs'" />
+      <CatalogView
+        v-else-if="route.page === 'catalogs' || linkedCatalog"
+        :key="route.hash"
+        :source="linkedCatalog"
+      />
       <Dashboard
         v-else-if="route.page === 'history' || route.page === 'statistics'"
         :key="route.page"

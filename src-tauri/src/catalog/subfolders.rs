@@ -27,6 +27,7 @@ impl Catalog {
         source: InitialSource,
     ) -> Result<Value> {
         let (parent, source) = match source {
+            InitialSource::Opds { .. } => return Err(Failure("invalid")),
             InitialSource::Folder { ticket } => {
                 let pending = self.pending_folder.lock().unwrap();
                 let folder = pending
