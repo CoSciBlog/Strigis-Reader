@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.0-beta.18 (private prerelease)
+
 - Create separate libraries from the direct subfolders of a local or network folder. Preview the names, omit individual folders or prefix each name with its parent.
 - Browse recent books in cover rows on Home. On phones, swipe across a row to see more books.
 - See more books at once with a narrower sidebar, smaller desktop controls and denser grids and lists. Book details group secondary actions below the cover and reading button.
