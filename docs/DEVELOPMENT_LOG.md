@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-23 · Beta.25 release verification
+
+Verified build 33 for Windows x64 and Android ARM64. The [release report](stages/beta-25.md) records schema migration, the portable startup check, local test results, package checksums, signer continuity and the unavailable hosted runner.
+
 ## 2026-12-23 · Sidebar cleanup
 
 Removed the duplicate About entry from the sidebar and mobile drawer. Kept the settings section, direct links and saved start page. See the [navigation checks](stages/settings-and-logs.md#sidebar-cleanup).
