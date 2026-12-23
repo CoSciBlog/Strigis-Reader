@@ -113,6 +113,10 @@ pub enum Request {
     Details {
         book: String,
     },
+    CacheFiles {
+        library: String,
+        files: Vec<network::cache::offline::Selection>,
+    },
     NetworkCover {
         book: String,
         file: String,
@@ -454,6 +458,10 @@ impl Catalog {
         let mut db = database::open(&self.path)?;
 
         match &req {
+            CacheFiles { library, files } => {
+                let _scan = self.scanner.try_lock().map_err(|_| Failure("busy"))?;
+                return scan::cache_files(self, &mut db, storage, library, files);
+            }
             Scan {
                 library,
                 mode: Mode::Startup,

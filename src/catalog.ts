@@ -117,7 +117,12 @@ export interface ResumeBook {
 export function readingLink(book: ResumeBook) {
   return `#libraries/${book.library}/${book.id}/read/${book.file}`;
 }
+export interface DownloadFile {
+  book: string;
+  file: string;
+}
 export interface Progress {
+  downloadTotal?: number;
   startup?: boolean;
   networkError?: string;
   busy: boolean;
@@ -160,6 +165,7 @@ export type Action =
   | { op: "remove" | "books"; library: string }
   | { op: "deleteCollection" | "image"; id: string }
   | { op: "networkCover"; book: string; file: string }
+  | { op: "cacheFiles"; library: string; files: DownloadFile[] }
   | { op: "list" | "status" | "cancel" | "cancelStartup" | "home" | "resume" }
   | { op: "scan"; library: string; mode: ScanMode | "startup" }
   | { op: "relink"; file: string }

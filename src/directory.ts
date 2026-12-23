@@ -52,8 +52,8 @@ export const useDirectory = defineStore("directory", () => {
       failures.value = [...failures.value, updating.value?.name ?? ""];
     }
   }
-  // A single native progress/cancel channel serves all scans. Queue only
-  // indexing work, never the picker or the transaction creating a library.
+  // A single native progress/cancel channel serves scans and offline downloads.
+  // Queue this work, never the picker or the transaction creating a library.
   let tail = Promise.resolve();
   function serialize(task: () => Promise<void>) {
     const next = tail.then(task);
@@ -61,19 +61,31 @@ export const useDirectory = defineStore("directory", () => {
     return next;
   }
   const waiting = shallowRef(0);
-  const activeScan = shallowRef<{ library: string }>();
+  const queuedDownload = shallowRef<{ name: string }>();
+  const activeScan = shallowRef<{ library: string; download?: string }>();
+  const downloadName = shallowRef<string>();
   const lastReport = shallowRef<Progress>();
   type ScanAction = Extract<
     Action,
-    { op: "scan" | "refreshLibraries" | "connectNetwork" | "relink" }
+    { op: "scan" | "refreshLibraries" | "connectNetwork" | "relink" | "cacheFiles" }
   >;
-  function scan(action: ScanAction, detached: () => boolean) {
-    const count = action.op === "refreshLibraries" ? action.libraries.length : 1;
+  function scan(action: ScanAction, detached: () => boolean, name = "") {
+    const download = action.op === "cacheFiles" ? { name } : undefined;
+    if (download) queuedDownload.value = download;
+    const count = download ? 0 : action.op === "refreshLibraries" ? action.libraries.length : 1;
     waiting.value += count;
     return serialize(async () => {
+      if (download) {
+        if (queuedDownload.value !== download) return;
+        queuedDownload.value = undefined;
+      }
       waiting.value -= count;
       lastReport.value = undefined;
-      activeScan.value = { library: "library" in action ? action.library : "" };
+      downloadName.value = download?.name;
+      activeScan.value = {
+        library: "library" in action ? action.library : "",
+        download: download?.name,
+      };
       try {
         lastReport.value = await catalog<Progress>(action);
         // Keep navigation current even when no shelf is mounted.
@@ -144,6 +156,8 @@ export const useDirectory = defineStore("directory", () => {
     cancelStartup,
     scan,
     activeScan,
+    queuedDownload,
+    downloadName,
     lastReport,
     waiting,
     updating,

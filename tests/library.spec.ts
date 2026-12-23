@@ -190,7 +190,8 @@ test("use the catalog, switch files and edit metadata", async ({ page }) => {
   const actions = page.getByRole("button", { name: "Actions for A Map of Winter" });
   await actions.press("ArrowDown");
   await expect(page.getByRole("menuitem", { name: "Book information" })).toBeFocused();
-  await expect(page.getByRole("menuitem")).toHaveCount(5);
+  await expect(page.getByRole("menuitem")).toHaveCount(6);
+  await expect(page.getByRole("menuitem", { name: "Download book" })).toBeVisible();
   await capture("book-actions");
   await page.keyboard.press("Escape");
   await expect(actions).toBeFocused();

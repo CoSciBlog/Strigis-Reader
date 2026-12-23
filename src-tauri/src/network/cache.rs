@@ -1,5 +1,6 @@
 //! Index paths without opening documents. Preview requests store thumbnails only.
-//! Only a reader request may publish a validated book cache entry.
+//! Reader and explicit offline requests share the same validation and cache.
+pub(crate) mod offline;
 use super::{Entry, Failure, Result, Storage, Transfer, id, load};
 use crate::{
     catalog::{self, Catalog},
@@ -181,6 +182,8 @@ pub fn forget(db: &Connection, source: &str) -> Result<()> {
 }
 
 struct Remote {
+    book: String,
+    file: String,
     source: String,
     library: String,
     folder: String,
@@ -199,7 +202,7 @@ impl Remote {
          FROM file_references r JOIN network_folders n ON n.source=r.source
          JOIN files f ON f.id=r.file JOIN editions e ON e.id=f.edition
          WHERE f.id=? AND e.book=? AND r.missing=0 AND r.locator LIKE 'remote:%' LIMIT 1",
-        [file,book], |r| Ok(Remote {source:r.get(0)?,library:r.get(1)?,folder:r.get(2)?,name:r.get(3)?,
+        [file,book], |r| Ok(Remote {book:book.into(),file:file.into(),source:r.get(0)?,library:r.get(1)?,folder:r.get(2)?,name:r.get(3)?,
             size:r.get(4)?,stamp:r.get(5)?,generation:r.get(6)?,fingerprint:r.get(7)?,format:r.get(8)?}))
         .optional().map_err(Into::into)
     }
@@ -216,19 +219,15 @@ impl Remote {
 
     // Re-resolve components from the configured root as needed. In particular, SAF
     // document IDs cannot be constructed by concatenating display names.
-    fn resolve(
+    fn listing(
         &self,
         provider: &mut dyn super::Folder,
         cancelled: &dyn Fn() -> bool,
-    ) -> Result<(Entry, Option<Entry>)> {
+    ) -> Result<Vec<Entry>> {
         let direct = provider.directory(&self.folder)?;
         let folders = if direct.is_some() { "" } else { &self.folder };
         let mut path = direct.unwrap_or_else(|| provider.root());
-        let mut names = folders
-            .split_terminator('/')
-            .chain(std::iter::once(self.name.as_str()))
-            .peekable();
-        while let Some(name) = names.next() {
+        for name in folders.split_terminator('/') {
             if cancelled() {
                 return Err(Failure("cancelled"));
             }
@@ -237,24 +236,47 @@ impl Remote {
             if items.len() > super::PAGE_LIMIT {
                 return Err(super::LIMIT);
             }
-            let mut candidates = items
-                .iter()
-                .filter(|e| e.name == name && e.directory == names.peek().is_some());
-            let item = candidates.next().ok_or(Failure("changed"))?;
+            let mut candidates = items.into_iter().filter(|e| e.name == name && e.directory);
+            path = candidates.next().ok_or(Failure("changed"))?.locator;
             if candidates.next().is_some() {
                 return Err(super::LIST);
             }
-            if !item.directory {
-                if (self.stamp != 0 && item.stamp != 0 && self.stamp != item.stamp)
-                    || (self.size >= 0 && item.size >= 0 && self.size != item.size)
-                {
-                    return Err(Failure("changed"));
-                }
-                return Ok((item.clone(), super::preview::sidecar(&items, &item.name)));
-            }
-            path.clone_from(&item.locator);
         }
-        Err(super::LIST)
+        if cancelled() {
+            return Err(Failure("cancelled"));
+        }
+        let items = provider.list(&path)?;
+        if items.len() > super::PAGE_LIMIT {
+            return Err(super::LIMIT);
+        }
+        Ok(items)
+    }
+
+    fn check_entry(&self, item: &Entry) -> Result<()> {
+        super::component(&self.name)?;
+        if item.directory
+            || item.name != self.name
+            || (self.stamp != 0 && item.stamp != 0 && self.stamp != item.stamp)
+            || (self.size >= 0 && item.size >= 0 && self.size != item.size)
+        {
+            return Err(Failure("changed"));
+        }
+        Ok(())
+    }
+
+    fn resolve(
+        &self,
+        provider: &mut dyn super::Folder,
+        cancelled: &dyn Fn() -> bool,
+    ) -> Result<(Entry, Option<Entry>)> {
+        let items = self.listing(provider, cancelled)?;
+        let mut candidates = items.iter().filter(|e| e.name == self.name && !e.directory);
+        let item = candidates.next().ok_or(Failure("changed"))?;
+        if candidates.next().is_some() {
+            return Err(super::LIST);
+        }
+        self.check_entry(item)?;
+        Ok((item.clone(), super::preview::sidecar(&items, &item.name)))
     }
 }
 
@@ -313,7 +335,6 @@ pub fn fetch(
     db: &mut Connection,
     book: &str,
     file: &str,
-    limit: u64,
     cancelled: &dyn Fn() -> bool,
 ) -> Result<(File, u64)> {
     // A startup scan holds this lock only while committing an entry.
@@ -329,103 +350,118 @@ pub fn fetch(
     let remote = Remote::lookup(db, book, file)?.ok_or(Failure("access"))?;
     let mut provider = load(db, storage, &remote.library, &remote.source)?;
     let (item, _) = remote.resolve(&mut *provider, cancelled)?;
-    let dir = catalog.network_cache();
-    ensure_private(&dir)?;
-    let mut tmp = tempfile::Builder::new()
-        .prefix(".strigis-")
-        .rand_bytes(16)
-        .suffix(".part")
-        .tempfile_in(&dir)?;
-    let mut budget = limit.min(super::FILE_LIMIT);
-    let expected = if item.size >= 0 {
-        item.size
-    } else {
-        remote.size
-    };
-    if expected > budget as i64 {
-        return Err(Failure("limit"));
-    }
-    let mut transfer = Transfer::new(&mut tmp, cancelled, &mut budget, expected)?;
-    provider.fetch(&item.locator, &mut transfer)?;
-    let fp = crate::scan::fingerprint(transfer.digest);
-    let size = tmp.as_file().metadata()?.len();
-    if size == 0 || (expected >= 0 && expected as u64 != size) {
-        return Err(super::IO);
-    }
-    if !remote.fingerprint.starts_with("pending:")
-        && remote.fingerprint.split(':').next() != Some(&fp)
-    {
-        return Err(Failure("changed"));
-    }
-    tmp.rewind()?;
-    let publication = Embedded
-        .inspect(tmp.as_file_mut(), &remote.name)
-        .map_err(Failure)?;
-    if publication.format != remote.format {
-        return Err(Failure("invalid"));
-    }
-    crate::reader::validate_download(tmp.reopen()?, publication.format, size).map_err(Failure)?;
-    if cancelled() {
-        return Err(Failure("cancelled"));
-    }
-    let tx = db.transaction()?;
-    let (group, work) = crate::scan::identity(&publication.data);
-    // Identical paths from distinct sources may already have independent user
-    // data. Preserve their IDs and expose only one canonical digest to sync.
-    let duplicate: bool = tx.query_row(
-        "SELECT EXISTS(SELECT 1 FROM files WHERE library=? AND fingerprint=? AND id<>?)",
-        params![remote.library, fp, file],
-        |r| r.get(0),
-    )?;
-    let identity = if duplicate {
-        format!("{fp}:{file}")
-    } else {
-        fp.clone()
-    };
-    tx.execute(
-        "UPDATE files SET fingerprint=?, size=?, grouping_key=?, work_key=?, metadata=? WHERE id=?",
-        params![
-            identity,
-            size as i64,
-            group,
-            work,
-            serde_json::json!(publication.data).to_string(),
-            file
-        ],
-    )?;
-    tx.execute(
-        "UPDATE editions SET identifier=? WHERE id=(SELECT edition FROM files WHERE id=?)",
-        params![publication.data.identifier, file],
-    )?;
-    catalog::index(&tx, book)?;
-    if let Some(bytes) = publication.cover {
-        match catalog::artwork(&tx, book, &bytes, false) {
-            Err(Failure("image")) => crate::log("warn", "cover.failed"),
-            other => other?,
+    remote.download(catalog, db, &mut *provider, &item, cancelled)
+}
+
+impl Remote {
+    fn download(
+        &self,
+        catalog: &Catalog,
+        db: &mut Connection,
+        provider: &mut dyn super::Folder,
+        item: &Entry,
+        cancelled: &dyn Fn() -> bool,
+    ) -> Result<(File, u64)> {
+        let (book, file) = (self.book.as_str(), self.file.as_str());
+        let limit = crate::reader::file_limit(&self.format);
+        let dir = catalog.network_cache();
+        ensure_private(&dir)?;
+        let mut tmp = tempfile::Builder::new()
+            .prefix(".strigis-")
+            .rand_bytes(16)
+            .suffix(".part")
+            .tempfile_in(&dir)?;
+        let mut budget = limit.min(super::FILE_LIMIT);
+        let expected = if item.size >= 0 { item.size } else { self.size };
+        if expected > budget as i64 {
+            return Err(Failure("limit"));
         }
+        if cancelled() {
+            return Err(Failure("cancelled"));
+        }
+        let mut transfer = Transfer::new(&mut tmp, cancelled, &mut budget, expected)?;
+        provider.fetch(&item.locator, &mut transfer)?;
+        let fp = crate::scan::fingerprint(transfer.digest);
+        let size = tmp.as_file().metadata()?.len();
+        if size == 0 || (expected >= 0 && expected as u64 != size) {
+            return Err(super::IO);
+        }
+        if !self.fingerprint.starts_with("pending:")
+            && self.fingerprint.split(':').next() != Some(&fp)
+        {
+            return Err(Failure("changed"));
+        }
+        tmp.rewind()?;
+        let publication = Embedded
+            .inspect(tmp.as_file_mut(), &self.name)
+            .map_err(Failure)?;
+        if publication.format != self.format {
+            return Err(Failure("invalid"));
+        }
+        crate::reader::validate_download(tmp.reopen()?, publication.format, size)
+            .map_err(Failure)?;
+        if cancelled() {
+            return Err(Failure("cancelled"));
+        }
+        let tx = db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
+        let (group, work) = crate::scan::identity(&publication.data);
+        // Identical paths from distinct sources may already have independent user
+        // data. Preserve their IDs and expose only one canonical digest to sync.
+        let duplicate: bool = tx.query_row(
+            "SELECT EXISTS(SELECT 1 FROM files WHERE library=? AND fingerprint=? AND id<>?)",
+            params![self.library, fp, file],
+            |r| r.get(0),
+        )?;
+        let identity = if duplicate {
+            format!("{fp}:{file}")
+        } else {
+            fp.clone()
+        };
+        tx.execute(
+            "UPDATE files SET fingerprint=?, size=?, grouping_key=?, work_key=?, metadata=? WHERE id=?",
+            params![
+                identity,
+                size as i64,
+                group,
+                work,
+                serde_json::json!(publication.data).to_string(),
+                file
+            ],
+        )?;
+        tx.execute(
+            "UPDATE editions SET identifier=? WHERE id=(SELECT edition FROM files WHERE id=?)",
+            params![publication.data.identifier, file],
+        )?;
+        catalog::index(&tx, book)?;
+        if let Some(bytes) = publication.cover {
+            match catalog::artwork(&tx, book, &bytes, false) {
+                Err(Failure("image")) => crate::log("warn", "cover.failed"),
+                other => other?,
+            }
+        }
+        tx.execute(
+            "INSERT OR REPLACE INTO file_references VALUES(?,?,?,?,?,?,?,0,?)",
+            params![
+                self.source,
+                format!("cache:{fp}:{file}"),
+                file,
+                self.folder,
+                self.name,
+                item.stamp,
+                size as i64,
+                self.generation
+            ],
+        )?;
+        tmp.as_file().sync_all()?;
+        if cancelled() {
+            return Err(Failure("cancelled"));
+        }
+        let mut input = tmp.persist(dir.join(&fp)).map_err(|e| e.error)?;
+        input.rewind()?;
+        tx.commit()?;
+        crate::log("info", "network.cached");
+        Ok((input, size))
     }
-    tx.execute(
-        "INSERT OR REPLACE INTO file_references VALUES(?,?,?,?,?,?,?,0,?)",
-        params![
-            remote.source,
-            format!("cache:{fp}:{file}"),
-            file,
-            remote.folder,
-            remote.name,
-            item.stamp,
-            size as i64,
-            remote.generation
-        ],
-    )?;
-    tmp.as_file().sync_all()?;
-    if cancelled() {
-        return Err(Failure("cancelled"));
-    }
-    let mut input = tmp.persist(dir.join(&fp)).map_err(|e| e.error)?;
-    input.rewind()?;
-    tx.commit()?;
-    crate::log("info", "network.cached");
-    Ok((input, size))
 }
 
 pub fn evict_finished(catalog: &Catalog, db: &mut Connection, book: &str) -> Result<()> {

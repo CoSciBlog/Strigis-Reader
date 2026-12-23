@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import type { Book, FolderRoot } from "./catalog";
 import { folderBooks, folderLevel } from "./folders";
+import { folderDownloads } from "./offline";
 
 const roots: FolderRoot[] = [
   { id: "local", name: "Books", network: 0, paths: ["Shelf 10/", "Shelf 2/Empty/"] },
@@ -47,6 +48,39 @@ const items = [
 function level(path: string[], filtered = false) {
   return folderLevel(roots, items, path, "en", filtered, "Folder");
 }
+test("offline selections match source and exact subtree boundaries and skip local, missing and cached files", () => {
+  const online = (id: string, path: string, missing = 0, size = 23) => {
+    const row = book(id, "cloud", path);
+    const file = row.files[0];
+    const location = file?.locations[0];
+    if (!file || !location) throw new Error("Missing test location");
+    row.files = [{ ...file, id, size, locations: [{ ...location, missing }] }];
+    return row;
+  };
+  const lost = online("lost", "Shelf 2/", 1);
+  const nested = online("nested", "Shelf 2/Deep/", 0, -1);
+  const shelf = [
+    ...items,
+    online("a", "Shelf 2/"),
+    nested,
+    lost,
+    online("other", "Shelf 20/"),
+    online("b", "Shelf 2/"),
+  ];
+  const root = folderDownloads(shelf, []);
+  expect([...root.keys()]).toEqual(["cloud"]);
+  expect(root.get("cloud")?.files).toHaveLength(4);
+  expect(folderDownloads(shelf, ["cloud"]).get("Shelf 2")).toEqual({
+    files: ["a", "b", "nested"].map((file) => ({ book: file, file })),
+    bytes: 46,
+    unknownSize: true,
+  });
+  expect(folderDownloads(shelf, ["cloud", "Shelf 2"]).get("Deep")?.files).toEqual([
+    { book: "nested", file: "nested" },
+  ]);
+  expect(folderDownloads(shelf, ["local"]).size).toBe(0);
+});
+
 test("source IDs isolate equal labels and loose files stay at library level", () => {
   const root = level([]);
   expect(root.total).toBe(5);

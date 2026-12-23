@@ -1,6 +1,6 @@
 # Network folders
 
-A library can combine local files, directories and several read-only network folders. Each network folder belongs to one library on this device. Connecting or refreshing lists supported filenames, sizes and available revision information. Strigis downloads the complete book when you open it. There is no upload, periodic polling or remote delete. [Reading data synchronization](SYNC_PROTOCOL.md) has its own settings.
+A library can combine local files, directories and several read-only network folders. Each network folder belongs to one library on this device. Connecting or refreshing lists supported filenames, sizes and available revision information. Strigis downloads the complete book when you open it or request an offline copy. There is no upload, periodic polling or remote delete. [Reading data synchronization](SYNC_PROTOCOL.md) has its own settings.
 
 ## Enter a Nextcloud or WebDAV address
 
@@ -39,7 +39,7 @@ On Android 17 and later, use **Allow local network access** for a server on your
 
 ## Navigate the indexed folders
 
-In **Libraries**, select the library name, then the **Folders** icon next to sorting. When a library has one connected folder, its immediate subfolders and books appear automatically. Select the library name in the path to see the source and individually added files. With multiple folders, choose a source first. Cloud icons identify network sources. Open a child folder or choose an earlier segment in the path. The four layouts apply to folders and books together. Switching layouts keeps the current folder and page. Each visible folder uses the first matching book in the current sort order, looking in subfolders if needed. If that book is online, Strigis can request its thumbnail even when a later book has cached artwork. A folder or cloud icon remains if the first cover is unavailable. Only opening a book can trigger a book download.
+In **Libraries**, select the library name, then the **Folders** icon next to sorting. When a library has one connected folder, its immediate subfolders and books appear automatically. Select the library name in the path to see the source and individually added files. With multiple folders, choose a source first. Cloud icons identify network sources. Open a child folder or choose an earlier segment in the path. The four layouts apply to folders and books together. Switching layouts keeps the current folder and page. Each visible folder uses the first matching book in the current sort order, looking in subfolders if needed. If that book is online, Strigis can request its thumbnail even when a later book has cached artwork. A folder or cloud icon remains if the first cover is unavailable. Cover previews alone never download complete books.
 
 Folder navigation reads the local catalog. Refresh with subfolders enabled for an up-to-date listing that includes empty folders. Older catalogs can display the paths of indexed books immediately. A cancelled scan may show only some books. A previously indexed path may remain visible for missing books or saved copies. See the [verification report](stages/library-folders.md).
 
@@ -55,9 +55,16 @@ If none of these options works, the title stays visible. Revisit the shelf after
 
 Use **Libraries → ⋮ → Rescan** after replacing a companion image. For online-only books the manual scan requests fresh copies of already cached previews. If a replacement cannot be decoded and the book is unchanged, the last good preview stays visible. Books without a cached preview still load artwork when they come into view. Rescanning does not download full network books.
 
+## Download without opening
+
+- Choose **⋮ → Download book** on an online title, or **Download book** in book information. This saves the preferred file without changing reading progress.
+- In **Folders**, choose **⋮ → Download folder** for a network source, folder or subfolder. Review the file count and known size before confirming. The selection includes all indexed files under that folder, across formats, filters and pages. Files already available locally are skipped.
+- If a scan is running, one download can wait in the queue. Cancel the queued download independently of the scan. The selection reflects the index at the time of the request. Repeat the action after scanning to include newly discovered books.
+- Keep the app open during the transfer. Cancelling leaves completed files available offline. Retry the same folder to download remaining files. Check the connection and free space if a transfer stops early.
+
 ## Reading and freeing space
 
-1. Open a listed book while connected. The filename provides the initial title. The app checks the format, file size and content, then saves a private copy and extracts available metadata and cover art. Unsupported or corrupt files can appear in the listing until opened.
+1. Download or open a listed book while connected. The filename provides the initial title. The app checks the format, file size and content, then saves a private copy and extracts available metadata and cover art. Unsupported or corrupt files can appear in the listing until downloaded or opened.
 2. **Available offline** in the library means that a local reference exists. Strigis checks its contents each time. You can reopen a cached book without contacting the server. An absent or damaged cache entry can be downloaded again from an available source.
 3. For automatic cleanup, return to **All libraries**. Open the three-dot menu and enable **Edit library → Library settings → Remove cached network copies when marked as Finished**. The setting is off by default and applies to that library on this device. Choose **Mark as read** from a book’s three-dot menu or **Finished** in book details to trigger cleanup. Turning on the setting does not purge previously finished books. Reaching the final page or receiving a status via sync does not trigger deletion.
 4. The catalog entry, position, annotations and cover remain. Opening the book again requires a connection if no other local copy exists. The app keeps bytes still used by another cached entry. It preserves disconnected downloads, copies whose source was reported missing, legacy imports through beta.4, local files and OPDS downloads.

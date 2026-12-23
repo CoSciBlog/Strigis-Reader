@@ -36,7 +36,7 @@ Open **Settings → Advanced → Developer mode** in the regular app. Reproduce 
 
 ## Refresh libraries
 
-Libraries with saved sources refresh once per launch. Open **Libraries → ⋮ → Edit library** and clear **Refresh automatically on startup** to update a library manually. Use **⋮ → Rescan** after the startup checks finish or are cancelled. This searches the selected library for new files, rebuilds local embedded covers and reloads cached previews of online books. Custom covers stay in place. [Network folders](docs/NETWORK_FOLDERS.md) list filenames and directories on refresh and download the complete book on first open.
+Libraries with saved sources refresh once per launch. Open **Libraries → ⋮ → Edit library** and clear **Refresh automatically on startup** to update a library manually. Use **⋮ → Rescan** after the startup checks finish or are cancelled. This searches the selected library for new files, rebuilds local embedded covers and reloads cached previews of online books. Custom covers stay in place. [Network folders](docs/NETWORK_FOLDERS.md) list filenames and directories on refresh. Use **⋮ → Download book** or **⋮ → Download folder** to save books and indexed subfolders for offline reading. Opening an online book also saves a copy.
 
 ## Check for updates
 

@@ -654,7 +654,36 @@ fn smb_system_source_survives_refresh_failures_and_disconnect() {
     assert!(original.is_file());
     assert_eq!(open().unwrap_err(), "networkSmb");
     storage.offline.store(false, Ordering::Relaxed);
+    let download = || {
+        op(Request::CacheFiles {
+            library: library.clone(),
+            files: vec![cache::offline::Selection {
+                book: book.clone(),
+                file: file.clone(),
+            }],
+        })
+    };
+    // Cancellation while resolving the directory cannot publish a partial file.
+    std::thread::scope(|scope| {
+        storage.pause.store(true, Ordering::SeqCst);
+        let worker = scope.spawn(download);
+        let start = std::time::Instant::now();
+        while !storage.listing.load(Ordering::SeqCst) {
+            assert!(start.elapsed().as_secs() < 10);
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        let status = op(Request::Status);
+        op(Request::Cancel);
+        storage.listing.store(false, Ordering::SeqCst);
+        assert_eq!(worker.join().unwrap()["cancelled"], true);
+        assert_eq!(status["downloadTotal"], 1);
+    });
+    assert!(!path.exists());
+    assert_eq!(download()["added"], 1);
+    storage.offline.store(true, Ordering::Relaxed);
+    assert_eq!(download()["unchanged"], 1);
     assert_eq!(open().unwrap()["anchor"]["offset"], 12);
+    storage.offline.store(false, Ordering::Relaxed);
     assert_eq!(storage.opens.load(Ordering::Relaxed), 2);
     fs::write(storage.base.join("duplicate.txt"), &words).unwrap();
     assert_eq!(refresh()["added"], 1);
@@ -679,6 +708,34 @@ fn smb_system_source_survives_refresh_failures_and_disconnect() {
             0,
         )
     };
+    let duplicate_file = || cache::offline::Selection {
+        book: duplicate["id"].as_str().unwrap().into(),
+        file: duplicate["preferred"].as_str().unwrap().into(),
+    };
+    let report = op(Request::CacheFiles {
+        library: library.clone(),
+        files: vec![
+            cache::offline::Selection {
+                book: book.clone(),
+                file: duplicate_file().file,
+            },
+            duplicate_file(),
+            duplicate_file(),
+        ],
+    });
+    assert_eq!(report["visited"], 3);
+    assert_eq!(report["failed"], 1);
+    assert_eq!(report["added"], 1);
+    assert_eq!(report["unchanged"], 1);
+    assert_eq!(storage.opens.load(Ordering::Relaxed), 3);
+    assert!(
+        db.query_row(
+            "SELECT NOT EXISTS(SELECT 1 FROM reading_progress WHERE book=?)",
+            [duplicate_file().book],
+            |r| r.get::<_, bool>(0)
+        )
+        .unwrap()
+    );
     assert!(another().is_ok());
     finish();
     assert!(path.exists());
@@ -791,6 +848,15 @@ fn smb_system_source_survives_refresh_failures_and_disconnect() {
         library: library.clone(),
     });
     let broken = &shelf["items"][0];
+    let invalid = op(Request::CacheFiles {
+        library: library.clone(),
+        files: vec![cache::offline::Selection {
+            book: broken["id"].as_str().unwrap().into(),
+            file: broken["preferred"].as_str().unwrap().into(),
+        }],
+    });
+    assert_eq!(invalid["failed"], 1);
+    assert_eq!(invalid["added"], 0);
     assert!(
         crate::reader::Reader::default()
             .open(

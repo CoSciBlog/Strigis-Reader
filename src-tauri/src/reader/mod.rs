@@ -287,6 +287,16 @@ fn palm(file: &mut File, size: u64) -> Result<()> {
     Ok(())
 }
 
+pub(crate) fn file_limit(format: &str) -> u64 {
+    let mib = match format {
+        "PDF" => 64,
+        "TXT" | "FB2" => 16,
+        "MOBI" | "AZW3" => 24,
+        _ => 512,
+    };
+    mib * MIB
+}
+
 pub fn validate_download(f: File, format: &str, size: u64) -> Result<()> {
     prepare(f, format, size).map(|_| ())
 }
@@ -402,13 +412,8 @@ impl Reader {
     ) -> Result<Value> {
         let mut db = database::open(&catalog.path).map_err(|_| "database")?;
         let (format,fp,size):(String,String,i64)=db.query_row("SELECT f.format,f.fingerprint,f.size FROM files f JOIN editions e ON f.edition=e.id WHERE f.id=? AND e.book=?",[&file,&book],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?))).map_err(|_|"access")?;
-        let limit = match format.as_str() {
-            "PDF" => 64,
-            "TXT" | "FB2" => 16,
-            "MOBI" | "AZW3" => 24,
-            _ => 512,
-        };
-        if size == 0 || size > (limit * MIB) as i64 {
+        let limit = file_limit(&format);
+        if size == 0 || size > limit as i64 {
             return Err("limit");
         }
         let cancelled = || self.generation.load(Ordering::Acquire) != ticket;
@@ -441,16 +446,8 @@ impl Reader {
                 if !remote {
                     return Err(error);
                 }
-                crate::network::cache::fetch(
-                    catalog,
-                    storage,
-                    &mut db,
-                    &book,
-                    &file,
-                    limit * MIB,
-                    &cancelled,
-                )
-                .map_err(|e| e.0)?
+                crate::network::cache::fetch(catalog, storage, &mut db, &book, &file, &cancelled)
+                    .map_err(|e| e.0)?
             }
             Err(error) => return Err(error),
         };

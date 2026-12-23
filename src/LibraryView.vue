@@ -8,6 +8,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Cloud,
+  Download,
   Folder,
   FolderOpen,
   FolderTree,
@@ -38,6 +39,7 @@ import {
   type Action,
   type Book,
   catalog,
+  type DownloadFile,
   type FolderRoot,
   fields,
   folders,
@@ -50,12 +52,14 @@ import {
   type Results,
   selectBooks,
 } from "./catalog";
+import DownloadNotice from "./DownloadNotice.vue";
 import { useDirectory } from "./directory";
 import { type FolderItem, folderBooks, folderLevel } from "./folders";
 import { megabyteLabel } from "./format";
 import LibraryOverview from "./LibraryOverview.vue";
 import { lazyView } from "./lazyView";
 import MembershipDialog, { type MembershipTarget } from "./MembershipDialog.vue";
+import { type FolderDownload, folderDownloads } from "./offline";
 import { useCloud } from "./sync/cloud";
 
 const ReaderView = lazyView(() => import("./reader/ReaderView.vue"));
@@ -250,10 +254,43 @@ async function openFolder(next: string[]) {
   trail.value?.focus({ preventScroll: true });
   trail.value?.scrollIntoView({ block: "nearest" });
 }
+const plans = computed(() => folderDownloads(books.value, path.value));
+const confirmDownload = ref<HTMLDialogElement>();
+const folderPlan = shallowRef<{ name: string; plan: FolderDownload }>();
+const downloading = computed(
+  () => !!directory.queuedDownload || directory.activeScan?.download !== undefined,
+);
+async function download(name: string, files: DownloadFile[]) {
+  if (downloading.value || !files.length) return;
+  problem.value = "";
+  try {
+    await directory.scan({ op: "cacheFiles", library: library.value, files }, () => disposed, name);
+  } catch (e) {
+    error(e);
+  }
+}
+function downloadBook(item: Book) {
+  void download(item.title, [{ book: item.id, file: item.preferred }]);
+}
 function folderActions(dir: FolderItem) {
   const next = [...path.value, dir.key];
+  const plan = plans.value.get(dir.key);
   return [
     { icon: FolderOpen, label: "shelf.openFolder", run: () => openFolder(next) },
+    ...(plan
+      ? [
+          {
+            icon: Download,
+            label: "shelf.downloadFolder",
+            disabled: downloading.value,
+            run: async () => {
+              folderPlan.value = { name: dir.name, plan };
+              await nextTick();
+              confirmDownload.value?.showModal();
+            },
+          },
+        ]
+      : []),
     {
       icon: Plus,
       label: "shelf.assignFolder",
@@ -371,7 +408,7 @@ watch(
       follow();
     } else {
       progress.value = directory.lastReport;
-      if (!overview) void load().catch(error);
+      if (!overview) void refreshBook();
       emit("refreshRecent");
     }
   },
@@ -549,8 +586,20 @@ function readingLabel(item: Book) {
 }
 function bookActions(item: Book) {
   const disabled = busy.value;
+  const file = item.files.find((f) => f.id === item.preferred);
+  const state = file && networkState(file);
   return [
     { icon: Info, label: "shelf.bookInfo", run: () => inspect(item) },
+    ...(state
+      ? [
+          {
+            icon: state === "cached" ? Check : Download,
+            label: state === "cached" ? "shelf.cached" : "shelf.downloadBook",
+            disabled: state === "cached" || downloading.value,
+            run: () => downloadBook(item),
+          },
+        ]
+      : []),
     { icon: BookCheck, label: "shelf.markRead", disabled, run: () => markBook(item, "finished") },
     { icon: BookOpen, label: "shelf.markUnread", disabled, run: () => markBook(item, "unread") },
     {
@@ -643,7 +692,13 @@ onUnmounted(() => {
       <p v-if="directory.waiting" role="status" class="panel notice">
         {{ t("shelf.queuedScans", directory.waiting) }}
       </p>
-      <div v-if="progress" class="panel notice" role="status">
+      <DownloadNotice
+        v-if="!focused"
+        :report="progress"
+        @close="progress = undefined"
+        @error="error"
+      />
+      <div v-if="progress && !progress.downloadTotal" class="panel notice" role="status">
         <div class="tools">
           <strong v-if="overview && current">{{ current.name }}</strong>
           <strong>{{
@@ -1157,6 +1212,41 @@ onUnmounted(() => {
         :back-label="t(book ? 'read.back' : 'read.backToBooks')"
         @exit="exitReader"
       />
+      <dialog
+        ref="confirmDownload"
+        aria-labelledby="download-title"
+        @close="folderPlan = undefined"
+      >
+        <section v-if="folderPlan" class="stack">
+          <h2 id="download-title">{{ t("shelf.downloadConfirm", { name: folderPlan.name }) }}</h2>
+          <strong
+            >{{ t("shelf.downloadCount", folderPlan.plan.files.length) }}
+            <template v-if="folderPlan.plan.bytes">
+              · {{ megabyteLabel(folderPlan.plan.bytes, locale) }}</template
+            >
+            <template v-if="folderPlan.plan.unknownSize">
+              · {{ t("shelf.downloadUnknown") }}</template
+            >
+          </strong>
+          <p>{{ t("shelf.downloadScope") }}</p>
+          <div class="tools">
+            <button type="button" class="chip" @click="confirmDownload?.close()">
+              {{ t("cancel") }}
+            </button>
+            <button
+              type="button"
+              class="action"
+              :disabled="downloading"
+              @click="
+                download(folderPlan.name, folderPlan.plan.files);
+                confirmDownload?.close();
+              "
+            >
+              <Download aria-hidden="true" />{{ t("shelf.downloadFolder") }}
+            </button>
+          </div>
+        </section>
+      </dialog>
       <dialog ref="details" class="book-info" :aria-label="book?.title" @close="closeInfo">
         <section v-if="book" class="stack">
           <div class="tools">
@@ -1166,6 +1256,7 @@ onUnmounted(() => {
             </button>
           </div>
           <p v-if="problem" role="alert">{{ problem }}</p>
+          <DownloadNotice :report="progress" @close="progress = undefined" @error="error" />
           <form
             class="stack"
             v-if="edit && metadata"
@@ -1202,6 +1293,15 @@ onUnmounted(() => {
                   @click="openBook(book, preferred.id, true)"
                 >
                   {{ t("read.open", { format: preferred.format }) }}
+                </button>
+                <button
+                  v-if="preferred && networkState(preferred) === 'remote'"
+                  type="button"
+                  class="chip"
+                  :disabled="downloading"
+                  @click="downloadBook(book)"
+                >
+                  <Download aria-hidden="true" />{{ t("shelf.downloadBook") }}
                 </button>
                 <small v-if="preferred && networkState(preferred)">{{
                   t(networkState(preferred) === "cached" ? "shelf.cached" : "shelf.remote")

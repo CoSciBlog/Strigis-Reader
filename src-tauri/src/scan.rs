@@ -23,6 +23,8 @@ const MAX_FOLDER_BYTES: usize = 16 * 1024;
 pub struct Progress {
     pub busy: bool,
     pub startup: bool,
+    #[serde(rename = "downloadTotal", skip_serializing_if = "Option::is_none")]
+    download_total: Option<usize>,
     cancelled: bool,
     visited: usize,
     added: usize,
@@ -54,6 +56,69 @@ struct Scan<'a> {
     recursive: bool,
     expected: Option<String>,
     report: Progress,
+}
+
+/// Share the scan queue, progress channel and cancellation without opening
+/// a reading session or modifying the source's scan generation.
+pub fn cache_files(
+    state: &Catalog,
+    db: &mut Connection,
+    storage: &dyn Storage,
+    library: &str,
+    files: &[network::cache::offline::Selection],
+) -> Result<Value> {
+    let mut report = Progress {
+        busy: true,
+        download_total: Some(files.len()),
+        ..Progress::default()
+    };
+    state.cancel.store(false, Ordering::Relaxed);
+    *state.progress.lock().unwrap() = report.clone();
+    let cancelled = || state.cancel.load(Ordering::Relaxed);
+    let mut batch = None;
+    log("info", "network.started");
+    for target in files {
+        if cancelled() {
+            report.cancelled = true;
+            break;
+        }
+        match network::cache::offline::Batch::cache(
+            &mut batch, state, storage, db, library, target, &cancelled,
+        ) {
+            Ok(true) => report.added += 1,
+            Ok(false) => report.unchanged += 1,
+            Err(Failure("cancelled")) => {
+                report.cancelled = true;
+                break;
+            }
+            Err(Failure(code)) => {
+                report.failed += 1;
+                report.network_error = Some(code);
+                log("warn", "network.failed");
+                // Skip bad individual books. Do not retry an outage or full disk
+                // for every remaining entry in a large folder.
+                if !matches!(
+                    code,
+                    "invalid"
+                        | "changed"
+                        | "limit"
+                        | "fileLimit"
+                        | "unsupported"
+                        | "access"
+                        | "archive"
+                        | "drm"
+                ) {
+                    report.visited += 1;
+                    break;
+                }
+            }
+        }
+        report.visited += 1;
+        *state.progress.lock().unwrap() = report.clone();
+    }
+    report.busy = false;
+    *state.progress.lock().unwrap() = report.clone();
+    Ok(json!(report))
 }
 
 pub fn start(

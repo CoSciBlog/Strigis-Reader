@@ -17,10 +17,14 @@ test.beforeEach(async ({ page }) => {
     const network: NetworkSource[] = [];
     let evictFinished = false;
     let status: Status = "reading";
+    let cancelTransfer: (() => void) | undefined;
+    const pending = { downloadTotal: 1, visited: 0, added: 0, unchanged: 0, failed: 0 };
     const online = location.search.includes("online");
     const remote = {
       name: online ? "Shore.epub" : "Shore.txt",
       folder: "North/",
+      source: "source",
+      relative: "Photo/Rights/",
       managed: 0,
       missing: 0,
       remote: 1,
@@ -74,6 +78,7 @@ test.beforeEach(async ({ page }) => {
                   recursive: 1,
                   evictFinished: Number(evictFinished),
                   network,
+                  hasSources: Number(location.search.includes("startup")),
                   systemSmb: location.search.includes("android"),
                 },
               ];
@@ -89,12 +94,47 @@ test.beforeEach(async ({ page }) => {
               return "new";
             case "scan":
               document.body.dataset.scan = r.library;
+              if (r.mode === "startup")
+                await new Promise<void>((resolve) =>
+                  window.addEventListener("end-startup", () => resolve(), { once: true }),
+                );
+
               return { busy: false, visited: 2 };
             case "configure":
               evictFinished = r.evictFinished;
               return;
+            case "cacheFiles":
+              if (
+                r.library !== "lib" ||
+                r.files.length !== 1 ||
+                r.files[0]?.book !== book.id ||
+                r.files[0].file !== "file"
+              )
+                throw Error("wrong download");
+              document.body.dataset.download = r.files[0].file;
+              if (location.search.includes("delayed")) {
+                await new Promise<void>((resolve) => {
+                  cancelTransfer = resolve;
+                });
+                cancelTransfer = undefined;
+                return { ...pending, busy: false, cancelled: true };
+              }
+              if (location.search.includes("offline"))
+                return {
+                  downloadTotal: 1,
+                  visited: 1,
+                  added: 0,
+                  unchanged: 0,
+                  failed: 1,
+                  networkError: "networkIo",
+                };
+              locations.push({ ...remote, remote: 0, managed: 1, cached: 1 });
+              return { downloadTotal: 1, visited: 1, added: 1, unchanged: 0, failed: 0 };
             case "books":
               return {
+                roots: online
+                  ? [{ id: "source", name: "North", paths: ["Photo/Rights/"], network: 1 }]
+                  : [],
                 items: online || location.search.includes("cached") ? [book] : [],
                 collections: [],
               };
@@ -105,8 +145,11 @@ test.beforeEach(async ({ page }) => {
               return document.createElement("canvas").toDataURL();
             case "details":
               return { title: book.title, tags: "" };
+            case "cancel":
+              cancelTransfer?.();
+              return;
             case "status":
-              return { busy: false };
+              return cancelTransfer ? { ...pending, busy: true } : { busy: false };
             case "localAccess":
               return true;
             case "browseNetwork": {
@@ -323,6 +366,93 @@ test("an online EPUB shows a cover on the shelf and in details without becoming 
   const details = page.getByRole("dialog");
   await expect(details.locator(".jacket img")).toHaveJSProperty("naturalWidth", 300);
   await expect(details.getByText("Downloads when opened")).toBeVisible();
+});
+
+test("download from the book menu without opening the reader and show offline availability", async ({
+  page,
+}) => {
+  await page.goto("/?online#libraries/lib");
+  const button = page.getByRole("button", { name: "Actions for Shore" });
+  await button.click();
+  await page.getByRole("menuitem", { name: "Download book" }).click();
+  await expect(page.getByText("Download complete")).toBeVisible();
+  await expect(page.locator("article")).toContainText("Available offline");
+  await button.click();
+  await expect(page.getByRole("menuitem", { name: "Available offline" })).toHaveAttribute(
+    "aria-disabled",
+    "true",
+  );
+  await page.getByRole("menuitem", { name: "Book information" }).click();
+  await expect(page.getByRole("dialog").getByRole("button", { name: "Download book" })).toHaveCount(
+    0,
+  );
+});
+
+test("queue a download during a scan, cancel it and queue again", async ({ page }) => {
+  await page.goto("/?online&startup#libraries/lib");
+  await expect(page.locator("body")).toHaveAttribute("data-scan", "lib");
+  const queue = async () => {
+    await page.getByRole("button", { name: "Actions for Shore" }).click();
+    await page.getByRole("menuitem", { name: "Download book" }).click();
+    await expect(page.getByText("Download queued · Shore")).toBeVisible();
+  };
+  await queue();
+  await page
+    .locator(".notice")
+    .filter({ hasText: "Download queued" })
+    .getByRole("button", { name: "Cancel" })
+    .click();
+  await expect(page.getByText("Download queued · Shore")).toHaveCount(0);
+  await queue();
+  await expect(page.locator("body")).not.toHaveAttribute("data-download", /.+/);
+  await page.evaluate(() => window.dispatchEvent(new Event("end-startup")));
+  await expect(page.getByText("Download complete")).toBeVisible();
+  await expect(page.locator("article")).toContainText("Available offline");
+});
+
+test("cancel an active download and leave the book online", async ({ page }) => {
+  await page.goto("/?online&delayed#libraries/lib");
+  const button = page.getByRole("button", { name: "Actions for Shore" });
+  await button.click();
+  await page.getByRole("menuitem", { name: "Download book" }).click();
+  await expect(page.getByRole("progressbar", { name: "Downloading" })).toBeVisible();
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(page.getByText("Download cancelled · Shore")).toBeVisible();
+  await expect(page.locator("article")).not.toContainText("Available offline");
+  await button.click();
+  await expect(page.getByRole("menuitem", { name: "Download book" })).toBeEnabled();
+});
+
+test("confirm a nested folder download only after reviewing the selection", async ({ page }) => {
+  await page.goto("/?online#libraries/lib");
+  await page.locator(".folder-toggle").click();
+  await page.locator('.folder-open[title="Photo"]').click();
+  const menu = page.getByRole("button", { name: "Actions for Rights" });
+  const dialog = page.getByRole("dialog");
+  await menu.click();
+  await page.getByRole("menuitem", { name: "Download folder" }).click();
+  await expect(dialog).toContainText("1 file");
+  await expect(dialog).toContainText("7.65 MB");
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.locator("body")).not.toHaveAttribute("data-download", /.+/);
+  await menu.click();
+  await page.getByRole("menuitem", { name: "Download folder" }).click();
+  await dialog.getByRole("button", { name: "Download folder" }).click();
+  await expect(page.getByText("Download complete")).toBeVisible();
+  await page.locator('.folder-open[title="Rights"]').click();
+  await expect(page.locator("article")).toContainText("Available offline");
+});
+
+test("failed downloads in book details can be retried", async ({ page }) => {
+  await page.goto("/?online&offline#libraries/lib");
+  await page.getByRole("button", { name: "Actions for Shore" }).click();
+  await page.getByRole("menuitem", { name: "Book information" }).click();
+  const dialog = page.getByRole("dialog");
+  const button = dialog.getByRole("button", { name: "Download book" });
+  await button.click();
+  await expect(dialog).toContainText("Download incomplete");
+  await expect(dialog).toContainText("Connection failed");
+  await expect(button).toBeEnabled();
 });
 
 test("an unavailable preview keeps an online title readable", async ({ page }) => {

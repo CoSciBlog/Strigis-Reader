@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Download a network book from its menu or details without starting a reading session. Download indexed folders and subfolders after reviewing the file count and known size. Queue a download during a scan, cancel it or retry remaining files.
+
 ## 0.1.0-beta.22 (private prerelease)
 
 - Add local and network libraries while another library is scanning or refreshing. Saved libraries appear immediately. Their first scans run in order after the active job, even when you change pages.

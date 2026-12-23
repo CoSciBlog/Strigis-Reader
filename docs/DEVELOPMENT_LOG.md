@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-23 · Offline downloads from the library
+
+Book menus, book information and folder menus can now save network files to the existing private cache without opening the reader. Folder downloads reuse listings, report progress and share the scan queue. See the [implementation and verification report](stages/offline-downloads.md).
+
 ## 2026-12-23 · Beta.22 release verification
 
 Build 30 packages large folder scans and concurrent library creation for Windows x64 and Android ARM64. The [release report](stages/beta-22.md) records verification, signing continuity, remaining acceptance work and package checksums.
