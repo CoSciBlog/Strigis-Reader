@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-23 · Beta.19 release verification
+
+Build 27 packages the new reading statistics for Windows x64 and Android ARM64. The [release report](stages/beta-19.md) records verification, signing continuity, remaining acceptance work and package checksums.
+
 ## 2026-12-23 · Reading statistics
 
 Added a Home summary, an interactive year and month report with ranked books, and expandable statistics in book details. Local and synchronized measurements share the same interval and pace calculations. See the [implementation and verification report](stages/reading-statistics.md).
