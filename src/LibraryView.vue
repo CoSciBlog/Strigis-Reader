@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {
   ArrowDownWideNarrow,
+  ArrowRight,
   ArrowUp,
   BookCheck,
   BookOpen,
@@ -61,6 +62,7 @@ import { lazyView } from "./lazyView";
 import MembershipDialog, { type MembershipTarget } from "./MembershipDialog.vue";
 import { useNotifications } from "./notifications";
 import { type FolderDownload, folderDownloads } from "./offline";
+import ShelfPages from "./ShelfPages.vue";
 import { useCloud } from "./sync/cloud";
 
 const ReaderView = lazyView(() => import("./reader/ReaderView.vue"));
@@ -158,7 +160,9 @@ const busy = computed(
 const problem = ref("");
 const progress = ref<Progress>();
 const page = ref(0);
-const count = 24;
+const pageSizes = [12, 24, 48, 96] as const;
+const count = ref<number>(24);
+const jumpInput = ref<HTMLInputElement>();
 let disposed = false;
 let loadTicket = 0;
 let initialShelfChanged = false;
@@ -184,11 +188,12 @@ const breadcrumbs = computed(() => {
 const matched = computed(() => level.value?.direct ?? filtered.value);
 const children = computed(() => level.value?.folders ?? []);
 const entries = computed(() => children.value.length + matched.value.length);
-const start = computed(() => page.value * count);
-const visibleFolders = computed(() => children.value.slice(start.value, start.value + count));
+const pages = computed(() => Math.max(1, Math.ceil(entries.value / count.value)));
+const start = computed(() => page.value * count.value);
+const visibleFolders = computed(() => children.value.slice(start.value, start.value + count.value));
 const visible = computed(() => {
   const first = start.value - children.value.length;
-  return matched.value.slice(Math.max(first, 0), Math.max(first + count, 0));
+  return matched.value.slice(Math.max(first, 0), Math.max(first + count.value, 0));
 });
 const unique = (values: string[]) =>
   [...new Set(values.filter(Boolean))].sort(
@@ -246,6 +251,22 @@ function clear() {
     series: "",
     tag: "",
   });
+}
+watch(pages, (total) => {
+  page.value = Math.min(page.value, total - 1);
+});
+async function changePage(index: number) {
+  if (!Number.isInteger(index) || index < 0 || index >= pages.value) return;
+  page.value = index;
+  await nextTick();
+  summary.value?.focus({ preventScroll: true });
+  summary.value?.scrollIntoView({ block: "start" });
+}
+function changeSize(event: Event) {
+  const size = Number((event.target as HTMLSelectElement).value);
+  const index = Math.floor(start.value / size);
+  count.value = size;
+  void changePage(index);
 }
 function navigate(next: string[]) {
   locationPath.value = next;
@@ -397,7 +418,6 @@ async function load(id = library.value, reusePending = false): Promise<void> {
   loaded.value = true;
   if (!collections.value.some((c) => c.id === assign.value))
     assign.value = collection.value?.id ?? collections.value[0]?.id ?? "";
-  page.value = Math.min(page.value, Math.max(0, Math.ceil(entries.value / count) - 1));
 }
 async function librarySaved(scanId?: string | string[]) {
   problem.value = "";
@@ -888,16 +908,59 @@ onUnmounted(() => {
           >
             <component :is="action.icon" aria-hidden="true" />{{ t(action.label) }}
           </button>
-          <strong aria-live="polite">
+          <strong ref="summary" class="shelf-summary" tabindex="-1" aria-live="polite">
             <template v-if="children.length"
               >{{ t("shelf.folderCount", children.length) }} ·
             </template>
             {{ t("shelf.count", level?.total ?? matched.length) }}
+            <span v-if="pages > 1" class="sr-only">{{
+              t("shelf.pageStatus", { current: page + 1, total: pages })
+            }}</span>
           </strong>
           <button type="button" class="chip" v-if="hasFilters || filters.search" @click="clear">
             {{ t("shelf.clear") }}
           </button>
           <div class="grow"></div>
+          <div class="shelf-paging" v-if="entries > pageSizes[0]">
+            <form
+              v-if="pages > 1"
+              @submit.prevent="jumpInput && changePage(jumpInput.valueAsNumber - 1)"
+            >
+              <label>
+                {{ t("shelf.page") }}
+                <input
+                  ref="jumpInput"
+                  type="number"
+                  inputmode="numeric"
+                  min="1"
+                  :max="pages"
+                  required
+                  :value="page + 1"
+                  :key="page"
+                  @focus="jumpInput?.select()"
+                >
+                / {{ pages.toLocaleString(locale) }}
+              </label>
+              <button
+                type="submit"
+                class="chip"
+                :title="t('shelf.goPage')"
+                :aria-label="t('shelf.goPage')"
+              >
+                <ArrowRight aria-hidden="true" />
+              </button>
+            </form>
+            <select
+              :value="count"
+              :aria-label="t('shelf.pageSize')"
+              :title="t('shelf.pageSize')"
+              @change="changeSize"
+            >
+              <option v-for="size in pageSizes" :key="size" :value="size">
+                {{ t("shelf.perPage", { n: size }) }}
+              </option>
+            </select>
+          </div>
           <button
             type="button"
             class="chip"
@@ -1075,28 +1138,7 @@ onUnmounted(() => {
             </article>
           </template>
         </div>
-        <div class="tools pages" v-if="entries > count">
-          <button
-            type="button"
-            class="chip"
-            :disabled="!page"
-            :aria-label="t('shelf.previous')"
-            @click="page--"
-          >
-            <ChevronLeft />
-          </button>
-          {{ (page + 1).toLocaleString(locale) }} /
-          {{ Math.ceil(entries / count).toLocaleString(locale) }}
-          <button
-            type="button"
-            class="chip"
-            :disabled="(page + 1) * count >= entries"
-            :aria-label="t('shelf.next')"
-            @click="page++"
-          >
-            <ChevronRight />
-          </button>
-        </div>
+        <ShelfPages v-if="pages > 1" :index="page" :total="pages" @change="changePage" />
       </template>
       <MembershipDialog
         v-if="membership && current"

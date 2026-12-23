@@ -94,6 +94,21 @@
   max-width: 100%;
   min-width: 0;
 }
+.shelf-paging input {
+  width: max(var(--tap), 5ch);
+  min-height: var(--tap);
+  padding: 0.25rem;
+  color: var(--ink);
+  text-align: center;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  appearance: textfield;
+}
+.shelf-paging input::-webkit-inner-spin-button,
+.shelf-paging input::-webkit-outer-spin-button {
+  appearance: none;
+}
 .catalog input[type="checkbox"] {
   width: 1.15rem;
   height: 1.15rem;
@@ -857,8 +872,56 @@
   right: var(--tap);
 }
 
-.pages {
+.shelf-summary {
+  scroll-margin-block-start: var(--gap);
+}
+.shelf-paging,
+.shelf-paging form,
+.catalog .shelf-paging label,
+.page-buttons {
+  display: flex;
+  align-items: center;
   justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  font-variant-numeric: tabular-nums;
+}
+.shelf-paging {
+  gap: var(--gap);
+  font-size: 0.9rem;
+  color: var(--secondary);
+}
+.shelf-pages {
+  container-type: inline-size;
+  display: grid;
+  gap: 0.45rem;
+  text-align: center;
+  color: var(--secondary);
+  border-top: 1px solid var(--line);
+  padding-block: var(--gap);
+}
+.catalog .page-number {
+  padding-inline: 0.25rem;
+  border-color: transparent;
+  background: transparent;
+}
+.catalog .page-number[aria-current="page"] {
+  background: var(--accent);
+  color: var(--banner-ink);
+  font-weight: 650;
+}
+@container (width < 36rem) {
+  .page-buttons {
+    gap: 0.125rem;
+  }
+  .catalog .page-number.extra {
+    display: none;
+  }
+}
+@container (width < 20rem) {
+  .catalog .page-number:not([aria-current]) {
+    display: none;
+  }
 }
 .catalog .book-info {
   width: min(94%, 38rem);

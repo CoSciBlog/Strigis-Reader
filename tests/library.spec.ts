@@ -545,3 +545,113 @@ test("German folder navigation wraps long labels, paginates and resets on librar
   await expect(path).toHaveText("Leer");
   await expect(page.locator(".folder-list")).toHaveCount(0);
 });
+
+test("page controls navigate a mixed shelf, retain selection and resize around the first entry", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const paths = Array.from({ length: 30 }, (_, i) => `Shelf ${i + 1}/`);
+    const items = Array.from({ length: 107 }, (_, i) => {
+      const title = `Book ${String(i + 1).padStart(3, "0")}`;
+      return {
+        id: String(i),
+        title,
+        author: "",
+        language: "en",
+        tags: [],
+        collections: [],
+        series: "",
+        number: "",
+        favorite: 0,
+        added: 0,
+        cover: null,
+        preferred: "text",
+        files: [
+          {
+            id: "text",
+            size: 12,
+            format: "TXT",
+            locations: [
+              { source: "disk", relative: "", folder: "", name: title, managed: 0, missing: 0 },
+            ],
+          },
+        ],
+      };
+    });
+    Object.assign(window, {
+      isTauri: true,
+      __TAURI_INTERNALS__: {
+        async invoke(command: string, { request }: { request: Action }) {
+          if (command !== "library") return null;
+          if (request.op === "list")
+            return [{ id: "lib", name: "Books", bookCount: items.length, recursive: 1, copy: 0 }];
+          if (request.op === "status") return { busy: false };
+          if (request.op === "books")
+            return { items, roots: [{ id: "disk", name: "Local", network: 0, paths }] };
+          throw Error(request.op);
+        },
+      },
+    });
+  });
+  await page.goto("/#libraries/lib");
+  const nav = page.getByRole("navigation", { name: "Page navigation" });
+  const button = (name: string) => nav.getByRole("button", { name, exact: true });
+  const input = page.getByRole("spinbutton", { name: /Page/ });
+  const size = page.getByRole("combobox", { name: "Items per page" });
+  const books = page.locator("article .record");
+  await expect(books).toHaveCount(24);
+  await page.locator(".folder-toggle").click();
+  await expect(nav).toContainText("Page 1 of 6");
+  await expect(button("First page")).toBeDisabled();
+  await expect(button("Previous page")).toBeDisabled();
+  await button("Page 2").click();
+  await expect(page.locator(".folder-open")).toHaveCount(6);
+  await expect(page.locator(".folder-open").first()).toBeInViewport();
+  await expect(books).toHaveCount(18);
+  const check = page.getByRole("checkbox", { name: "Select Book 001" });
+  await check.check();
+  await button("Last page").click();
+  await expect(button("Next page")).toBeDisabled();
+  await expect(button("Last page")).toBeDisabled();
+  await expect(books).toHaveCount(17);
+  await expect(books.first()).toHaveAccessibleName("Book 091");
+  await button("Previous page").click();
+  await expect(input).toHaveValue("5");
+  await input.fill("7");
+  await input.press("Enter");
+  await expect(nav.locator("[aria-current]")).toHaveText("5");
+  await input.fill("2");
+  await input.press("Enter");
+  await expect(check).toBeChecked();
+  await size.selectOption("12");
+  await expect(nav).toContainText("Page 3 of 12");
+  await expect(page.locator(".folder-open").first()).toHaveAttribute("title", "Shelf 25");
+  await expect(books).toHaveCount(6);
+  await input.fill("10");
+  await page.getByRole("button", { name: "Go to page" }).click();
+  await expect(books.first()).toHaveAccessibleName("Book 079");
+  await size.selectOption("48");
+  await expect(nav).toContainText("Page 3 of 3");
+  await expect(books.first()).toHaveAccessibleName("Book 067");
+  await button("First page").click();
+  await expect(check).toBeChecked();
+  await size.selectOption("96");
+  await expect(books).toHaveCount(66);
+  await button("Next page").click();
+  await page.getByRole("searchbox").fill("Book 003");
+  await expect(books).toHaveCount(1);
+  await expect(nav).toHaveCount(0);
+  await page.getByRole("searchbox").clear();
+  await expect(input).toHaveValue("1");
+  await size.selectOption("12");
+  for (const width of [640, 360, 320]) {
+    await page.setViewportSize({ width, height: 740 });
+    await expect(button("Last page")).toBeVisible();
+    expect(
+      await nav.evaluate(
+        (el) =>
+          el.scrollWidth <= el.clientWidth && document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+  }
+});
