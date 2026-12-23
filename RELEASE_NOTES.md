@@ -1,13 +1,14 @@
-# Strigis Reader 0.1.0-beta.20 · build 28
+# Strigis Reader 0.1.0-beta.21 · build 29
 
-**Private testing prerelease.** Beta.20 keeps the database schema and backup format from beta.19. Back up your profile before upgrading. The signed Android ARM64 package uses version code 28.
+**Private testing prerelease.** Beta.21 keeps the database schema and backup format from beta.20. Back up your profile before upgrading. The signed Android ARM64 package uses version code 29.
 
-## Faster startup and direct reading
+## Share reading statistics
 
-- Home loads less JavaScript. Reader, settings panels and other secondary screens load on demand.
-- Continue reading requests just the selected book. The full shelf loads when you return to it.
-- Local cover previews share pending requests and prioritize nearby cards. Remote previews still require a visible card.
-- Ignore outdated shelf responses and prevent overlapping scan status requests.
+- Open Statistics and choose **Share statistics as an image** to preview a JPG for all libraries, a selected library or one book. Pick all time, the displayed year or a month selected in the chart.
+- In book information, expand **Book statistics** for a card with the available cover, title, author, format, current progress and reading activity. A missing cover uses the Strigis initial.
+- Choose **Save JPG** or **Share**. The system chooser receives only the image. Select 720 × 900, 1080 × 1350 (default) or 2160 × 2700 pixels in Settings → General.
+
+Review the image before sharing. A selected library name or book details can be personal. Share targets vary by device. A share copy stays in the app cache for receiving apps. Later shares try to remove copies older than 24 hours.
 
 ## What you can try
 
@@ -31,7 +32,7 @@ Verify downloads against SHA256SUMS.txt. The Windows builds are unsigned. The An
 
 Close the app and back up your reading data and originals separately. Installed Windows builds reuse the existing user profile. Extract portable updates to a new directory and move the closed portable Data folder with the app. A change of Windows account, machine, file path or drive can require reauthentication or relinking. Keep the original until you verify the new copy. Removing the portable directory also removes the data inside it.
 
-Beta.20 uses schema 13 and backup format v1. When upgrading from beta.12 or earlier, edit and enable a sync account to confirm sharing across all libraries. Restore the original profile backup to roll back. Network connections are device-local. Reconnect them after a restore and retain separate copies of the original files. Android upgrades require the same package and signing identity and an increasing version code. Debug and release keys generally differ. Uninstalling for a key change can erase app-private data and grants.
+Beta.21 uses schema 13 and backup format v1. When upgrading from beta.12 or earlier, edit and enable a sync account to confirm sharing across all libraries. Restore the original profile backup to roll back. Network connections are device-local. Reconnect them after a restore and retain separate copies of the original files. Android upgrades require the same package and signing identity and an increasing version code. Debug and release keys generally differ. Uninstalling for a key change can erase app-private data and grants.
 
 ## Limitations and security
 

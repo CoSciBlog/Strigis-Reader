@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.0-beta.21 (private prerelease)
+
 - Open Statistics and choose **Share statistics as an image** to preview a JPG for all libraries, a selected library or one book. Pick all time, the displayed year or a month selected in the chart.
 - In book information, expand **Book statistics** for a card with the available cover, title, author, format, current progress and reading activity. A missing cover uses the Strigis initial.
 - Choose **Save JPG** or **Share**. The system chooser receives only the image. Select 720 × 900, 1080 × 1350 (default) or 2160 × 2700 pixels in Settings → General.
