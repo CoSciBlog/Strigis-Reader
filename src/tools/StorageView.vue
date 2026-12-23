@@ -100,11 +100,23 @@ onMounted(() => {
         <div class="fields">
           <label
             >{{ t("space.coverLimit")
-            }}<input type="number" min="1" max="256" required v-model.number="policy.covers"></label
+            }}<input
+              type="number"
+              min="1"
+              max="2048"
+              required
+              v-model.number="policy.covers"
+            ></label
           >
           <label
             >{{ t("space.readerLimit")
-            }}<input type="number" min="1" max="6" required v-model.number="policy.sections"></label
+            }}<input
+              type="number"
+              min="1"
+              max="24"
+              required
+              v-model.number="policy.sections"
+            ></label
           >
         </div>
         <label

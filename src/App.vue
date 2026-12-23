@@ -22,10 +22,8 @@ import { useTheme } from "./theme";
 const About = lazyView(() => import("./AboutView.vue"));
 const CatalogView = lazyView(() => import("./tools/CatalogView.vue"));
 const Dashboard = lazyView(() => import("./activity/ReadingDashboard.vue"));
-const ConnectionsView = lazyView(() => import("./ConnectionsView.vue"));
 const LibraryView = lazyView(() => import("./LibraryView.vue"));
 const Settings = lazyView(() => import("./SettingsView.vue"));
-const SyncView = lazyView(() => import("./sync/SyncView.vue"));
 
 const { t, locale } = useI18n();
 const prefs = usePreferences();
@@ -137,7 +135,7 @@ watch(
   route,
   () => {
     menu.value?.close();
-    signal("route");
+    signal(route.value.page);
     main.value?.focus({ preventScroll: true });
     window.scrollTo(0, 0);
   },
@@ -196,7 +194,7 @@ watch(
         </span>
       </header>
       <p class="warning" v-if="prefs.issue" role="alert">{{ t(prefs.issue) }}</p>
-      <a class="destination" v-if="cloud.reviews && route.page !== 'sync'" href="#sync"
+      <a class="destination" v-if="cloud.reviews && route.category !== 'sync'" href="#settings/sync"
         >{{ t("cloud.review") }} · {{ cloud.reviews.toLocaleString(locale) }}</a
       >
       <div v-if="directory.updating" class="refresh-notice panel" role="status">
@@ -221,8 +219,6 @@ watch(
         </button>
       </div>
       <Home v-if="route.page === 'home'" />
-      <ConnectionsView v-else-if="route.page === 'connections'" />
-      <SyncView v-else-if="route.page === 'sync'" />
       <CatalogView v-else-if="route.page === 'catalogs'" />
       <Dashboard
         v-else-if="route.page === 'history' || route.page === 'statistics'"
@@ -242,7 +238,11 @@ watch(
     </div>
   </main>
   <div class="app-actions">
-    <ResumeButton v-if="recent" :book="recent" @click="continueReading" />
+    <ResumeButton
+      v-if="recent && route.page !== 'settings'"
+      :book="recent"
+      @click="continueReading"
+    />
     <nav v-if="layout === 'phone'" class="bottom" :aria-label="t('navigation')">
       <a
         v-for="id in tabs"

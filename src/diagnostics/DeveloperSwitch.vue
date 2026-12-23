@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import { useI18n } from "vue-i18n";
+import DailyLogs from "./DailyLogs.vue";
 import { configure, native, policy, problem } from "./monitor";
 
 const { t } = useI18n();
@@ -32,6 +33,6 @@ async function toggle(event: Event) {
     >
     <p id="dev-notice">{{ t("dev.notice") }}</p>
     <p v-if="problem" role="alert">{{ t("diagnosticsError") }}</p>
-    <a v-if="policy.enabled" class="action" href="#settings/developer">{{ t("dev.dashboard") }}</a>
+    <DailyLogs :disabled="busy" />
   </section>
 </template>

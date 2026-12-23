@@ -73,22 +73,35 @@ pub struct WebDav {
 impl WebDav {
     pub fn new(p: &Profile, s: &Secret) -> Result<Self> {
         let (folder, url) = target(p)?;
-        Ok(Self {
-            agent: agent(p.timeout),
+        Ok(Self::at(folder, url, p.timeout, &s.user, &s.password))
+    }
+    fn at(folder: String, url: String, timeout: u32, user: &str, password: &str) -> Self {
+        Self {
+            agent: agent(timeout),
             folder,
             url,
             auth: format!(
                 "Basic {}",
-                BASE64_STANDARD.encode(format!("{}:{}", s.user, s.password))
+                BASE64_STANDARD.encode(format!("{user}:{password}"))
             ),
             code: None,
             retries: 0,
-        })
+        }
     }
     pub(super) fn backup(mut self, p: &Profile, encrypted: bool) -> Self {
         let mode = if encrypted { "vault" } else { "plain" };
         self.url = format!("{}strigis-backup-v1-{}-{mode}.json", self.folder, p.profile);
         self
+    }
+    pub(super) fn folder_backup(config: &crate::network::Config, encrypted: bool) -> Result<Self> {
+        require(
+            !config.user.is_empty() && !config.password.is_empty(),
+            "credentials",
+        )?;
+        let folder = config.dav_folder().map_err(|_| "config")?.to_string();
+        let mode = if encrypted { "vault" } else { "plain" };
+        let url = format!("{folder}strigis-folder-backup-v1-{mode}.json");
+        Ok(Self::at(folder, url, 60, &config.user, &config.password))
     }
     fn request(&mut self, method: &str, tag: Option<&str>, bytes: &[u8]) -> Result<Option<Object>> {
         crate::diagnostics::journal::capture("trace", "network.started");
@@ -231,6 +244,34 @@ mod tests {
     };
     use ureq::tls::{Certificate, RootCerts, TlsConfig};
 
+    #[test]
+    fn backup_uses_browsed_path_and_separate_modes() {
+        use crate::network::{Config, Kind};
+        let mut config = Config {
+            provider: Kind::Nextcloud,
+            server: "https://example.org/base".into(),
+            path: "Shelf/A B".into(),
+            user: "reader".into(),
+            password: "fixture".into(),
+            allow_plain_ftp: false,
+        };
+        let dav = WebDav::folder_backup(&config, true).unwrap();
+        assert_eq!(
+            dav.url,
+            "https://example.org/base/remote.php/dav/files/reader/Shelf/A%20B/strigis-folder-backup-v1-vault.json"
+        );
+        config.provider = Kind::Webdav;
+        let plain = WebDav::folder_backup(&config, false).unwrap();
+        assert_eq!(
+            plain.url,
+            "https://example.org/base/Shelf/A%20B/strigis-folder-backup-v1-plain.json"
+        );
+        config.path = "../other".into();
+        assert!(WebDav::folder_backup(&config, false).is_err());
+        config.path.clear();
+        config.provider = Kind::Ftp;
+        assert!(WebDav::folder_backup(&config, false).is_err());
+    }
     // Test trust is private to this Agent. Production never takes trust material from settings.
     #[test]
     #[ignore = "requires Python 3 and OpenSSL, run via cargo test loopback_https -- --ignored"]
@@ -290,6 +331,22 @@ mod tests {
         super::super::opds::exercise_fixture(dav.agent.clone(), &p.server, &secret).unwrap();
         crate::network::exercise_dav(dav.agent.clone(), &p.server, &secret.user, &secret.password);
         crate::updates::exercise_fixture(&dav.agent, &p.server, &dav.auth);
+        let mut folder = WebDav::folder_backup(
+            &crate::network::Config {
+                provider: crate::network::Kind::Nextcloud,
+                server: p.server.clone(),
+                path: "Selected folder".into(),
+                user: secret.user.clone(),
+                password: secret.password.clone(),
+                allow_plain_ftp: false,
+            },
+            false,
+        )
+        .unwrap();
+        folder.agent = dav.agent.clone();
+        assert!(folder.fetch().unwrap().is_none());
+        folder.replace(None, b"folder copy").unwrap();
+        assert_eq!(folder.fetch().unwrap().unwrap().data, b"folder copy");
         let mut backup = dav.backup(&p, true);
         assert!(backup.fetch().unwrap().is_none());
         backup.replace(None, b"example envelope").unwrap();

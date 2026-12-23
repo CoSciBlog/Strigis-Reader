@@ -1,5 +1,6 @@
 mod model;
 use super::*;
+use crate::network::connections::{self, Reference};
 use crate::storage::{Native, Storage};
 use model::{Archive, restore, snapshot};
 use std::collections::BTreeMap;
@@ -21,9 +22,11 @@ pub enum Request {
         password: String,
         credentials: bool,
         destination: String,
+        folder: Option<Reference>,
     },
     Inspect {
         source: String,
+        folder: Option<Reference>,
         password: String,
     },
     Restore {
@@ -85,12 +88,21 @@ fn list(db: &Connection) -> Result<Value> {
         json!({"rows":parse::<Value>(&rows)?,"retention":retention,"accounts":parse::<Value>(&accounts)?}),
     )
 }
+// Resolve the sealed login natively. A backup can use an existing DAV folder
+// even when no sync account is configured or enabled.
 fn remote(
     app: &tauri::AppHandle,
     db: &Connection,
     destination: &str,
+    folder: Option<&Reference>,
     encrypted: bool,
 ) -> Result<WebDav> {
+    if destination == "network" {
+        let storage = app.state::<Native>();
+        let config = connections::resolve(db, &*storage, folder.ok_or("config")?)
+            .map_err(|failure| failure.0)?;
+        return WebDav::folder_backup(&config, encrypted);
+    }
     let (p, _, blob) = load(db, destination.strip_prefix("dav:").ok_or("config")?)?;
     require(p.enabled, "disabled")?;
     p.validate()?;
@@ -106,7 +118,13 @@ fn replace_remote(remote: &mut dyn Provider, bytes: &[u8], password: &str) -> Re
     }
     remote.replace(existing.as_ref().map(|o| o.tag.as_str()), bytes)
 }
-fn read(app: &tauri::AppHandle, db: &Connection, source: &str, password: &str) -> Result<Vec<u8>> {
+fn read(
+    app: &tauri::AppHandle,
+    db: &Connection,
+    source: &str,
+    folder: Option<&Reference>,
+    password: &str,
+) -> Result<Vec<u8>> {
     if source == "file" {
         let native = app.state::<Native>();
         let paths = native.pick("backup").map_err(|_| "access")?;
@@ -120,8 +138,8 @@ fn read(app: &tauri::AppHandle, db: &Connection, source: &str, password: &str) -
             .map_err(|_| "access")?;
         return Ok(bytes);
     }
-    if source.starts_with("dav:") {
-        return Ok(remote(app, db, source, !password.is_empty())?
+    if source == "network" || source.starts_with("dav:") {
+        return Ok(remote(app, db, source, folder, !password.is_empty())?
             .fetch()?
             .ok_or("folder")?
             .data);
@@ -184,6 +202,7 @@ fn execute(app: &tauri::AppHandle, request: Request) -> Result<Value> {
             password,
             credentials,
             destination,
+            folder,
         } => {
             require(
                 !credentials || !password.is_empty() && categories.contains("sync"),
@@ -204,16 +223,30 @@ fn execute(app: &tauri::AppHandle, request: Request) -> Result<Value> {
                     tx.commit().db()?;
                 }
                 _ => replace_remote(
-                    &mut remote(app, &db, &destination, !password.is_empty())?,
+                    &mut remote(
+                        app,
+                        &db,
+                        &destination,
+                        folder.as_ref(),
+                        !password.is_empty(),
+                    )?,
                     &bytes,
                     &password,
                 )?,
             }
+            crate::log("info", "backup.created");
             Ok(json!(bytes.len()))
         }
-        Inspect { source, password } => {
+        Inspect {
+            source,
+            password,
+            folder,
+        } => {
             *preview = None;
-            let archive = decode(&read(app, &db, &source, &password)?, &password)?;
+            let archive = decode(
+                &read(app, &db, &source, folder.as_ref(), &password)?,
+                &password,
+            )?;
             let ticket = id();
             let report = archive.describe(&db, &ticket)?;
             *preview = Some((ticket, archive));
@@ -238,6 +271,7 @@ fn execute(app: &tauri::AppHandle, request: Request) -> Result<Value> {
             };
             let result = restore(&mut db, archive, options, &portable, &auth)?;
             *preview = None;
+            crate::log("info", "backup.restored");
             Ok(result)
         }
         Discard { ticket } => {

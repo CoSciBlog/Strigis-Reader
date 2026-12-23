@@ -41,7 +41,7 @@ test("home, appearance settings, switch languages and restore preferences offlin
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await capture(page, "home");
   await page.getByRole("link", { name: "Settings", exact: true }).click();
-  await category(page, "Appearance");
+  await category(page, "Appearance and accessibility");
   await expect(page.getByRole("radio", { name: "System" })).toBeChecked();
   await capture(page, "appearance");
   await page.emulateMedia({ colorScheme: "dark" });
@@ -60,10 +60,10 @@ test("home, appearance settings, switch languages and restore preferences offlin
   await expect(root).toHaveAttribute("lang", "de");
   await expect(root).toHaveAttribute("data-density", "compact");
   await expect(root).toHaveCSS("color-scheme", "dark");
-  await category(page, "Darstellung");
+  await category(page, "Darstellung und Barrierefreiheit");
   await expect(page.getByRole("textbox", { name: "Hex-Farbcode" })).toHaveValue("#00AB55");
   await capture(page, "de-dark");
-  await category(page, "Barrierefreiheit");
+  await expect(page.getByRole("heading", { name: "Barrierefreiheit", exact: true })).toBeVisible();
   await page.getByRole("checkbox", { name: "Hoher Kontrast" }).check();
   await page.getByRole("checkbox", { name: "Bewegungen reduzieren" }).check();
   await page.getByRole("slider").press("End");
@@ -72,7 +72,7 @@ test("home, appearance settings, switch languages and restore preferences offlin
   await expect(root).toHaveClass(/contrast/);
   await expect(page.locator("body")).toHaveCSS("transition-duration", "0s");
   await capture(page, "large");
-  await category(page, "Erweitert");
+  await category(page, "Erweitert und Entwickleroptionen");
   await page.getByRole("button", { name: "Einstellungen zurücksetzen" }).click();
   await page
     .getByRole("dialog")
@@ -202,8 +202,6 @@ test("navigation, preview boundaries, diagnostics and back", async ({ page }) =>
     "Reading history",
     "Statistics",
     "OPDS catalogs",
-    "Cloud",
-    "Synchronization",
     "About",
   ]) {
     if (await more.isVisible()) {
@@ -217,8 +215,6 @@ test("navigation, preview boundaries, diagnostics and back", async ({ page }) =>
       ).toBeVisible();
     else if (["Reading history", "Statistics"].includes(name))
       await expect(page.getByText("Reading data is available in the installed app.")).toBeVisible();
-    else if (name === "Synchronization")
-      await expect(page.getByText("Cloud accounts require the installed app.")).toBeVisible();
     else if (name !== "About")
       await expect(page.getByText("Available in the installed app.")).toBeVisible();
   }
@@ -291,7 +287,7 @@ test.describe("German device language", () => {
 test("all settings sections can be reached and deferred controls are labeled", async ({ page }) => {
   await page.goto("/#settings");
   const sections = page.getByRole("navigation", { name: "Settings" });
-  await expect(sections.getByRole("link")).toHaveCount(14);
+  await expect(sections.getByRole("link")).toHaveCount(12);
   for (const title of [
     "Library",
     "Reader",
@@ -299,7 +295,7 @@ test("all settings sections can be reached and deferred controls are labeled", a
     "Text-to-speech",
     "Synchronization",
     "Backup and restore",
-    "Privacy",
+    "Cloud",
     "Storage and cache",
     "About and licenses",
   ]) {

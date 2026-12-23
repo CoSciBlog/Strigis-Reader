@@ -37,7 +37,7 @@ const metrics = ["uploaded", "downloaded", "bytes"] as const;
       <button class="quiet" type="button" :disabled="busy || !!cloud.running" @click="rebuild()">
         {{ t("dev.index") }}
       </button>
-      <a class="quiet" href="#sync">{{ t("cloud.accounts") }}</a>
+      <a class="quiet" href="#settings/sync">{{ t("cloud.accounts") }}</a>
     </div>
     <p>{{ t("dev.syncHelp") }}</p>
     <p v-if="error || cloud.error" role="alert">{{ error || message(cloud.error) }}</p>

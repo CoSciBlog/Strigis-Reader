@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Move Cloud and Synchronization into Settings. Combine appearance with accessibility and advanced settings with developer options. Remove the Privacy tab and hide Continue reading inside Settings.
+- Save and restore backups in a chosen Nextcloud or HTTPS WebDAV folder without enabling sync.
+- Raise generated cover and reader section limits to 2,048 MiB and 24 sections. Schema 14 preserves current settings.
+- Record local daily usage and error logs in developer mode. Browse dates in Settings and optionally remove older files after a chosen number of days.
+
 ## 0.1.0-beta.23 (private prerelease)
 
 - Download a network book from its menu or details without starting a reading session. Download indexed folders and subfolders after reviewing the file count and known size. Queue a download during a scan, cancel it or retry remaining files.

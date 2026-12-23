@@ -170,7 +170,6 @@ const readerErrors = computed(() =>
         <h3>{{ t("dev.dashboard") }}</h3>
         <p>{{ t("dev.local") }}</p>
       </div>
-      <a class="quiet" href="#settings/advanced">{{ t("advanced") }}</a>
     </header>
     <label class="section-select"
       >{{ t("diagnostics") }}

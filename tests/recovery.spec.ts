@@ -24,6 +24,10 @@ async function setup(page: Page) {
           args: {
             request?: {
               op: string;
+              source?: string;
+              destination?: string;
+              folder?: { connection: string; path: string };
+              config?: { path: string };
               token: string;
               categories: string[];
               credentials: boolean;
@@ -41,6 +45,13 @@ async function setup(page: Page) {
               platform: "windows",
               commit: "fixture",
             };
+          if (cmd === "library" && r?.op === "connections")
+            return [
+              { id: "dav", provider: "nextcloud", name: "Saved", canSync: true },
+              { id: "ftp", provider: "ftp", name: "Unsupported", canSync: false },
+            ];
+          if (cmd === "library" && r?.op === "browseNetwork")
+            return { folders: r.config?.path ? [] : ["Copies"] };
           if (cmd === "library") return [{ id: "lib", name: "Oak shelf" }];
           if (cmd === "cloud") return [];
           if (!r) return;
@@ -66,6 +77,10 @@ async function setup(page: Page) {
             if (r.op === "status") return { received: 50, total: 100 };
           }
           if (cmd === "backup") {
+            if ((r.destination ?? r.source) === "network") {
+              if (r.folder?.connection !== "dav") throw "invalid";
+              document.body.dataset.folder = `${r.op}/${r.folder.path}`;
+            }
             if (r.op === "list") return { accounts: [], rows: [], retention: 5 };
             if (r.op === "create") {
               if (r.credentials) throw "credentials";
@@ -143,6 +158,28 @@ test("OPDS opt-in, inert remote markup, format, cancellation and offline link", 
     "#libraries/lib/book",
   );
 });
+test("browse a saved network folder for backup and restore without sync", async ({ page }) => {
+  await setup(page);
+  await page.goto("/#settings/backup");
+  const form = page.locator("form");
+  async function selectFolder() {
+    await form.locator("select").first().selectOption("network");
+    const connections = form.getByLabel("Cloud connection");
+    await expect(connections.locator("option")).toHaveCount(2);
+    await connections.selectOption("dav");
+    await form.getByRole("button", { name: "Copies" }).click();
+    await expect(form.locator(".path")).toContainText("/Copies");
+  }
+  await selectFolder();
+  await form.getByRole("button", { name: "Create backup", exact: true }).click();
+  await expect(page.locator("body")).toHaveAttribute("data-folder", "create/Copies");
+  await page.locator(".tabs").getByText("Restore", { exact: true }).click();
+  await selectFolder();
+  await form.getByRole("button", { name: "Verify and preview" }).click();
+  await expect(page.locator("body")).toHaveAttribute("data-folder", "inspect/Copies");
+  await expect(page.getByText("Verified backup")).toBeVisible();
+});
+
 test("backup privacy defaults, selective preview and explicit replacement", async ({ page }) => {
   await setup(page);
   await page.goto("/#settings/backup");

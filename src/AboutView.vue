@@ -84,7 +84,7 @@ async function loadNotices(e: Event) {
       >
     </div>
     <p class="warning" v-if="error" role="alert">{{ t("tools.errors.failed") }}</p>
-    <a class="action" href="#settings/developer">{{ t("diagnostics") }}</a>
+    <a class="action" href="#settings/advanced">{{ t("diagnostics") }}</a>
     <details>
       <summary>{{ t("license") }} · MIT</summary>
       <pre lang="en" v-text="projectLicense"></pre>

@@ -1,5 +1,6 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { ref, shallowRef } from "vue";
+import type { Page } from "../navigation";
 export const levels = ["trace", "debug", "info", "warn", "error"] as const;
 export type Level = (typeof levels)[number];
 export const systems = [
@@ -21,6 +22,7 @@ export interface Policy {
   enabled: boolean;
   level: Level;
   keep: number;
+  retentionDays?: number;
 }
 export interface Entry {
   id: number;
@@ -72,12 +74,13 @@ export interface ReaderSnapshot {
 export const lastReader = shallowRef<ReaderSnapshot>();
 export const policy = shallowRef<Policy>({ enabled: false, level: "info", keep: 500 });
 export const problem = ref(false);
+export const logRevision = ref(0);
 export const native = isTauri();
 export function command<T>(op: string, args: object = {}) {
   return invoke<T>("developer", { request: { op, ...args } });
 }
 type Signal =
-  "mounted" | "route" | "exception" | "rejection" | "renderFailed" | "rebuilt" | "reloaded";
+  "mounted" | Page | "exception" | "rejection" | "renderFailed" | "rebuilt" | "reloaded";
 export function signal(kind: Signal) {
   if (policy.value.enabled)
     void command("signal", { kind }).catch(() => {

@@ -1,7 +1,16 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref, watch } from "vue";
 import { useLabels } from "../tools/service";
-import { command, configure, type Entry, filterEntries, levels, policy, systems } from "./monitor";
+import {
+  command,
+  configure,
+  type Entry,
+  filterEntries,
+  levels,
+  logRevision,
+  policy,
+  systems,
+} from "./monitor";
 
 const props = defineProps<{ entries: Entry[]; support: boolean }>();
 const emit = defineEmits<{ clear: [] }>();
@@ -65,7 +74,12 @@ async function run(
         confirm.value = "prune";
         return;
       }
-      await configure({ ...settings.value, enabled: true });
+      await configure({
+        ...policy.value,
+        keep: settings.value.keep,
+        level: settings.value.level,
+        enabled: true,
+      });
       confirm.value = undefined;
       notice.value = t("tools.saved");
     }
@@ -75,6 +89,7 @@ async function run(
         return;
       }
       await command("clear", { confirmed: true });
+      logRevision.value++;
       confirm.value = undefined;
       ids.value = [];
       page.value = 0;

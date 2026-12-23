@@ -8,7 +8,7 @@ async function setup(page: Page) {
     if (["error", "warning"].includes(m.type())) errors.push(m.text());
   });
   await page.addInitScript(() => {
-    let config = { enabled: false, level: "info", keep: 500 };
+    let config = { enabled: false, level: "info", keep: 500, retentionDays: 0 };
     let cleared = false;
     const body = () => document.body.dataset;
     Object.defineProperty(navigator, "clipboard", {
@@ -75,8 +75,15 @@ async function setup(page: Page) {
           if (r.op === "policy") return config;
           if (r.op === "configure") {
             config = r.config;
+            body().retention = String(config.retentionDays);
             return config;
           }
+          if (r.op === "logDays") return ["2026-12-23"];
+          if (r.op === "logPage")
+            return {
+              entries: [{ at: Date.now(), level: "info", event: "reader.opened" }],
+              before: null,
+            };
           if (!config.enabled) {
             body().leak = "true";
             throw Error("disabled");
@@ -155,12 +162,27 @@ async function setup(page: Page) {
   const toggle = page.getByRole("checkbox", { name: "Developer mode" });
   await toggle.focus();
   await page.keyboard.press("Space");
-  await page.getByRole("link", { name: "Diagnostics dashboard" }).click();
-  await expect(page).toHaveURL(/#settings\/developer$/);
+  await expect(page.getByRole("heading", { name: "Diagnostics dashboard" })).toBeVisible();
+  await expect(page).toHaveURL(/#settings\/advanced$/);
   await expect(page.locator(".diagnostics")).toContainText("138.0");
   await expect(page.locator(".diagnostics")).toContainText(pkg.version);
   return errors;
 }
+test("read daily logs and configure automatic deletion", async ({ page }) => {
+  const errors = await setup(page);
+  await page.getByText("Daily logs", { exact: true }).click();
+  const daily = page.locator(".daily");
+  await expect(daily.getByText("reader.opened")).toBeVisible();
+  await daily.getByLabel("Automatically delete old log files").check();
+  await daily.getByRole("spinbutton").fill("14");
+  await daily.locator('button[type="submit"]').click();
+  await expect(page.locator("body")).toHaveAttribute("data-retention", "14");
+  await daily.getByLabel("Automatically delete old log files").uncheck();
+  await daily.locator('button[type="submit"]').click();
+  await expect(page.locator("body")).toHaveAttribute("data-retention", "0");
+  expect(errors).toEqual([]);
+});
+
 const button = (p: Page, name: string) => p.getByRole("button", { name, exact: true });
 async function section(page: Page, name: string) {
   const selector = page.locator(".section-select select");
@@ -216,7 +238,6 @@ test("optional collection, sanitized exceptions, filtered selection and local ZI
   await expect(page.locator("body")).not.toHaveAttribute("data-cleared");
   await button(page, "Confirm removal").click();
   await expect(page.locator(".event")).toHaveCount(0);
-  await page.locator(".diagnostics header a").click();
   await page.getByRole("checkbox", { name: "Developer mode" }).uncheck();
   await page.goto("/#settings/developer");
   await expect(page.locator(".diagnostics")).toHaveCount(0);

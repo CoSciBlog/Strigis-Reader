@@ -14,6 +14,7 @@ pub const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/011_connections.sql"),
     include_str!("../migrations/012_startup_refresh.sql"),
     include_str!("../migrations/013_app_sync.sql"),
+    include_str!("../migrations/014_cache_limits.sql"),
 ];
 
 pub fn open(path: &std::path::Path) -> rusqlite::Result<Connection> {
@@ -98,6 +99,28 @@ mod tests {
     }
 
     #[test]
+    fn larger_cache_limits_keep_existing_policy() -> rusqlite::Result<()> {
+        let mut db = Connection::open_in_memory()?;
+        apply(&mut db, &MIGRATIONS[..13])?;
+        db.execute(
+            "UPDATE storage_policy SET covers=128,sections=5,location='local',retention=9",
+            [],
+        )?;
+        migrate(&mut db)?;
+        assert!(db.query_row("SELECT covers=128 AND sections=5 AND location='local' AND retention=9 FROM storage_policy",[],|r|r.get::<_,bool>(0))?);
+        db.execute("UPDATE storage_policy SET covers=2048, sections=24", [])?;
+        assert!(
+            db.execute("UPDATE storage_policy SET covers=2049", [])
+                .is_err()
+        );
+        assert!(
+            db.execute("UPDATE storage_policy SET sections=25", [])
+                .is_err()
+        );
+        Ok(())
+    }
+
+    #[test]
     fn repeat_keeps_data() -> rusqlite::Result<()> {
         let mut db = Connection::open_in_memory()?;
         apply(&mut db, &MIGRATIONS[..1])?;
@@ -105,7 +128,7 @@ mod tests {
         migrate(&mut db)?;
         migrate(&mut db)?;
         let version: u32 = db.pragma_query_value(None, "user_version", |row| row.get(0))?;
-        assert_eq!(version, 13);
+        assert_eq!(version, 14);
         let value: String = db.query_row("SELECT value FROM settings", [], |row| row.get(0))?;
         assert_eq!(value, "de");
         Ok(())

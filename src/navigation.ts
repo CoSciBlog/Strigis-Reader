@@ -1,9 +1,7 @@
 import {
-  Accessibility,
   BookOpen,
   ChartColumnIncreasing,
   Cloud,
-  CodeXml,
   DatabaseBackup,
   Folder,
   Hand,
@@ -18,7 +16,6 @@ import {
   Radio,
   RefreshCw,
   Settings,
-  Shield,
   SlidersHorizontal,
   Volume2,
 } from "@lucide/vue";
@@ -33,8 +30,6 @@ export const pages = {
   history: History,
   statistics: ChartColumnIncreasing,
   catalogs: Radio,
-  connections: Cloud,
-  sync: RefreshCw,
   settings: Settings,
   about: Info,
 };
@@ -45,13 +40,11 @@ export const categories = {
   reader: BookOpen,
   controls: Hand,
   speech: Volume2,
+  connections: Cloud,
   sync: RefreshCw,
   backup: DatabaseBackup,
-  privacy: Shield,
   storage: HardDrive,
-  accessibility: Accessibility,
   advanced: SlidersHorizontal,
-  developer: CodeXml,
   licenses: Info,
 };
 export type Page = keyof typeof pages;
@@ -75,6 +68,17 @@ export function useNavigationLayout() {
 }
 export function parseRoute(hash: string, start: Page) {
   const [id, child] = hash.replace(/^#\/?/, "").split("/");
+  if (id === "connections" || id === "sync")
+    return { page: "settings" as const, category: id as Category };
+  if (id === "settings" && child) {
+    const aliases = new Map<string, Category>([
+      ["accessibility", "appearance"],
+      ["developer", "advanced"],
+      ["privacy", "general"],
+    ]);
+    const category = aliases.get(child);
+    if (category) return { page: "settings" as const, category };
+  }
   const page = !id ? start : Object.hasOwn(pages, id) ? (id as Page) : "home";
   const category =
     page === "settings" && child && Object.hasOwn(categories, child) ? (child as Category) : null;

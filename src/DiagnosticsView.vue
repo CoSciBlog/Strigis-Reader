@@ -74,7 +74,6 @@ const rows = computed(() => {
     <p v-if="error" role="alert">{{ t("diagnosticsError") }}</p>
     <p v-else-if="!native">{{ t("preview") }}</p>
     <p v-else>{{ t("hidden") }}</p>
-    <a v-if="native" class="chip" href="#settings/advanced">{{ t("dev.enable") }}</a>
     <dl>
       <div class="row" v-for="(value, key) in rows" :key="key">
         <dt>{{ t(key) }}</dt>

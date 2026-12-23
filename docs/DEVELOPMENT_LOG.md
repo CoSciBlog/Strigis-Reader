@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-23 · Settings, network backups and daily logs
+
+Reorganized settings and preserved old navigation links. Added backup and restore through saved DAV folders, migrated cache limits to schema 14 and added opt-in daily diagnostic files with local retention. See the [implementation and verification report](stages/settings-and-logs.md).
+
 ## 2026-12-23 · Beta.23 release verification
 
 Build 31 packages explicit offline downloads for Windows x64 and Android ARM64. The [release report](stages/beta-23.md) records package checksums, signing continuity, the portable startup retest and remaining device checks.

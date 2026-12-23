@@ -10,12 +10,12 @@ New synchronization accounts also accept bare hosts. Use **Test connection** in 
 
 ## Save a connection for multiple libraries
 
-1. Open **Cloud** in the sidebar or under **More** on phones. Select **Add connection** and enter a unique display name. Choose a provider and follow the instructions in the table below. Use a display name that reveals no private details.
+1. Open **Settings → Cloud**. Select **Add connection** and enter a unique display name. Choose a provider and follow the instructions in the table below. Use a display name that reveals no private details.
 2. Optionally select a base folder. **Check and save** verifies that the folder can be listed before saving the connection on this device. Android SMB uses the system picker.
 3. When adding a network folder in any library, choose a **Cloud connection**. Leave **Subfolder** empty for the saved root or browse to a folder beneath it. Each library keeps its own index and reading data. Existing independent sources remain unchanged.
 4. Use **Check** to test access or the pencil to rename a connection. To remove it, disconnect the linked folders in their libraries first. To replace credentials or an address, create a new connection and reconnect the affected folders.
 
-An authenticated Nextcloud or WebDAV connection can initialize a new account in **Synchronization**. Its destination is relative to the saved base folder. This explicitly copies the login to an independent sync account. Changes to one do not change the other. The sync account follows the usual [backup rules](BACKUP_FORMAT.md). Adding a Cloud connection alone never enables synchronization.
+An authenticated Nextcloud or WebDAV connection can initialize a new account in **Settings → Synchronization**. Its destination is relative to the saved base folder. This explicitly copies the login to an independent sync account. Changes to one do not change the other. The sync account follows the usual [backup rules](BACKUP_FORMAT.md). Adding a Cloud connection alone never enables synchronization.
 
 ## Connect a folder
 

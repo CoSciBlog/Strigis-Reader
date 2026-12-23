@@ -4,6 +4,7 @@ import { isTauri } from "@tauri-apps/api/core";
 import { computed, onMounted, onUnmounted, ref } from "vue";
 import { catalog, type Named } from "../catalog";
 import { useCloud } from "../sync/cloud";
+import BackupFolder from "./BackupFolder.vue";
 import { service, useLabels } from "./service";
 
 interface Copy {
@@ -53,6 +54,8 @@ const copies = ref<Copies>({ rows: [], accounts: [], retention: 5 }),
 const retention = ref(5),
   prune = ref(false),
   destination = ref("device");
+const folder = ref<{ connection: string; path: string }>();
+const selectingFolder = computed(() => destination.value === "network");
 const selected = ref([...groups]),
   password = ref(""),
   credentials = ref(false),
@@ -89,6 +92,7 @@ async function run(job: () => Promise<void>) {
 }
 function change(mode: "create" | "restore") {
   action.value = mode;
+  folder.value = undefined;
   if (report.value) discard(report.value.ticket);
   report.value = undefined;
   selected.value = [...groups];
@@ -114,6 +118,8 @@ function keep() {
   });
 }
 function submit() {
+  const network = selectingFolder.value ? folder.value : undefined;
+  if (selectingFolder.value && !network) return;
   void run(async () => {
     if (creating.value) {
       const portable = cloud.portable();
@@ -124,6 +130,7 @@ function submit() {
         credentials: credentials.value && encrypt.value && selected.value.includes("sync"),
         password: encrypt.value ? password.value : "",
         destination: destination.value,
+        folder: network,
       });
       password.value = "";
       credentials.value = false;
@@ -132,6 +139,7 @@ function submit() {
     } else {
       const data = await backup<Report>("inspect", {
         source: destination.value,
+        folder: network,
         password: password.value,
       });
       password.value = "";
@@ -217,12 +225,14 @@ onUnmounted(() => {
               <select
                 v-model="destination"
                 @change="
+                  folder = undefined;
                   password = '';
                   credentials = false;
                 "
               >
                 <option value="device" v-if="creating">{{ t("recovery.device") }}</option>
                 <option value="file">{{ t("recovery.file") }}</option>
+                <option value="network">{{ t("recovery.network") }}</option>
                 <template v-if="!creating">
                   <option v-for="copy in copies.rows" :key="copy.id" :value="copy.id">
                     {{ t(copy.safety ? "recovery.point" : "recovery.device") }} ·
@@ -235,8 +245,8 @@ onUnmounted(() => {
                 </option>
               </select></label
             >
-            <p v-if="destination.startsWith('dav:')">{{ t("recovery.dav") }}</p>
-            <p v-else-if="!copies.accounts.length">{{ t("recovery.link") }}</p>
+            <BackupFolder v-if="selectingFolder" v-model="folder" />
+            <p v-else-if="destination.startsWith('dav:')">{{ t("recovery.dav") }}</p>
             <label class="check" v-if="creating"
               ><input
                 type="checkbox"
@@ -321,7 +331,11 @@ onUnmounted(() => {
         <div class="rowbar">
           <button
             class="action"
-            :disabled="busy || ((creating || !!report) && !selected.length)"
+            :disabled="
+              busy ||
+              (!report && selectingFolder && !folder) ||
+              ((creating || !!report) && !selected.length)
+            "
             type="submit"
           >
             <Archive v-if="creating" /><RotateCcw v-else-if="report" /><Download v-else />

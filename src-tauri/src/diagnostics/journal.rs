@@ -1,3 +1,4 @@
+mod daily;
 use rusqlite::{Connection, params};
 use serde::{Deserialize, Serialize};
 use std::sync::{
@@ -52,7 +53,9 @@ fn subsystem(event: &str) -> Option<&'static str> {
         | "application.panic"
         | "application.ready"
         | "application.monitor_started" => "application",
-        "ui.exception" | "ui.rejection" | "ui.mounted" | "ui.route" => "ui",
+        "ui.exception" | "ui.rejection" | "ui.mounted" | "ui.route" | "ui.home"
+        | "ui.libraries" | "ui.collections" | "ui.favorites" | "ui.history" | "ui.statistics"
+        | "ui.catalogs" | "ui.settings" | "ui.about" => "ui",
         "reader.speech_failed" => "tts",
         "reader.control_failed"
         | "reader.opened"
@@ -106,7 +109,9 @@ fn subsystem(event: &str) -> Option<&'static str> {
         | "update.check_failed"
         | "update.download_failed" => "network",
         "catalog.operation_failed" | "catalog.request" => "opds",
-        "backup.operation_failed" | "backup.started" => "backup",
+        "backup.operation_failed" | "backup.started" | "backup.created" | "backup.restored" => {
+            "backup"
+        }
         "storage.failed" | "storage.ready" | "permission.missing" | "storage.maintenance" => {
             "storage"
         }
@@ -122,6 +127,8 @@ pub struct Config {
     pub enabled: bool,
     pub level: Level,
     pub keep: u32,
+    #[serde(default, rename = "retentionDays")]
+    pub retention_days: u32,
 }
 #[derive(Serialize)]
 pub(super) struct Entry {
@@ -133,6 +140,7 @@ pub(super) struct Entry {
 }
 pub(super) struct Journal {
     db: Connection,
+    daily: daily::Daily,
     pub config: Config,
     pub preview: Option<(String, String)>,
     pub failed: bool,
@@ -170,9 +178,11 @@ impl Journal {
         PRAGMA secure_delete=ON;
         CREATE TABLE IF NOT EXISTS policy(id INTEGER PRIMARY KEY CHECK(id=1),enabled INTEGER NOT NULL,level TEXT NOT NULL,keep INTEGER NOT NULL CHECK(keep BETWEEN 100 AND 5000)) STRICT;
         INSERT OR IGNORE INTO policy VALUES(1,0,'info',500);
+        CREATE TABLE IF NOT EXISTS daily_policy(id INTEGER PRIMARY KEY CHECK(id=1),days INTEGER NOT NULL CHECK(days BETWEEN 0 AND 3650)) STRICT;
+        INSERT OR IGNORE INTO daily_policy VALUES(1,0);
         CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY AUTOINCREMENT,stamp INTEGER NOT NULL,level TEXT NOT NULL,event TEXT NOT NULL) STRICT;")?;
         let config = db.query_row(
-            "SELECT enabled,level,keep FROM policy WHERE id=1",
+            "SELECT enabled,level,keep,(SELECT days FROM daily_policy WHERE id=1) FROM policy WHERE id=1",
             [],
             |r| {
                 Ok(Config {
@@ -180,15 +190,29 @@ impl Journal {
                     level: Level::parse(&r.get::<_, String>(1)?)
                         .ok_or(rusqlite::Error::InvalidQuery)?,
                     keep: r.get(2)?,
+                    retention_days: r.get(3)?,
                 })
             },
         )?;
+        let mut daily = daily::Daily::new(&db);
+        let failed = daily
+            .rotate(&db, now(), config.retention_days, true)
+            .is_err();
         Ok(Self {
+            daily,
             db,
             config,
             preview: None,
-            failed: false,
+            failed,
         })
+    }
+    pub fn days(&mut self) -> std::io::Result<Vec<String>> {
+        self.daily
+            .rotate(&self.db, now(), self.config.retention_days, true)?;
+        self.daily.list()
+    }
+    pub fn page(&self, day: &str, before: Option<u64>) -> std::io::Result<serde_json::Value> {
+        self.daily.page(day, before)
     }
     pub fn configure(&mut self, c: Config) -> rusqlite::Result<()> {
         let tx = self.db.transaction()?;
@@ -200,6 +224,13 @@ impl Journal {
             "DELETE FROM events WHERE id <= (SELECT max(id) FROM events)-?",
             [c.keep],
         )?;
+        tx.execute("UPDATE daily_policy SET days=?", [c.retention_days])?;
+        // A broken log directory must never prevent switching off monitoring.
+        if self.config.retention_days != c.retention_days {
+            self.daily
+                .rotate(&tx, now(), c.retention_days, true)
+                .map_err(|_| rusqlite::Error::InvalidQuery)?;
+        }
         tx.commit()?;
         self.config = c;
         self.preview = None;
@@ -209,12 +240,16 @@ impl Journal {
         if !self.config.enabled || level < self.config.level || subsystem(event).is_none() {
             return Ok(());
         }
+        let at = now();
         let tx = self.db.transaction()?;
         tx.prepare_cached("INSERT INTO events(stamp,level,event) VALUES(?,?,?)")?
-            .execute(params![now(), level.code(), event])?;
+            .execute(params![at, level.code(), event])?;
         tx.prepare_cached("DELETE FROM events WHERE id<=?")?
             .execute([tx.last_insert_rowid() - i64::from(self.config.keep)])?;
-        tx.commit()
+        tx.commit()?;
+        self.daily
+            .append(&self.db, at, level, event, self.config.retention_days)
+            .map_err(|_| rusqlite::Error::InvalidQuery)
     }
     pub fn entries(&self, after: i64) -> rusqlite::Result<Vec<Entry>> {
         let mut stmt = self.db.prepare_cached(
@@ -239,6 +274,9 @@ impl Journal {
         Ok(out)
     }
     pub fn clear(&mut self) -> rusqlite::Result<()> {
+        self.daily
+            .remove(None)
+            .map_err(|_| rusqlite::Error::InvalidQuery)?;
         self.db.execute("DELETE FROM events", [])?;
         self.preview = None;
         self.failed = false;
@@ -327,6 +365,81 @@ mod tests {
         );
     }
     #[test]
+    fn daily_files_are_private_paged_and_expire_only_when_requested() {
+        let dir = tempfile::tempdir().unwrap();
+        let open = || Journal::new(Connection::open(dir.path().join("test.db")).unwrap()).unwrap();
+        let mut j = open();
+        j.push(Level::Error, "ui.exception").unwrap();
+        assert!(j.days().unwrap().is_empty());
+        let mut config = Config {
+            enabled: true,
+            level: Level::Info,
+            keep: 100,
+            retention_days: 0,
+        };
+        j.configure(config).unwrap();
+        j.push(Level::Trace, "ui.route").unwrap();
+        j.push(Level::Error, "private path").unwrap();
+        assert!(j.days().unwrap().is_empty());
+        for _ in 0..400 {
+            j.push(Level::Info, "ui.route").unwrap();
+        }
+        j.push(Level::Error, "ui.exception").unwrap();
+        let day = j.days().unwrap().pop().unwrap();
+        let root = dir.path().join("diagnostic-logs");
+        let file = root.join(format!("{day}.log"));
+        assert!(!std::fs::read_to_string(&file).unwrap().contains("private"));
+        let page = j.page(&day, None).unwrap();
+        assert_eq!(page["entries"][0]["event"], "ui.exception");
+        let older = j
+            .page(&day, Some(page["before"].as_u64().unwrap()))
+            .unwrap();
+        assert_eq!(
+            page["entries"].as_array().unwrap().len() + older["entries"].as_array().unwrap().len(),
+            401
+        );
+        assert!(j.page("../test.db", None).is_err());
+        let old = root.join("2000-01-01.log");
+        std::fs::write(&old, "malicious text").unwrap();
+        std::fs::write(root.join("other.log"), "keep").unwrap();
+        assert!(
+            j.page("2000-01-01", None).unwrap()["entries"]
+                .as_array()
+                .unwrap()
+                .is_empty()
+        );
+        drop(j);
+        let mut j = open();
+        assert_eq!(j.days().unwrap().len(), 2);
+        config.retention_days = 1;
+        j.configure(config).unwrap();
+        assert!(!old.exists() && file.exists());
+        drop(j);
+        let mut j = open();
+        assert_eq!(j.config.retention_days, 1);
+        j.clear().unwrap();
+        assert!(!file.exists() && root.join("other.log").exists());
+    }
+    #[test]
+    fn monitoring_can_stop_even_if_the_log_directory_is_unavailable() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut j = Journal::new(Connection::open(dir.path().join("test.db")).unwrap()).unwrap();
+        let mut config = Config {
+            enabled: true,
+            level: Level::Info,
+            keep: 100,
+            retention_days: 1,
+        };
+        j.configure(config).unwrap();
+        let path = dir.path().join("diagnostic-logs");
+        std::fs::remove_dir(&path).unwrap();
+        std::fs::write(&path, "unavailable").unwrap();
+        assert!(j.push(Level::Info, "ui.home").is_err());
+        config.enabled = false;
+        j.configure(config).unwrap();
+        assert!(!j.config.enabled);
+    }
+    #[test]
     fn disabled_rotation_filter_restart_and_purge() {
         let dir = tempfile::tempdir().unwrap();
         let open = || Journal::new(Connection::open(dir.path().join("test.db")).unwrap()).unwrap();
@@ -337,6 +450,7 @@ mod tests {
             enabled: true,
             level: Level::Warn,
             keep: 100,
+            retention_days: 0,
         })
         .unwrap();
         for _ in 0..110 {

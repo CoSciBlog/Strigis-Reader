@@ -17,6 +17,7 @@ const Diagnostics = lazyView(() => import("./DiagnosticsView.vue"));
 const Studio = lazyView(() => import("./reader/ReaderStudio.vue"));
 const BackupView = lazyView(() => import("./tools/BackupView.vue"));
 const StorageView = lazyView(() => import("./tools/StorageView.vue"));
+const ConnectionsView = lazyView(() => import("./ConnectionsView.vue"));
 const SyncView = lazyView(() => import("./sync/SyncView.vue"));
 
 const props = defineProps<{ category: Category | null }>();
@@ -75,8 +76,7 @@ const percentage = computed(() =>
         <Choice label="theme" :choices="themes" v-model="prefs.settings.theme" />
         <AccentPicker />
         <Choice label="density" :choices="densities" v-model="prefs.settings.density" />
-      </div>
-      <div v-else-if="selected === 'accessibility'" class="panel options">
+        <h3>{{ t("accessibility") }}</h3>
         <label class="row">
           <strong>{{ t("fontSize") }}</strong>
           <span class="scale"
@@ -105,13 +105,17 @@ const percentage = computed(() =>
       </div>
       <BackupView v-else-if="selected === 'backup'" />
       <StorageView v-else-if="selected === 'storage'" />
-      <div class="panel options" v-else-if="selected === 'privacy'">
-        <p>{{ t(`${selected}Text`) }}</p>
-        <a class="action" href="#settings/developer">{{ t("diagnostics") }}</a>
-      </div>
-      <div class="panel options" v-else-if="selected === 'advanced'">
-        <DeveloperSwitch />
-        <button type="button" class="action" @click="confirm?.showModal()">{{ t("reset") }}</button>
+      <ConnectionsView v-else-if="selected === 'connections'" />
+      <div class="stack" v-else-if="selected === 'advanced'">
+        <div class="panel options">
+          <DeveloperSwitch />
+        </div>
+        <Diagnostics />
+        <div class="row">
+          <button type="button" class="action" @click="confirm?.showModal()">
+            {{ t("reset") }}
+          </button>
+        </div>
         <dialog ref="confirm" aria-labelledby="confirmation">
           <h3 id="confirmation">{{ t("resetQuestion") }}</h3>
           <form method="dialog" class="row">
@@ -120,7 +124,6 @@ const percentage = computed(() =>
           </form>
         </dialog>
       </div>
-      <Diagnostics v-else-if="selected === 'developer'" />
       <SyncView v-else-if="selected === 'sync'" />
       <div v-else-if="selected === 'library'" class="panel options">
         <p>{{ t("shelf.copyHint") }}</p>

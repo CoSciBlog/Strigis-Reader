@@ -108,8 +108,8 @@ fn manage(c: &Catalog, db: &mut Connection, request: Request) -> Result<Value> {
             sections,
             location,
         } => {
-            if !(1..=256).contains(&covers)
-                || !(1..=6).contains(&sections)
+            if !(1..=2048).contains(&covers)
+                || !(1..=24).contains(&sections)
                 || !(location == "data" || alternate && location == "local")
             {
                 return Err(Failure("invalid"));

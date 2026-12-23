@@ -11,7 +11,7 @@ export function useLabels() {
   const { t, te, locale } = useI18n();
   function failure(reason: unknown) {
     const key = reason instanceof Error ? reason.message : String(reason);
-    for (const prefix of ["tools.errors", "cloud.result"]) {
+    for (const prefix of ["tools.errors", "cloud.result", "shelf.errors"]) {
       const path = `${prefix}.${key}`;
       if (/^[a-zA-Z]+$/.test(key) && te(path)) return t(path);
     }

@@ -64,6 +64,11 @@ use tauri::Manager;
 #[serde(tag = "op", rename_all = "camelCase", deny_unknown_fields)]
 pub enum Request {
     Policy,
+    LogDays,
+    LogPage {
+        day: String,
+        before: Option<u64>,
+    },
     Configure {
         config: journal::Config,
     },
@@ -98,7 +103,15 @@ pub enum Request {
 #[serde(rename_all = "camelCase")]
 pub enum Signal {
     Mounted,
-    Route,
+    Home,
+    Libraries,
+    Collections,
+    Favorites,
+    History,
+    Statistics,
+    Catalogs,
+    Settings,
+    About,
     Exception,
     Rejection,
     RenderFailed,
@@ -110,16 +123,24 @@ fn execute(app: &tauri::AppHandle, request: Request) -> Result<Value, &'static s
     use Request::*;
     match request {
         Policy => return Ok(json!(journal::store()?.config)),
+        LogDays => return Ok(json!(journal::store()?.days().map_err(|_| "access")?)),
+        LogPage { day, before } => {
+            return journal::store()?.page(&day, before).map_err(|_| "access");
+        }
         Configure { config } => {
-            if !(100..=5000).contains(&config.keep) {
+            if !(100..=5000).contains(&config.keep) || config.retention_days > 3650 {
                 return Err("invalid");
             }
-            {
+            let started = {
                 let mut j = journal::store()?;
+                let started = !j.config.enabled && config.enabled;
                 j.configure(config).map_err(|_| "database")?;
-            }
+                started
+            };
             journal::activate(config.enabled);
-            journal::capture("info", "application.monitor_started");
+            if started {
+                journal::capture("info", "application.monitor_started");
+            }
             return Ok(json!(config));
         }
         _ if !journal::enabled() => return Err("disabled"),
@@ -133,7 +154,15 @@ fn execute(app: &tauri::AppHandle, request: Request) -> Result<Value, &'static s
                     performance::ready();
                     ("info", "ui.mounted")
                 }
-                self::Signal::Route => ("trace", "ui.route"),
+                self::Signal::Home => ("info", "ui.home"),
+                self::Signal::Libraries => ("info", "ui.libraries"),
+                self::Signal::Collections => ("info", "ui.collections"),
+                self::Signal::Favorites => ("info", "ui.favorites"),
+                self::Signal::History => ("info", "ui.history"),
+                self::Signal::Statistics => ("info", "ui.statistics"),
+                self::Signal::Catalogs => ("info", "ui.catalogs"),
+                self::Signal::Settings => ("info", "ui.settings"),
+                self::Signal::About => ("info", "ui.about"),
                 self::Signal::Exception => ("error", "ui.exception"),
                 self::Signal::Rejection => ("error", "ui.rejection"),
                 self::Signal::RenderFailed => ("error", "reader.render_failed"),

@@ -32,7 +32,7 @@ Use only a trusted build and compare its SHA-256 with the corresponding entry in
 
 ## Save a log file
 
-Open **Settings → Advanced → Developer mode** in the regular app. Reproduce the problem and open **Diagnostics dashboard → Event log**. Filter by text, level or subsystem. Select individual events or **Select all matches**, then **Save selected as log file**. Review the file before sharing it. Timestamps use UTC. Turn monitoring off when done. Clear stored entries separately in the event log. No diagnostic upload runs automatically.
+Open **Settings → Advanced and developer options → Developer mode** in the regular app. Reproduce the problem and open **Diagnostics dashboard → Event log**. Filter by text, level or subsystem. Select individual events or **Select all matches**, then **Save selected as log file**. Review the file before sharing it. Timestamps use UTC. Turn monitoring off when done. Clear stored entries separately in the event log. No diagnostic upload runs automatically.
 
 ## Refresh libraries
 
@@ -54,7 +54,7 @@ To create several libraries, choose the parent folder under **New library** and 
 
 Open the three-dot menu beside a library to add more files or folders, manage network connections or refresh the index. **Edit library** lets you change its name, include subfolders, copy new local sources into app storage or clear cached copies of finished network books. Select **Save changes** to apply your choices. **Delete library** asks for confirmation before removing the library’s local catalog, reading data and collections. Original files and imported copies remain on disk. Select the library name to open it. Use the back arrow beside the library name to return to the overview.
 
-Open **Cloud → Add connection** to save a reusable login and optional base folder on this device. For Nextcloud or WebDAV you can omit `https://`. Strigis completes the address and checks folder access when you choose **Check and save**. Choose the saved login under **Cloud connection** when adding a network folder to any library. You can also use an authenticated Nextcloud or WebDAV login to create a separate synchronization account.
+Open **Settings → Cloud → Add connection** to save a reusable login and optional base folder on this device. For Nextcloud or WebDAV you can omit `https://`. Strigis completes the address and checks folder access when you choose **Check and save**. Choose the saved login under **Cloud connection** when adding a network folder to any library. You can also use an authenticated Nextcloud or WebDAV login to create a separate synchronization account.
 
 For Nextcloud, HTTPS WebDAV, passive FTP or SMB, see [network folder setup](docs/NETWORK_FOLDERS.md). Refresh lists filenames without downloading books. Visible books can show [cover previews](docs/NETWORK_FOLDERS.md) before first open. Strigis stores the thumbnail separately from the offline book. The first open retrieves the file and reads metadata and artwork. Later opens work offline. To reclaim space, enable **Remove cached network copies when marked as Finished** in that library’s settings and use **Mark as read** in the book’s three-dot menu. Existing imports are preserved. FTP is unencrypted and requires explicit consent. SMB uses the Windows account or a compatible Android document provider.
 
@@ -116,11 +116,11 @@ Swipe the **Reading statistics** row on Home to compare shelf size, completed bo
 
 Reading days count local dates with measured activity. Speed estimates need at least ten seconds of sessions with measurable text movement or fixed-layout page turns. **Reading history** lists individual sessions. Both views offer local exports and confirmed history deletion. Exported files can contain private text. See [the data guide](docs/decisions/0005-reading-data.md) for what gets stored and how the estimates work.
 
-**Settings → Accessibility** offers text scaling, high contrast and reduced motion. The reader also supports custom typography, day, night and sepia presets, optional overlays and adjustable controls. Voice and device features depend on the operating system.
+**Settings → Appearance and accessibility** offers text scaling, high contrast and reduced motion. The reader also supports custom typography, day, night and sepia presets, optional overlays and adjustable controls. Voice and device features depend on the operating system.
 
 ## Synchronize selected data
 
-To sync, add the same books on both devices. In **Synchronization → Add account**, select a saved cloud login or enter your credentials. Browse to the same existing HTTPS folder and use the same encryption mode and passphrase. Test the connection, choose categories, enable sync and save. This applies to every library. Original files and covers stay local.
+To sync, add the same books on both devices. In **Settings → Synchronization → Add account**, select a saved cloud login or enter your credentials. Browse to the same existing HTTPS folder and use the same encryption mode and passphrase. Test the connection, choose categories, enable sync and save. This applies to every library. Original files and covers stay local.
 
 After upgrading, edit and enable one account to approve the wider scope. Sync runs on startup, resume, book open and close, changes to bookmarks and highlights, and every minute of visible reading. Windows attempts a final transfer at exit. Android attempts it when the app is backgrounded. A forced stop can interrupt transfers. Check **Sync now** before switching devices if necessary.
 
@@ -130,13 +130,15 @@ Use Nextcloud or another WebDAV server that supports conditional writes and stro
 
 Use **OPDS catalogs → Add catalog** with a direct HTTPS feed address. Choose a book, format and destination library, then select **Download book**. Feed navigation, pagination, search and cover previews depend on the catalog. Only supported direct acquisitions on the same origin are offered. Books remain available locally when you disconnect.
 
-Open **Settings → Backup and restore** to keep a copy on this device, save a file or use an enabled WebDAV account. Choose categories and use encryption for sensitive data. Protect your passphrase separately. Keep your original books too. Backups exclude them. Preview a backup and match libraries before applying changes. See [restore instructions](docs/BACKUP_FORMAT.md).
+Open **Settings → Backup and restore** to keep a copy on this device, save a file, use an enabled WebDAV account or select **Network folder**. For a network folder, pick an authenticated Nextcloud or HTTPS WebDAV connection saved under **Settings → Cloud** and browse to an existing folder. Synchronization can stay off. Select that folder again to restore. Each folder holds one plain and one encrypted backup. Enter the passphrase to select the encrypted copy. Choose categories and use encryption for sensitive data. Protect your passphrase separately. Keep your original books too. Backups exclude them. Preview a backup and match libraries before applying changes. See [restore instructions](docs/BACKUP_FORMAT.md).
 
 Use **Settings → Storage and cache** to review usage, trim generated covers, remove interrupted downloads or clear the sync log. Cache clearing preserves downloads, originals and custom covers.
 
 ## Troubleshoot a problem
 
-Developer mode is off by default. In the installed app, open **Settings → Advanced**, enable **Developer mode**, then choose **Diagnostics dashboard**. Restart with monitoring enabled to measure startup. Reproduce the problem and filter **Event log** by subsystem, level or event code. Inside a book, **Reader diagnostics** can rebuild the page or save the current position and reload.
+Developer mode is off by default. In the installed app, open **Settings → Advanced and developer options**, enable **Developer mode**, then choose **Diagnostics dashboard**. Restart with monitoring enabled to measure startup. Reproduce the problem and filter **Event log** by subsystem, level or event code. Inside a book, **Reader diagnostics** can rebuild the page or save the current position and reload.
+
+Open **Daily logs** in the same settings section to read local files by date. They record event codes and severity at the selected log level while developer mode is on. Turning it off leaves existing files available. Optional automatic cleanup keeps 1–3,650 calendar days including today. Saving the limit removes expired files immediately. Clearing the event log also deletes the daily files. These files are excluded from backups and sync.
 
 For a support request, select individual events and open **Support bundle**. Check the preview before saving. The ZIP is unencrypted and can reveal timestamps, software versions and library sizes. Keep it private. Strigis never sends it automatically. Delete retained events from the log viewer and disable monitoring in Advanced when done. See the [security guide](SECURITY.md) and [device checklist](docs/ACCEPTANCE.md).
 

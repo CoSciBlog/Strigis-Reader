@@ -11,11 +11,31 @@ pub(super) struct Dav {
     preview: Option<(Url, String)>,
 }
 
+impl Config {
+    pub(crate) fn dav_folder(&self) -> Result<Url> {
+        self.validate()?;
+        if !matches!(self.provider, Kind::Nextcloud | Kind::Webdav) {
+            return Err(BAD);
+        }
+        let mut root = self.url("https")?;
+        {
+            let mut path = root.path_segments_mut().map_err(|_| BAD)?;
+            path.pop_if_empty();
+            if self.provider == Kind::Nextcloud {
+                path.extend(["remote.php", "dav", "files", &self.user]);
+            }
+            path.extend(self.path.split('/').filter(|v| !v.is_empty()))
+                .push("");
+        }
+        Ok(root)
+    }
+}
+
 impl Dav {
     pub(super) fn new(config: &Config) -> Result<Self> {
-        let mut root = config.url("https")?;
+        let root = config.dav_folder()?;
         let preview = if config.provider == Kind::Nextcloud {
-            let mut url = root.clone();
+            let mut url = config.url("https")?;
             url.path_segments_mut()
                 .map_err(|_| BAD)?
                 .pop_if_empty()
@@ -24,15 +44,6 @@ impl Dav {
         } else {
             None
         };
-        {
-            let mut path = root.path_segments_mut().map_err(|_| BAD)?;
-            path.pop_if_empty();
-            if config.provider == Kind::Nextcloud {
-                path.extend(["remote.php", "dav", "files", &config.user]);
-            }
-            path.extend(config.path.split('/').filter(|v| !v.is_empty()))
-                .push("");
-        }
         let auth = (!config.user.is_empty()).then(|| {
             format!(
                 "Basic {}",

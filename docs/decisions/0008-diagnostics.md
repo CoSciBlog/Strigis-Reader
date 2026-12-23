@@ -4,9 +4,11 @@ Accepted 2026-12-21 for 0.1.0-beta.1.
 
 ## Decision
 
-Make diagnostic history a device preference in a separate app-data database. Keep basic version and consistency information available without recording events. Users enable monitoring in Settings → Advanced. Diagnostic settings stay out of preference transfer, backup and synchronization. Changing devices or restoring a backup must never silently turn monitoring on.
+Make diagnostic history a device preference in a separate app-data database. Keep basic version and consistency information available without recording events. Users enable monitoring in Settings → Advanced and developer options. Diagnostic settings stay out of preference transfer, backup and synchronization. Changing devices or restoring a backup must never silently turn monitoring on.
 
-The Rust bridge accepts a closed command enum and fixed frontend signals. Only policy lookup and configuration work while monitoring is disabled. The trusted local UI can change that policy. The switch controls collection and provides no user authentication. The dashboard samples while visible at 1.25 second intervals with one request in flight. Incremental event polls use ascending identities, show newest first and render 40 entries per page. Narrow containers use a native section picker.
+The Rust bridge accepts a closed command enum and fixed frontend signals. Policy lookup, configuration and viewing existing daily files work while monitoring is disabled. The trusted local UI can change that policy. The switch controls collection and provides no user authentication. The dashboard samples while visible at 1.25 second intervals with one request in flight. Incremental event polls use ascending identities, show newest first and render 40 entries per page. Narrow containers use a native section picker.
+
+After beta.23 the same level filter and event allowlist feed one private log file per local calendar day. The viewer reads at most 8 KiB per page and validates the codes again. A separate local policy can prune expired files on startup, the first logged event of a new day, changing the retention period and listing files. Zero disables expiry. The setting does not change the rolling database entry count. Manual log deletion includes both stores. See [settings and logs](../stages/settings-and-logs.md).
 
 ## Measurements
 

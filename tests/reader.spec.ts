@@ -359,6 +359,11 @@ test("floating resume restores the latest anchor and works again on the same lin
   await page.getByRole("link", { name: "Home", exact: true }).click();
   await expect(fab).toHaveAccessibleName("Continue reading “Islands” · 40%");
   await capture(page, "resume");
+  const previous = page.url();
+  await page.goto("/#settings/general");
+  await expect(fab).toBeHidden();
+  await page.goto(previous);
+  await expect(fab).toBeVisible();
   const bounds = await fab.boundingBox();
   const viewport = page.viewportSize();
   if (!bounds || !viewport) throw Error("Missing resume button or viewport");

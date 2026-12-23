@@ -17,6 +17,9 @@
 | Accessibility | Partial | 85–150% text, motion reduction, high contrast, keyboard, focus and accessible names. Full assistive technology review pending |
 | General and advanced | Implemented | Start page, language, confirmed reset and device-local developer switch (off by default) |
 | Storage and privacy | Implemented | Database, thumbnails, text, temporary downloads, completed downloads, sync logs and backups. Clear generated covers, temporary downloads or logs separately. Download location choice when roots differ |
+| [Settings](stages/settings-and-logs.md) | Implemented | Cloud and synchronization in Settings. Combined appearance and accessibility, advanced and developer options. Generated covers up to 2,048 MiB and up to 24 reader sections. |
+| Network folder backup | Implemented | Browse authenticated Nextcloud and HTTPS WebDAV connections without enabling sync. One plain and one encrypted backup per folder. |
+| Daily log files | Opt-in | Local date, severity and allowlisted events. Paged viewer, optional calendar-day expiry and manual deletion. |
 | Settings persistence | Implemented | WebView document v2, v1 migration, validation, future-version protection. Optional sync and selective backup export |
 | Diagnostics | Implemented | Runtime and build facts, masked paths, schema, log level, uptime, local consistency checks and anonymous reading record counts |
 | About and licenses | Implemented | Logo, version, runtime, credits, AI disclosure, MIT text, offline notices and fixed repository, documentation and issue links |
