@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-23 · Documentation, credits and beta.26
+
+Updated README, changelog, credits and license metadata. Added offline credits to Settings and checked the credits and MIT text in the app and packaged archives. See the [build 34 verification report](stages/beta-26.md) for test results and checksums.
+
 ## 2026-12-23 · Beta.25 release verification
 
 Verified build 33 for Windows x64 and Android ARM64. The [release report](stages/beta-25.md) records schema migration, the portable startup check, local test results, package checksums, signer continuity and the unavailable hosted runner.
