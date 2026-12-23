@@ -513,7 +513,13 @@ test("reading tabs follow focus, keep the current scope and stay above long sett
     expect(settings.width).toBe(area.width);
     expect(settings.y + settings.height).toBeCloseTo(area.y + area.height, 0);
   } else {
-    expect(settings.width).toBeLessThanOrEqual(400);
+    expect(settings.width).toBeGreaterThanOrEqual(512);
+    expect(settings.width).toBeLessThanOrEqual(area.width / 2);
+    expect(settings.x + settings.width).toBeCloseTo(area.x + area.width, 0);
+    await expect(button(page, "Show more tabs")).toBeHidden();
+    for (const tab of await tabs.getByRole("tab").all()) {
+      await expect(tab).toBeInViewport({ ratio: 0.99 });
+    }
     expect(settings.height).toBe(area.height);
   }
   await expect(tabs.getByRole("tab")).toHaveCount(9);
@@ -552,13 +558,57 @@ test("reading tabs follow focus, keep the current scope and stay above long sett
   await expect(preview).toBeInViewport();
   expect(await preview.evaluate((el) => el.clientHeight)).toBeGreaterThan(50);
   await capture(page, "layout-tabs");
-  await button(page, "Show more tabs").click();
+  if (test.info().project.name === "phone") await button(page, "Show more tabs").click();
   await expect(readingTab(page, "Widgets")).toBeInViewport({ ratio: 0.98 });
   await readingTab(page, "Widgets").click();
   await expect(panel).toHaveAccessibleName("Widgets");
   await expect(scope).toHaveCount(0);
-  await button(page, "Show previous tabs").click();
+  if (test.info().project.name === "phone") await button(page, "Show previous tabs").click();
   await expect(readingTab(page, "Layout")).toBeInViewport({ ratio: 0.98 });
+});
+test("desktop reading settings scale with the window without repaginating the book", async ({
+  page,
+}) => {
+  test.skip(test.info().project.name !== "desktop");
+  await page.addInitScript(() => Object.defineProperty(navigator, "language", { value: "de-DE" }));
+  await prepareReader(page, "EPUB");
+  await page.goto("/#libraries/lib/id");
+  await button(page, "EPUB lesen").click();
+  await expect(page.locator(".reader-stage .leaf").first()).toBeVisible();
+  const stage = page.locator(".reader-stage");
+  const panel = page.locator(".reader-panel");
+  const settings = button(page, "Leseeinstellungen");
+  const before = await stage.boundingBox();
+  await settings.click();
+  await expect(panel).toBeVisible();
+  if (!before) throw Error("Missing book");
+  expect(await stage.boundingBox()).toMatchObject({ width: before.width, height: before.height });
+  await readingTab(page, "Widgets").click();
+  for (const width of [1024, 1366, 1920]) {
+    await page.setViewportSize({ width, height: 768 });
+    const bounds = await panel.boundingBox();
+    if (!bounds) throw Error("Missing reader settings");
+    expect(bounds.width).toBeGreaterThanOrEqual(512);
+    expect(bounds.width).toBeLessThanOrEqual(736);
+    expect(bounds.x + bounds.width).toBeCloseTo(width, 0);
+    const book = await stage.boundingBox();
+    if (!book) throw Error("Missing book");
+    expect(book.width).toBe(before.width);
+    if (width >= 1366) expect(book.x + book.width).toBeLessThanOrEqual(bounds.x + 1);
+    await expect(page.getByRole("tabpanel")).toHaveAccessibleName("Widgets");
+    expect(
+      await panel.getByRole("tablist").evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+    ).toBe(true);
+    await expect(panel.locator(".reader-bar button")).toBeInViewport();
+    if (width === 1366) await capture(page, "settings-de");
+  }
+  await page.setViewportSize({ width: 1280, height: 540 });
+  await expect(panel.locator(".browse-tabs").last()).toBeVisible();
+  await expect(readingTab(page, "Widgets")).toBeInViewport({ ratio: 0.99 });
+  await page.keyboard.press("Escape");
+  await expect(panel).toBeHidden();
+  await button(page, "Im Buch suchen").click();
+  await expect(panel).toHaveCSS("width", "384px");
 });
 test("global reader tabs fall back to layout when switching to fixed pages", async ({ page }) => {
   await page.goto("/#settings/reader");

@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-23 · Desktop reading settings
+
+Widened the in-book settings sidebar and made the tabs wrap on desktop. The book keeps its viewport size when the panel opens. Search and other reader panels retain their original widths. See the [reading settings report](stages/reading-tabs.md).
+
 ## 2026-12-23 · Reader widget zones
 
 Replaced separate visibility, position and alignment menus with six zone checklists. Migrated existing placements and preserved individual styles. See the [widget zone report](stages/widget-zones.md).

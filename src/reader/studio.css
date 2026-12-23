@@ -406,6 +406,60 @@
 .reader .reader-bar > .widget-row {
   max-height: 10dvh;
 }
+@media (width >= 42rem) {
+  .reading-area:has(> .reader-panel > .studio) {
+    --settings-width: clamp(24rem, 56vw, 32rem);
+  }
+  .reader-panel:has(> .studio) {
+    width: var(--settings-width);
+  }
+}
+@media (width >= 60rem) {
+  .reading-area:has(> .reader-panel > .studio) {
+    --settings-width: clamp(32rem, min(42vw, 100% - var(--text-width)), 46rem);
+  }
+  /* Use the free margin for the panel without changing pagination. */
+  .reading-area:has(> .reader-panel > .studio) > .reader-stage.flow {
+    margin-left: max(0px, (100% - var(--settings-width) - var(--text-width)) / 2);
+  }
+  .reader-panel:has(> .studio) {
+    --gap: 1rem;
+  }
+  .reader-panel .studio .adjust:has(> select) {
+    grid-template-columns: minmax(0, 1fr) 55%;
+  }
+  .reader-panel .studio .adjust select {
+    max-width: 100%;
+    width: 100%;
+  }
+  .reader-panel .studio .adjust:has(> output + input[type="range"]) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 40%) 5rem;
+    column-gap: 0.6rem;
+  }
+  .reader-panel .adjust > output {
+    grid-column: 3;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .reader-panel .adjust > output + input[type="range"] {
+    grid-area: 1 / 2;
+  }
+}
+@media (width >= 60rem) and (height >= 38rem) {
+  .reader-panel .reading-tabs .browse-tabs {
+    display: none;
+  }
+  .reader-panel .reading-tabs [role="tablist"] {
+    flex-wrap: wrap;
+  }
+  .reader-panel .reading-tabs [role="tab"] {
+    flex: 1 0 33.333%;
+    overflow-wrap: anywhere;
+  }
+  .reader-panel .reading-tabs [role="tablist"]:has(> :nth-child(7)) [role="tab"] {
+    flex-basis: 20%;
+  }
+}
 @media (width < 42rem) and (height >= 32rem) {
   .reader-panel:has(> .studio) {
     inset: auto 0 0;

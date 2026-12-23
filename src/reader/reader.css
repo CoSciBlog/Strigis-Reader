@@ -72,6 +72,7 @@ dialog.reader {
   transform: scaleX(-1);
 }
 .reading-area {
+  --text-width: 50rem;
   position: relative;
   min-width: 0;
   overflow: hidden;
@@ -86,7 +87,7 @@ dialog.reader {
   outline: none;
 }
 .reader-stage.flow {
-  max-width: 50rem;
+  max-width: var(--text-width);
   margin: auto;
   user-select: text;
   line-height: 1.75;
