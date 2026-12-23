@@ -31,6 +31,7 @@ export function folderLevel(
   locale: string,
   filtered: boolean,
   unnamed: string,
+  singleRoot = false,
 ) {
   const sources = new Map<string, FolderItem>();
   const names = new Map<string, number>();
@@ -71,13 +72,14 @@ export function folderLevel(
     for (const entry of roots.find((root) => root.id === source)?.paths ?? []) child(entry);
   }
   let total = 0;
+  const atLibrary = !source || (singleRoot && !parts.length);
   for (const book of books) {
-    let here = !source && book.files.every((file) => !file.locations.length);
+    let here = atLibrary && book.files.every((file) => !file.locations.length);
     const seen = new Set<FolderItem>();
     for (const file of book.files) {
       for (const loc of file.locations) {
         if (!loc.source || !sources.has(loc.source)) {
-          if (!source) here = true;
+          if (atLibrary) here = true;
         } else if (!source) {
           const root = sources.get(loc.source);
           if (root) {

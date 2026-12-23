@@ -92,6 +92,28 @@ test("source IDs isolate equal labels and loose files stay at library level", ()
   ]);
   expect(level(["local"]).direct).toEqual([items[1]]);
 });
+test("a single library root includes loose files alongside its own contents only at the top", () => {
+  const local = roots.filter((root) => root.id === "local");
+  const loose = book("loose", null, "");
+  const unlinked = { ...loose, id: "unlinked", files: [] };
+  const direct = book("direct", "local", "");
+  const child = book("nested", "local", "Shelf 2/");
+  const browse = (...parts: string[]) =>
+    folderLevel(
+      local,
+      [loose, unlinked, direct, child],
+      ["local", ...parts],
+      "en",
+      false,
+      "Folder",
+      true,
+    );
+  expect(browse().direct).toEqual([loose, unlinked, direct]);
+  expect(browse().total).toBe(4);
+  expect(browse("Shelf 2").direct).toEqual([child]);
+  expect(browse("Shelf 2").total).toBe(1);
+});
+
 test("only direct children appear and empty folders follow active filters", () => {
   expect(level(["local"]).folders.map((f) => f.name)).toEqual(["Shelf 2", "Shelf 10", "Shelf 20"]);
   expect(level(["local", "Shelf 2"]).direct).toEqual([items[2]]);

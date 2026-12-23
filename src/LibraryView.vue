@@ -138,7 +138,17 @@ const view = ref<keyof typeof views>("grid");
 const coverLayout = computed(() => view.value === "grid" || view.value === "gallery");
 const roots = shallowRef<FolderRoot[]>([]);
 const byFolder = ref(false);
-const path = ref<string[]>([]);
+const singleRoot = computed(() =>
+  byFolder.value && props.area === "libraries" && roots.value.length === 1
+    ? roots.value[0]
+    : undefined,
+);
+const locationPath = ref<string[]>([]);
+// Keep the source ID for catalog operations even when the library is its own root.
+const path = computed(() =>
+  singleRoot.value && !locationPath.value.length ? [singleRoot.value.id] : locationPath.value,
+);
+const summary = ref<HTMLElement>();
 const trail = ref<HTMLElement>();
 const more = ref(false);
 const working = ref(false);
@@ -162,9 +172,15 @@ const level = computed(() =>
         locale.value,
         Boolean(hasFilters.value || filters.search.trim()),
         t("shelf.unnamedFolder"),
+        !!singleRoot.value,
       )
     : undefined,
 );
+const breadcrumbs = computed(() => {
+  if (!level.value) return [];
+  const labels = [current.value?.name ?? "", ...level.value.crumbs];
+  return labels.map((label, depth) => ({ label, depth })).slice(singleRoot.value ? 2 : 0);
+});
 const matched = computed(() => level.value?.direct ?? filtered.value);
 const children = computed(() => level.value?.folders ?? []);
 const entries = computed(() => children.value.length + matched.value.length);
@@ -232,15 +248,16 @@ function clear() {
   });
 }
 function navigate(next: string[]) {
-  path.value = next;
+  locationPath.value = next;
   page.value = 0;
   selected.value = [];
 }
 async function openFolder(next: string[]) {
   navigate(next);
   await nextTick();
-  trail.value?.focus({ preventScroll: true });
-  trail.value?.scrollIntoView({ block: "nearest" });
+  const target = trail.value ?? summary.value;
+  target?.focus({ preventScroll: true });
+  target?.scrollIntoView({ block: "nearest" });
 }
 const plans = computed(() => folderDownloads(books.value, path.value));
 const confirmDownload = ref<HTMLDialogElement>();
@@ -262,34 +279,41 @@ function pinAction([source, ...parts]: string[]) {
     },
   ];
 }
-function folderActions(dir: FolderItem) {
-  const next = [...path.value, dir.key];
-  const plan = plans.value.get(dir.key);
+const rootPlan = computed(() =>
+  singleRoot.value?.network ? folderDownloads(books.value, []).get(singleRoot.value.id) : undefined,
+);
+const rootMembers = computed(() => folderBooks(books.value, path.value));
+function folderActions(dir?: FolderItem) {
+  const next = dir ? [...path.value, dir.key] : path.value;
+  const name = dir?.name ?? current.value?.name ?? "";
+  const plan = dir ? plans.value.get(dir.key) : rootPlan.value;
   return [
-    { icon: FolderOpen, label: "shelf.openFolder", run: () => openFolder(next) },
+    ...(dir ? [{ icon: FolderOpen, label: "shelf.openFolder", run: () => openFolder(next) }] : []),
     ...(plan
       ? [
           {
             icon: Download,
             label: "shelf.downloadFolder",
-
             run: async () => {
-              folderPlan.value = { name: dir.name, plan };
+              folderPlan.value = { name, plan };
               await nextTick();
               confirmDownload.value?.showModal();
             },
           },
         ]
       : []),
-    ...pinAction(next),
+    ...(dir ? pinAction(next) : []),
     {
       icon: Plus,
       label: "shelf.assignFolder",
-      disabled: busy.value || !dir.count,
+      disabled: busy.value || !(dir ? dir.count : rootMembers.value.length),
       run: () => {
         problem.value = "";
         updatedCollection.value = undefined;
-        membership.value = { folder: dir.name, books: folderBooks(books.value, next) };
+        membership.value = {
+          folder: name,
+          books: dir ? folderBooks(books.value, next) : rootMembers.value,
+        };
       },
     },
   ];
@@ -297,8 +321,7 @@ function folderActions(dir: FolderItem) {
 function toggleFolders() {
   byFolder.value = !byFolder.value;
   filters.folder = "";
-  const root = roots.value.length === 1 ? roots.value[0] : undefined;
-  navigate(byFolder.value && props.area === "libraries" && root ? [root.id] : []);
+  navigate([]);
 }
 watch(filters, () => {
   page.value = 0;
@@ -687,6 +710,11 @@ onUnmounted(() => {
             <ChevronLeft aria-hidden="true" /><span class="sr-only">{{ backLabel }}</span>
           </a>
           <h2 class="grow">{{ collection?.label ?? current.name }}</h2>
+          <ActionMenu
+            v-if="singleRoot && path.length === 1"
+            :name="current.name"
+            :actions="folderActions()"
+          />
           <button
             v-if="collection"
             type="button"
@@ -817,7 +845,7 @@ onUnmounted(() => {
           </button>
         </div>
         <nav
-          v-if="level"
+          v-if="breadcrumbs.length"
           ref="trail"
           tabindex="-1"
           class="folder-path"
@@ -832,10 +860,21 @@ onUnmounted(() => {
           >
             <ArrowUp aria-hidden="true" />
           </button>
-          <div class="crumb" v-for="(label, i) in [current.name, ...level.crumbs]" :key="i">
+          <button
+            v-if="singleRoot && path.length > 2"
+            type="button"
+            :aria-label="current.name"
+            :title="current.name"
+            @click="openFolder([])"
+          >
+            <FolderTree aria-hidden="true" />
+          </button>
+          <div class="crumb" v-for="({ label, depth }, i) in breadcrumbs" :key="depth">
             <ChevronRight v-if="i" aria-hidden="true" />
-            <span v-if="i === path.length" aria-current="page">{{ label }}</span>
-            <button v-else type="button" @click="openFolder(path.slice(0, i))">{{ label }}</button>
+            <span v-if="depth === path.length" aria-current="page">{{ label }}</span>
+            <button v-else type="button" @click="openFolder(path.slice(0, depth))">
+              {{ label }}
+            </button>
           </div>
         </nav>
         <div class="tools">

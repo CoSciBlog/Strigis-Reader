@@ -421,7 +421,7 @@ test("folder menu adds a complete subtree once to a flat collection in all layou
     await expect(action).toBeInViewport({ ratio: 1 });
     await page.keyboard.press("Escape");
     await expect(trigger).toBeFocused();
-    await expect(page.locator(".folder-path [aria-current]")).toHaveText("Archiv");
+    await expect(page.locator(".folder-path")).toHaveCount(0);
   }
   await main.getByRole("searchbox").fill("Waldwege");
   await trigger.press("ArrowUp");
