@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-23 · Beta.28 release verification
+
+Verified Windows x64 and Android ARM64 build 36 from b38fe620ab5c. The [release report](stages/beta-28.md) records the package checksums, Android signing continuity, local test results and hosted workflow limitation.
+
 ## 2026-12-23 · Reader image options
 
 Added independent image fitting and enlargement options to the reading profiles. Checked cover sizing, page turns around illustrations and the modal viewer with synthetic books. The [reader image report](stages/reader-images.md) describes the format boundaries and verification.
