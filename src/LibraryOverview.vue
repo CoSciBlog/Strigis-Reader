@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { Cloud, Files, FolderPlus, Pencil, Radio, RefreshCw, Trash2 } from "@lucide/vue";
 import { computed, nextTick, ref } from "vue";
+import { useI18n } from "vue-i18n";
+import ActionMenu, { type MenuAction } from "./ActionMenu.vue";
 import CatalogPicker from "./CatalogPicker.vue";
 import type { Action, Library, Progress, ScanMode } from "./catalog";
 import LibraryEditor from "./LibraryEditor.vue";
@@ -26,6 +28,20 @@ const editor = ref<{ library?: Library }>();
 const network = ref<InstanceType<typeof NetworkFolders>>();
 const networkId = ref<string>();
 const target = computed(() => props.libraries.find((lib) => lib.id === networkId.value));
+const { t } = useI18n();
+const overviewActions: MenuAction[] = [
+  {
+    icon: RefreshCw,
+    label: "shelf.rescanAll",
+    description: "shelf.rescanHint",
+    run: () =>
+      props.submit({
+        op: "refreshLibraries",
+        libraries: props.libraries.map((library) => library.id),
+        rescan: true,
+      }),
+  },
+];
 function actions(library: Library) {
   const scan = (mode: ScanMode) => props.submit({ op: "scan", library: library.id, mode });
   return [
@@ -74,7 +90,16 @@ async function showNetwork(id: string) {
     :busy="busy"
     :actions="actions"
     @create="editor = {}"
-  />
+  >
+    <template #actions>
+      <ActionMenu
+        v-if="libraries.length"
+        :name="t('shelf.overview')"
+        :busy="busy"
+        :actions="overviewActions"
+      />
+    </template>
+  </ShelfOverview>
   <LibraryEditor
     v-if="editor"
     :library="editor.library"

@@ -649,18 +649,18 @@ fn archive(entries: &[(&str, &[u8])]) -> File {
     }
     zip.finish().unwrap()
 }
-#[test]
-fn rescan_finds_new_files_and_restores_generated_but_not_manual_covers() {
+fn write_comic(path: std::path::PathBuf) {
     use std::io::Seek;
-    let env = Fixture::new();
-    let folder = env.dir.path().join("Bücher");
     let mut comic = archive(&[("page.png", &png())]);
     comic.rewind().unwrap();
-    io::copy(
-        &mut comic,
-        &mut File::create(folder.join("Book.cbz")).unwrap(),
-    )
-    .unwrap();
+    io::copy(&mut comic, &mut File::create(path).unwrap()).unwrap();
+}
+
+#[test]
+fn rescan_finds_new_files_and_restores_generated_but_not_manual_covers() {
+    let env = Fixture::new();
+    let folder = env.dir.path().join("Bücher");
+    write_comic(folder.join("Book.cbz"));
     assert_eq!(env.scan(Mode::Folder)["added"], 1);
     let original = env.books()[0].clone();
     let book = original["id"].as_str().unwrap();
@@ -977,7 +977,7 @@ fn subfolder_libraries_are_atomic_private_and_recursive() {
     fs::create_dir(root.join("10ToDo")).unwrap();
     fs::create_dir(root.join("棚")).unwrap();
     fs::write(root.join("ignore.txt"), "Outside").unwrap();
-    fs::write(root.join("00WIP/Nested/one.txt"), "One story").unwrap();
+    write_comic(root.join("00WIP/Nested/one.cbz"));
     fs::write(root.join("10ToDo/two.txt"), "Another story").unwrap();
     let action = |r| env.state.handle(&Native, r);
     let pick = env.state.handle(&Pick(env.source()), PickFolder).unwrap();
@@ -1024,10 +1024,9 @@ fn subfolder_libraries_are_atomic_private_and_recursive() {
     let ids = create(&selection, &["00WIP", "10ToDo"], true).unwrap();
     assert!(preview().is_err());
     assert!(create(&selection, &["10ToDo"], false).is_err());
-    let report = action(RefreshLibraries {
-        libraries: serde_json::from_value(ids).unwrap(),
-    })
-    .unwrap();
+    let report =
+        action(serde_json::from_value(json!({"op":"refreshLibraries","libraries":ids})).unwrap())
+            .unwrap();
     assert_eq!(report["added"], 2);
     assert_eq!(report["busy"], false);
     let list = action(List).unwrap();
@@ -1040,4 +1039,15 @@ fn subfolder_libraries_are_atomic_private_and_recursive() {
                 .any(|row| row["name"] == name && row["bookCount"] == 1)
         );
     }
+
+    fs::write(root.join("10ToDo/new.txt"), "New arrival").unwrap();
+    let rescan = action(RefreshLibraries {
+        libraries: serde_json::from_value(ids).unwrap(),
+        rescan: true,
+    })
+    .unwrap();
+    assert_eq!(rescan["visited"], 3);
+    assert_eq!(rescan["added"], 1);
+    assert_eq!(rescan["unchanged"], 2);
+    assert_eq!(rescan["reloaded"], 1);
 }

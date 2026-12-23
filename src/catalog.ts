@@ -155,7 +155,7 @@ export type Action =
   | { op: "previewLibraries"; source: InitialSource }
   | { op: "discardPreview"; ticket: string }
   | ({ op: "createLibraries" } & LibrarySelection)
-  | { op: "refreshLibraries"; libraries: string[] }
+  | { op: "refreshLibraries"; libraries: string[]; rescan?: boolean }
   | { op: "discardFolder"; ticket: string }
   | { op: "setCatalogs"; library: string; catalogs: string[] }
   | {

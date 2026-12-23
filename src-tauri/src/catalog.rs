@@ -144,6 +144,8 @@ pub enum Request {
     },
     RefreshLibraries {
         libraries: Vec<String>,
+        #[serde(default)]
+        rescan: bool,
     },
     SetCatalogs {
         library: String,
@@ -666,7 +668,7 @@ impl Catalog {
             }
             PreviewLibraries { source } => return self.preview_libraries(&db, storage, source),
             CreateLibraries { ticket, folders, prefix } => return self.create_libraries(&mut db, storage, &ticket, folders, prefix),
-            RefreshLibraries { libraries } => return scan::refresh_libraries(self, &mut db, storage, &libraries),
+            RefreshLibraries { libraries, rescan } => return scan::refresh_libraries(self, &mut db, storage, &libraries, rescan),
             SetCatalogs { library, catalogs } => {
                 let tx = db.transaction()?;
                 set_catalogs(&tx, &library, &catalogs)?;

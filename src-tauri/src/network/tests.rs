@@ -368,7 +368,8 @@ fn smb_system_source_survives_refresh_failures_and_disconnect() {
         assert_eq!(data.contains("smb://"), !saved);
         assert_eq!(
             op(Request::RefreshLibraries {
-                libraries: vec![library.clone()]
+                libraries: vec![library.clone()],
+                rescan: false,
             })["added"],
             1
         );

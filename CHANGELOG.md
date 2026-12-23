@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Choose **Rescan all libraries** from the three-dot menu beside **New library** to search for new files and reload covers in one cancellable pass.
+
 ## 0.1.0-beta.28 (private prerelease)
 
 - Fit EPUB illustrations and covers to the reading area while preserving their aspect ratio. A separate setting opens EPUB images and CBZ pages in a zoomable dialog on click, tap or keyboard activation. Both options are off by default in **Reading settings → Layout**.

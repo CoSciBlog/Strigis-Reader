@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-23 · Rescan all libraries
+
+Added a three-dot menu next to **New library**. The [overview scan](stages/rescan-all.md) runs the existing manual scan for every library in one batch. Initial indexing after importing subfolders keeps its lighter refresh mode.
+
 ## 2026-12-23 · Beta.28 release verification
 
 Verified Windows x64 and Android ARM64 build 36 from b38fe620ab5c. The [release report](stages/beta-28.md) records the package checksums, Android signing continuity, local test results and hosted workflow limitation.

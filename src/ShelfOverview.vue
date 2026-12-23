@@ -46,15 +46,12 @@ const entries = computed(() =>
     <strong class="grow">{{
       t(libraries ? "shelf.librariesCount" : "shelf.collectionsCount", items.length)
     }}</strong>
-    <button
-      v-if="!needsLibrary"
-      type="button"
-      class="action"
-      :disabled="!libraries && busy"
-      @click="$emit('create')"
-    >
-      <Plus aria-hidden="true" />{{ t(libraries ? "shelf.create" : "shelf.collection") }}
-    </button>
+    <div v-if="!needsLibrary" class="tools">
+      <button type="button" class="action" :disabled="!libraries && busy" @click="$emit('create')">
+        <Plus aria-hidden="true" />{{ t(libraries ? "shelf.create" : "shelf.collection") }}
+      </button>
+      <slot name="actions" />
+    </div>
   </div>
   <section v-if="!items.length" class="welcome panel">
     <component :is="icon" aria-hidden="true" />

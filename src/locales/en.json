@@ -501,6 +501,7 @@
     "files": "Add files",
     "folderAdd": "Add folder",
     "rescan": "Rescan",
+    "rescanAll": "Rescan all libraries",
     "rescanHint": "Find new files and reload covers",
     "config": "Library settings",
     "refreshOnStart": "Refresh automatically on startup",

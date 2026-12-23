@@ -137,18 +137,19 @@ pub fn refresh_libraries(
     db: &mut Connection,
     storage: &dyn Storage,
     libraries: &[String],
+    rescan: bool,
 ) -> Result<Value> {
     run_scans(
         state,
         db,
         storage,
         libraries.iter().map(String::as_str),
-        Mode::Refresh,
+        if rescan { Mode::Rescan } else { Mode::Refresh },
         None,
     )
 }
 
-// Keep one progress report and cancellation flag across the initial indexing pass.
+// Keep one progress report and cancellation flag across the entire batch.
 fn run_scans<'a>(
     state: &Catalog,
     db: &mut Connection,

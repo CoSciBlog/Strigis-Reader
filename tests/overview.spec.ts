@@ -1,6 +1,70 @@
 import { expect, test } from "@playwright/test";
 import type { Action, Library } from "../src/catalog";
 
+test("rescan all libraries together and cancel from the overview", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "language", { value: "de-DE" });
+    let finish: (() => void) | undefined;
+    const remote = {
+      id: "remote",
+      name: "Reisen",
+      network: [{ id: "n", name: "Urlaub" }],
+      bookCount: 0,
+    };
+    const libraries = [
+      { id: "local", name: "Romane", refreshOnStart: 0, hasSources: 1, bookCount: 1 },
+      remote,
+    ];
+    Object.assign(window, {
+      isTauri: true,
+      __TAURI_INTERNALS__: {
+        async invoke(cmd: string, { request: r }: { request: Action }) {
+          if (cmd !== "library") return null;
+          switch (r.op) {
+            case "list":
+              return structuredClone(libraries);
+            case "status":
+              return { busy: !!finish, visited: 2 };
+            case "refreshLibraries":
+              if (!r.rescan || r.libraries.join() !== "local,remote") throw Error("wrong batch");
+              if (!document.body.dataset.batch) {
+                document.body.dataset.batch = "started";
+                await new Promise<void>((resolve) => {
+                  finish = resolve;
+                });
+                return { busy: false, cancelled: true, visited: 2 };
+              }
+              remote.bookCount = 3;
+              return { busy: false, visited: 4, added: 3, reloaded: 1 };
+            case "cancel":
+              finish?.();
+              finish = undefined;
+              return;
+            default:
+              return null;
+          }
+        },
+      },
+    });
+  });
+  await page.goto("/#libraries");
+  const menu = page.getByRole("button", { name: "Aktionen für Alle Bibliotheken" });
+  const rescan = page.getByRole("menuitem", { name: "Alle Bibliotheken erneut scannen" });
+  await menu.press("ArrowDown");
+  await expect(rescan).toBeFocused();
+  await expect(rescan).toBeInViewport({ ratio: 1 });
+  await rescan.click();
+  await expect(menu).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Neue Bibliothek" })).toBeEnabled();
+  await page.getByRole("button", { name: "Abbrechen" }).click();
+  await expect(page.getByText("Suche abgebrochen")).toBeVisible();
+  await menu.click();
+  await rescan.click();
+  await expect(page.getByText("1 Cover neu geladen")).toBeVisible();
+  await expect(page.locator(".library-overview li").last()).toContainText("3 Bücher");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
 test("manage libraries in the German overview and browse a shelf without import controls", async ({
   page,
 }, info) => {

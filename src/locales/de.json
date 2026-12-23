@@ -675,6 +675,7 @@
     "files": "Dateien hinzufügen",
     "folderAdd": "Ordner hinzufügen",
     "rescan": "Neu scannen",
+    "rescanAll": "Alle Bibliotheken erneut scannen",
     "rescanHint": "Neue Dateien suchen und Cover neu laden",
     "config": "Bibliothekseinstellungen",
     "refreshOnStart": "Beim Start automatisch aktualisieren",
