@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.0-beta.30 (private prerelease)
+
 - Queue, pause and resume network book downloads. See network status, transfer rates and estimated time remaining. Choose simultaneous files, retry count and Wi-Fi requirements.
 - Keep network folders offline, fetch newly indexed books, preload the next two or three series volumes and schedule folder scans while the app is active.
 - Set per-library cache limits, a free-space reserve and automatic expiry by last use. Folder pins protect cached books.

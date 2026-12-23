@@ -4,9 +4,9 @@
 
 Strigis Reader is an offline-first e-book and comic reader for Windows 11 x64 and Android 11 or later. Open your own files, adjust the page to suit your eyes and return to your place without an account. English and German are built in.
 
-**[0.1.0-beta.29 · private prerelease](https://github.com/CoSciBlog/Strigis-Reader/releases/tag/v0.1.0-beta.29)** · Build 37 · [Release notes](RELEASE_NOTES.md) · [Changelog](CHANGELOG.md) · [Verification report](docs/stages/beta-29.md)
+**[0.1.0-beta.30 · private prerelease](https://github.com/CoSciBlog/Strigis-Reader/releases/tag/v0.1.0-beta.30)** · Build 38 · [Release notes](RELEASE_NOTES.md) · [Changelog](CHANGELOG.md) · [Verification report](docs/stages/beta-30.md)
 
-Beta.29 adds **Rescan all libraries** to the three-dot menu beside **New library**. It uses the same database schema as beta.28. If you are upgrading from beta.24 or earlier, close the app and back up your entire profile first. Those versions cannot open a schema 15 database.
+Beta.30 adds a [download manager, persistent offline folders and offline catalog search](docs/stages/offline-manager.md). Close Strigis and back up your entire profile before upgrading. Beta.29 and earlier cannot open a schema 16 database.
 
 ## Quick start
 
@@ -47,6 +47,8 @@ Open **Settings → Advanced and developer options → Developer mode** in the r
 ## Refresh libraries
 
 Libraries with local or network folders can refresh on startup. OPDS catalogs open on demand. Open **Libraries → ⋮ → Edit library** and clear **Refresh automatically on startup** to update a library manually. Use **⋮ → Rescan** after the startup checks finish or are cancelled. This searches the selected library for new files, rebuilds local embedded covers and reloads cached previews of online books. Custom covers stay in place. To check every library, open the three-dot menu beside **New library** and select **Rescan all libraries**. One progress report covers the whole batch. Cancelling stops the remaining work and keeps completed changes. [Network folders](docs/NETWORK_FOLDERS.md) list filenames and directories on refresh. Use **⋮ → Download book** or **⋮ → Download folder** to save books and indexed subfolders for offline reading. Opening an online book also saves a copy.
+
+Choose **Keep offline** on a network folder to include new books after each scan. Open **Settings → Storage and cache → Download manager** to pause or resume jobs, set Wi-Fi and storage rules, schedule foreground scans and preload the next two or three series volumes. Manual jobs last for the current session. Resume keeps completed files and restarts the interrupted ones.
 
 ## Check for updates
 
@@ -158,7 +160,7 @@ Choose **Libraries → New library → Choose OPDS catalog**. Select saved catal
 
 Open a catalog above the library's book list to browse online. Downloads go directly into this library. Folder scans skip catalogs. Only downloaded books count toward the library total and appear in offline searches. [Schema 15 and testing notes](docs/stages/opds-library-sources.md).
 
-You can also use **OPDS catalogs → Add catalog** with a direct HTTPS feed address. Choose a book, format and destination library, then select **Download book**. Feed navigation, pagination, search and cover previews depend on the catalog. Only supported direct acquisitions on the same origin are offered. Books remain available locally when you disconnect.
+You can also use **OPDS catalogs → Add catalog** with a direct HTTPS feed address. Choose a book, format and destination library, then select **Download book**. Feed navigation, pagination, search and cover previews depend on the catalog. Only supported direct acquisitions on the same origin are offered. Books remain available locally when you disconnect. To search a catalog without a connection, expand **Offline search** and select **Update search index** while online. Repeat this step to refresh the snapshot. It stores metadata only.
 
 Open **Settings → Backup and restore** to keep a copy on this device, save a file, use an enabled WebDAV account or select **Network folder**. For a network folder, pick an authenticated Nextcloud or HTTPS WebDAV connection saved under **Settings → Cloud** and browse to an existing folder. Synchronization can stay off. Select that folder again to restore. Each folder holds one plain and one encrypted backup. Enter the passphrase to select the encrypted copy. Choose categories and use encryption for sensitive data. Protect your passphrase separately. Keep your original books too. Backups exclude them. Preview a backup and match libraries before applying changes. See [restore instructions](docs/BACKUP_FORMAT.md).
 

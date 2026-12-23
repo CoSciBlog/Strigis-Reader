@@ -1,12 +1,13 @@
-# Strigis Reader 0.1.0-beta.29 · build 37
+# Strigis Reader 0.1.0-beta.30 · build 38
 
-**Private testing prerelease.** Build 37 uses database schema 15 and selective backup format v1, unchanged from beta.28. Before upgrading, close the app and back up the full profile. Beta.24 and earlier cannot open a schema 15 profile.
+**Private testing prerelease.** Close the app and back up your entire profile before upgrading to build 38. This release migrates the database to schema 16. Beta.29 and earlier cannot reopen it. The selective backup format remains v1.
 
-## Rescan all libraries
+## Network downloads and offline reading
 
-Open **Libraries** and select **⋮ → Rescan all libraries** beside **New library**. Strigis checks each library in turn, including those with automatic refresh disabled. The scan looks for new files in local and network folders and reloads eligible covers. Custom covers stay in place. OPDS catalogs still open on demand.
-
-Follow the totals in the shared progress report. **Cancel** stops the remaining work and keeps changes already made. You can create a library during the scan. Its first scan waits until the current batch finishes.
+- Open **Settings → Storage and cache → Download manager**. Queue network books and folders, pause jobs, view speed and estimated time remaining, and choose up to four files in parallel. Select retry and Wi-Fi rules. The queue lasts for the session. Resume keeps completed files and restarts interrupted files.
+- Choose **Keep offline** for network folders. New books join the queue after a scan. Schedule checks while the app is active and optionally preload the next two or three numbered series volumes.
+- Set cache limits per library, protect free disk space and expire unused copies. Pinned folders are protected from automatic cleanup.
+- Under **OPDS catalogs → Offline search**, update the local metadata index while online. Search it later without a connection. Direct catalog purchases are unsupported and direct book downloads stay separate from the network-folder queue.
 
 ## What you can try
 
