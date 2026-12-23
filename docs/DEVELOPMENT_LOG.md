@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-23 · Beta.21 release verification
+
+Build 29 packages reading statistics images and native sharing for Windows x64 and Android ARM64. The [release report](stages/beta-21.md) records verification, signing continuity, remaining acceptance work and package checksums.
+
 ## 2026-12-23 · Share reading statistics
 
 Added local JPEG composition for statistics and individual books, a device-local resolution preference, native file saving and Android and Windows sharing. The [stage report](stages/statistics-images.md) documents data boundaries, checks and limitations.
