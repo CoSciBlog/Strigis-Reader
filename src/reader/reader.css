@@ -77,9 +77,17 @@ dialog.reader {
   min-width: 0;
   overflow: hidden;
 }
+.reader-surface,
 .reader-stage {
   position: absolute;
   inset: 0;
+}
+/* Reserve horizontal gestures for page turns unless the page can pan. */
+.reader-surface:has(> .flow),
+.reader-stage:where(.fixed:not(.pan-x)) {
+  touch-action: pan-y;
+}
+.reader-stage {
   overflow: auto;
   overscroll-behavior: contain;
 }
@@ -96,7 +104,6 @@ dialog.reader {
 }
 .reader-stage.paged {
   overflow: hidden;
-  touch-action: pan-y;
 }
 .flow .leaf {
   padding: 1.5rem clamp(1.25rem, 5vw, 4rem);

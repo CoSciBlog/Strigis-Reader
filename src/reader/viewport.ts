@@ -153,6 +153,7 @@ export class Viewport {
       this.root.scrollTop = this.vertical ? current.offsetTop : 0;
       this.root.scrollLeft = 0;
       if (this.engine.active.page) {
+        this.root.classList.toggle("pan-x", this.root.scrollWidth > this.root.clientWidth + 1);
         this.root.scrollTop +=
           (end ? 1 : (anchor?.ratio ?? 0)) *
           Math.max(0, current.offsetHeight - this.root.clientHeight);

@@ -265,6 +265,12 @@ async function prepareReader(
                   anchor,
                 };
               case "reader_part":
+                if (location.search.includes("holdPage") && args.index === 2) {
+                  document.body.dataset.requested = "2";
+                  await new Promise<void>((resolve) =>
+                    window.addEventListener("release-page", () => resolve(), { once: true }),
+                  );
+                }
                 if (illustrated && args.asset)
                   return location.search.includes("broken")
                     ? new ArrayBuffer(4)
@@ -631,6 +637,98 @@ async function tapReadingArea(page: Page, fraction = 0.5) {
   const y = box.y + box.height / 2;
   if (test.info().project.use.hasTouch) await page.touchscreen.tap(x, y);
   else await page.mouse.click(x, y);
+}
+
+test("page turns work across the full reading area and after closing settings", async ({
+  page,
+}) => {
+  await launch(page, "EPUB");
+  const area = page.locator(".reading-area");
+  const indicator = page.locator("[data-widget=page]");
+  const edge = async (right: boolean) => {
+    const box = await area.boundingBox();
+    if (!box) throw Error("Missing reading area");
+    const x = box.x + (right ? box.width - 14 : 14);
+    const y = box.y + box.height / 2;
+    if (test.info().project.use.hasTouch) await page.touchscreen.tap(x, y);
+    else await page.mouse.click(x, y);
+  };
+  await edge(true);
+  await expect(indicator).toHaveText("Page 2");
+  await button(page, "Reading settings").click();
+  if (test.info().project.name === "desktop") {
+    await edge(false);
+    await expect(page.locator(".reader-panel")).toBeHidden();
+  } else await button(page, "Close").click();
+  await edge(false);
+  await expect(indicator).toHaveText("Page 1");
+  await page.keyboard.press("ArrowRight");
+  await expect(indicator).toHaveText("Page 2");
+});
+
+test("separate taps survive the double-tap delay and small wheel deltas add up", async ({
+  page,
+}) => {
+  await launch(page, "EPUB");
+  const indicator = page.locator("[data-widget=page]");
+  const stage = page.locator(".reader-stage");
+  const box = await stage.boundingBox();
+  if (!box) throw Error("Missing reading area");
+  for (const fraction of [0.35, 0.65]) {
+    const x = box.x + box.width - 10;
+    const y = box.y + box.height * fraction;
+    if (test.info().project.use.hasTouch) await page.touchscreen.tap(x, y);
+    else await page.mouse.click(x, y);
+  }
+  await expect(indicator).toHaveText("Page 3");
+  await stage.evaluate((el) => {
+    for (let i = 0; i < 5; i++)
+      el.dispatchEvent(new WheelEvent("wheel", { bubbles: true, deltaY: -2 }));
+  });
+  await expect(indicator).toHaveText("Page 2");
+  await page.mouse.dblclick(box.x + box.width - 10, box.y + box.height * 0.4);
+  await expect(button(page, "Show controls")).toBeVisible();
+  await button(page, "Show controls").click();
+  await expect(indicator).toHaveText("Page 2");
+});
+
+test("page turns during a slow comic render keep the requested direction", async ({ page }) => {
+  await prepareReader(page, "CBZ");
+  await page.goto("/?holdPage#libraries/lib/id");
+  await button(page, "Read CBZ").click();
+  const canvas = page.locator("canvas[data-page]");
+  await expect(canvas).toHaveAttribute("data-page", "1");
+  await page.keyboard.press("ArrowRight");
+  await expect(page.locator("body")).toHaveAttribute("data-requested", "2");
+  await page.keyboard.press("ArrowRight");
+  await page.evaluate(() => window.dispatchEvent(new Event("release-page")));
+  await expect(canvas).toHaveAttribute("data-page", "3");
+  await page.keyboard.press("ArrowLeft");
+  await expect(page.locator(".reader-message[role=status]")).toBeVisible();
+  await page.keyboard.press("ArrowRight");
+  await page.evaluate(() => window.dispatchEvent(new Event("release-page")));
+  await expect(page.locator(".reader-message[role=status]")).toHaveCount(0);
+  await expect(canvas).toHaveAttribute("data-page", "3");
+});
+
+for (const format of ["EPUB", "PDF", "CBZ"]) {
+  test(`horizontal touch swipes turn ${format} pages`, async ({ page }) => {
+    await launch(page, format);
+    const client = await page.context().newCDPSession(page);
+    const box = await page.locator(".reader-stage").boundingBox();
+    if (!box) throw Error("Missing reading area");
+    const y = box.y + box.height / 2;
+    for (let i = 0; i < 6; i++) {
+      await client.send("Input.dispatchTouchEvent", {
+        type: i === 0 ? "touchStart" : "touchMove",
+        touchPoints: [{ x: box.x + box.width * (0.8 - 0.1 * i), y }],
+      });
+    }
+    await client.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await client.detach();
+    if (format === "EPUB") await expect(page.locator("[data-widget=page]")).toHaveText("Page 2");
+    else await expect(page.locator("canvas[data-page]")).toHaveAttribute("data-page", "2");
+  });
 }
 
 test("hide both reader bars on open and toggle them from the center zone", async ({ page }) => {

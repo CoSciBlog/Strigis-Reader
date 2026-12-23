@@ -225,9 +225,16 @@ function record() {
   clearTimeout(saveTimer);
   saveTimer = window.setTimeout(flush, mode.value === "rapid" ? 1000 : 300);
 }
+// Relative turns need the new page's column count and scroll extent. Explicit
+// jumps still supersede the pending render and any turns based on it.
+let pendingTurns: number[] = [];
+let pendingLayout = false;
 async function show(n: number, anchor?: Anchor, end = false) {
   if (!viewport || n < 0 || n >= total.value || closing) return;
   const id = ++renderId;
+  pendingTurns = [];
+  pendingLayout = false;
+  let rendered = false;
   loading.value = true;
   issue.value = "";
   try {
@@ -249,6 +256,7 @@ async function show(n: number, anchor?: Anchor, end = false) {
     loading.value = false;
     redraw();
     record();
+    rendered = true;
   } catch (e) {
     if (id === renderId) {
       signal("renderFailed");
@@ -259,6 +267,12 @@ async function show(n: number, anchor?: Anchor, end = false) {
     if (id === renderId) {
       loading.value = false;
       revision.value++;
+      const turns = pendingTurns;
+      pendingTurns = [];
+      if (rendered && !closing) {
+        if (pendingLayout) update();
+        for (const by of turns) step(by);
+      }
     }
   }
 }
@@ -271,8 +285,12 @@ function jump(n: number, offset = 0) {
   root.value?.focus({ preventScroll: true });
 }
 function step(by: number) {
+  if (!viewport || !root.value || closing) return;
+  if (loading.value) {
+    pendingTurns.push(by);
+    return;
+  }
   pinned = undefined;
-  if (!viewport || !root.value) return;
   const el = root.value;
   if (viewport.vertical || (fixed.value && el.scrollHeight > el.clientHeight)) {
     if (
@@ -307,14 +325,18 @@ function scroll() {
 }
 function update() {
   if (!adapter.value) return;
-  const saved = position;
-  void show(index.value, saved);
+  if (loading.value) {
+    pendingLayout = true;
+    return;
+  }
+  void show(index.value, position);
 }
 function resize() {
   clearTimeout(resizeTimer);
   resizeTimer = window.setTimeout(update, 160);
 }
 function toggle(id: string) {
+  cancelTap();
   panel.value = panel.value === id ? "" : id;
   if (!panel.value) root.value?.focus({ preventScroll: true });
   revision.value++;
@@ -600,8 +622,7 @@ function openImage(target: EventTarget | null) {
     closing
   )
     return false;
-  clearTimeout(tapTimer);
-  tapped = undefined;
+  cancelTap();
   target.focus({ preventScroll: true });
   preview.value = target;
   return true;
@@ -620,10 +641,18 @@ function key(event: KeyboardEvent) {
   )
     return;
   const input = keyboard(event);
+  if (input && event.repeat && loading.value && !panel.value && !mode.value) {
+    event.preventDefault();
+    return;
+  }
   if (input && act(input)) event.preventDefault();
 }
 let tapTimer: number | undefined;
-let tapped: { x: number; y: number } | undefined;
+let tapped: { x: number; y: number; input: Input } | undefined;
+function cancelTap() {
+  clearTimeout(tapTimer);
+  tapped = undefined;
+}
 let zoomStart = 0,
   distance = 0;
 function pinch(e: TouchEvent) {
@@ -636,14 +665,19 @@ function pinch(e: TouchEvent) {
     distance = span;
     zoomStart = profile.value.zoom;
     pointer = undefined;
-    clearTimeout(tapTimer);
-    tapped = undefined;
+    cancelTap();
   } else if (distance) {
     if (e.cancelable) e.preventDefault();
     prefs.change(bookScope, {
       zoom: Math.min(4, Math.max(1, Math.round(((zoomStart * span) / distance) * 4) / 4)),
     });
   }
+}
+function marginPress(event: MouseEvent) {
+  // On a double click Chromium selects the nearest word even in empty
+  // column padding, swallowing the gesture. Leave actual text selectable.
+  if (event.detail > 1 && event.target instanceof Element && event.target.matches(".leaf"))
+    event.preventDefault();
 }
 function mouse(e: MouseEvent) {
   if ((e.button === 1 && act("middle")) || (e.button === 2 && act("secondary"))) e.preventDefault();
@@ -656,11 +690,12 @@ function cancel() {
   else void exit();
 }
 let pointer:
-  | { x: number; y: number; left: number; top: number; target: EventTarget | null }
+  | { id: number; x: number; y: number; left: number; top: number; target: EventTarget | null }
   | undefined;
 function down(event: PointerEvent) {
   if (!root.value || !event.isPrimary || event.button !== 0) return;
   pointer = {
+    id: event.pointerId,
     target: event.target,
     x: event.clientX,
     y: event.clientY,
@@ -669,22 +704,38 @@ function down(event: PointerEvent) {
   };
   if (fixed.value && event.pointerType === "mouse") root.value.setPointerCapture(event.pointerId);
 }
+function cancelPointer(event: PointerEvent) {
+  if (pointer?.id === event.pointerId) pointer = undefined;
+}
 function move(event: PointerEvent) {
-  if (!root.value || !pointer || event.pointerType !== "mouse" || !fixed.value) return;
+  if (
+    !root.value ||
+    pointer?.id !== event.pointerId ||
+    event.pointerType !== "mouse" ||
+    !fixed.value
+  )
+    return;
   root.value.scrollLeft = pointer.left + pointer.x - event.clientX;
   root.value.scrollTop = pointer.top + pointer.y - event.clientY;
 }
 function up(event: PointerEvent) {
-  if (!root.value || !pointer) return;
+  if (!root.value || pointer?.id !== event.pointerId) return;
   const dx = event.clientX - pointer.x,
     dy = event.clientY - pointer.y;
   const target = pointer.target;
   pointer = undefined;
-  if (!window.getSelection()?.isCollapsed) return;
-  const overflow = root.value.scrollWidth > root.value.clientWidth + 1;
+  if (!window.getSelection()?.isCollapsed) {
+    cancelTap();
+    return;
+  }
+  const overflow = fixed.value && root.value.scrollWidth > root.value.clientWidth + 1;
   if (!overflow && Math.abs(dx) > 55 && Math.abs(dx) > 1.5 * Math.abs(dy))
     act(dx < 0 ? "swipeLeft" : "swipeRight");
   else if (Math.abs(dx) + Math.abs(dy) < 8) {
+    if (panel.value) {
+      toggle(panel.value);
+      return;
+    }
     if (openImage(target)) return;
     const at = (event.clientX - root.value.getBoundingClientRect().left) / root.value.clientWidth;
     const edge = controls.value.edge / 100;
@@ -695,12 +746,17 @@ function up(event: PointerEvent) {
       act(input);
       return;
     }
-    clearTimeout(tapTimer);
-    if (tapped && Math.hypot(event.clientX - tapped.x, event.clientY - tapped.y) < 32) {
-      tapped = undefined;
+    const previous = tapped;
+    cancelTap();
+    if (
+      previous?.input === input &&
+      Math.hypot(event.clientX - previous.x, event.clientY - previous.y) < 32
+    ) {
       act("doubleTap");
     } else {
-      tapped = { x: event.clientX, y: event.clientY };
+      // A second tap elsewhere confirms the first one as a single tap.
+      if (previous) act(previous.input);
+      tapped = { x: event.clientX, y: event.clientY, input };
       tapTimer = window.setTimeout(() => {
         tapped = undefined;
         act(input);
@@ -708,19 +764,29 @@ function up(event: PointerEvent) {
     }
   }
 }
-let lastWheel = 0;
+let lastWheel = -Infinity;
+let lastDelta = 0;
+let wheelDelta = 0;
 function wheel(e: WheelEvent) {
   if (
     !root.value ||
     e.ctrlKey ||
     viewport?.vertical ||
     root.value.scrollHeight > root.value.clientHeight + 1 ||
-    Math.abs(e.deltaY) < 10
+    !e.deltaY ||
+    Math.abs(e.deltaX) > Math.abs(e.deltaY)
   )
     return;
-  if (performance.now() - lastWheel > 280) {
-    lastWheel = performance.now();
-    act(e.deltaY > 0 ? "wheelDown" : "wheelUp");
+  const now = performance.now();
+  if (now - lastWheel < 280) return;
+  if (now - lastDelta > 150 || wheelDelta * e.deltaY < 0) wheelDelta = 0;
+  lastDelta = now;
+  wheelDelta += e.deltaY;
+  if (e.deltaMode === WheelEvent.DOM_DELTA_PIXEL && Math.abs(wheelDelta) < 10) return;
+  wheelDelta = 0;
+  if (act(e.deltaY > 0 ? "wheelDown" : "wheelUp")) {
+    lastWheel = now;
+    e.preventDefault();
   }
 }
 async function exit(reload?: Event | boolean) {
@@ -889,6 +955,7 @@ onUnmounted(() => {
   viewport?.dispose();
   clearTimeout(resizeTimer);
   clearTimeout(scrollTimer);
+  clearTimeout(tapTimer);
   clearTimeout(saveTimer);
   clearPaint();
   window.removeEventListener("pagehide", background);
@@ -955,31 +1022,36 @@ onUnmounted(() => {
           <Eye />
         </button>
         <section
-          ref="root"
-          :inert="!!mode"
-          class="reader-stage"
-          tabindex="-1"
+          class="reader-surface"
           :aria-label="t('read.content')"
-          @scroll="scroll"
-          @touchstart="pinch"
-          @touchmove="pinch"
+          :inert="!!mode"
+          @click="$event.detail === 0 && openImage($event.target)"
+          @keydown="imageKey"
+          @mousedown="marginPress"
           @auxclick="mouse"
           @contextmenu="controls.secondary !== 'none' && $event.preventDefault()"
-          :style="{ filter: `brightness(${profile.brightness}%)` }"
           @pointerdown="
             pinned = undefined;
             down($event);
           "
           @pointermove="move"
           @pointerup="up"
-          @click="$event.detail === 0 && openImage($event.target)"
-          @keydown="imageKey"
-          @pointercancel="pointer = undefined"
+          @pointercancel="cancelPointer"
           @wheel="
             pinned = undefined;
             wheel($event);
           "
-        ></section>
+        >
+          <section
+            ref="root"
+            class="reader-stage"
+            tabindex="-1"
+            @scroll="scroll"
+            @touchstart="pinch"
+            @touchmove="pinch"
+            :style="{ filter: `brightness(${profile.brightness}%)` }"
+          ></section>
+        </section>
         <div
           class="veil"
           :style="{
