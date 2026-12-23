@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.0-beta.16 (private prerelease)
+
 - Default to title order when opening a shelf. Folders stay above books, with numbered names in natural order. Newest first, author and series remain available.
 
 ## 0.1.0-beta.15 (private prerelease)

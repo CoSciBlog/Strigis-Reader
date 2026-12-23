@@ -1,17 +1,12 @@
-# Strigis Reader 0.1.0-beta.15 · build 23
+# Strigis Reader 0.1.0-beta.16 · build 24
 
-**Private testing prerelease.** Beta.15 keeps the database schema and backup format used by beta.14. Back up your profile before upgrading. The signed Android ARM64 package uses version code 23.
+**Private testing prerelease.** Beta.16 keeps the database schema and backup format used by beta.15. Back up your profile before upgrading. The signed Android ARM64 package uses version code 24.
 
-## Speed reading
+## Default title order
 
-- Press R or select Speed reading in the reader tools. Choose **In text** to highlight the current word on the book page. The highlight follows page turns and scrolling. You can pause, step by word and resume from the saved position. The highlight leaves no annotation.
-- Choose **Word display** for the separate one-to-five-word view. Embedded EPUB raster images, HTML tables and preformatted passages pause playback. Press Play to continue or choose 10, 20 or 30 seconds in **Images and tables**. The timer starts after image decoding.
-- Both presentations require reflowable text. PDF and CBZ are unsupported for speed reading. External images and SVG are excluded. Complex tables can be simplified. The original book stays unchanged.
-
-## Reading settings
-
-- Switch tabs with a tap, click or the arrow keys. Swipe across the strip or use the side arrows for additional tabs. Home and End select the first and last tab.
-- The active tab stays selected across compatible scopes. **My profiles** groups saved styles and the action to reset settings for the selected scope.
+- Libraries, favorites and collections open with **Title** selected. Books appear alphabetically, with Volume 2 before Volume 10.
+- In folder view, folders appear first in name order. Books inside local and network folders follow the selected book order.
+- Use **Sort by** to switch to newest first, author or series.
 
 ## What you can try
 
@@ -35,7 +30,7 @@ Verify downloads against SHA256SUMS.txt. The Windows builds are unsigned. The An
 
 Close the app and back up your reading data and originals separately. Installed Windows builds reuse the existing user profile. Extract portable updates to a new directory and move the closed portable Data folder with the app. A change of Windows account, machine, file path or drive can require reauthentication or relinking. Keep the original until you verify the new copy. Removing the portable directory also removes the data inside it.
 
-Beta.15 uses schema 13 and backup format v1. When upgrading from beta.12 or earlier, edit and enable a sync account to confirm sharing across all libraries. Restore the original profile backup to roll back. Network connections are device-local. Reconnect them after a restore and retain separate copies of the original files. Android upgrades require the same package and signing identity and an increasing version code. Debug and release keys generally differ. Uninstalling for a key change can erase app-private data and grants.
+Beta.16 uses schema 13 and backup format v1. When upgrading from beta.12 or earlier, edit and enable a sync account to confirm sharing across all libraries. Restore the original profile backup to roll back. Network connections are device-local. Reconnect them after a restore and retain separate copies of the original files. Android upgrades require the same package and signing identity and an increasing version code. Debug and release keys generally differ. Uninstalling for a key change can erase app-private data and grants.
 
 ## Limitations and security
 
