@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-24 · Beta.34 verification
+
+Verified the Windows and signed Android packages for build 42. The [release report](stages/beta-34.md) records package hashes, the portable-profile test, Android certificate continuity, local test results and the GitHub Actions account limitation.
+
 ## 2026-12-23 · Beta.34
 
 Prepared [beta.34](stages/beta-34.md) for private testing on Windows x64 and Android ARM64. The Android version code advances from 41 to 42.
