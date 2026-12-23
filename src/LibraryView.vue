@@ -58,7 +58,7 @@ import "./library.css";
 
 const props = defineProps<{ area: string }>();
 const emit = defineEmits<{ refreshRecent: [] }>();
-const sorts = ["added", "title", "author", "series"];
+const sorts = ["title", "added", "author", "series"];
 const views = { grid: LayoutGrid, gallery: GalleryHorizontal, compact: List, detailed: Rows3 };
 const native = isTauri();
 const cloud = useCloud();
@@ -114,7 +114,7 @@ const filters = reactive({
   format: "",
   folder: "",
   collection: "",
-  sort: "added",
+  sort: "title",
   favorite: props.area === "favorites",
   lost: false,
   series: "",

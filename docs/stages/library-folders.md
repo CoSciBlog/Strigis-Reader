@@ -28,3 +28,11 @@ The first packaging run detected an earlier UI revision in an Android intermedia
 | Strigis-Reader-0.1.0-beta.6-android-arm64-signed.apk | `2388ef51ed097c2f00175218e0b4faf6b31543125c86b1f6dfa7d52e9b30ffc8` |
 | Strigis-Reader-0.1.0-beta.6-windows-x64-portable.zip | `b71f4da97d0604f6560a6aa1ae506fa1df287165b5162f70fa95dd10f37030c2` |
 | Strigis-Reader-0.1.0-beta.6-windows-x64-setup.exe | `b4dbd9ede1c2e33957779589a494b644db4fb03004a6376fedc67728831a9a4f` |
+
+## Default title order
+
+2026-12-23 · Unreleased follow-up to beta.15
+
+The shared shelf opens with **Title** selected. Each level lists folders by name first and books by title second. Both use the current language and compare numbers naturally. Selecting **Newest first**, **Author** or **Group by series** changes the book order within the current view.
+
+The library browser tests check the initial selection, switching back to newest first, title order inside a network folder and pagination of 26 local folders supplied in reverse order.

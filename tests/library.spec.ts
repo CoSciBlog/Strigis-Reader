@@ -108,6 +108,13 @@ test("use the catalog, switch files and edit metadata", async ({ page }) => {
   await page.getByRole("link", { name: "Bookshelf", exact: true }).click();
   const search = page.getByRole("searchbox");
   await expect(page.locator("article")).toHaveCount(12);
+  const sort = page.getByRole("combobox", { name: "Sort by" });
+  const records = page.locator("article .record");
+  await expect(sort).toHaveValue("title");
+  await expect(records.nth(1)).toHaveAccessibleName("A Night in June");
+  await sort.selectOption("added");
+  await expect(records.nth(1)).toHaveAccessibleName("Tide Tables");
+  await sort.selectOption("title");
   const selectPage = page.getByRole("button", { name: "Select page" });
   await expect(selectPage).toHaveCount(0);
   const capture = async (name: string) => {
@@ -186,6 +193,7 @@ test("use the catalog, switch files and edit metadata", async ({ page }) => {
   await openFolder("Travel");
   await openFolder("Sea");
   await expect(page.locator("article")).toHaveCount(6);
+  await expect(records.first()).toHaveAccessibleName("A Night in June");
   await expect(page.getByRole("button", { name: "Polar Light", exact: true })).toBeVisible();
   await switchView("Compact list");
   await expect(path).toContainText("Sea");
@@ -223,7 +231,7 @@ test("German folder navigation wraps long labels, paginates and resets on librar
     Object.defineProperty(navigator, "language", { value: "de-DE" });
     const paths = Array.from(
       { length: 26 },
-      (_, i) => `Band ${i + 1}/${"Überlieferungen".repeat(6)}/`,
+      (_, i) => `Band ${26 - i}/${"Überlieferungen".repeat(6)}/`,
     );
     const branches = [
       "Abenteuer",
@@ -383,6 +391,8 @@ test("German folder navigation wraps long labels, paginates and resets on librar
   await button("Ordner").click();
   await expect(path.locator("[aria-current=page]")).toHaveText("Lokal");
   await expect(page.locator(".folder-list .folder-open")).toHaveCount(24);
+  await expect(first).toHaveAccessibleName(/^Band 1\b/);
+  await expect(second).toHaveAccessibleName(/^Band 2\b/);
   await button("Nächste Seite").click();
   await expect(page.locator(".folder-list .folder-open")).toHaveCount(2);
   await button("Covergalerie").click();

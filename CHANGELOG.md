@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Default to title order when opening a shelf. Folders stay above books, with numbered names in natural order. Newest first, author and series remain available.
+
 ## 0.1.0-beta.15 (private prerelease)
 
 - Organize reading settings in a single tab bar with keyboard navigation and a dedicated My profiles tab. Keep the active tab when the selected scope supports it.
