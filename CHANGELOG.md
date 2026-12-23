@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.0-beta.20 (private prerelease)
+
 - Home loads less JavaScript. Reader, settings panels and other secondary screens load on demand.
 - Continue reading requests just the selected book. The full shelf loads when you return to it.
 - Local cover previews share pending requests and prioritize nearby cards. Remote previews still require a visible card.
