@@ -71,23 +71,23 @@ fn stream_cancel_validation_and_offline_import() -> Result<()> {
     let mut out = vec![];
     let input = b"Synthetic local text. A voyage across a sea of salt.";
     assert_eq!(
-        client.stream(input.as_slice(), &mut out, 5, 0),
+        client.stream(input.as_slice(), &mut out, 5, 0, |_| Ok(())),
         Err("limit")
     );
     assert_eq!(
-        client.stream(input.as_slice(), &mut out, 100, 98),
+        client.stream(input.as_slice(), &mut out, 100, 98, |_| Ok(())),
         Err("invalid")
     );
     client.cancel.store(true, Ordering::Release);
     assert_eq!(
-        client.stream(input.as_slice(), &mut out, 100, 0),
+        client.stream(input.as_slice(), &mut out, 100, 0, |_| Ok(())),
         Err("cancelled")
     );
     client.cancel.store(false, Ordering::Release);
     crate::maintenance::ensure_private(&c.downloads(false)).unwrap();
     for format in ["EPUB", "TXT", "TXT"] {
         let mut file = tempfile::NamedTempFile::new_in(c.downloads(false)).unwrap();
-        let fp = client.stream(input.as_slice(), &mut file, 100, 0)?;
+        let fp = client.stream(input.as_slice(), &mut file, 100, 0, |_| Ok(()))?;
         let result =
             crate::scan::downloaded(&c, &mut db, "l", file, (format, "Fog"), &fp, &client.cancel);
         assert_eq!(result.is_ok(), format == "TXT");
@@ -130,5 +130,41 @@ fn catalog_credentials_stay_sealed() -> Result<()> {
     }
     let unlocked: Auth = parse(&platform::protect(false, &sealed)?)?;
     assert!(unlocked.user == user && unlocked.password == password);
+    Ok(())
+}
+
+#[test]
+fn offline_metadata_follows_pages_and_survives_failed_rebuild() -> Result<()> {
+    let mut db = Connection::open_in_memory().db()?;
+    db.pragma_update(None, "foreign_keys", true).db()?;
+    database::migrate(&mut db).db()?;
+    db.execute(
+        "INSERT INTO feeds VALUES('f','Demo','https://shelf.invalid','')",
+        [],
+    )
+    .db()?;
+    let data=br#"<feed xmlns="http://www.w3.org/2005/Atom"><title>Books</title>
+    <link rel="next" href="/root/next"/><entry><title>Winter</title><author><name>Fox</name></author>
+    <link rel="http://opds-spec.org/acquisition" href="/a.epub?private=true" type="application/epub+zip"/>
+    </entry></feed>"#;
+    let mut calls = 0;
+    let count = index::build(
+        &mut db,
+        "f",
+        &url(),
+        |_| {
+            calls += 1;
+            Ok(data.to_vec())
+        },
+        || Ok(()),
+    )?;
+    assert_eq!(calls, 2);
+    assert_eq!(count, 1);
+    assert!(index::build(&mut db, "f", &url(), |_| Err("network"), || Ok(())).is_err());
+    let saved = index::search(&db, "f", "foX", 0)?;
+    assert_eq!(saved[0]["title"], "Winter");
+    assert!(!saved.to_string().contains("private"));
+    db.execute("DELETE FROM feeds", []).db()?;
+    assert_eq!(index::search(&db, "f", "", 0)?, json!([]));
     Ok(())
 }

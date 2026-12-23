@@ -2,6 +2,7 @@ import { expect, test } from "vitest";
 import type { Book, FolderRoot } from "./catalog";
 import { folderBooks, folderLevel } from "./folders";
 import { folderDownloads } from "./offline";
+import { following } from "./transfers";
 
 const roots: FolderRoot[] = [
   { id: "local", name: "Books", network: 0, paths: ["Shelf 10/", "Shelf 2/Empty/"] },
@@ -141,4 +142,25 @@ test("folder membership isolates sources and siblings and includes each descenda
   expect(ids("local")).toEqual(["direct", "first", "other", "volume"]);
   expect(ids("local", "Shelf 2", "Empty")).toEqual([]);
   expect(ids()).toEqual([]);
+});
+
+test("series preloading uses numeric order and only the next two or three distinct volumes", () => {
+  function volume(number: string, cached = false, series = "Moon") {
+    const row = book(number, "cloud", "");
+    if (!cached) row.files[0]?.locations.pop();
+    return { ...row, number, series };
+  }
+  const shelf = [
+    volume("10"),
+    volume("3"),
+    volume("4", true),
+    volume("3,5"),
+    volume("3,5"),
+    volume("3.1", false, "Sun"),
+    volume("13"),
+  ];
+  expect(following(shelf, "3", 2).map((f) => f.book)).toEqual(["3,5"]);
+  expect(following(shelf, "3", 3).map((f) => f.book)).toEqual(["3,5", "10"]);
+  expect(following(shelf, "3", 0)).toEqual([]);
+  expect(following([volume("1", false, ""), volume("2", false, "")], "1", 2)).toEqual([]);
 });

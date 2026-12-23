@@ -74,6 +74,15 @@ class StoragePlugin(private val activity: Activity) : Plugin(activity) {
     }
 
     @Command
+    fun freeBytes(invoke: Invoke) {
+        try {
+            invoke.resolveObject(android.os.StatFs(invoke.getArgs().getString("path")).availableBytes)
+        } catch (_: Exception) {
+            invoke.reject("storage")
+        }
+    }
+
+    @Command
     fun cloudNetwork(invoke: Invoke) {
         invoke.resolveObject(CloudPlatform.network(activity))
     }

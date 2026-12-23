@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-23 · Network downloads and offline search
+
+Added a shared queue for network books and folders, configurable workers and retry delays, pinned subtrees and foreground refresh. Schema 16 stores local rules, cache usage and catalog snapshots. The [implementation report](stages/offline-manager.md) describes the scope, safety checks and remaining device tests.
+
 ## 2026-12-23 · Beta.29 release verification
 
 Verified Windows x64 and Android ARM64 build 37 from b077a2927cde. The [release report](stages/beta-29.md) records package checksums, signing continuity, local test results and the GitHub Actions account limitation.

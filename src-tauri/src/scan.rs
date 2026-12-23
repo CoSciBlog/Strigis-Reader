@@ -25,6 +25,8 @@ pub struct Progress {
     pub startup: bool,
     #[serde(rename = "downloadTotal", skip_serializing_if = "Option::is_none")]
     download_total: Option<usize>,
+    received: u64,
+    retries: usize,
     cancelled: bool,
     visited: usize,
     added: usize,
@@ -60,65 +62,112 @@ struct Scan<'a> {
 
 /// Share the scan queue, progress channel and cancellation without opening
 /// a reading session or modifying the source's scan generation.
+impl Progress {
+    pub fn transferred(&mut self, bytes: u64) {
+        if self.busy && self.download_total.is_some() {
+            self.received += bytes
+        }
+    }
+}
 pub fn cache_files(
     state: &Catalog,
-    db: &mut Connection,
+    db: &Connection,
     storage: &dyn Storage,
     library: &str,
     files: &[network::cache::offline::Selection],
 ) -> Result<Value> {
-    let mut report = Progress {
+    use std::sync::atomic::{AtomicBool, AtomicUsize};
+    let policy = network::policy::Policy::read(db)?;
+    let next = AtomicUsize::new(0);
+    let halt = AtomicBool::new(false);
+    let cancelled = || state.cancel.load(Ordering::Relaxed);
+    state.cancel.store(false, Ordering::Relaxed);
+    *state.progress.lock().unwrap() = Progress {
         busy: true,
         download_total: Some(files.len()),
-        ..Progress::default()
+        ..Default::default()
     };
-    state.cancel.store(false, Ordering::Relaxed);
-    *state.progress.lock().unwrap() = report.clone();
-    let cancelled = || state.cancel.load(Ordering::Relaxed);
-    let mut batch = None;
     log("info", "network.started");
-    for target in files {
-        if cancelled() {
-            report.cancelled = true;
-            break;
-        }
-        match network::cache::offline::Batch::cache(
-            &mut batch, state, storage, db, library, target, &cancelled,
-        ) {
-            Ok(true) => report.added += 1,
-            Ok(false) => report.unchanged += 1,
-            Err(Failure("cancelled")) => {
-                report.cancelled = true;
+    // Each worker owns a database connection and a reusable provider. No SQLite
+    // transaction spans a transfer. The scanner guard excludes source removal.
+    let worker = || -> Result<()> {
+        let mut db = crate::database::open(&state.path)?;
+        let mut batch = None;
+        while !cancelled() && !halt.load(Ordering::Relaxed) {
+            let Some(target) = files.get(next.fetch_add(1, Ordering::Relaxed)) else {
                 break;
-            }
-            Err(Failure(code)) => {
-                report.failed += 1;
-                report.network_error = Some(code);
-                log("warn", "network.failed");
-                // Skip bad individual books. Do not retry an outage or full disk
-                // for every remaining entry in a large folder.
-                if !matches!(
-                    code,
-                    "invalid"
-                        | "changed"
-                        | "limit"
-                        | "fileLimit"
-                        | "unsupported"
-                        | "access"
-                        | "archive"
-                        | "drm"
-                ) {
-                    report.visited += 1;
+            };
+            let mut attempt = 0;
+            let result = loop {
+                let result = network::cache::offline::Batch::cache(
+                    &mut batch, state, storage, &mut db, library, target, &cancelled,
+                );
+                if attempt >= policy.retries
+                    || !matches!(
+                        result,
+                        Err(Failure(
+                            "networkIo" | "networkFolder" | "networkSmb" | "busy" | "io"
+                        ))
+                    )
+                {
+                    break result;
+                }
+                batch = None;
+                state.progress.lock().unwrap().retries += 1;
+                for _ in 0..(5 << attempt) {
+                    if cancelled() || halt.load(Ordering::Relaxed) {
+                        return Ok(());
+                    }
+                    std::thread::sleep(std::time::Duration::from_millis(100));
+                }
+                attempt += 1;
+            };
+            let mut report = state.progress.lock().unwrap();
+            match result {
+                Ok(true) => report.added += 1,
+                Ok(false) => report.unchanged += 1,
+                Err(Failure("cancelled")) => {
+                    report.cancelled = true;
                     break;
                 }
+                Err(Failure(code)) => {
+                    report.failed += 1;
+                    report.network_error = Some(code);
+                    log("warn", "network.failed");
+                    if !matches!(
+                        code,
+                        "invalid"
+                            | "changed"
+                            | "limit"
+                            | "fileLimit"
+                            | "unsupported"
+                            | "access"
+                            | "archive"
+                            | "drm"
+                    ) {
+                        halt.store(true, Ordering::Relaxed);
+                    }
+                }
             }
+            report.visited += 1;
         }
-        report.visited += 1;
-        *state.progress.lock().unwrap() = report.clone();
-    }
+        Ok(())
+    };
+    let result = std::thread::scope(|scope| {
+        let tasks = (0..policy.parallel.min(files.len()))
+            .map(|_| scope.spawn(worker))
+            .collect::<Vec<_>>();
+        let mut result = Ok(());
+        for task in tasks {
+            result = result.and(task.join().unwrap_or(Err(Failure("io"))));
+        }
+        result
+    });
+    let mut report = state.progress.lock().unwrap();
     report.busy = false;
-    *state.progress.lock().unwrap() = report.clone();
-    Ok(json!(report))
+    report.cancelled |= cancelled();
+    result?;
+    Ok(json!(*report))
 }
 
 pub fn start(

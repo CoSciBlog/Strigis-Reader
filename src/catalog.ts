@@ -118,11 +118,31 @@ export interface ResumeBook {
 export function readingLink(book: ResumeBook) {
   return `#libraries/${book.library}/${book.id}/read/${book.file}`;
 }
+export interface DownloadPolicy {
+  parallel: number;
+  retries: number;
+  wifi: boolean;
+  reserve: number;
+  days: number;
+  interval: number;
+  ahead: number;
+  limits: Record<string, number>;
+}
+export type NetworkKind = "wifi" | "offline" | "wired" | "mobile";
+export interface OfflineState {
+  pins: { library: string; source: string; folder: string; name: string }[];
+  network: NetworkKind;
+  policy: DownloadPolicy;
+  used: Record<string, number>;
+}
 export interface DownloadFile {
+  size?: number;
   book: string;
   file: string;
 }
 export interface Progress {
+  received?: number;
+  retries?: number;
   downloadTotal?: number;
   startup?: boolean;
   networkError?: string;
@@ -171,6 +191,9 @@ export type Action =
   | { op: "remove" | "books"; library: string }
   | { op: "deleteCollection" | "image"; id: string }
   | { op: "networkCover"; book: string; file: string }
+  | { op: "offlineState" | "networkKind" | "cleanOffline" | "offlinePlan" }
+  | { op: "saveOffline"; policy: DownloadPolicy }
+  | { op: "offlinePin"; source: string; folder: string; enabled: boolean }
   | { op: "cacheFiles"; library: string; files: DownloadFile[] }
   | { op: "list" | "status" | "cancel" | "cancelStartup" | "home" | "resume" }
   | { op: "scan"; library: string; mode: ScanMode | "startup" }

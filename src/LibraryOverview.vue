@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Cloud, Files, FolderPlus, Pencil, Radio, RefreshCw, Trash2 } from "@lucide/vue";
+import { Cloud, Download, Files, FolderPlus, Pencil, Radio, RefreshCw, Trash2 } from "@lucide/vue";
 import { computed, nextTick, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import ActionMenu, { type MenuAction } from "./ActionMenu.vue";
@@ -40,6 +40,13 @@ const overviewActions: MenuAction[] = [
         libraries: props.libraries.map((library) => library.id),
         rescan: true,
       }),
+  },
+  {
+    icon: Download,
+    label: "transfer.title",
+    run: () => {
+      location.hash = "#settings/storage";
+    },
   },
 ];
 function actions(library: Library) {

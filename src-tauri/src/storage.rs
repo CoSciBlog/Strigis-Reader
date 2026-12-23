@@ -7,7 +7,30 @@ pub struct Entry {
     pub size: i64,
     pub stamp: i64,
 }
-pub trait Storage {
+pub trait Storage: Sync {
+    fn network(&self) -> String {
+        #[cfg(windows)]
+        return crate::sync::platform::connection_kind();
+        #[cfg(not(windows))]
+        "offline".into()
+    }
+    fn free_bytes(&self, path: &std::path::Path) -> io::Result<u64> {
+        #[cfg(windows)]
+        {
+            use windows::{Win32::Storage::FileSystem::GetDiskFreeSpaceExW, core::HSTRING};
+            let mut free = 0;
+            let name = HSTRING::from(path.as_os_str());
+            // SAFETY: name is NUL terminated and free is writable for this synchronous call.
+            unsafe { GetDiskFreeSpaceExW(&name, Some(&mut free), None, None) }
+                .map_err(io::Error::other)?;
+            Ok(free)
+        }
+        #[cfg(not(windows))]
+        {
+            let _ = path;
+            Err(io::ErrorKind::Unsupported.into())
+        }
+    }
     fn vault(&self, _seal: bool, _data: &str) -> crate::catalog::Result<String> {
         Err(crate::catalog::Failure("vault"))
     }
@@ -107,6 +130,13 @@ impl Native {
 }
 #[cfg(target_os = "android")]
 impl Storage for Native {
+    fn network(&self) -> String {
+        self.invoke("cloudNetwork", serde_json::json!({}))
+            .unwrap_or_else(|_| "offline".into())
+    }
+    fn free_bytes(&self, path: &std::path::Path) -> io::Result<u64> {
+        self.invoke("freeBytes", serde_json::json!({"path":path}))
+    }
     fn vault(&self, seal: bool, data: &str) -> crate::catalog::Result<String> {
         self.invoke("vault", serde_json::json!({"seal":seal,"data":data}))
             .map_err(|_| crate::catalog::Failure("vault"))

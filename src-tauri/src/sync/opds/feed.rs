@@ -3,26 +3,26 @@ use roxmltree::{Document, Node, ParsingOptions};
 
 #[derive(Default, Serialize)]
 pub(super) struct Page {
-    title: String,
-    next: String,
+    pub(super) title: String,
+    pub(super) next: String,
     previous: String,
     pub search: String,
-    items: Vec<Item>,
+    pub(super) items: Vec<Item>,
 }
 #[derive(Default, Serialize)]
-struct Item {
-    title: String,
-    author: String,
-    summary: String,
-    detail: String,
-    browse: String,
+pub(super) struct Item {
+    pub(super) title: String,
+    pub(super) author: String,
+    pub(super) summary: String,
+    pub(super) detail: String,
+    pub(super) browse: String,
     cover: String,
-    formats: Vec<Format>,
+    pub(super) formats: Vec<Format>,
 }
 #[derive(Serialize)]
-struct Format {
-    format: String,
-    token: String,
+pub(super) struct Format {
+    pub(super) format: String,
+    pub(super) token: String,
 }
 struct Link<'a> {
     href: &'a str,

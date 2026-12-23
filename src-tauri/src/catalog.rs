@@ -113,6 +113,18 @@ pub enum Request {
     Details {
         book: String,
     },
+    OfflineState,
+    NetworkKind,
+    SaveOffline {
+        policy: network::policy::Policy,
+    },
+    OfflinePin {
+        source: String,
+        folder: String,
+        enabled: bool,
+    },
+    OfflinePlan,
+    CleanOffline,
     CacheFiles {
         library: String,
         files: Vec<network::cache::offline::Selection>,
@@ -489,9 +501,29 @@ impl Catalog {
         let mut db = database::open(&self.path)?;
 
         match &req {
+            NetworkKind => return Ok(json!(storage.network())),
+            OfflineState => return network::policy::state(&db, storage),
+            OfflinePlan => return network::policy::pinned_files(&db),
+            SaveOffline { policy } => {
+                policy.save(&db)?;
+                return network::policy::state(&db, storage);
+            }
+            OfflinePin {
+                source,
+                folder,
+                enabled,
+            } => {
+                network::policy::pin(&db, source, folder, *enabled)?;
+                return network::policy::state(&db, storage);
+            }
+            CleanOffline => {
+                let _scan = self.scan_guard()?;
+                network::cache::cleanup(self, &mut db)?;
+                return network::policy::state(&db, storage);
+            }
             CacheFiles { library, files } => {
                 let _scan = self.scanner.try_lock().map_err(|_| Failure("busy"))?;
-                return scan::cache_files(self, &mut db, storage, library, files);
+                return scan::cache_files(self, &db, storage, library, files);
             }
             Scan {
                 library,

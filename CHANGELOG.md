@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Queue, pause and resume network book downloads. See network status, transfer rates and estimated time remaining. Choose simultaneous files, retry count and Wi-Fi requirements.
+- Keep network folders offline, fetch newly indexed books, preload the next two or three series volumes and schedule folder scans while the app is active.
+- Set per-library cache limits, a free-space reserve and automatic expiry by last use. Folder pins protect cached books.
+- Build, search and clear local OPDS metadata indexes. Back up your closed profile before upgrading to database schema 16.
+
 ## 0.1.0-beta.29 (private prerelease)
 
 - Choose **Rescan all libraries** from the three-dot menu beside **New library** to search for new files and reload covers in one cancellable pass.

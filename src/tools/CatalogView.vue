@@ -15,8 +15,10 @@ import { isTauri } from "@tauri-apps/api/core";
 import { onMounted, onUnmounted, ref } from "vue";
 import type { Library, Named } from "../catalog";
 import { useDirectory } from "../directory";
+import TransferStats from "../TransferStats.vue";
 import CatalogForm from "./CatalogForm.vue";
 import { type Feed, listFeeds } from "./feeds";
+import OfflineIndex from "./OfflineIndex.vue";
 import { service, useLabels } from "./service";
 
 const props = defineProps<{ source?: { library: string; feed: string } }>();
@@ -41,7 +43,7 @@ interface Visit {
   token: string;
   query: string;
 }
-const { t, bytes, failure } = useLabels(),
+const { t, failure } = useLabels(),
   native = isTauri();
 const feeds = ref<Feed[]>([]),
   libraries = ref<Library[]>([]);
@@ -59,7 +61,8 @@ const busy = ref(false),
   downloading = ref(false),
   saved = ref("");
 const form = ref(false);
-const progress = ref({ received: 0, total: 0 });
+const progress = ref({ received: 0, total: 0, rate: 0 });
+let startedAt = 0;
 let timer: number | undefined;
 const call = <T>(op: string, args: object = {}) =>
   service<T>("opds", op, { catalog: current.value?.id, ...args });
@@ -135,7 +138,13 @@ function select(book: Item) {
 }
 async function sample() {
   try {
-    progress.value = await service("opds", "status");
+    const start = startedAt;
+    const data = await service<{ received: number; total: number }>("opds", "status");
+    if (start === startedAt)
+      progress.value = {
+        ...data,
+        rate: (data.received * 1000) / Math.max(1, performance.now() - start),
+      };
   } catch {
     error.value = t("tools.errors.failed");
   }
@@ -143,7 +152,8 @@ async function sample() {
 function download() {
   void run(async () => {
     const shelf = library.value;
-    progress.value = { received: 0, total: 0 };
+    startedAt = performance.now();
+    progress.value = { received: 0, total: 0, rate: 0 };
     downloading.value = true;
     timer = window.setInterval(sample, 350);
     try {
@@ -249,9 +259,8 @@ onUnmounted(() => {
                 :value="progress.total ? progress.received : undefined"
               ></progress>
               <div class="rowbar">
-                {{ bytes(progress.received)
-                }}<span v-if="progress.total"> / {{ bytes(progress.total) }}</span
-                ><button type="button" class="quiet" @click="cancel">{{ t("cancel") }}</button>
+                <TransferStats :direct="progress" />
+                <button type="button" class="quiet" @click="cancel">{{ t("cancel") }}</button>
               </div>
             </div>
             <div class="rowbar" v-else>
@@ -354,6 +363,7 @@ onUnmounted(() => {
         <div class="grid catalog-grid">
           <article class="panel" v-for="feed in feeds" :key="feed.id">
             <h3>{{ feed.name }}</h3>
+            <OfflineIndex :feed="feed" :disabled="busy" @busy="busy = $event" />
             <p>{{ feed.server }}</p>
             <span v-if="feed.private" class="rowbar"><ShieldCheck />{{ t("feeds.auth") }}</span>
             <div class="rowbar">

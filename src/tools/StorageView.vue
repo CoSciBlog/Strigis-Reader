@@ -4,6 +4,7 @@ import { isTauri } from "@tauri-apps/api/core";
 import { onMounted, ref } from "vue";
 import { readerCache } from "../reader/engine";
 import { service, useLabels } from "./service";
+import TransferManager from "./TransferManager.vue";
 
 const names = [
   "database",
@@ -59,6 +60,7 @@ onMounted(() => {
     <p v-if="!native" class="panel">{{ t("tools.native") }}</p>
     <p v-if="error" class="warning" role="alert">{{ error }}</p>
     <p v-if="result" role="status">{{ result }}</p>
+    <TransferManager v-if="native" />
     <template v-if="data && policy">
       <div class="heading">
         <HardDrive />

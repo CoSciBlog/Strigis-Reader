@@ -2,6 +2,7 @@
 //! never enter the reader, sync protocol, diagnostic events or backup records.
 pub(crate) mod cache;
 pub(crate) mod connections;
+pub(crate) mod policy;
 use connections::{Input, Reference};
 mod dav;
 mod ftp;
@@ -83,6 +84,7 @@ pub struct Transfer<'a> {
     remaining: &'a mut u64,
     limit: u64,
     digest: Sha256,
+    monitor: Option<&'a mut dyn FnMut(u64) -> Result<()>>,
 }
 impl<'a> Transfer<'a> {
     pub fn new(
@@ -102,6 +104,7 @@ impl<'a> Transfer<'a> {
             cancel,
             remaining,
             digest: Sha256::new(),
+            monitor: None,
             limit: if size < 0 { FILE_LIMIT } else { size as u64 },
         })
     }
@@ -124,6 +127,9 @@ impl<'a> Transfer<'a> {
                 .checked_sub(n as u64)
                 .ok_or(Failure("fileLimit"))?;
             *self.remaining = self.remaining.checked_sub(n as u64).ok_or(LIMIT)?;
+            if let Some(check) = &mut self.monitor {
+                check(n as u64)?;
+            }
             self.out.write_all(&buffer[..n])?;
             self.digest.update(&buffer[..n]);
         }

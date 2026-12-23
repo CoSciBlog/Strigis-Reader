@@ -4,6 +4,10 @@ use tauri::AppHandle;
 
 #[cfg(windows)]
 pub fn network(_: &AppHandle) -> String {
+    connection_kind()
+}
+#[cfg(windows)]
+pub fn connection_kind() -> String {
     use windows::Networking::Connectivity::{NetworkConnectivityLevel, NetworkInformation};
     let Ok(p) = NetworkInformation::GetInternetConnectionProfile() else {
         return "offline".into();

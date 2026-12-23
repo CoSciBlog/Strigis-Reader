@@ -16,6 +16,24 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     const network: NetworkSource[] = [];
     let evictFinished = false;
+    const managed = location.search.includes("manager");
+    if (managed) network.push({ id: "source", name: "North", provider: "nextcloud" });
+    const state = {
+      network: "wifi",
+      used: {},
+      pins: [] as { source: string; folder: string; name: string; library: string }[],
+      policy: {
+        parallel: 1,
+        retries: 2,
+        wifi: false,
+        days: 0,
+        reserve: 0,
+        interval: 0,
+        ahead: 0,
+        limits: {} as Record<string, number>,
+      },
+    };
+    let attempts = 0;
     let status: Status = "reading";
     let cancelTransfer: (() => void) | undefined;
     const pending = { downloadTotal: 1, visited: 0, added: 0, unchanged: 0, failed: 0 };
@@ -67,6 +85,21 @@ test.beforeEach(async ({ page }) => {
           if (cmd !== "library") throw Error(cmd);
           const r = args.request;
           switch (r.op) {
+            case "offlineState":
+              return structuredClone(state);
+            case "networkKind":
+              return state.network;
+            case "saveOffline":
+              state.policy = JSON.parse(JSON.stringify(r.policy));
+              document.body.dataset.parallel = String(r.policy.parallel);
+              return structuredClone(state);
+            case "offlinePin":
+              state.pins = r.enabled
+                ? [{ source: r.source, folder: r.folder, name: "North", library: "lib" }]
+                : [];
+              return structuredClone(state);
+            case "offlinePlan":
+              return [{ book: "shore", file: "file", library: "lib", size: 500 }];
             case "connections":
               return [];
             case "list":
@@ -112,7 +145,7 @@ test.beforeEach(async ({ page }) => {
               )
                 throw Error("wrong download");
               document.body.dataset.download = r.files[0].file;
-              if (location.search.includes("delayed")) {
+              if (location.search.includes("delayed") || (managed && !attempts++)) {
                 await new Promise<void>((resolve) => {
                   cancelTransfer = resolve;
                 });
@@ -459,4 +492,23 @@ test("an unavailable preview keeps an online title readable", async ({ page }) =
   await page.goto("/?online&offline#libraries/lib");
   await expect(page.locator("body")).toHaveAttribute("data-preview", "shore");
   await expect(page.locator("article .jacket strong")).toHaveText("Shore");
+});
+
+test("pin a source, pause the queue and resume in the manager", async ({ page }) => {
+  await page.goto("/?online&manager#libraries/lib");
+  await page.locator(".folder-toggle").click();
+  await page.getByRole("button", { name: "Keep offline", exact: true }).click();
+  await page.getByRole("button", { name: "Pause", exact: true }).click();
+  await page.getByRole("link", { name: /Download manager/ }).click();
+  const panel = page.locator(".manager");
+  await expect(panel).toContainText("Paused");
+  await expect(panel).toContainText("North");
+  await panel.getByRole("button", { name: "Resume", exact: true }).click();
+  await expect(panel).toContainText("No pending downloads");
+  await panel.getByRole("spinbutton", { name: /Parallel files/ }).fill("3");
+  await panel.getByRole("button", { name: "Save download rules" }).click();
+  await expect(page.locator("body")).toHaveAttribute("data-parallel", "3");
+  await panel.getByRole("button", { name: "Stop keeping offline" }).click();
+  await expect(panel).not.toContainText("North");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

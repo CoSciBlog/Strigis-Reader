@@ -28,7 +28,6 @@ impl<'a> Batch<'a> {
         target: &Selection,
         cancelled: &dyn Fn() -> bool,
     ) -> Result<bool> {
-        let _guard = catalog.writer.lock().map_err(|_| Failure("busy"))?;
         if cancelled() {
             return Err(Failure("cancelled"));
         }
@@ -74,7 +73,14 @@ impl<'a> Batch<'a> {
             .as_ref()
             .ok_or(Failure("networkFolder"))?;
         remote.check_entry(item)?;
-        remote.download(catalog, db, &mut *current.provider, item, cancelled)?;
+        remote.download(
+            catalog,
+            storage,
+            db,
+            &mut *current.provider,
+            item,
+            cancelled,
+        )?;
         Ok(true)
     }
 }

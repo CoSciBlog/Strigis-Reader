@@ -1,4 +1,5 @@
 mod feed;
+mod index;
 #[cfg(test)]
 mod tests;
 
@@ -99,6 +100,17 @@ pub struct Client {
 #[serde(tag = "op", rename_all = "camelCase", deny_unknown_fields)]
 pub enum Request {
     List,
+    Index {
+        catalog: String,
+    },
+    OfflineSearch {
+        catalog: String,
+        query: String,
+        offset: usize,
+    },
+    ClearIndex {
+        catalog: String,
+    },
     Save {
         name: String,
         server: String,
@@ -176,7 +188,7 @@ fn add(
     Ok(json!(catalog))
 }
 fn list(db: &Connection) -> Result<Value> {
-    let text:String=db.query_row("SELECT json_group_array(json_object('id',id,'name',label,'server',endpoint,'private',sealed!='') ORDER BY rowid) FROM feeds",[],|r|r.get(0)).db()?;
+    let text:String=db.query_row("SELECT json_group_array(json_object('id',id,'name',label,'server',endpoint,'private',sealed!='','indexed',(SELECT count(*) FROM offline_titles WHERE feed=feeds.id)) ORDER BY rowid) FROM feeds",[],|r|r.get(0)).db()?;
     parse(&text)
 }
 struct ConnectionInfo {
@@ -241,6 +253,7 @@ impl Client {
         out: &mut impl Write,
         limit: u64,
         expected: u64,
+        mut monitor: impl FnMut(u64) -> Result<()>,
     ) -> Result<String> {
         require(expected <= limit, "limit")?;
         self.total.store(expected, Ordering::Relaxed);
@@ -255,6 +268,7 @@ impl Client {
             }
             bytes += n as u64;
             require(bytes <= limit, "limit")?;
+            monitor(n as u64)?;
             out.write_all(&buf[..n]).map_err(|_| "access")?;
             hash.update(&buf[..n]);
             self.received.store(bytes, Ordering::Relaxed);
@@ -269,8 +283,8 @@ impl Client {
         cat: &Catalog,
         library: &str,
         mut res: ureq::http::Response<ureq::Body>,
-        format: &str,
-        title: &str,
+        (format, title): (&str, &str),
+        storage: &dyn crate::storage::Storage,
     ) -> Result<Value> {
         if let Some(header) = res.headers().get("content-type") {
             let mime = header
@@ -319,7 +333,16 @@ impl Client {
             "PDF" => 64,
             _ => 512,
         } * MIB;
-        let hash = self.stream(res.body_mut().as_reader(), &mut tmp, limit, expected)?;
+        let policy = crate::network::policy::Policy::read(db).map_err(|e| e.0)?;
+        policy.check(storage, &dir, expected).map_err(|e| e.0)?;
+        let mut guard = policy.monitor(storage, &dir);
+        let hash = self.stream(
+            res.body_mut().as_reader(),
+            &mut tmp,
+            limit,
+            expected,
+            |bytes| guard(bytes).map_err(|e| e.0),
+        )?;
         self.check()?;
         let book =
             crate::scan::downloaded(cat, db, library, tmp, (format, title), &hash, &self.cancel)
@@ -345,6 +368,14 @@ impl Client {
         if matches!(request, List) {
             return list(&db);
         }
+        if let OfflineSearch {
+            catalog,
+            query,
+            offset,
+        } = &request
+        {
+            return index::search(&db, catalog, query, *offset);
+        }
         let _lock = self.guard.try_lock().map_err(|_| "busy")?;
         let _task = crate::diagnostics::performance::time("opds");
         crate::diagnostics::journal::capture("debug", "catalog.request");
@@ -352,7 +383,14 @@ impl Client {
         self.received.store(0, Ordering::Relaxed);
         self.total.store(0, Ordering::Relaxed);
         let mut session = self.session.lock().map_err(|_| "busy")?;
+        let empty = String::new();
         let (catalog, token) = match &request {
+            Index { catalog } => (catalog, &empty),
+            ClearIndex { catalog } => {
+                db.execute("DELETE FROM offline_titles WHERE feed=?", [catalog])
+                    .db()?;
+                return Ok(Value::Null);
+            }
             Browse { catalog, token, .. }
             | Cover { catalog, token }
             | Download { catalog, token, .. } => (catalog, token),
@@ -397,6 +435,27 @@ impl Client {
             root,
             auth,
         };
+        let storage = app.state::<crate::storage::Native>();
+        if matches!(request, Index { .. } | Download { .. }) {
+            let policy = crate::network::policy::Policy::read(&db).map_err(|e| e.0)?;
+            policy
+                .check(&*storage, cat.path.parent().ok_or("access")?, 0)
+                .map_err(|e| e.0)?;
+            if matches!(request, Index { .. }) {
+                return index::build(
+                    &mut db,
+                    catalog,
+                    &info.root,
+                    |url| {
+                        policy
+                            .check(&*storage, cat.path.parent().ok_or("access")?, 0)
+                            .map_err(|e| e.0)?;
+                        info.bytes(url, 2 * MIB)
+                    },
+                    || self.check(),
+                );
+            }
+        }
         let (url, kind) = if token.is_empty() && matches!(request, Browse { .. }) {
             *session = Session {
                 catalog: catalog.clone(),
@@ -408,9 +467,14 @@ impl Client {
             session.targets.get(token).cloned().ok_or("changed")?
         };
         match (kind, request) {
-            (Kind::Book(format, title), Download { library, .. }) => {
-                self.download(&mut db, &cat, &library, info.get(&url)?, format, &title)
-            }
+            (Kind::Book(format, title), Download { library, .. }) => self.download(
+                &mut db,
+                &cat,
+                &library,
+                info.get(&url)?,
+                (format, &title),
+                &*storage,
+            ),
             (Kind::Cover, Cover { .. }) => {
                 let jpg =
                     crate::formats::thumbnail(&info.bytes(&url, 4 * MIB)?).ok_or("invalid")?;
@@ -487,7 +551,14 @@ pub(super) fn exercise_fixture(agent: ureq::Agent, base: &str, secret: &Secret) 
     database::migrate(&mut db).db()?;
     db.execute("INSERT INTO libraries(id,name) VALUES('l','Shelf')", [])
         .db()?;
-    Client::default().download(&mut db, &cat, "l", info.get(link)?, format, title)?;
+    Client::default().download(
+        &mut db,
+        &cat,
+        "l",
+        info.get(link)?,
+        (format, title),
+        &crate::storage::Native,
+    )?;
     let uri: String = db
         .query_row("SELECT locator FROM file_references", [], |r| r.get(0))
         .db()?;

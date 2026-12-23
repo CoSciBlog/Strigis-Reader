@@ -1,6 +1,7 @@
 import { defineStore } from "pinia";
 import { computed, shallowRef } from "vue";
 import { type Action, catalog, type Library, type Progress } from "./catalog";
+import { createTransfers } from "./transfers";
 
 // Share summaries between the shelf and navigation without loading any books.
 export const useDirectory = defineStore("directory", () => {
@@ -55,13 +56,16 @@ export const useDirectory = defineStore("directory", () => {
   // A single native progress/cancel channel serves scans and offline downloads.
   // Queue this work, never the picker or the transaction creating a library.
   let tail = Promise.resolve();
-  function serialize(task: () => Promise<void>) {
+  function serialize<T>(task: () => Promise<T>) {
     const next = tail.then(task);
-    tail = next.catch(() => undefined);
+    tail = next.then(
+      () => undefined,
+      () => undefined,
+    );
     return next;
   }
   const waiting = shallowRef(0);
-  const queuedDownload = shallowRef<{ name: string }>();
+
   const activeScan = shallowRef<{ library: string; download?: string }>();
   const downloadName = shallowRef<string>();
   const lastReport = shallowRef<Progress>();
@@ -69,16 +73,13 @@ export const useDirectory = defineStore("directory", () => {
     Action,
     { op: "scan" | "refreshLibraries" | "connectNetwork" | "relink" | "cacheFiles" }
   >;
-  function scan(action: ScanAction, detached: () => boolean, name = "") {
+  function scan(action: ScanAction, detached: () => boolean, name = "", begin?: () => boolean) {
     const download = action.op === "cacheFiles" ? { name } : undefined;
-    if (download) queuedDownload.value = download;
+
     const count = download ? 0 : action.op === "refreshLibraries" ? action.libraries.length : 1;
     waiting.value += count;
     return serialize(async () => {
-      if (download) {
-        if (queuedDownload.value !== download) return;
-        queuedDownload.value = undefined;
-      }
+      if (begin && !begin()) return;
       waiting.value -= count;
       lastReport.value = undefined;
       downloadName.value = download?.name;
@@ -90,6 +91,8 @@ export const useDirectory = defineStore("directory", () => {
         lastReport.value = await catalog<Progress>(action);
         // Keep navigation current even when no shelf is mounted.
         await refresh();
+        if (!download && !lastReport.value.cancelled) void transfers.fill();
+        return lastReport.value;
       } finally {
         // A subsequent scan replaces the detailed status. Keep a summary
         // for partial or failed jobs even if the initiating view has gone.
@@ -107,10 +110,31 @@ export const useDirectory = defineStore("directory", () => {
       }
     });
   }
+  const transfers = createTransfers({
+    run(job, begin) {
+      return scan(
+        { op: "cacheFiles", library: job.library, files: job.files },
+        () => false,
+        job.name,
+        () => {
+          if (job.state !== "queued" && job.state !== "wifi") return false;
+          begin();
+          return true;
+        },
+      );
+    },
+    active: () => activeScan.value?.download !== undefined,
+    idle: () => !activeScan.value && !updating.value && !waiting.value,
+    async refreshAll() {
+      const ids = libraries.value.filter((l) => l.hasSources).map((l) => l.id);
+      if (ids.length) await scan({ op: "refreshLibraries", libraries: ids }, () => false);
+    },
+  });
   async function startup() {
     if (started) return;
     started = true;
     await serialize(runStartup);
+    await transfers.start();
   }
   async function runStartup() {
     try {
@@ -156,7 +180,7 @@ export const useDirectory = defineStore("directory", () => {
     cancelStartup,
     scan,
     activeScan,
-    queuedDownload,
+    ...transfers,
     downloadName,
     lastReport,
     waiting,

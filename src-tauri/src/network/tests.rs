@@ -204,11 +204,18 @@ fn smb_system_source_survives_refresh_failures_and_disconnect() {
         base: std::path::PathBuf,
         offline: AtomicBool,
         opens: std::sync::atomic::AtomicUsize,
+        fail_once: std::sync::atomic::AtomicBool,
         large: AtomicBool,
         pause: AtomicBool,
         listing: AtomicBool,
     }
     impl Storage for Mapped {
+        fn network(&self) -> String {
+            "wired".to_string()
+        }
+        fn free_bytes(&self, _: &std::path::Path) -> io::Result<u64> {
+            Ok(2 << 20)
+        }
         fn vault(&self, seal: bool, data: &str) -> Result<String> {
             Native.vault(seal, data)
         }
@@ -260,6 +267,9 @@ fn smb_system_source_survives_refresh_failures_and_disconnect() {
         }
         fn open(&self, location: &str) -> io::Result<fs::File> {
             assert!(std::path::Path::new(location).starts_with(&self.base));
+            if self.fail_once.swap(false, Ordering::Relaxed) {
+                return Err(io::ErrorKind::NotConnected.into());
+            }
             self.opens.fetch_add(1, Ordering::Relaxed);
             if self.offline.load(Ordering::Relaxed) {
                 return Err(io::ErrorKind::NotConnected.into());
@@ -290,6 +300,7 @@ fn smb_system_source_survives_refresh_failures_and_disconnect() {
         base: temp.path().join("share"),
         offline: AtomicBool::new(false),
         opens: Default::default(),
+        fail_once: Default::default(),
         large: AtomicBool::new(false),
         pause: AtomicBool::new(false),
         listing: AtomicBool::new(false),
@@ -523,6 +534,11 @@ fn smb_system_source_survives_refresh_failures_and_disconnect() {
     assert!(!home.to_string().contains("remote:"));
     assert_eq!(storage.opens.load(Ordering::Relaxed), 0);
     assert_eq!(item["files"][0]["locations"][0]["relative"], "Gedichte/");
+    policy::pin(&db, &source, "Gedichte/", true).unwrap();
+    assert_eq!(op(Request::OfflinePlan)[0]["book"], item["id"]);
+    assert_eq!(op(Request::OfflineState)["pins"][0]["folder"], "Gedichte/");
+    policy::pin(&db, &source, "Gedichte/", false).unwrap();
+    assert_eq!(op(Request::OfflinePlan), json!([]));
     assert_eq!(item["title"], "Am Ufer");
     assert_eq!(item["files"][0]["locations"][0]["remote"], 1);
     let book = item["id"].as_str().unwrap().to_string();
@@ -650,6 +666,24 @@ fn smb_system_source_survives_refresh_failures_and_disconnect() {
         evict_finished: true,
     });
     assert_eq!(op(Request::List)[0]["evictFinished"], 1);
+    policy::pin(&db, &source, "", true).unwrap();
+    finish();
+    assert!(path.exists());
+    assert_eq!(op(Request::OfflinePlan), json!([]));
+    let mut policy = policy::Policy::default();
+    policy.days = 1;
+    policy.save(&db).unwrap();
+    db.execute("UPDATE cache_usage SET accessed=0", []).unwrap();
+    op(Request::CleanOffline);
+    assert!(path.exists());
+    policy::pin(&db, &source, "", false).unwrap();
+    op(Request::CleanOffline);
+    assert!(!path.exists());
+    policy::Policy::default().save(&db).unwrap();
+    storage.offline.store(false, Ordering::Relaxed);
+    open().unwrap();
+    assert_eq!(storage.opens.load(Ordering::Relaxed), 2);
+    storage.offline.store(true, Ordering::Relaxed);
     finish();
     assert!(!path.exists());
     assert!(original.is_file());
@@ -680,15 +714,27 @@ fn smb_system_source_survives_refresh_failures_and_disconnect() {
         assert_eq!(status["downloadTotal"], 1);
     });
     assert!(!path.exists());
-    assert_eq!(download()["added"], 1);
+    let wifi: super::policy::Policy = serde_json::from_str(r#"{"wifi":true}"#).unwrap();
+    assert_eq!(wifi.check(&storage, &path, 0).unwrap_err().0, "wifiOnly");
+    let reserve: super::policy::Policy = serde_json::from_str(r#"{"reserve":1}"#).unwrap();
+    reserve.check(&storage, &path, 1 << 20).unwrap();
+    assert_eq!(
+        reserve.check(&storage, &path, (1 << 20) + 1).unwrap_err().0,
+        "freeSpace"
+    );
+    storage.fail_once.store(true, Ordering::Relaxed);
+    let retried = download();
+    assert_eq!(retried["added"], 1);
+    assert_eq!(retried["retries"], 1);
+    assert!(retried["received"].as_u64().unwrap() > 0);
     storage.offline.store(true, Ordering::Relaxed);
     assert_eq!(download()["unchanged"], 1);
     assert_eq!(open().unwrap()["anchor"]["offset"], 12);
     storage.offline.store(false, Ordering::Relaxed);
-    assert_eq!(storage.opens.load(Ordering::Relaxed), 2);
+    assert_eq!(storage.opens.load(Ordering::Relaxed), 3);
     fs::write(storage.base.join("duplicate.txt"), &words).unwrap();
     assert_eq!(refresh()["added"], 1);
-    assert_eq!(storage.opens.load(Ordering::Relaxed), 2);
+    assert_eq!(storage.opens.load(Ordering::Relaxed), 3);
     // Two separately indexed paths may resolve to the same content. Finishing
     // one must leave the other path usable offline.
     let duplicate = op(Request::Books {
@@ -728,7 +774,7 @@ fn smb_system_source_survives_refresh_failures_and_disconnect() {
     assert_eq!(report["failed"], 1);
     assert_eq!(report["added"], 1);
     assert_eq!(report["unchanged"], 1);
-    assert_eq!(storage.opens.load(Ordering::Relaxed), 3);
+    assert_eq!(storage.opens.load(Ordering::Relaxed), 4);
     assert!(
         db.query_row(
             "SELECT NOT EXISTS(SELECT 1 FROM reading_progress WHERE book=?)",

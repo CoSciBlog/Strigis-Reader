@@ -40,7 +40,6 @@ import {
   type Action,
   type Book,
   catalog,
-  type DownloadFile,
   type FolderRoot,
   fields,
   folders,
@@ -258,20 +257,22 @@ async function openFolder(next: string[]) {
 const plans = computed(() => folderDownloads(books.value, path.value));
 const confirmDownload = ref<HTMLDialogElement>();
 const folderPlan = shallowRef<{ name: string; plan: FolderDownload }>();
-const downloading = computed(
-  () => !!directory.queuedDownload || directory.activeScan?.download !== undefined,
-);
-async function download(name: string, files: DownloadFile[]) {
-  if (downloading.value || !files.length) return;
-  problem.value = "";
-  try {
-    await directory.scan({ op: "cacheFiles", library: library.value, files }, () => disposed, name);
-  } catch (e) {
-    error(e);
-  }
-}
 function downloadBook(item: Book) {
-  void download(item.title, [{ book: item.id, file: item.preferred }]);
+  const size = item.files.find((f) => f.id === item.preferred)?.size;
+  directory.enqueue(library.value, item.title, [{ book: item.id, file: item.preferred, size }]);
+}
+function pinAction([source, ...parts]: string[]) {
+  if (!source || !current.value?.network?.some((n) => n.id === source)) return [];
+  const folder = parts.length ? `${parts.join("/")}/` : "";
+  const pinned = directory.offline?.pins.some((p) => p.source === source && p.folder === folder);
+  return [
+    {
+      icon: pinned ? Check : Download,
+      label: pinned ? "transfer.unpin" : "transfer.pin",
+      description: "transfer.pinHint",
+      run: () => directory.pin(source, folder, !pinned).catch(error),
+    },
+  ];
 }
 function folderActions(dir: FolderItem) {
   const next = [...path.value, dir.key];
@@ -283,7 +284,7 @@ function folderActions(dir: FolderItem) {
           {
             icon: Download,
             label: "shelf.downloadFolder",
-            disabled: downloading.value,
+
             run: async () => {
               folderPlan.value = { name: dir.name, plan };
               await nextTick();
@@ -292,6 +293,7 @@ function folderActions(dir: FolderItem) {
           },
         ]
       : []),
+    ...pinAction(next),
     {
       icon: Plus,
       label: "shelf.assignFolder",
@@ -504,6 +506,7 @@ function openBook(item: Book, file = item.preferred, returnToInfo = false) {
   problem.value = "";
   focused.value = returnToInfo ? item.id : "";
   reading.value = { book: item, file };
+  void directory.preload(library.value, item.id);
   details.value?.close();
 }
 function exitReader() {
@@ -596,7 +599,7 @@ function bookActions(item: Book) {
           {
             icon: state === "cached" ? Check : Download,
             label: state === "cached" ? "shelf.cached" : "shelf.downloadBook",
-            disabled: state === "cached" || downloading.value,
+            disabled: state === "cached" || directory.pending(item.preferred),
             run: () => downloadBook(item),
           },
         ]
@@ -951,6 +954,16 @@ onUnmounted(() => {
           </div>
         </nav>
         <div class="tools">
+          <button
+            v-for="action in level ? pinAction(path) : []"
+            :key="action.label"
+            type="button"
+            class="chip"
+            :title="t(action.description)"
+            @click="action.run"
+          >
+            <component :is="action.icon" aria-hidden="true" />{{ t(action.label) }}
+          </button>
           <strong aria-live="polite">
             <template v-if="children.length"
               >{{ t("shelf.folderCount", children.length) }} ·
@@ -1253,9 +1266,13 @@ onUnmounted(() => {
             <button
               type="button"
               class="action"
-              :disabled="downloading"
               @click="
-                download(folderPlan.name, folderPlan.plan.files);
+                directory.enqueue(
+                  library,
+                  folderPlan.name,
+                  folderPlan.plan.files,
+                  folderPlan.plan.unknownSize ? 0 : folderPlan.plan.bytes,
+                );
                 confirmDownload?.close();
               "
             >
@@ -1315,7 +1332,7 @@ onUnmounted(() => {
                   v-if="preferred && networkState(preferred) === 'remote'"
                   type="button"
                   class="chip"
-                  :disabled="downloading"
+                  :disabled="directory.pending(book.preferred)"
                   @click="downloadBook(book)"
                 >
                   <Download aria-hidden="true" />{{ t("shelf.downloadBook") }}

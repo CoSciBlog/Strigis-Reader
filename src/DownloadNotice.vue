@@ -2,8 +2,9 @@
 import { Download, X } from "@lucide/vue";
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
-import { catalog, type Progress } from "./catalog";
+import type { Progress } from "./catalog";
 import { useDirectory } from "./directory";
+import TransferStats from "./TransferStats.vue";
 
 const props = defineProps<{ report?: Progress }>();
 const emit = defineEmits<{ close: []; error: [error: unknown] }>();
@@ -24,20 +25,30 @@ const errorKey = computed(() => {
 });
 </script>
 <template>
-  <div v-if="directory.queuedDownload" class="tools panel notice" role="status">
+  <div
+    v-if="directory.queuedDownload && !directory.currentJob"
+    class="tools panel notice"
+    role="status"
+  >
     <Download aria-hidden="true" />
     <span class="grow">{{
-      t("shelf.downloadQueued", { name: directory.queuedDownload.name })
+      t(
+        directory.queuedDownload.state === "wifi" ? "transfer.wifiWaiting" : "shelf.downloadQueued",
+        {
+          name: directory.queuedDownload.name || t("transfer.auto"),
+        },
+      )
     }}</span>
-    <button class="chip" type="button" @click="directory.queuedDownload = undefined">
+    <a class="chip" href="#settings/storage">{{ t("transfer.title") }}</a>
+    <button
+      class="chip"
+      type="button"
+      @click="directory.control(directory.queuedDownload.id, 'cancel')"
+    >
       {{ t("cancel") }}
     </button>
   </div>
-  <div
-    v-else-if="report || directory.activeScan?.download"
-    class="panel notice stack"
-    role="status"
-  >
+  <div v-else-if="report || directory.currentJob" class="panel notice stack" role="status">
     <div class="tools">
       <Download aria-hidden="true" />
       <strong class="grow"
@@ -49,10 +60,18 @@ const errorKey = computed(() => {
         {{ report.downloadTotal?.toLocaleString(locale) }}</span
       >
       <button
-        v-if="report?.busy"
+        v-if="directory.currentJob"
         class="chip"
         type="button"
-        @click="catalog({ op: 'cancel' }).catch((e) => emit('error', e))"
+        @click="directory.control(directory.currentJob.id, 'pause')"
+      >
+        {{ t("transfer.pause") }}
+      </button>
+      <button
+        v-if="directory.currentJob"
+        class="chip"
+        type="button"
+        @click="directory.control(directory.currentJob.id, 'cancel')"
       >
         {{ t("cancel") }}
       </button>
@@ -66,6 +85,10 @@ const errorKey = computed(() => {
         <X />
       </button>
     </div>
+    <TransferStats />
+    <a v-if="directory.jobs.length" href="#settings/storage"
+      >{{ t("transfer.title") }} ({{ directory.jobs.length }})</a
+    >
     <progress
       v-if="report?.busy"
       :aria-label="t(title)"

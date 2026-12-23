@@ -451,6 +451,11 @@ impl Reader {
             }
             Err(error) => return Err(error),
         };
+        db.execute(
+            "UPDATE cache_usage SET accessed=unixepoch() WHERE file=?",
+            [&file],
+        )
+        .map_err(|_| "database")?;
         let parsing = crate::diagnostics::performance::time("parse");
         let (source, sections) = prepare(snapshot, &format, size)?;
         drop(parsing);

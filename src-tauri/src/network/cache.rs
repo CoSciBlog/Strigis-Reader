@@ -350,13 +350,14 @@ pub fn fetch(
     let remote = Remote::lookup(db, book, file)?.ok_or(Failure("access"))?;
     let mut provider = load(db, storage, &remote.library, &remote.source)?;
     let (item, _) = remote.resolve(&mut *provider, cancelled)?;
-    remote.download(catalog, db, &mut *provider, &item, cancelled)
+    remote.download(catalog, storage, db, &mut *provider, &item, cancelled)
 }
 
 impl Remote {
     fn download(
         &self,
         catalog: &Catalog,
+        storage: &dyn Storage,
         db: &mut Connection,
         provider: &mut dyn super::Folder,
         item: &Entry,
@@ -379,7 +380,17 @@ impl Remote {
         if cancelled() {
             return Err(Failure("cancelled"));
         }
+        let policy = super::policy::Policy::read(db)?;
+        policy.check(storage, &dir, expected.max(0) as u64)?;
+        policy.quota(db, &self.library, expected.max(0) as u64)?;
+        let mut check = policy.monitor(storage, &dir);
+        let mut monitor = |bytes| {
+            check(bytes)?;
+            catalog.progress.lock().unwrap().transferred(bytes);
+            Ok(())
+        };
         let mut transfer = Transfer::new(&mut tmp, cancelled, &mut budget, expected)?;
+        transfer.monitor = Some(&mut monitor);
         provider.fetch(&item.locator, &mut transfer)?;
         let fp = crate::scan::fingerprint(transfer.digest);
         let size = tmp.as_file().metadata()?.len();
@@ -404,6 +415,13 @@ impl Remote {
             return Err(Failure("cancelled"));
         }
         let tx = db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
+        // Transfers can overlap. Recheck the version and limits in the serialized commit.
+        if !Remote::lookup(&tx, book, file)?.is_some_and(|latest| self.same_version(&latest)) {
+            return Err(Failure("changed"));
+        }
+        let current = super::policy::Policy::read(&tx)?;
+        current.check(storage, &dir, 0)?;
+        current.quota(&tx, &self.library, size)?;
         let (group, work) = crate::scan::identity(&publication.data);
         // Identical paths from distinct sources may already have independent user
         // data. Preserve their IDs and expose only one canonical digest to sync.
@@ -467,15 +485,49 @@ impl Remote {
 pub fn evict_finished(catalog: &Catalog, db: &mut Connection, book: &str) -> Result<()> {
     let _guard = catalog.writer.lock().map_err(|_| Failure("busy"))?;
     let tx = db.transaction()?;
-    let cached = tx.prepare(
-        "SELECT r.source,r.locator FROM file_references r JOIN files f ON f.id=r.file
+    let cached = tx
+        .prepare(
+            "SELECT r.source,r.locator FROM reusable_cache r JOIN files f ON f.id=r.file
          JOIN editions e ON e.id=f.edition JOIN libraries l ON l.id=f.library
-         JOIN network_folders n ON n.source=r.source JOIN reading_progress p ON p.book=e.book
-         WHERE e.book=? AND p.status='finished' AND l.evict_finished=1 AND r.locator GLOB 'cache:*'
-         AND EXISTS(SELECT 1 FROM file_references other WHERE other.file=f.id AND other.source=r.source
-                    AND other.locator LIKE 'remote:%' AND other.missing=0)")?
-        .query_map([book],|r|Ok((r.get::<_,String>(0)?,r.get::<_,String>(1)?)))?
+         JOIN reading_progress p ON p.book=e.book
+         WHERE e.book=? AND p.status='finished' AND l.evict_finished=1",
+        )?
+        .query_map([book], |r| {
+            Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
+        })?
         .collect::<rusqlite::Result<Vec<_>>>()?;
+    remove_cached(catalog, tx, cached)
+}
+
+pub fn cleanup(catalog: &Catalog, db: &mut Connection) -> Result<()> {
+    let tx = db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
+    let policy = super::policy::Policy::read(&tx)?;
+    let mut totals = std::collections::HashMap::new();
+    for lib in policy.limits.keys() {
+        totals.insert(lib.clone(), super::policy::usage(&tx, lib)?);
+    }
+    let mut cached = vec![];
+    {
+        let mut stmt=tx.prepare("SELECT library,source,locator,size,accessed<=unixepoch()-?*86400 FROM reusable_cache ORDER BY accessed,locator")?;
+        let mut rows = stmt.query([policy.days])?;
+        while let Some(row) = rows.next()? {
+            let library: String = row.get(0)?;
+            let limit = policy.limit(&library);
+            let used = totals.entry(library).or_insert(0);
+            if (limit > 0 && *used > limit) || (policy.days > 0 && row.get::<_, bool>(4)?) {
+                *used = used.saturating_sub(row.get::<_, i64>(3)?.max(0) as u64);
+                cached.push((row.get(1)?, row.get(2)?));
+            }
+        }
+    }
+    remove_cached(catalog, tx, cached)
+}
+
+fn remove_cached(
+    catalog: &Catalog,
+    tx: rusqlite::Transaction<'_>,
+    cached: Vec<(String, String)>,
+) -> Result<()> {
     for (source, locator) in cached {
         let fp = locator[6..].split(':').next().ok_or(Failure("invalid"))?;
         if fp.len() != 64 || !fp.bytes().all(|c| c.is_ascii_hexdigit()) {
