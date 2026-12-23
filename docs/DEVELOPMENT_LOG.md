@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-23 · Reader image options
+
+Added independent image fitting and enlargement options to the reading profiles. Checked cover sizing, page turns around illustrations and the modal viewer with synthetic books. The [reader image report](stages/reader-images.md) describes the format boundaries and verification.
+
 ## 2026-12-23 · Beta.27 release verification
 
 Verified build 35 from b371d08f5946 for Windows x64 and Android ARM64. The [release report](stages/beta-27.md) records local test results, the hosted workflow limitation, signer continuity and package checksums.

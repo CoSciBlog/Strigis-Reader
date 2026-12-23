@@ -26,6 +26,9 @@ export interface Settings {
   rtl: boolean;
   zoom: number;
   fit: Fit;
+  fitImages: boolean;
+  enlargeImages: boolean;
+  imageLabel: string;
 }
 export interface TableCell {
   text: string;
@@ -61,6 +64,19 @@ export interface Result {
 export function check(signal: AbortSignal) {
   if (signal.aborted) throw new DOMException("", "AbortError");
 }
+export const imageLimits = { inline: 1100, fitted: 2200, viewer: 3072 };
+export function paintImage(
+  canvas: HTMLCanvasElement,
+  image: ImageBitmap | HTMLCanvasElement,
+  limit: number,
+) {
+  const factor = Math.min(1, limit / Math.max(image.width, image.height));
+  canvas.width = Math.max(1, Math.round(image.width * factor));
+  canvas.height = Math.max(1, Math.round(image.height * factor));
+  const context = canvas.getContext("2d");
+  if (!context) throw Error("invalid");
+  context.drawImage(image, 0, 0, canvas.width, canvas.height);
+}
 export class Source {
   constructor(readonly info: Publication) {}
   async part(index: number, signal: AbortSignal, asset = false) {
@@ -88,12 +104,7 @@ export class Source {
     const bitmap = await this.bitmap(index, signal);
     try {
       check(signal);
-      const factor = Math.min(1, limit / Math.max(bitmap.width, bitmap.height));
-      canvas.width = Math.round(bitmap.width * factor);
-      canvas.height = Math.round(bitmap.height * factor);
-      const context = canvas.getContext("2d");
-      if (!context) throw Error("invalid");
-      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      paintImage(canvas, bitmap, limit);
     } finally {
       bitmap.close();
     }

@@ -419,7 +419,7 @@
     --settings-width: clamp(32rem, min(42vw, 100% - var(--text-width)), 46rem);
   }
   /* Use the free margin for the panel without changing pagination. */
-  .reading-area:has(> .reader-panel > .studio) > .reader-stage.flow {
+  .reading-area:has(> .reader-panel > .studio) > .reader-stage.flow:not(.fit-images) {
     margin-left: max(0px, (100% - var(--settings-width) - var(--text-width)) / 2);
   }
   .reader-panel:has(> .studio) {

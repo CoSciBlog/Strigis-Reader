@@ -169,6 +169,18 @@ watch(
           >
           <Fields :value="profile" :fields="text ? ['size'] : []" @change="edit" />
           <Fields v-if="!text || both" :value="profile" :fields="['fit', 'zoom']" @change="edit" />
+          <Fields
+            v-if="(props.format ?? current) === 'EPUB' || both"
+            :value="profile"
+            :fields="['fitImages']"
+            @change="edit"
+          />
+          <Fields
+            v-if="['EPUB', 'CBZ'].includes(props.format ?? current ?? '') || both"
+            :value="profile"
+            :fields="['enlargeImages']"
+            @change="edit"
+          />
           <Fields :value="profile" :fields="['transition']" @change="edit" />
         </template>
         <template v-if="tab === 'type'">

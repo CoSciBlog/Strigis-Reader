@@ -121,12 +121,39 @@ dialog.reader {
   margin-bottom: 0.75em;
   break-after: avoid;
 }
-.flow canvas {
-  display: block;
-  width: 100%;
-  height: min(45vh, 27rem);
-  object-fit: contain;
+.reader-stage.flow.fit-images {
+  max-width: none;
+}
+.flow.fit-images .leaf > :not(.illustration) {
+  max-width: calc(var(--text-width) * var(--text-fraction));
+  margin-inline: auto;
+}
+/* Reserve space before decoding without making the blank margins clickable. */
+.flow .illustration:has(canvas) {
+  --slot: min(45vh, 27rem);
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  height: var(--slot);
   break-inside: avoid;
+}
+.flow.fit-images .leaf .illustration {
+  --slot: calc(100cqh - var(--top) - var(--bottom) - 1px);
+  margin-block: 0;
+}
+.flow .illustration canvas {
+  width: min(100%, var(--slot) * var(--aspect, 1));
+  aspect-ratio: var(--aspect, 1);
+  height: auto;
+  max-height: 100%;
+  object-fit: contain;
+}
+.reader-stage canvas[aria-haspopup] {
+  cursor: zoom-in;
+}
+.reader-stage canvas[aria-haspopup]:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: -3px;
 }
 .reader-stage.fixed {
   background: #171923;

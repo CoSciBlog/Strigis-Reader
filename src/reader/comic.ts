@@ -15,6 +15,7 @@ export function comic(source: Source): Adapter {
       const img = await source.bitmap(ref.index, signal);
       try {
         const canvas = document.createElement("canvas");
+        canvas.dataset.image = String(ref.index);
         canvas.width = img.width;
         canvas.height = img.height;
         const ctx = canvas.getContext("2d");

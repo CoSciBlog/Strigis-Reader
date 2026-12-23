@@ -56,9 +56,11 @@ async function prepareReader(
       const content = illustrated
         ? [
             new TextEncoder().encode(
-              '<p>Start</p><img src="coast.png" alt="The coast"><table><caption>Ferry schedule</caption>' +
-                "<tr><th>Harbour</th><th>Departure</th></tr><tr><td>Port North</td><td>09:15</td></tr>" +
-                "<tr><td>White Bay</td><td>12:30</td></tr></table><pre>A   B</pre><p>Finish</p>",
+              location.search.includes("coverOnly")
+                ? '<img src="coast.png" alt="The coast">'
+                : '<p>Start</p><img src="coast.png" alt="The coast"><table><caption>Ferry schedule</caption>' +
+                    "<tr><th>Harbour</th><th>Departure</th></tr><tr><td>Port North</td><td>09:15</td></tr>" +
+                    "<tr><td>White Bay</td><td>12:30</td></tr></table><pre>A   B</pre><p>Finish</p>",
             ),
           ]
         : format === "EPUB"
@@ -825,6 +827,120 @@ test("RSVP retains the exact word across close and reopen", async ({ page }) => 
   await button(page, "Pause").click();
   await button(page, "Stop").click();
   await expect(page.locator(".player")).toHaveCount(0);
+});
+test("EPUB cover fits the reading area and opens a separate zoomable image viewer", async ({
+  page,
+}) => {
+  await prepareReader(page, "EPUB");
+  await page.goto("/?illustrated&coverOnly#libraries/lib/id");
+  await button(page, "Read EPUB").click();
+  const cover = page.locator(".leaf canvas");
+  const stage = page.locator(".reader-stage");
+  const viewer = page.getByRole("dialog", { name: "Image viewer" });
+  await expect(cover).toHaveAttribute("height", "440");
+  await expect(cover).not.toHaveAttribute("role", "button");
+  await button(page, "Reading settings").click();
+  const fit = page.getByLabel("Fit images to the reading area");
+  const enlarge = page.getByLabel("Enlarge images on click or tap");
+  await expect(fit).not.toBeChecked();
+  await expect(enlarge).not.toBeChecked();
+  await fit.check();
+  await expect(cover).not.toHaveAttribute("role", "button");
+  await enlarge.check();
+  await button(page, "Close").click();
+  await expect(cover).toHaveAttribute("role", "button");
+  await expect(cover).toBeInViewport({ ratio: 0.99 });
+  const size = await cover.evaluate((el: HTMLCanvasElement) => {
+    const box = el.getBoundingClientRect();
+    const leaf = el.closest("article") as HTMLElement;
+    return {
+      ratio: box.width / box.height,
+      aspect: el.width / el.height,
+      fraction: Math.max(box.width / leaf.clientWidth, box.height / leaf.clientHeight),
+      pages: leaf.scrollWidth / leaf.clientWidth,
+    };
+  });
+  expect(size.ratio).toBeCloseTo(size.aspect, 2);
+  expect(size.fraction).toBeGreaterThan(0.86);
+  expect(size.pages).toBe(1);
+  await capture(page, "cover-fit");
+  await tapReadingArea(page);
+  await expect(viewer).toBeVisible();
+  const image = viewer.getByRole("img", { name: "The coast" });
+  await expect(image).toBeInViewport({ ratio: 0.99 });
+  const width = await image.evaluate((el) => el.clientWidth);
+  await capture(page, "image-viewer");
+  await button(page, "Zoom in").click();
+  expect(await image.evaluate((el) => el.clientWidth)).toBeGreaterThan(width * 1.4);
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Escape");
+  await expect(viewer).toHaveCount(0);
+  await expect(cover).toBeFocused();
+  await cover.press("Enter");
+  await expect(viewer).toBeVisible();
+  await button(page, "Close").click();
+  await expect(viewer).toHaveCount(0);
+  await button(page, "Back to book details").click();
+  await page.reload();
+  await button(page, "Read EPUB").click();
+  await expect(stage).toHaveClass(/fit-images/);
+  await expect(cover).toHaveAttribute("role", "button");
+  await button(page, "Reading settings").click();
+  await page.getByRole("combobox", { name: "Layout", exact: true }).selectOption("scroll");
+  await enlarge.uncheck();
+  await button(page, "Close").click();
+  await expect(stage).toHaveClass(/scroll/);
+  await expect(cover).toBeInViewport({ ratio: 0.99 });
+  await cover.click();
+  await expect(viewer).toHaveCount(0);
+});
+test("fitted illustration between paragraphs has its own page and preserves page turns", async ({
+  page,
+}) => {
+  await prepareReader(page, "EPUB");
+  await page.goto("/?illustrated#libraries/lib/id");
+  await button(page, "Read EPUB").click();
+  await button(page, "Reading settings").click();
+  await page.getByLabel("Fit images to the reading area").check();
+  await button(page, "Close").click();
+  await button(page, "Next page").click();
+  const illustration = page.locator(".leaf canvas");
+  await expect(illustration).toHaveAttribute("height", "440");
+  await expect(illustration).toBeInViewport({ ratio: 0.99 });
+  await button(page, "Next page").click();
+  await expect(page.locator(".leaf p").filter({ hasText: "Finish" })).toBeInViewport();
+  await button(page, "Previous page").click();
+  await expect(illustration).toHaveAttribute("height", "440");
+  await expect(illustration).toBeInViewport({ ratio: 0.99 });
+});
+test("the image viewer keeps hidden reader controls reachable", async ({ page }) => {
+  await prepareReader(page, "EPUB");
+  await page.goto("/?illustrated&coverOnly#libraries/lib/id");
+  await button(page, "Read EPUB").click();
+  await button(page, "Reading settings").click();
+  await page.getByLabel("Enlarge images on click or tap").check();
+  await readingTab(page, "Controls").click();
+  await page.getByLabel("Hide header and footer when reading").check();
+  await button(page, "Close").click();
+  await expect(page.locator(".reader-footer")).toBeHidden();
+  await button(page, "The coast").click();
+  await button(page, "Show controls").click();
+  await expect(page.locator(".reader-footer")).toBeVisible();
+  await expect(page.locator(".image-viewer")).toHaveCount(0);
+});
+test("CBZ uses its existing page fit and can open a page in the image viewer", async ({ page }) => {
+  await launch(page, "CBZ");
+  await button(page, "Reading settings").click();
+  await expect(page.getByLabel("Fit images to the reading area")).toHaveCount(0);
+  await page.getByLabel("Enlarge images on click or tap").check();
+  await button(page, "Close").click();
+  await tapReadingArea(page);
+  const viewer = page.getByRole("dialog", { name: "Image viewer" });
+  await expect(viewer).toBeVisible();
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Escape");
+  await expect(viewer).toHaveCount(0);
+  await expect(page.locator("canvas[data-page='1']")).toBeVisible();
 });
 async function illustratedBook(page: Page, broken = false) {
   await prepareReader(page, "EPUB");

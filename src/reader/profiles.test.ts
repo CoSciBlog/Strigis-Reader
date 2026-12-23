@@ -37,6 +37,20 @@ test("book and format settings inherit live global values independently", () => 
   expect(resolveProfile(doc, "EPUB", "book-one")).toMatchObject({ weight: 700, size: 130 });
   expect(() => documentV1({ version: 2 })).toThrow();
 });
+test("image fitting and viewer are independent opt-ins across profile layers", () => {
+  const doc = documentV1({
+    layers: {
+      global: { fitImages: "true", enlargeImages: 1 },
+      EPUB: { fitImages: true },
+      "book-one": { fitImages: false, enlargeImages: true },
+    },
+  });
+  expect(resolveProfile(doc)).toMatchObject({ fitImages: false, enlargeImages: false });
+  expect(resolveProfile(doc, "EPUB")).toMatchObject({ fitImages: true, enlargeImages: false });
+  expect(
+    resolveProfile(documentV1(JSON.parse(JSON.stringify(doc))), "EPUB", "book-one"),
+  ).toMatchObject({ fitImages: false, enlargeImages: true });
+});
 test("widgets and named profiles survive a round trip, rejecting invalid settings", () => {
   const data = documentV1({
     widgets: { clock: { visible: true, opacity: 50, place: "upper", size: 81, color: "#ffdd44" } },

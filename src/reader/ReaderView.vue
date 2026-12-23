@@ -17,6 +17,7 @@ import { computed, nextTick, onMounted, onUnmounted, reactive, ref, shallowRef, 
 import { useI18n } from "vue-i18n";
 import { useCloud } from "../sync/cloud";
 import { Engine } from "./engine";
+import ImageViewer from "./ImageViewer.vue";
 import type { Adapter, Anchor, Result, Settings } from "./types";
 import { Viewport } from "./viewport";
 import "./reader.css";
@@ -51,11 +52,15 @@ const cloud = useCloud();
 const engine = new Engine(props.book, props.file);
 const root = ref<HTMLElement>();
 const dialog = ref<HTMLDialogElement>();
+const preview = shallowRef<HTMLCanvasElement>();
 const adapter = shallowRef<Adapter>();
 const options = reactive<Settings>({
   layout: "paged",
   rtl: false,
   fit: "screen",
+  fitImages: false,
+  enlargeImages: false,
+  imageLabel: t("studio.openImage"),
   zoom: 1,
   size: 115,
 });
@@ -102,6 +107,8 @@ let saveTimer: number | undefined;
 let resizeTimer: number | undefined;
 let scrollTimer: number | undefined;
 let observer: ResizeObserver | undefined;
+let renderedWidth = 0;
+let renderedHeight = 0;
 let closing = false;
 let renderId = 0;
 function error(reason: unknown) {
@@ -226,6 +233,11 @@ async function show(n: number, anchor?: Anchor, end = false) {
   try {
     if (!(await viewport.show(n, anchor, end)) || id !== renderId) return;
     if (!fixed.value) {
+      // Fitting illustrations can itself widen the stage. Its columns are already
+      // measured at this size, so a second render would discard the focused image.
+      clearTimeout(resizeTimer);
+      renderedWidth = viewport.root.clientWidth;
+      renderedHeight = viewport.root.clientHeight;
       const blocks = await engine.blocks(n, engine.controller.signal);
       if (id !== renderId || closing) return;
       meter.reset(n, blocks);
@@ -385,6 +397,8 @@ function syncOptions() {
     layout: fixed.value ? p.fixed : p.flow,
     size: p.size,
     fit: p.fit,
+    fitImages: p.fitImages && format.value === "EPUB",
+    enlargeImages: p.enlargeImages,
     zoom: p.zoom,
     rtl: p.rtl,
   });
@@ -395,7 +409,7 @@ function deviceUpdate() {
     .apply(
       profile.value,
       full.value,
-      controls.value.volume && !panel.value && !mode.value,
+      controls.value.volume && !panel.value && !mode.value && !preview.value,
       !document.hidden,
     )
     .then(() => {
@@ -426,6 +440,7 @@ watch(
     full.value,
     panel.value,
     mode.value,
+    preview.value,
   ],
   deviceUpdate,
 );
@@ -438,6 +453,8 @@ watch(
       profile.value.rtl,
       profile.value.zoom,
       profile.value.fit,
+      profile.value.fitImages,
+      profile.value.enlargeImages,
       fontReady.value,
     ]),
   () => {
@@ -527,7 +544,8 @@ function volume(e: Event) {
   if (controls.value.volume) act(e.type === "volumeUp" ? "volumeUp" : "volumeDown");
 }
 function act(input: Input) {
-  if (!adapter.value || mode.value || panel.value || closing || document.hidden) return false;
+  if (!adapter.value || mode.value || panel.value || preview.value || closing || document.hidden)
+    return false;
   interact();
   const action = actionFor(input, controls.value, options.rtl);
   switch (action) {
@@ -570,6 +588,29 @@ function act(input: Input) {
       return false;
   }
   return true;
+}
+function openImage(target: EventTarget | null) {
+  if (
+    !(target instanceof HTMLCanvasElement) ||
+    !target.matches("canvas[data-image][aria-haspopup]") ||
+    !target.width ||
+    !options.enlargeImages ||
+    mode.value ||
+    panel.value ||
+    closing
+  )
+    return false;
+  clearTimeout(tapTimer);
+  tapped = undefined;
+  target.focus({ preventScroll: true });
+  preview.value = target;
+  return true;
+}
+function imageKey(event: KeyboardEvent) {
+  if ((event.key === "Enter" || event.key === " ") && openImage(event.target)) {
+    event.preventDefault();
+    event.stopPropagation();
+  }
 }
 function key(event: KeyboardEvent) {
   if (
@@ -614,10 +655,13 @@ function cancel() {
   else if (full.value) full.value = false;
   else void exit();
 }
-let pointer: { x: number; y: number; left: number; top: number } | undefined;
+let pointer:
+  | { x: number; y: number; left: number; top: number; target: EventTarget | null }
+  | undefined;
 function down(event: PointerEvent) {
   if (!root.value || !event.isPrimary || event.button !== 0) return;
   pointer = {
+    target: event.target,
     x: event.clientX,
     y: event.clientY,
     left: root.value.scrollLeft,
@@ -634,12 +678,14 @@ function up(event: PointerEvent) {
   if (!root.value || !pointer) return;
   const dx = event.clientX - pointer.x,
     dy = event.clientY - pointer.y;
+  const target = pointer.target;
   pointer = undefined;
   if (!window.getSelection()?.isCollapsed) return;
   const overflow = root.value.scrollWidth > root.value.clientWidth + 1;
   if (!overflow && Math.abs(dx) > 55 && Math.abs(dx) > 1.5 * Math.abs(dy))
     act(dx < 0 ? "swipeLeft" : "swipeRight");
   else if (Math.abs(dx) + Math.abs(dy) < 8) {
+    if (openImage(target)) return;
     const at = (event.clientX - root.value.getBoundingClientRect().left) / root.value.clientWidth;
     const edge = controls.value.edge / 100;
     const input = at < edge ? "leftTap" : at > 1 - edge ? "rightTap" : "centerTap";
@@ -819,13 +865,14 @@ onMounted(async () => {
     viewport = new Viewport(engine, root.value, options);
     await show(restored.index, restored.anchor ?? undefined);
     if (closing) return;
-    let height = root.value.clientHeight;
-    let width = root.value.clientWidth;
+    renderedHeight = root.value.clientHeight;
+    renderedWidth = root.value.clientWidth;
     observer = new ResizeObserver(() => {
       if (!root.value) return;
-      if (width !== root.value.clientWidth || height !== root.value.clientHeight) resize();
-      width = root.value.clientWidth;
-      height = root.value.clientHeight;
+      if (renderedWidth !== root.value.clientWidth || renderedHeight !== root.value.clientHeight)
+        resize();
+      renderedWidth = root.value.clientWidth;
+      renderedHeight = root.value.clientHeight;
     });
     observer.observe(root.value);
     root.value.focus();
@@ -925,6 +972,8 @@ onUnmounted(() => {
           "
           @pointermove="move"
           @pointerup="up"
+          @click="$event.detail === 0 && openImage($event.target)"
+          @keydown="imageKey"
           @pointercancel="pointer = undefined"
           @wheel="
             pinned = undefined;
@@ -1095,5 +1144,17 @@ onUnmounted(() => {
         </div>
       </div>
     </div>
+    <ImageViewer
+      v-if="preview"
+      :image="preview"
+      :source="engine.source"
+      :hidden-bars="bars !== 'visible'"
+      @show-controls="bars = 'visible'"
+      @close="preview = undefined"
+      @error="
+        engine.failures++;
+        signal('renderFailed');
+      "
+    />
   </dialog>
 </template>

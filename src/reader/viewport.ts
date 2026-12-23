@@ -1,5 +1,5 @@
 import type { Engine } from "./engine";
-import { type Anchor, check, type Settings } from "./types";
+import { type Anchor, check, imageLimits, type Settings } from "./types";
 
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 function locate(text: Node, offset: number) {
@@ -33,6 +33,16 @@ export class Viewport {
   get sheet() {
     return this.root.querySelector<HTMLElement>("[data-current]");
   }
+  private enableViewer(canvas: HTMLCanvasElement) {
+    if (!this.settings.enlargeImages || canvas.dataset.image === undefined) return;
+    canvas.setAttribute("role", "button");
+    canvas.setAttribute("aria-haspopup", "dialog");
+    canvas.setAttribute(
+      "aria-label",
+      canvas.getAttribute("aria-label") || this.settings.imageLabel,
+    );
+    canvas.tabIndex = 0;
+  }
   private async chapter(index: number, signal: AbortSignal) {
     const sheet = document.createElement("article");
     sheet.className = "leaf";
@@ -48,6 +58,7 @@ export class Viewport {
       canvas.style.width = `${Math.max(1, Math.floor(canvas.width * scale))}px`;
       canvas.style.height = `${Math.max(1, Math.floor(canvas.height * scale))}px`;
       canvas.dataset.page = String(index + 1);
+      this.enableViewer(canvas);
       sheet.append(canvas);
     } else {
       const data = await this.engine.blocks(index, signal);
@@ -57,6 +68,7 @@ export class Viewport {
         el.dataset.start = String(offset);
         offset += block.text.length + 1;
         if (block.image !== undefined) {
+          el.className = "illustration";
           const canvas = document.createElement("canvas");
           canvas.dataset.image = String(block.image);
           canvas.setAttribute("aria-label", block.text);
@@ -82,6 +94,7 @@ export class Viewport {
           const canvas = entry.target as HTMLCanvasElement;
           if (!entry.isIntersecting) {
             visible.delete(canvas);
+            canvas.removeAttribute("tabindex");
             canvas.width = 0;
             canvas.height = 0;
             continue;
@@ -94,9 +107,14 @@ export class Viewport {
                 canvas,
                 Number(canvas.dataset.image),
                 signal,
-                1100,
+                this.settings.fitImages ? imageLimits.fitted : imageLimits.inline,
               );
-              if (!visible.has(canvas)) canvas.width = canvas.height = 0;
+              if (!visible.has(canvas)) {
+                canvas.width = canvas.height = 0;
+                return;
+              }
+              canvas.style.setProperty("--aspect", String(canvas.width / canvas.height));
+              this.enableViewer(canvas);
             })
             .catch(() => {
               if (!signal.aborted) {
@@ -123,6 +141,7 @@ export class Viewport {
       this.dispose();
       this.index = index;
       this.root.className = `reader-stage ${this.settings.layout}${this.engine.active.page ? " fixed" : " flow"}`;
+      this.root.classList.toggle("fit-images", this.settings.fitImages);
       this.root.dir = this.settings.rtl ? "rtl" : "ltr";
       this.root.style.setProperty("--reading-size", `${this.settings.size}%`);
       this.root.replaceChildren(...sheets);
