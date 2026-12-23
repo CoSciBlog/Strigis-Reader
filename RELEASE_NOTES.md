@@ -1,12 +1,14 @@
-# Strigis Reader 0.1.0-beta.26 · build 34
+# Strigis Reader 0.1.0-beta.27 · build 35
 
-**Private testing prerelease.** Build 34 uses database schema 15 and selective backup format v1, unchanged from beta.25. Before upgrading, close the app and back up the full profile. Beta.24 and earlier cannot open a schema 15 profile.
+**Private testing prerelease.** Build 35 uses database schema 15 and selective backup format v1, unchanged from beta.26. Before upgrading, close the app and back up the full profile. Beta.24 and earlier cannot open a schema 15 profile.
 
-## Documentation and credits
+## Reading controls and widgets
 
-- Open **Settings → About and licenses → CREDITS.md** to read the complete project credits offline. The project license and third-party notices are available in the same section.
-- The README now compares local folders, network folders and OPDS catalogs. It also explains how to save and share reading statistics as JPG images.
-- The project license and package metadata now include the MIT identifier. The copyright notice and license terms are unchanged. Artwork and third-party components have their own provenance and notices.
+- Enable **Hide header and footer when reading** in **Settings → Controls and gestures** to open each book with both bars hidden. Click or tap the center zone to toggle them. Turn the option off to restore your previous center action.
+- Open **Reading settings → Widgets** and choose a zone at the top or bottom, then check the values to display. You can show the same value in multiple zones. **Widget appearance** lets you keep individual values visible when the bars are hidden.
+- A wider settings sidebar on desktop shows the tabs in two rows when space permits. Reflowable text moves into the free margin without changing its page breaks.
+
+Existing widget positions and styles carry over. Older app versions cannot represent multiple placements. Narrow windows and fixed pages may be partially covered by the open panel. Time estimates require reflowable text and battery readings depend on the device.
 
 ## What you can try
 
