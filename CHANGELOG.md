@@ -2,8 +2,9 @@
 
 ## Unreleased
 
-- Remove the duplicate About shortcut from the sidebar and phone drawer. About and licenses remains in Settings.
+## 0.1.0-beta.25 (private prerelease)
 
+- Remove the duplicate About shortcut from the sidebar and phone drawer. About and licenses remains in Settings.
 - Link one or more OPDS catalogs to new or existing libraries. Browse a linked catalog on demand and download books straight into that library. Unlinking keeps downloaded books.
 - Store catalog links locally in schema 15. Back up the closed profile before upgrading. Beta.24 cannot open the upgraded profile.
 

@@ -4,7 +4,7 @@
 
 Strigis Reader is an offline-first e-book and comic reader for Windows 11 x64 and Android 11 or later. Open your own files, adjust the page to suit your eyes and return to your place without an account. English and German are built in.
 
-**0.1.0-beta.24 · private prerelease.** Schema 14 increases cache limits. Back up your profile before upgrading. [Release notes](RELEASE_NOTES.md) · [Settings and network backups](docs/stages/settings-and-logs.md) · [Share statistics](docs/stages/statistics-images.md) · [Reading statistics](docs/stages/reading-statistics.md) · [Performance](docs/stages/performance.md) · [Large scans](docs/stages/large-scans.md) · [Offline downloads](docs/stages/offline-downloads.md) · [Beta.24 verification](docs/stages/beta-24.md) · [Subfolder libraries](docs/stages/subfolder-libraries.md) · [Compact interface](docs/stages/compact-interface.md) · [Cover preview checks](docs/stages/network-covers.md) · [Collection checks](docs/stages/collections.md) · [Library overview checks](docs/stages/library-overview.md) · [Previous release report](docs/stages/10-release-report.md) · [Feature matrix](docs/FEATURE_MATRIX.md)
+**0.1.0-beta.25 · private prerelease.** Schema 15 adds [OPDS library sources](docs/stages/opds-library-sources.md). Back up your profile before upgrading. [Release notes](RELEASE_NOTES.md) · [Settings and network backups](docs/stages/settings-and-logs.md) · [Share statistics](docs/stages/statistics-images.md) · [Reading statistics](docs/stages/reading-statistics.md) · [Performance](docs/stages/performance.md) · [Large scans](docs/stages/large-scans.md) · [Offline downloads](docs/stages/offline-downloads.md) · [Beta.24 verification](docs/stages/beta-24.md) · [Subfolder libraries](docs/stages/subfolder-libraries.md) · [Compact interface](docs/stages/compact-interface.md) · [Cover preview checks](docs/stages/network-covers.md) · [Collection checks](docs/stages/collections.md) · [Library overview checks](docs/stages/library-overview.md) · [Previous release report](docs/stages/10-release-report.md) · [Feature matrix](docs/FEATURE_MATRIX.md)
 
 ![Home in German with a synthetic reading shelf](docs/screenshots/compact-home.png)
 
@@ -128,7 +128,7 @@ Use Nextcloud or another WebDAV server that supports conditional writes and stro
 
 ## Catalogs and backups
 
-In the development build, choose **Libraries → New library → Choose OPDS catalog**. Select saved catalogs or add a new one. For an existing library, open its three-dot menu and select **OPDS catalogs**. Clear a selection to unlink it. A saved catalog can serve several libraries.
+Choose **Libraries → New library → Choose OPDS catalog**. Select saved catalogs or add a new one. For an existing library, open its three-dot menu and select **OPDS catalogs**. Clear a selection to unlink it. A saved catalog can serve several libraries.
 
 Open a catalog above the library's book list to browse online. Downloads go directly into this library. Folder scans skip catalogs. Only downloaded books count toward the library total and appear in offline searches. [Schema 15 and testing notes](docs/stages/opds-library-sources.md).
 

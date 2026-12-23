@@ -1,13 +1,17 @@
-# Strigis Reader 0.1.0-beta.24 · build 32
+# Strigis Reader 0.1.0-beta.25 · build 33
 
-**Private testing prerelease.** Close the app and back up your complete profile before upgrading. Beta.24 migrates the database to schema 14. Older builds cannot open the upgraded profile. The selective backup format remains at v1. The signed Android ARM64 package uses version code 32.
+**Private testing prerelease.** Close Strigis Reader and back up your complete profile before upgrading. Beta.25 migrates the database to schema 15. Beta.24 and earlier cannot open an upgraded profile. The selective backup format remains at v1. The signed Android ARM64 package uses version code 33.
 
-## Settings, network backups and daily logs
+## OPDS library sources
 
-- Open Cloud and Synchronization in Settings. Appearance now includes accessibility controls. Advanced includes developer options. The separate Privacy tab is gone and the floating reading shortcut stays hidden in Settings.
-- Choose **Network folder** when creating or restoring a backup. Browse an existing folder on a saved Nextcloud or HTTPS WebDAV connection with credentials. Sync can stay off. Each folder holds one plain and one encrypted copy. Enter the passphrase to restore the encrypted copy.
-- Set limits of up to 2,048 MiB for generated covers and 24 cached reader sections. Your existing values are preserved.
-- Enable Developer mode to record daily usage and error codes locally. View files under **Daily logs** and optionally set automatic deletion after 1–3,650 calendar days including today. Expiry is off by default. Saving a shorter window removes expired files immediately.
+- Open **Libraries → New library → Choose OPDS catalog**. Select one or more saved catalogs or add a new HTTPS feed. A single selection suggests a library name if the field is empty.
+- For an existing library, open its three-dot menu and select **OPDS catalogs**. The same catalog can serve several libraries. Remove a check mark to unlink a catalog without losing downloaded books.
+- Open a catalog above the library's book list to browse it online. Download a book directly into that library for offline reading. Folder scans skip remote catalogs. Only downloaded books appear in offline searches and book counts.
+- Catalogs and their links stay on this device. Saving a new catalog registers it even if you later cancel library creation.
+
+## Navigation
+
+- Find app details, updates and licenses under **Settings → About and licenses**. The duplicate sidebar shortcut has been removed. Existing direct links and saved startup preferences still work.
 
 ## What you can try
 
@@ -31,7 +35,7 @@ Verify downloads against SHA256SUMS.txt. The Windows builds are unsigned. The An
 
 Close the app and back up your reading data and originals separately. Installed Windows builds reuse the existing user profile. Extract portable updates to a new directory and move the closed portable Data folder with the app. A change of Windows account, machine, file path or drive can require reauthentication or relinking. Keep the original until you verify the new copy. Removing the portable directory also removes the data inside it.
 
-Beta.24 uses schema 14 and backup format v1. When upgrading from beta.12 or earlier, edit and enable a sync account to confirm sharing across all libraries. Restore the original profile backup to roll back. Network connections are device-local. Reconnect them after a restore and retain separate copies of the original files. Android upgrades require the same package and signing identity and an increasing version code. Debug and release keys generally differ. Uninstalling for a key change can erase app-private data and grants.
+Beta.25 uses schema 15 and backup format v1. When upgrading from beta.12 or earlier, edit and enable a sync account to confirm sharing across all libraries. Restore the original profile backup to roll back. Network connections are device-local. Reconnect them after a restore and retain separate copies of the original files. Android upgrades require the same package and signing identity and an increasing version code. Debug and release keys generally differ. Uninstalling for a key change can erase app-private data and grants.
 
 ## Limitations and security
 
