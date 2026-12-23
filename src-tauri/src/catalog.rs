@@ -28,6 +28,8 @@ struct PickedFolder {
     label: String,
 }
 
+type ScanGuard<'a> = (MutexGuard<'a, ()>, MutexGuard<'a, ()>);
+
 pub struct Catalog {
     pub path: PathBuf,
     pub local: PathBuf,
@@ -35,6 +37,7 @@ pub struct Catalog {
     pub cancel: AtomicBool,
     pub writer: Mutex<()>,
     scanner: Mutex<()>,
+    creation: Mutex<()>,
     // Only the native picker can supply a locator. The webview gets a single-use ticket.
     pending_folder: Mutex<Option<PickedFolder>>,
     preview: Mutex<Option<subfolders::Preview>>,
@@ -51,13 +54,20 @@ impl Catalog {
             cancel: AtomicBool::new(false),
             writer: Mutex::default(),
             scanner: Mutex::default(),
+            creation: Mutex::default(),
             pending_folder: Mutex::default(),
             preview: Mutex::default(),
         }
     }
-    // Structural changes exclude both scans and reader cache writes. Startup
-    // scans release the writer between entries, especially during network I/O.
-    pub fn exclusive(&self) -> Result<(MutexGuard<'_, ()>, MutexGuard<'_, ()>)> {
+    // New libraries have independent IDs. Only maintenance and changes to
+    // existing libraries need to exclude both creation and active scans.
+    pub fn exclusive(&self) -> Result<(MutexGuard<'_, ()>, ScanGuard<'_>)> {
+        Ok((self.creation_guard()?, self.scan_guard()?))
+    }
+    fn creation_guard(&self) -> Result<MutexGuard<'_, ()>> {
+        self.creation.try_lock().map_err(|_| Failure("busy"))
+    }
+    fn scan_guard(&self) -> Result<ScanGuard<'_>> {
         let scanner = self.scanner.try_lock().map_err(|_| Failure("busy"))?;
         let writer = self.writer.try_lock().map_err(|_| Failure("busy"))?;
         Ok((scanner, writer))
@@ -406,7 +416,7 @@ impl Catalog {
         use Request::*;
         match req {
             PickFolder => {
-                let _guard = self.exclusive()?;
+                let _guard = self.creation_guard()?;
                 let Some(uri) = storage.pick("folder")?.into_iter().next() else {
                     return Ok(Value::Null);
                 };
@@ -596,7 +606,18 @@ impl Catalog {
             }
             _ => {}
         }
-        let _guard = self.exclusive()?;
+        let _guards = match &req {
+            Create { .. }
+            | PreviewLibraries { .. }
+            | CreateLibraries { .. }
+            | CreateWithSource { .. }
+            | LocalAccess
+            | BrowseNetwork { .. } => (Some(self.creation_guard()?), None),
+            Scan { .. } | RefreshLibraries { .. } | ConnectNetwork { .. } | Relink { .. } => {
+                (None, Some(self.scan_guard()?))
+            }
+            _ => (Some(self.creation_guard()?), Some(self.scan_guard()?)),
+        };
         match req {
             Create { name } => return insert_name(&db, None, &name).map(Value::String),
             Collection { library, name } => {

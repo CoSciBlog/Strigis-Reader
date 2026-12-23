@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import type { Action } from "../src/catalog";
 
 test.beforeEach(async ({ page }) => {
@@ -30,10 +30,19 @@ test.beforeEach(async ({ page }) => {
             case "home":
               return { sessions: 0, opened: [], added: [], favorites: [] };
             case "status":
-              return { busy: true, startup: true };
+              return {
+                busy: !cancelled || scans.at(-1) === "First/refresh",
+                startup: !cancelled,
+                visited: 192,
+              };
             case "books":
               document.body.dataset.shelf = String(local.bookCount);
               return { items: [] };
+            case "pickFolder":
+              return { ticket: "choice", label: "Stories" };
+            case "createWithSource":
+              libraries.push({ id: r.name, name: r.name, hasSources: 1, bookCount: 0 });
+              return r.name;
             case "cancelStartup":
               cancelled = true;
               release();
@@ -47,9 +56,15 @@ test.beforeEach(async ({ page }) => {
                 if (cancelled) return { cancelled };
                 local.bookCount = 1;
               }
+              if (r.library === "First") {
+                await new Promise<void>((resolve) =>
+                  window.addEventListener("release-first", () => resolve(), { once: true }),
+                );
+                return { busy: false, visited: 1514, failed: 1, networkError: "networkLimit" };
+              }
               if (r.library === "offline") throw "network";
               if (r.library === "cloud") cloud.bookCount = 2;
-              return { added: 1 };
+              return { busy: false, visited: 1, added: 1 };
             default:
               return null;
           }
@@ -80,6 +95,53 @@ test("launch scans survive navigation, update the shelf and continue past offlin
   await expect(page.locator(".library-overview")).toContainText("2 books");
   await page.getByRole("button", { name: "Close", exact: true }).click();
   await expect(page.getByText(/Refresh incomplete/)).toHaveCount(0);
+});
+
+async function createFolderLibrary(page: Page, name: string) {
+  await page.getByRole("button", { name: "New library", exact: true }).click();
+  const editor = page.getByRole("dialog");
+  await editor.getByLabel("Name", { exact: true }).fill(name);
+  await editor.getByRole("button", { name: "Choose folder" }).click();
+  await editor.getByRole("button", { name: "Create library" }).click();
+  await expect(page.locator(".library-overview")).toContainText(name);
+}
+
+test("libraries save immediately and index in order after cancelling startup, even away from the shelf", async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    location.hash = "#libraries";
+  });
+  const body = page.locator("body");
+  for (const name of ["Fiction", "History"]) {
+    await createFolderLibrary(page, name);
+    await expect(body).toHaveAttribute("data-scans", "local/startup");
+  }
+  await expect(page.getByText("2 libraries waiting to scan")).toBeVisible();
+  await page.evaluate(() => {
+    location.hash = "#settings";
+  });
+  await expect(page.locator(".library-overview")).toHaveCount(0);
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(body).toHaveAttribute("data-scans", "local/startup,Fiction/refresh,History/refresh");
+});
+
+test("a second library can be saved while the first indexes and a partial result stays visible", async ({
+  page,
+}) => {
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await page.evaluate(() => {
+    location.hash = "#libraries";
+  });
+  const body = page.locator("body");
+  for (const name of ["First", "Second"]) {
+    await createFolderLibrary(page, name);
+    await expect(body).toHaveAttribute("data-scans", "local/startup,First/refresh");
+  }
+  await expect(page.getByText("1 library waiting to scan")).toBeVisible();
+  await page.evaluate(() => window.dispatchEvent(new Event("release-first")));
+  await expect(body).toHaveAttribute("data-scans", "local/startup,First/refresh,Second/refresh");
+  await expect(page.getByText(/Refresh incomplete.*First/)).toBeVisible();
 });
 
 test("cancelling startup also stops the queue", async ({ page }) => {

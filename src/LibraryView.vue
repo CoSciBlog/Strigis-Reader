@@ -136,7 +136,9 @@ const path = ref<string[]>([]);
 const trail = ref<HTMLElement>();
 const more = ref(false);
 const working = ref(false);
-const busy = computed(() => working.value || !!directory.updating);
+const busy = computed(
+  () => working.value || !!directory.updating || !!directory.activeScan || directory.waiting > 0,
+);
 const problem = ref("");
 const progress = ref<Progress>();
 const page = ref(0);
@@ -347,13 +349,34 @@ async function load(id = library.value, reusePending = false): Promise<void> {
 async function librarySaved(scanId?: string | string[]) {
   problem.value = "";
   try {
-    await load();
-    if (Array.isArray(scanId)) await run({ op: "refreshLibraries", libraries: scanId });
-    else if (scanId) await run({ op: "scan", library: scanId, mode: "refresh" });
+    void load().catch(error);
+    if (!scanId) return;
+    await directory.scan(
+      Array.isArray(scanId)
+        ? { op: "refreshLibraries", libraries: scanId }
+        : { op: "scan", library: scanId, mode: "refresh" },
+      () => disposed,
+    );
   } catch (e) {
     error(e);
   }
 }
+watch(
+  () => directory.activeScan,
+  (scan) => {
+    stop();
+    if (scan) {
+      if (overview) library.value = scan.library;
+      progress.value = undefined;
+      follow();
+    } else {
+      progress.value = directory.lastReport;
+      if (!overview) void load().catch(error);
+      emit("refreshRecent");
+    }
+  },
+  { flush: "sync" },
+);
 async function run(action: Action) {
   if (busy.value) return;
   working.value = true;
@@ -365,19 +388,13 @@ async function run(action: Action) {
     action.op === "connectNetwork";
   try {
     if (scanning) {
-      if (overview) library.value = "library" in action ? action.library : "";
-      progress.value = undefined;
-      follow();
+      await directory.scan(action, () => disposed);
+      return;
     }
-    const result = await catalog<string | Progress>(action);
-    if (scanning) {
-      stop();
-      progress.value = result as Progress;
-    }
+    await catalog(action);
     if (action.op === "disconnectNetwork" || action.op === "remove") progress.value = undefined;
     await load();
-    if (scanning || action.op === "remove" || action.op === "disconnectNetwork")
-      emit("refreshRecent");
+    if (action.op === "remove" || action.op === "disconnectNetwork") emit("refreshRecent");
     if (action.op === "save" || action.op === "reset" || action.op === "prefer") {
       edit.value = false;
       await readDetails(action.book);
@@ -395,10 +412,6 @@ async function run(action: Action) {
   } catch (e) {
     error(e);
   } finally {
-    if (scanning) {
-      stop();
-      if (problem.value) progress.value = undefined;
-    }
     working.value = false;
   }
 }
@@ -595,7 +608,11 @@ onMounted(async () => {
     }
     const status = await catalog<Progress>({ op: "status" });
     if (disposed) return;
-    if (status.busy && !status.startup) {
+    if (directory.activeScan) {
+      if (overview) library.value = directory.activeScan.library;
+      if (status.busy && !status.startup) progress.value = status;
+      follow();
+    } else if (status.busy && !status.startup) {
       working.value = true;
       progress.value = status;
       follow(true);
@@ -623,6 +640,9 @@ onUnmounted(() => {
     <p v-if="!native" class="panel notice">{{ t("shelf.preview") }}</p>
     <template v-else>
       <p v-if="problem" role="alert" class="warning">{{ problem }}</p>
+      <p v-if="directory.waiting" role="status" class="panel notice">
+        {{ t("shelf.queuedScans", directory.waiting) }}
+      </p>
       <div v-if="progress" class="panel notice" role="status">
         <div class="tools">
           <strong v-if="overview && current">{{ current.name }}</strong>
@@ -632,7 +652,9 @@ onUnmounted(() => {
                 ? "shelf.scanning"
                 : progress.cancelled
                   ? "shelf.stopped"
-                  : "shelf.summary",
+                  : progress.failed || progress.denied || progress.networkError
+                    ? "shelf.partial"
+                    : "shelf.summary",
             )
           }}</strong>
           <template v-for="key in stats" :key="key"

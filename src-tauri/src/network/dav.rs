@@ -231,7 +231,7 @@ fn parse(base: &Url, xml: &str) -> Result<Vec<Entry>> {
     let doc = Document::parse_with_options(
         xml,
         ParsingOptions {
-            nodes_limit: 120_000,
+            nodes_limit: 1_500_000,
             ..Default::default()
         },
     )
@@ -285,7 +285,10 @@ fn parse(base: &Url, xml: &str) -> Result<Vec<Entry>> {
             return Err(LIST);
         }
         let name = path.last().ok_or(LIST)?.clone();
-        if entries.len() >= PAGE_LIMIT || !names.insert(name.clone()) {
+        if !names.insert(name.clone()) {
+            return Err(LIST);
+        }
+        if entries.len() >= PAGE_LIMIT {
             return Err(LIMIT);
         }
         // Reconstruct from a single checked component. Never follow a server-supplied URL.
@@ -317,6 +320,29 @@ fn parse(base: &Url, xml: &str) -> Result<Vec<Entry>> {
         return Err(LIST);
     }
     Ok(entries)
+}
+
+#[test]
+fn large_dav_directory_exceeds_previous_byte_entry_and_node_limits() {
+    use std::fmt::Write;
+    let base = Url::parse("https://cloud.invalid/shelf/").unwrap();
+    let mut xml = String::from(r#"<multistatus xmlns="DAV:">"#);
+    let padding = " ".repeat(260);
+    for n in 0..=10_000 {
+        let href = if n == 0 {
+            "/shelf/".to_owned()
+        } else {
+            format!("book{n}.epub")
+        };
+        let resource = if n == 0 { "<collection/>" } else { "" };
+        write!(xml, "<response><href>{href}</href><propstat><prop><resourcetype>{resource}</resourcetype><getetag>rev</getetag><getcontentlength>50</getcontentlength></prop><status>HTTP/1.1 200 OK</status></propstat>{padding}</response>").unwrap();
+    }
+    xml.push_str("</multistatus>");
+    assert!(xml.len() > 4 * 1024 * 1024);
+    let entries = parse(&base, &listing(xml.as_bytes()).unwrap()).unwrap();
+    assert_eq!(entries.len(), 10_000);
+    assert_eq!(entries.last().unwrap().name, "book10000.epub");
+    assert_eq!(listing(std::io::repeat(0)).unwrap_err().0, "networkLimit");
 }
 
 #[test]

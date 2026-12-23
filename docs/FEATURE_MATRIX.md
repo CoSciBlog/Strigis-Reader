@@ -7,6 +7,7 @@
 | Android 11+ | ARM64 packages | API 36 x86_64 emulator exercised. Physical ARM64 validation pending |
 | Branding | Implemented | Original logo in About, owl variation, icons and splash assets |
 | [Startup and direct reading](stages/performance.md) | Deferred views, single-book resume and bounded cover queues | Full shelf still loaded on return for filtering |
+| [Large scans](stages/large-scans.md) | Create libraries during startup and manual scans, then index them in order. No aggregate network entry cutoff | Session queue. Individual listing, memory, path and file safeguards remain |
 | Shelf controls | Implemented | Individually removable filter chips and reading indicators in grid, gallery and list views. Positions remain stored when marked unread |
 | [Home and quick resume](stages/home-covers.md) | Implemented | Recently opened and recently added titles show local or online covers. Direct reading links, progress, favorites and a scrollable summary of inventory, reading time and pace. The floating button resumes the latest active book using its saved file and position. |
 | Navigation | Implemented | The Strigis logo links to Home in both the expanded sidebar and the icon rail. Desktop and tablet layouts remember separate choices. Phones have a dismissible side drawer and bottom shortcuts. Settings list and detail panes |

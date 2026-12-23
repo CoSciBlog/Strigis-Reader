@@ -19,7 +19,7 @@ pub fn index(
     generation: &str,
 ) -> Result<Option<String>> {
     let path = format!("remote:{folder}{}", item.name);
-    let tx = db.transaction()?;
+    let tx = db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
     let prior = tx
         .query_row(
             "SELECT r.file, r.stamp, r.size, f.fingerprint LIKE 'pending:%'

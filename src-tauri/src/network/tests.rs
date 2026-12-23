@@ -204,6 +204,7 @@ fn smb_system_source_survives_refresh_failures_and_disconnect() {
         base: std::path::PathBuf,
         offline: AtomicBool,
         opens: std::sync::atomic::AtomicUsize,
+        large: AtomicBool,
         pause: AtomicBool,
         listing: AtomicBool,
     }
@@ -225,6 +226,28 @@ fn smb_system_source_survives_refresh_failures_and_disconnect() {
             }
             if self.offline.load(Ordering::Relaxed) {
                 return Err(io::ErrorKind::PermissionDenied.into());
+            }
+            if self.large.load(Ordering::Relaxed) {
+                let entry = |name: String, directory| Entry {
+                    locator: name.clone(),
+                    name,
+                    directory,
+                    size: 0,
+                    stamp: 0,
+                };
+                return Ok(match location {
+                    r"\\nas\Shelf" => ["last", "wide", "oversize"]
+                        .map(|s| entry(s.into(), true))
+                        .into(),
+                    "wide" => (0..50_000)
+                        .map(|i| entry(format!("{i}.jpg"), false))
+                        .collect(),
+                    "oversize" => (0..=PAGE_LIMIT)
+                        .map(|i| entry(format!("{i}.jpg"), false))
+                        .collect(),
+                    "last" => vec![entry("after.epub".into(), false)],
+                    _ => unreachable!(),
+                });
             }
             if location == r"\\nas\Shelf" {
                 Native.list(self.base.to_str().unwrap(), dir)
@@ -267,6 +290,7 @@ fn smb_system_source_survives_refresh_failures_and_disconnect() {
         base: temp.path().join("share"),
         offline: AtomicBool::new(false),
         opens: Default::default(),
+        large: AtomicBool::new(false),
         pause: AtomicBool::new(false),
         listing: AtomicBool::new(false),
     };
@@ -507,6 +531,60 @@ fn smb_system_source_survives_refresh_failures_and_disconnect() {
     storage.offline.store(true, Ordering::Relaxed);
     assert_eq!(open().unwrap_err(), "networkSmb");
     storage.offline.store(false, Ordering::Relaxed);
+    // The oversized folder comes first in the LIFO walk. Index later
+    // siblings even beyond 50,000 entries, preserving the previous snapshot.
+    storage.large.store(true, Ordering::Relaxed);
+    let partial = refresh();
+    storage.large.store(false, Ordering::Relaxed);
+    assert_eq!(partial["networkError"], "networkLimit");
+    assert_eq!(partial["failed"], 1);
+    assert_eq!(partial["visited"], 50_001);
+    assert_eq!(partial["added"], 1);
+    assert_eq!(op(Request::List)[0]["bookCount"], 2);
+    assert_eq!(refresh()["unchanged"], 1);
+    assert_eq!(op(Request::List)[0]["bookCount"], 1);
+
+    // Creating another source must not take the scanner or reset its status.
+    std::thread::scope(|scope| {
+        storage.pause.store(true, Ordering::SeqCst);
+        let worker = scope.spawn(refresh);
+        let start = std::time::Instant::now();
+        while !storage.listing.load(Ordering::SeqCst) {
+            assert!(start.elapsed().as_secs() < 10);
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        let browse = catalog.handle(
+            &storage,
+            Request::BrowseNetwork {
+                config: Box::new(Input::Direct(config())),
+            },
+        );
+        let new = catalog.handle(
+            &storage,
+            Request::CreateWithSource {
+                name: "Second".into(),
+                source: crate::catalog::InitialSource::Network {
+                    name: "Second share".into(),
+                    config: Box::new(Input::Direct(config())),
+                },
+            },
+        );
+        let status = op(Request::Status);
+        let blocked = catalog.handle(
+            &storage,
+            Request::Remove {
+                library: library.clone(),
+            },
+        );
+        storage.listing.store(false, Ordering::SeqCst);
+        assert_eq!(worker.join().unwrap()["unchanged"], 1);
+        assert_eq!(browse.unwrap()["folders"], json!(["Gedichte"]));
+        assert_eq!(status["busy"], true);
+        assert!(matches!(blocked, Err(Failure("busy"))));
+        op(Request::Remove {
+            library: new.unwrap().as_str().unwrap().into(),
+        });
+    });
     // Slow provider I/O during startup must not block opening an uncached book.
     std::thread::scope(|scope| {
         storage.pause.store(true, Ordering::SeqCst);

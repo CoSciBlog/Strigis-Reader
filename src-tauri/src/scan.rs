@@ -17,6 +17,8 @@ use std::{
 };
 use tempfile::NamedTempFile;
 
+const MAX_FOLDER_BYTES: usize = 16 * 1024;
+
 #[derive(Default, Serialize, Clone)]
 pub struct Progress {
     pub busy: bool,
@@ -246,10 +248,7 @@ impl<'a> Scan<'a> {
                     break;
                 }
                 Err(Failure(code)) if remote && code != "database" => {
-                    self.report.network_error = Some(code);
-                    self.report.failed += 1;
-                    self.publish();
-                    log("warn", "import.failed");
+                    self.network_failure(code);
                 }
                 other => other?,
             }
@@ -287,30 +286,53 @@ impl<'a> Scan<'a> {
         Ok(())
     }
 
+    fn network_failure(&mut self, code: &'static str) {
+        self.report.network_error = Some(code);
+        self.report.failed += 1;
+        self.publish();
+        log("warn", "import.failed");
+    }
+
     fn walk_network(&mut self, root: &Root, rescan: bool) -> Result<()> {
         self.check()?;
         let mut provider = network::load(self.db, self.storage, self.lib, &root.key)?;
         let mut queue = vec![(provider.root(), String::new(), 0u32)];
         let mut seen = HashSet::new();
         let mut paths = Vec::new();
-        let mut entries = 0;
+        let mut complete = true;
         while let Some((path, folder, depth)) = queue.pop() {
             self.check()?;
             if !seen.insert(path.clone()) {
                 continue;
             }
-            let items = provider.list(&path)?;
-            entries += items.len();
-            if entries > 50_000 || items.len() > network::PAGE_LIMIT {
-                return Err(Failure("networkLimit"));
-            }
+            // Bound individual listings, not the total number of books. A
+            // malformed or oversized child must not hide its siblings.
+            let items = match provider.list(&path) {
+                Ok(items) if items.len() <= network::PAGE_LIMIT => items,
+                Ok(_) | Err(Failure("networkLimit")) => {
+                    complete = false;
+                    self.network_failure("networkLimit");
+                    continue;
+                }
+                Err(Failure("networkFolder")) => {
+                    complete = false;
+                    self.network_failure("networkFolder");
+                    continue;
+                }
+                Err(e) => return Err(e),
+            };
             for item in &items {
                 self.check()?;
                 network::component(&item.name)?;
                 if item.directory {
                     if self.recursive {
-                        if depth >= 32 || folder.len() + item.name.len() > 4096 {
-                            return Err(Failure("networkLimit"));
+                        if depth >= 128
+                            || folder.len() + item.name.len() >= MAX_FOLDER_BYTES
+                            || queue.len() >= 100_000
+                        {
+                            self.network_failure("networkLimit");
+                            complete = false;
+                            continue;
                         }
                         queue.push((
                             item.locator.clone(),
@@ -359,6 +381,9 @@ impl<'a> Scan<'a> {
         }
         self.check()?;
         // Only reconcile absent paths after a complete listing. Cached copies survive.
+        if !complete {
+            return Ok(());
+        }
         let _guard = self.entry_guard()?;
         network::cache::reconcile(self.db, &root.key, &self.generation, self.recursive)?;
         self.save_folders(root, paths)
@@ -404,7 +429,7 @@ impl<'a> Scan<'a> {
                     continue;
                 }
                 if entry.directory {
-                    if self.recursive && folder.len() < 4096 {
+                    if self.recursive && folder.len() + entry.name.len() < MAX_FOLDER_BYTES {
                         queue.push((entry.locator, format!("{folder}{}/", entry.name)))
                     } else if self.recursive {
                         self.report.failed += 1;
@@ -564,7 +589,9 @@ impl<'a> Scan<'a> {
         if self.expected.is_some() {
             self.register(root)?;
         }
-        let tx = self.db.transaction()?;
+        let tx = self
+            .db
+            .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
         let key = index_file(
             &tx,
             self.lib,

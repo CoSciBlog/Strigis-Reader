@@ -28,9 +28,9 @@ use std::{
 };
 use url::Url;
 
-pub const PAGE_LIMIT: usize = 5000;
+pub const PAGE_LIMIT: usize = 50_000;
 pub(crate) const FILE_LIMIT: u64 = 256 * 1024 * 1024;
-const LIST_BYTES: u64 = 4 * 1024 * 1024;
+const LIST_BYTES: u64 = 32 * 1024 * 1024;
 const BAD: Failure = Failure("networkConfig");
 const LIST: Failure = Failure("networkFolder");
 const IO: Failure = Failure("networkIo");

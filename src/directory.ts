@@ -1,6 +1,6 @@
 import { defineStore } from "pinia";
 import { computed, shallowRef } from "vue";
-import { catalog, type Library, type Progress } from "./catalog";
+import { type Action, catalog, type Library, type Progress } from "./catalog";
 
 // Share summaries between the shelf and navigation without loading any books.
 export const useDirectory = defineStore("directory", () => {
@@ -52,9 +52,55 @@ export const useDirectory = defineStore("directory", () => {
       failures.value = [...failures.value, updating.value?.name ?? ""];
     }
   }
+  // A single native progress/cancel channel serves all scans. Queue only
+  // indexing work, never the picker or the transaction creating a library.
+  let tail = Promise.resolve();
+  function serialize(task: () => Promise<void>) {
+    const next = tail.then(task);
+    tail = next.catch(() => undefined);
+    return next;
+  }
+  const waiting = shallowRef(0);
+  const activeScan = shallowRef<{ library: string }>();
+  const lastReport = shallowRef<Progress>();
+  type ScanAction = Extract<
+    Action,
+    { op: "scan" | "refreshLibraries" | "connectNetwork" | "relink" }
+  >;
+  function scan(action: ScanAction, detached: () => boolean) {
+    const count = action.op === "refreshLibraries" ? action.libraries.length : 1;
+    waiting.value += count;
+    return serialize(async () => {
+      waiting.value -= count;
+      lastReport.value = undefined;
+      activeScan.value = { library: "library" in action ? action.library : "" };
+      try {
+        lastReport.value = await catalog<Progress>(action);
+        // Keep navigation current even when no shelf is mounted.
+        await refresh();
+      } finally {
+        // A subsequent scan replaces the detailed status. Keep a summary
+        // for partial or failed jobs even if the initiating view has gone.
+        const report = lastReport.value;
+        if (
+          (waiting.value || detached()) &&
+          (!report || report.networkError || report.failed || report.denied || report.invalid)
+        ) {
+          const ids =
+            action.op === "refreshLibraries" ? action.libraries : [activeScan.value.library];
+          const names = libraries.value.filter((l) => ids.includes(l.id)).map((l) => l.name);
+          failures.value = [...failures.value, ...(names.length ? names : [""])];
+        }
+        activeScan.value = undefined;
+      }
+    });
+  }
   async function startup() {
     if (started) return;
     started = true;
+    await serialize(runStartup);
+  }
+  async function runStartup() {
     try {
       const rows = await refresh(true);
       for (const library of rows) {
@@ -96,6 +142,10 @@ export const useDirectory = defineStore("directory", () => {
     refresh,
     startup,
     cancelStartup,
+    scan,
+    activeScan,
+    lastReport,
+    waiting,
     updating,
     stopping,
     failures,

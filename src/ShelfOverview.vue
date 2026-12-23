@@ -37,7 +37,7 @@ const entries = computed(() =>
       v-if="!needsLibrary"
       type="button"
       class="action"
-      :disabled="busy"
+      :disabled="!libraries && busy"
       @click="$emit('create')"
     >
       <Plus aria-hidden="true" />{{ t(libraries ? "shelf.create" : "shelf.collection") }}

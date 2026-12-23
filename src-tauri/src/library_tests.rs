@@ -73,6 +73,66 @@ impl Storage for Pick {
     }
 }
 #[test]
+fn deep_local_scan_allows_folder_selection_and_creation() {
+    struct Tree<'a>(&'a Fixture);
+    impl Storage for Tree<'_> {
+        fn pick(&self, _: &str) -> io::Result<Vec<String>> {
+            Ok(vec!["0".into()])
+        }
+        fn list(&self, uri: &str, _: bool) -> io::Result<Vec<Entry>> {
+            let depth: usize = uri.parse().unwrap();
+            if depth == 0 {
+                let pick = Pick(self.0.source());
+                let ticket = self.0.state.handle(&pick, PickFolder).unwrap();
+                self.0
+                    .state
+                    .handle(
+                        &pick,
+                        CreateWithSource {
+                            name: "Another".into(),
+                            source: InitialSource::Folder {
+                                ticket: ticket["ticket"].as_str().unwrap().into(),
+                            },
+                        },
+                    )
+                    .unwrap();
+            }
+            if depth == 45 {
+                return Native.list(&self.0.source(), true);
+            }
+            Ok(vec![Entry {
+                name: "x".repeat(100),
+                locator: (depth + 1).to_string(),
+                directory: true,
+                size: 0,
+                stamp: 0,
+            }])
+        }
+        fn open(&self, uri: &str) -> io::Result<File> {
+            Native.open(uri)
+        }
+    }
+    let fixture = Fixture::new();
+    fs::write(fixture.dir.path().join("Bücher/book.txt"), "A book").unwrap();
+    let report = fixture
+        .state
+        .handle(&Tree(&fixture), fixture.request(Mode::Folder))
+        .unwrap();
+    assert_eq!(report["added"], 1);
+    assert_eq!(report["failed"], 0);
+    assert_eq!(
+        fixture
+            .state
+            .handle(&Native, List)
+            .unwrap()
+            .as_array()
+            .unwrap()
+            .len(),
+        2
+    );
+}
+
+#[test]
 fn incremental_unicode_move_duplicate_missing_and_relink() {
     let env = Fixture::new();
     let folder = env.dir.path().join("Bücher");
