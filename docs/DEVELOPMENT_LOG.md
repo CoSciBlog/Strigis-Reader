@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-23 · Beta.32 release verification
+
+Verified Windows x64 and Android ARM64 build 40 from 08ad57782824. The [release report](stages/beta-32.md) records package checksums, signing continuity, local test results and the GitHub Actions account limitation.
+
 ## 2026-12-23 · Reading insights and challenges
 
 Added the [calendar heatmap, year story, pace breakdowns, projections and personal challenges](stages/reading-insights.md) to Statistics. Added three JPG designs. No new schema, dependency or synchronization category.
