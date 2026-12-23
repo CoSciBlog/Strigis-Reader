@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-23 · Beta.29 release verification
+
+Verified Windows x64 and Android ARM64 build 37 from b077a2927cde. The [release report](stages/beta-29.md) records package checksums, signing continuity, local test results and the GitHub Actions account limitation.
+
 ## 2026-12-23 · Rescan all libraries
 
 Added a three-dot menu next to **New library**. The [overview scan](stages/rescan-all.md) runs the existing manual scan for every library in one batch. Initial indexing after importing subfolders keeps its lighter refresh mode.
