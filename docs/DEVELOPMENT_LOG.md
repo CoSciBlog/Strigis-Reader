@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-23 · Beta.33 release verification
+
+Verified Windows x64 and Android ARM64 build 41 from b6f5c33118df. The [release report](stages/beta-33.md) includes package checksums, signing continuity, the browser retest and the GitHub Actions account limitation.
+
 ## 2026-12-23 · Faster library scans
 
 Reduced SQLite round trips and repeated directory searches during [local and network scans](stages/scan-performance.md). Added repeatable large-directory profiles and regression coverage for failed batches, retries, duplicates and cover matching. No database migration or new dependencies.
