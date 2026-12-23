@@ -4,9 +4,9 @@
 
 Strigis Reader is an offline-first e-book and comic reader for Windows 11 x64 and Android 11 or later. Open your own files, adjust the page to suit your eyes and return to your place without an account. English and German are built in.
 
-**[0.1.0-beta.27 · private prerelease](https://github.com/CoSciBlog/Strigis-Reader/releases/tag/v0.1.0-beta.27)** · Build 35 · [Release notes](RELEASE_NOTES.md) · [Changelog](CHANGELOG.md) · [Verification report](docs/stages/beta-27.md)
+**[0.1.0-beta.28 · private prerelease](https://github.com/CoSciBlog/Strigis-Reader/releases/tag/v0.1.0-beta.28)** · Build 36 · [Release notes](RELEASE_NOTES.md) · [Changelog](CHANGELOG.md) · [Verification report](docs/stages/beta-28.md)
 
-Beta.27 adds an option to hide the reader bars, six widget zones and a wider desktop settings sidebar. It uses the same database schema as beta.26. If you are upgrading from beta.24 or earlier, close the app and back up your entire profile first. Those versions cannot open a schema 15 database.
+Beta.28 lets you fit EPUB illustrations to the reading area and open EPUB images and CBZ pages in a zoomable viewer. It uses the same database schema as beta.27. If you are upgrading from beta.24 or earlier, close the app and back up your entire profile first. Those versions cannot open a schema 15 database.
 
 ## Quick start
 
@@ -121,6 +121,8 @@ Tap the page edges or use the arrow keys to turn pages. Shift plus an arrow chan
 These screenshots show the running Windows beta.2 portable build. The [Android home screen](docs/screenshots/android.png) was captured in the x86_64 emulator test build. The books, names and story are original test fixtures.
 
 ## Personalize reading
+
+In **Reading settings → Layout**, turn on **Fit images to the reading area** to scale EPUB covers and illustrations without cropping. Enable **Enlarge images on click or tap** separately to open EPUB images or CBZ pages in the [image viewer](docs/stages/reader-images.md). Use the plus and minus buttons to zoom. Select the percentage to fit the image again.
 
 Open **Settings → Reader** to set defaults for all books or one format. Inside a book, open **Reading settings** to override individual values, import a private font or save a named profile. Changes apply immediately. Controls and widgets are shared. Use **Reading tools** (the three dots) for fullscreen and distraction-free reading. Double-tap toggles the controls by default.
 

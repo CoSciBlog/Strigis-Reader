@@ -1,14 +1,15 @@
-# Strigis Reader 0.1.0-beta.27 · build 35
+# Strigis Reader 0.1.0-beta.28 · build 36
 
-**Private testing prerelease.** Build 35 uses database schema 15 and selective backup format v1, unchanged from beta.26. Before upgrading, close the app and back up the full profile. Beta.24 and earlier cannot open a schema 15 profile.
+**Private testing prerelease.** Build 36 uses database schema 15 and selective backup format v1, unchanged from beta.27. Before upgrading, close the app and back up the full profile. Beta.24 and earlier cannot open a schema 15 profile.
 
-## Reading controls and widgets
+## Image options in the reader
 
-- Enable **Hide header and footer when reading** in **Settings → Controls and gestures** to open each book with both bars hidden. Click or tap the center zone to toggle them. Turn the option off to restore your previous center action.
-- Open **Reading settings → Widgets** and choose a zone at the top or bottom, then check the values to display. You can show the same value in multiple zones. **Widget appearance** lets you keep individual values visible when the bars are hidden.
-- A wider settings sidebar on desktop shows the tabs in two rows when space permits. Reflowable text moves into the free margin without changing its page breaks.
+Open **Reading settings → Layout** and choose a scope. Both options are off by default.
 
-Existing widget positions and styles carry over. Older app versions cannot represent multiple placements. Narrow windows and fixed pages may be partially covered by the open panel. Time estimates require reflowable text and battery readings depend on the device.
+- **Fit images to the reading area** scales EPUB covers and illustrations to the available space without cropping or stretching. In paginated mode each fitted image gets its own page.
+- **Enlarge images on click or tap** opens an EPUB image or CBZ page in a separate viewer. With a keyboard, focus the image and press Enter or Space. Zoom up to 400%, select the percentage to fit again, or press Escape to return to the book.
+
+The eye button in the viewer can restore hidden reader controls. CBZ and PDF keep their existing page fitting controls. Embedded PDF images, SVG markup and external URLs are outside the scope of the viewer.
 
 ## What you can try
 
