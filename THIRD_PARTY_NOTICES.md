@@ -1,5 +1,7 @@
 # Third-party notices
 
+See [Credits](CREDITS.md) for the contributors and artwork provenance. The [MIT license](LICENSE) covers original Strigis Reader code. The tables and license texts below document third-party works separately. Open **Settings → About and licenses** to review notices offline. The release notices ZIP includes the dependency inventory, license texts and covered source archives.
+
 Update checks use the existing semver 1.0.28 crate by David Tolnay directly under the MIT option. The inventory and generated license collection already cover this version.
 
 [The component inventory](docs/dependencies.csv) records version, source, upstream author or project, SPDX expression and redistribution notes for all 160 npm lock entries, 441 external Cargo packages and 80 resolved Maven runtime modules or constraints. This includes platform variants and build-only dependencies. Where metadata omits individual authors, project contributors are credited collectively. Upstream files govern copyright and licensing.
@@ -24,7 +26,7 @@ Stage 3 adds serde, uuid, sha2, zip, roxmltree, image, base64, tempfile and Wind
 
 The interface uses [Lucide Vue](docs/licenses/lucide.txt) 1.94.0 under ISC, with additional MIT terms for icons derived from Feather, and [Tauri API](docs/licenses/tauri-api.txt) 2.13.0 under MIT. Preserve both icon notices. The in-app licenses section includes these texts offline.
 
-Original Strigis code is licensed under [MIT](LICENSE). Third-party works retain their terms. Selected upstream texts are in [docs/licenses](docs/licenses/), including the Tauri template license and Gradle distribution license and NOTICE. No public binary distribution has been made.
+Selected upstream texts are in [docs/licenses](docs/licenses/), including the Tauri template license and Gradle distribution license and NOTICE. No public binary distribution has been made.
 
 ## Additional components and assets
 

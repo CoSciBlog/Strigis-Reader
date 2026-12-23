@@ -303,6 +303,16 @@ test("all settings sections can be reached and deferred controls are labeled", a
     if (await back.isVisible()) await back.click();
     await sections.getByRole("link", { name: title, exact: true }).click();
     await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
+    if (title === "About and licenses") {
+      await page.getByText("CREDITS.md", { exact: true }).click();
+      await expect(
+        page.locator("pre").filter({ hasText: "CoSciBlog and the Strigis Reader contributors" }),
+      ).toBeVisible();
+      await page.getByText("Project license · MIT", { exact: true }).click();
+      await expect(
+        page.locator("pre").filter({ hasText: "SPDX-License-Identifier: MIT" }).first(),
+      ).toBeVisible();
+    }
     if (title === "Synchronization")
       await expect(page.getByText("Cloud accounts require the installed app.")).toBeVisible();
     if (title === "Backup and restore") {

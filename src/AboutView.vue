@@ -3,6 +3,7 @@ import { invoke, isTauri } from "@tauri-apps/api/core";
 import { ref } from "vue";
 import { useI18n } from "vue-i18n";
 import logo from "../assets/design/logo-01.png";
+import projectCredits from "../CREDITS.md?raw";
 import inventory from "../docs/dependencies.csv?raw";
 import projectLicense from "../LICENSE?raw";
 import { repository, version } from "../package.json";
@@ -72,6 +73,10 @@ async function loadNotices(e: Event) {
     <h2>{{ t("project.credits") }}</h2>
     <p>{{ t("project.people") }}</p>
     <p>{{ t("disclosure") }}</p>
+    <details>
+      <summary>CREDITS.md</summary>
+      <pre lang="en" v-text="projectCredits"></pre>
+    </details>
     <div class="project-links">
       <a
         v-for="(url, page) in links"
