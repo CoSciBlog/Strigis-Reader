@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-23 · Beta.15 release verification
+
+Build 23 packages in-text speed reading, pauses for illustrations and tables in word display, and tabbed reading settings. All 76 Rust tests, 39 unit tests, 150 browser scenarios, six German preview checks and seven release checks passed. See [the report](stages/beta-15.md) for visual checks, package hashes and device testing limits.
+
 ## 2026-12-23 · Reading settings tabs
 
 Replaced the wrapping category buttons with a shared tab bar in the reader and app settings. The reader keeps the tabs visible while a settings panel scrolls. My profiles groups profile management and the reset for the selected scope. The change preserves existing preferences and does not change the storage format. See [the report](stages/reading-tabs.md).
