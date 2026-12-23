@@ -173,8 +173,24 @@ test("German Cloud management supports all providers, errors, consent and confir
   const save = dialog.getByRole("button", { name: "Prüfen und speichern" });
   await add.click();
   const provider = dialog.getByRole("combobox", { name: "Anbieter" });
-  await expect(provider.locator("option")).toHaveText(["Nextcloud", "WebDAV", "FTP", "SMB"]);
+  await expect(provider.locator("option")).toHaveText([
+    "Nextcloud",
+    "WebDAV",
+    "FTP",
+    "SMB",
+    "OneDrive",
+    "Google Drive",
+    "Dropbox",
+  ]);
   await dialog.getByLabel("Verbindungsname").fill("Archiv");
+  for (const label of ["OneDrive", "Google Drive", "Dropbox"]) {
+    await provider.selectOption({ label });
+    await expect(
+      dialog.getByRole("button", { name: `Ordner aus ${label} auswählen` }),
+    ).toBeVisible();
+    await expect(dialog.getByLabel("Serveradresse")).toHaveCount(0);
+    await expect(save).toBeDisabled();
+  }
   await provider.selectOption("webdav");
   await dialog.getByLabel("Serveradresse").fill("https://cloud.bad");
   await save.click();
