@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import type { Status } from "../src/activity/data";
 import type { Action, Book, Location, NetworkSource } from "../src/catalog";
+import { closeInbox, openInbox } from "./inbox";
 
 async function menu(page: Page, german = false) {
   await page
@@ -439,7 +440,8 @@ test("download from the book menu without opening the reader and show offline av
   const button = page.getByRole("button", { name: "Actions for Shore" });
   await button.click();
   await page.getByRole("menuitem", { name: "Download book" }).click();
-  await expect(page.getByText("Download complete")).toBeVisible();
+  await expect(await openInbox(page)).toContainText("Download complete");
+  await closeInbox(page);
   await expect(page.locator("article")).toContainText("Available offline");
   await button.click();
   await expect(page.getByRole("menuitem", { name: "Available offline" })).toHaveAttribute(
@@ -458,19 +460,21 @@ test("queue a download during a scan, cancel it and queue again", async ({ page 
   const queue = async () => {
     await page.getByRole("button", { name: "Actions for Shore" }).click();
     await page.getByRole("menuitem", { name: "Download book" }).click();
-    await expect(page.getByText("Download queued · Shore")).toBeVisible();
+    await expect(await openInbox(page)).toContainText("Download queued · Shore");
   };
   await queue();
   await page
-    .locator(".notice")
+    .locator(".job")
     .filter({ hasText: "Download queued" })
     .getByRole("button", { name: "Cancel" })
     .click();
   await expect(page.getByText("Download queued · Shore")).toHaveCount(0);
+  await closeInbox(page);
   await queue();
   await expect(page.locator("body")).not.toHaveAttribute("data-download", /.+/);
   await page.evaluate(() => window.dispatchEvent(new Event("end-startup")));
   await expect(page.getByText("Download complete")).toBeVisible();
+  await closeInbox(page);
   await expect(page.locator("article")).toContainText("Available offline");
 });
 
@@ -479,9 +483,11 @@ test("cancel an active download and leave the book online", async ({ page }) => 
   const button = page.getByRole("button", { name: "Actions for Shore" });
   await button.click();
   await page.getByRole("menuitem", { name: "Download book" }).click();
+  await openInbox(page);
   await expect(page.getByRole("progressbar", { name: "Downloading" })).toBeVisible();
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
   await expect(page.getByText("Download cancelled · Shore")).toBeVisible();
+  await closeInbox(page);
   await expect(page.locator("article")).not.toContainText("Available offline");
   await button.click();
   await expect(page.getByRole("menuitem", { name: "Download book" })).toBeEnabled();
@@ -502,7 +508,8 @@ test("confirm a nested folder download only after reviewing the selection", asyn
   await menu.click();
   await page.getByRole("menuitem", { name: "Download folder" }).click();
   await dialog.getByRole("button", { name: "Download folder" }).click();
-  await expect(page.getByText("Download complete")).toBeVisible();
+  await expect(await openInbox(page)).toContainText("Download complete");
+  await closeInbox(page);
   await page.locator('.folder-open[title="Rights"]').click();
   await expect(page.locator("article")).toContainText("Available offline");
 });
@@ -529,6 +536,7 @@ test("pin a source, pause the queue and resume in the manager", async ({ page })
   await page.goto("/?online&manager#libraries/lib");
   await page.locator(".folder-toggle").click();
   await page.getByRole("button", { name: "Keep offline", exact: true }).click();
+  await openInbox(page);
   await page.getByRole("button", { name: "Pause", exact: true }).click();
   await page.getByRole("link", { name: /Download manager/ }).click();
   const panel = page.locator(".manager");

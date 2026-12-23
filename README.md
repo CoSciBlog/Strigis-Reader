@@ -44,6 +44,10 @@ Use only a trusted build and compare its SHA-256 with the corresponding entry in
 
 Open **Settings → Advanced and developer options → Developer mode** in the regular app. Reproduce the problem and open **Diagnostics dashboard → Event log**. Filter by text, level or subsystem. Select individual events or **Select all matches**, then **Save selected as log file**. Review the file before sharing it. Timestamps use UTC. Turn monitoring off when done. Clear stored entries separately in the event log. No diagnostic upload runs automatically.
 
+## Check notifications
+
+Open the bell in the upper right to view scan progress, queued downloads, sync conflicts and errors. A dot means work is active or waiting. A number shows unread messages. You can cancel scans and manage downloads here even after switching pages. Clearing the history leaves active jobs running. The [notification center](docs/stages/notification-center.md) keeps the latest 50 results until you close or reload the app.
+
 ## Refresh libraries
 
 Libraries with local or network folders can refresh on startup. OPDS catalogs open on demand. Open **Libraries → ⋮ → Edit library** and clear **Refresh automatically on startup** to update a library manually. Use **⋮ → Rescan** after the startup checks finish or are cancelled. This searches the selected library for new files, rebuilds local embedded covers and reloads cached previews of online books. Custom covers stay in place. To check every library, open the three-dot menu beside **New library** and select **Rescan all libraries**. One progress report covers the whole batch. Cancelling stops the remaining work and keeps completed changes. [Network folders](docs/NETWORK_FOLDERS.md) list filenames and directories on refresh. Use **⋮ → Download book** or **⋮ → Download folder** to save books and indexed subfolders for offline reading. Opening an online book also saves a copy.

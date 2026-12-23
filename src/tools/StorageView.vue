@@ -2,6 +2,7 @@
 import { HardDrive, Trash2 } from "@lucide/vue";
 import { isTauri } from "@tauri-apps/api/core";
 import { onMounted, ref } from "vue";
+import { useNotifications } from "../notifications";
 import { readerCache } from "../reader/engine";
 import { service, useLabels } from "./service";
 import TransferManager from "./TransferManager.vue";
@@ -20,19 +21,18 @@ type StorageInfo = Record<Area, number> & {
   policy: { covers: number; sections: number; location: string };
   alternate: boolean;
 };
-const { t, bytes, failure } = useLabels(),
+const notices = useNotifications();
+const { t, bytes, failureKey } = useLabels(),
   native = isTauri();
 const data = ref<StorageInfo>(),
   policy = ref<StorageInfo["policy"]>(),
   busy = ref(false),
-  confirm = ref<Area>(),
-  error = ref(""),
-  result = ref("");
+  confirm = ref<Area>();
 const clearable = ["covers", "reader", "temporary", "logs"];
 async function perform(op: string, category?: Area) {
   if (busy.value) return;
   busy.value = true;
-  error.value = result.value = "";
+
   try {
     if (category === "reader") readerCache(true);
     const info = await service<StorageInfo>(
@@ -44,9 +44,9 @@ async function perform(op: string, category?: Area) {
     data.value = info;
     policy.value = { ...info.policy };
     confirm.value = undefined;
-    if (op !== "inspect") result.value = t(op === "clear" ? "tools.cleared" : "tools.saved");
+    if (op !== "inspect") notices.post({ key: op === "clear" ? "tools.cleared" : "tools.saved" });
   } catch (e) {
-    error.value = failure(e);
+    notices.post({ key: failureKey(e), error: true });
   } finally {
     busy.value = false;
   }
@@ -58,8 +58,7 @@ onMounted(() => {
 <template>
   <div class="tools">
     <p v-if="!native" class="panel">{{ t("tools.native") }}</p>
-    <p v-if="error" class="warning" role="alert">{{ error }}</p>
-    <p v-if="result" role="status">{{ result }}</p>
+
     <TransferManager v-if="native" />
     <template v-if="data && policy">
       <div class="heading">

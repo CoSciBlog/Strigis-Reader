@@ -1,4 +1,17 @@
 {
+  "inbox": {
+    "error": "Fehler",
+    "oneAdded": "1 Datei hinzugefügt",
+    "title": "Benachrichtigungen",
+    "unread": "1 ungelesene Nachricht | {count} ungelesene Nachrichten",
+    "active": "Aktiv und vorgemerkt",
+    "recent": "Verlauf",
+    "clear": "Verlauf löschen",
+    "dismiss": "Meldung entfernen",
+    "empty": "Noch keine Benachrichtigungen",
+    "syncing": "Synchronisierung läuft …",
+    "downloadError": "Im Downloadmanager ist ein Fehler aufgetreten."
+  },
   "drive": {
     "ready": "Zugriff auf {name} ausgewählt",
     "change": "Zugriff ändern",

@@ -12,6 +12,7 @@ import {
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
+import { useNotifications } from "../notifications";
 import { activity, diagnostic, type Snapshot } from "./data";
 import { type Dataset, type Extension, serialize } from "./export";
 import { duration as formatDuration } from "./format";
@@ -28,6 +29,7 @@ const native = isTauri();
 const data = shallowRef<Snapshot>();
 const library = ref("");
 const book = ref("");
+const notices = useNotifications();
 const error = ref(false);
 const busy = ref(false);
 const confirm = ref(false);
@@ -56,6 +58,7 @@ async function run(action: () => Promise<void>) {
     await action();
   } catch {
     error.value = true;
+    notices.post({ key: "journal.error", error: true });
   } finally {
     busy.value = false;
   }
@@ -203,7 +206,7 @@ async function saveFile() {
 <template>
   <div class="journal">
     <p class="panel" v-if="!native">{{ t("journal.preview") }}</p>
-    <p v-if="error" role="alert">{{ t("journal.error") }}</p>
+
     <template v-if="data">
       <div class="journal-line filters">
         <label

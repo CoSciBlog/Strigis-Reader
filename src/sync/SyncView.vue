@@ -196,7 +196,6 @@ onMounted(async () => {
   <div class="cloud" ref="top">
     <p class="panel" v-if="!native">{{ t("cloud.preview") }}</p>
     <template v-else>
-      <p v-if="cloud.error" role="alert" class="warning">{{ message(cloud.error) }}</p>
       <form class="cloud" v-if="config" @submit.prevent="saveAccount" autocomplete="off">
         <div class="actions">
           <button type="button" class="soft" :disabled="busy" @click="stop">

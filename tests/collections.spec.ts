@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import type { Action, Book, Library } from "../src/catalog";
+import { closeInbox, openInbox } from "./inbox";
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -282,7 +283,8 @@ test("selected collection members can be added to a second collection in the sam
   await expect(other).toHaveValue("new");
   await other.selectOption("old");
   await main.getByRole("button", { name: "Zur Sammlung hinzufügen", exact: true }).click();
-  await expect(main.getByRole("status")).toContainText("Leseliste");
+  await expect(await openInbox(page)).toContainText("Leseliste");
+  await closeInbox(page);
   await main.getByRole("link", { name: "Alle Sammlungen" }).click();
   for (const name of ["Reise", "Leseliste"])
     await expect(main.getByRole("link", { name, exact: true })).toContainText("1 Buch");
@@ -316,7 +318,7 @@ test("right-click, keyboard and touch details add library books to an existing c
   await target.getByRole("button", { name: "Leseliste" }).click();
   await expect(details.getByRole("status")).toContainText("hinzugefügt");
   await details.getByRole("button", { name: "Schließen", exact: true }).click();
-  await main.getByRole("link", { name: "Sammlung öffnen" }).click();
+  await (await openInbox(page)).getByRole("link", { name: "Sammlung öffnen" }).first().click();
   await expect(main.locator("article")).toHaveCount(3);
   await expect(byTitle("Waldwege")).toBeVisible();
   await expect(byTitle("Seewind")).toBeVisible();

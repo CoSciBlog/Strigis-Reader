@@ -59,6 +59,7 @@ import { megabyteLabel } from "./format";
 import LibraryOverview from "./LibraryOverview.vue";
 import { lazyView } from "./lazyView";
 import MembershipDialog, { type MembershipTarget } from "./MembershipDialog.vue";
+import { useNotifications } from "./notifications";
 import { type FolderDownload, folderDownloads } from "./offline";
 import { useCloud } from "./sync/cloud";
 
@@ -77,6 +78,7 @@ const [, requested, targetBook, routeAction, targetFile] = location.hash
 const inCollections = props.area === "collections";
 const overview = (props.area === "libraries" || inCollections) && !requested;
 const directory = useDirectory();
+const notices = useNotifications();
 const collection = computed(() =>
   inCollections ? directory.collections.find((c) => c.id === requested) : undefined,
 );
@@ -147,7 +149,6 @@ const problem = ref("");
 const progress = ref<Progress>();
 const page = ref(0);
 const count = 24;
-let timer: number | undefined;
 let disposed = false;
 let loadTicket = 0;
 let initialShelfChanged = false;
@@ -218,19 +219,6 @@ const activeFilters = computed(() => {
   return chips;
 });
 const hasFilters = computed(() => activeFilters.value.length > 0);
-const stats = [
-  "visited",
-  "added",
-  "reloaded",
-  "unchanged",
-  "duplicates",
-  "missing",
-  "invalid",
-  "unsupported",
-  "denied",
-  "failed",
-  "artwork",
-] as const;
 function clear() {
   Object.assign(filters, {
     search: "",
@@ -338,9 +326,11 @@ async function show(action: typeof intent.value, item?: Named) {
   await nextTick();
   modal.value?.showModal();
 }
-function error(e: unknown) {
+function error(e: unknown, notify = true) {
   const key = `shelf.errors.${String(e)}`;
-  problem.value = t(te(key) ? key : "shelf.errors.io");
+  const message = te(key) ? key : "shelf.errors.io";
+  problem.value = t(message);
+  if (notify) notices.post({ key: message, error: true });
 }
 async function load(id = library.value, reusePending = false): Promise<void> {
   const ticket = ++loadTicket;
@@ -389,26 +379,23 @@ async function load(id = library.value, reusePending = false): Promise<void> {
 async function librarySaved(scanId?: string | string[]) {
   problem.value = "";
   try {
-    void load().catch(error);
+    await load().catch(error);
     if (!scanId) return;
     await directory.scan(
       Array.isArray(scanId)
         ? { op: "refreshLibraries", libraries: scanId }
         : { op: "scan", library: scanId, mode: "refresh" },
-      () => disposed,
     );
   } catch (e) {
-    error(e);
+    error(e, false);
   }
 }
 watch(
   () => directory.activeScan,
   (scan) => {
-    stop();
     if (scan) {
       if (overview) library.value = scan.library;
       progress.value = undefined;
-      follow();
     } else {
       progress.value = directory.lastReport;
       if (!overview) void refreshBook();
@@ -428,7 +415,7 @@ async function run(action: Action) {
     action.op === "connectNetwork";
   try {
     if (scanning) {
-      await directory.scan(action, () => disposed);
+      await directory.scan(action);
       return;
     }
     await catalog(action);
@@ -447,10 +434,17 @@ async function run(action: Action) {
         action.enabled && action.collection !== collection.value?.id
           ? collections.value.find((c) => c.id === action.collection)
           : undefined;
+      const item = updatedCollection.value;
+      if (item)
+        notices.post({
+          key: "shelf.addedTo",
+          params: { name: item.name },
+          link: { href: `#collections/${item.id}`, label: "shelf.openCollection" },
+        });
     }
     modal.value?.close();
   } catch (e) {
-    error(e);
+    error(e, !scanning);
   } finally {
     working.value = false;
   }
@@ -469,33 +463,6 @@ function confirm() {
     case "deleteCollection":
       if (editing.value) return run({ op: "deleteCollection", id: editing.value.id });
   }
-}
-function stop() {
-  window.clearInterval(timer);
-  timer = undefined;
-}
-function follow(resume = false) {
-  stop();
-  let checking = false;
-  const poll = window.setInterval(async () => {
-    if (checking) return;
-    checking = true;
-    try {
-      const status = await catalog<Progress>({ op: "status" });
-      if (timer !== poll) return;
-      progress.value = status;
-      if (resume && !status.busy) {
-        stop();
-        working.value = false;
-        await load().catch(error);
-      }
-    } catch (e) {
-      if (timer === poll) error(e);
-    } finally {
-      checking = false;
-    }
-  }, 350);
-  timer = poll;
 }
 function openBook(item: Book, file = item.preferred, returnToInfo = false) {
   const edition = item.files.find((entry) => entry.id === file);
@@ -576,7 +543,9 @@ async function markBook(item: Book, status: "finished" | "unread") {
       marked.value = undefined;
     }, 3000);
   } catch (e) {
-    problem.value = t(e === "cacheCleanup" ? "journal.cacheCleanup" : "journal.error");
+    const key = e === "cacheCleanup" ? "journal.cacheCleanup" : "journal.error";
+    problem.value = t(key);
+    notices.post({ key, error: true });
   } finally {
     emit("refreshRecent");
     if (status === "finished" && current.value?.evictFinished) await load().catch(error);
@@ -659,17 +628,8 @@ onMounted(async () => {
         else inspect(item);
       }
     }
-    const status = await catalog<Progress>({ op: "status" });
-    if (disposed) return;
-    if (directory.activeScan) {
-      if (overview) library.value = directory.activeScan.library;
-      if (status.busy && !status.startup) progress.value = status;
-      follow();
-    } else if (status.busy && !status.startup) {
-      working.value = true;
-      progress.value = status;
-      follow(true);
-    }
+    if (directory.activeScan && overview) library.value = directory.activeScan.library;
+    await directory.recover();
   } catch (e) {
     error(e);
   }
@@ -684,7 +644,6 @@ watch(
 );
 onUnmounted(() => {
   disposed = true;
-  stop();
   window.clearTimeout(markTimer);
 });
 </script>
@@ -692,66 +651,6 @@ onUnmounted(() => {
   <div class="catalog">
     <p v-if="!native" class="panel notice">{{ t("shelf.preview") }}</p>
     <template v-else>
-      <p v-if="problem" role="alert" class="warning">{{ problem }}</p>
-      <p v-if="directory.waiting" role="status" class="panel notice">
-        {{ t("shelf.queuedScans", directory.waiting) }}
-      </p>
-      <DownloadNotice
-        v-if="!focused"
-        :report="progress"
-        @close="progress = undefined"
-        @error="error"
-      />
-      <div v-if="progress && !progress.downloadTotal" class="panel notice" role="status">
-        <div class="tools">
-          <strong v-if="overview && current">{{ current.name }}</strong>
-          <strong>{{
-            t(
-              progress.busy
-                ? "shelf.scanning"
-                : progress.cancelled
-                  ? "shelf.stopped"
-                  : progress.failed || progress.denied || progress.networkError
-                    ? "shelf.partial"
-                    : "shelf.summary",
-            )
-          }}</strong>
-          <template v-for="key in stats" :key="key"
-            ><span v-if="progress[key] || key === 'visited'">{{
-              t(`shelf.stats.${key}`, { n: progress[key].toLocaleString(locale) })
-            }}</span></template
-          >
-          <button
-            type="button"
-            class="chip"
-            v-if="progress.busy"
-            @click="catalog({ op: 'cancel' }).catch(error)"
-          >
-            {{ t("cancel") }}
-          </button>
-          <button
-            type="button"
-            v-else
-            class="chip"
-            :aria-label="t('close')"
-            @click="progress = undefined"
-          >
-            <X />
-          </button>
-        </div>
-        <p v-if="progress.denied">{{ t("shelf.errors.permission") }}</p>
-        <p v-if="progress.networkError">
-          {{
-            t(
-              te(`shelf.errors.${progress.networkError}`)
-                ? `shelf.errors.${progress.networkError}`
-                : "shelf.errors.io",
-            )
-          }}
-        </p>
-        <p v-else-if="progress.failed">{{ t("shelf.errors.io") }}</p>
-        <p v-if="progress.invalid">{{ t("shelf.errors.invalid") }}</p>
-      </div>
       <CollectionOverview
         v-if="inCollections && overview && loaded"
         :busy="busy"
@@ -762,7 +661,7 @@ onUnmounted(() => {
         v-else-if="overview && loaded"
         :libraries="libraries"
         :busy="busy"
-        :progress="progress"
+        :progress="directory.liveScan"
         :problem="problem"
         :submit="run"
         @remove="show('remove', $event)"
@@ -825,20 +724,6 @@ onUnmounted(() => {
             ><Radio aria-hidden="true" />{{ feed.name }}<ChevronRight aria-hidden="true" /></a
           >
         </nav>
-        <div class="tools notice panel" v-if="updatedCollection" role="status">
-          <span class="grow">{{ t("shelf.addedTo", { name: updatedCollection.name }) }}</span>
-          <a class="chip" :href="`#collections/${updatedCollection.id}`">{{
-            t("shelf.openCollection")
-          }}</a>
-          <button
-            type="button"
-            class="chip"
-            :aria-label="t('close')"
-            @click="updatedCollection = undefined"
-          >
-            <X aria-hidden="true" />
-          </button>
-        </div>
         <div class="tools browsing">
           <div class="search">
             <Search aria-hidden="true" /><input
@@ -1290,7 +1175,11 @@ onUnmounted(() => {
             </button>
           </div>
           <p v-if="problem" role="alert">{{ problem }}</p>
-          <DownloadNotice :report="progress" @close="progress = undefined" @error="error" />
+          <DownloadNotice
+            :report="directory.live ?? progress"
+            @close="progress = undefined"
+            @error="error"
+          />
           <form
             class="stack"
             v-if="edit && metadata"

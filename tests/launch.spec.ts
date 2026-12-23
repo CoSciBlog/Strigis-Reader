@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import pkg from "../package.json" with { type: "json" };
 import type { Action } from "../src/catalog";
+import { closeInbox, openInbox } from "./inbox";
 
 async function capture(page: Page, name: string) {
   await page.evaluate(() => document.fonts.ready);
@@ -253,7 +254,11 @@ test("migration and responsive navigation across folded and landscape widths", a
 test("recovers from corrupt local preferences", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("strigis.preferences", "{"));
   await page.goto("/#settings/appearance");
-  await expect(page.getByRole("alert")).toBeVisible();
+  const panel = await openInbox(page);
+  await expect(panel).toContainText("Settings could not be loaded or saved");
+  await panel.getByRole("button", { name: "Dismiss notification" }).click();
+  await expect(panel).toContainText("No notifications yet");
+  await closeInbox(page);
   await page.getByRole("radio", { name: "Dark" }).check();
   await expect(page.getByRole("alert")).toHaveCount(0);
 });
@@ -262,7 +267,7 @@ test("future documents are preserved", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("strigis.preferences", '{"version":99}'));
   await page.goto("/#settings/appearance");
   await page.getByRole("radio", { name: "Dark" }).check();
-  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(await openInbox(page)).toContainText("These settings come from a newer version");
   expect(await page.evaluate(() => localStorage.getItem("strigis.preferences"))).toBe(
     '{"version":99}',
   );

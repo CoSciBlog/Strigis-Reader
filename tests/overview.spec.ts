@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import type { Action, Library } from "../src/catalog";
+import { closeInbox, openInbox } from "./inbox";
 
 test("rescan all libraries together and cancel from the overview", async ({ page }) => {
   await page.addInitScript(() => {
@@ -19,6 +20,7 @@ test("rescan all libraries together and cancel from the overview", async ({ page
       isTauri: true,
       __TAURI_INTERNALS__: {
         async invoke(cmd: string, { request: r }: { request: Action }) {
+          if (cmd === "cloud" && r.op === "list") return [];
           if (cmd !== "library") return null;
           switch (r.op) {
             case "list":
@@ -56,11 +58,15 @@ test("rescan all libraries together and cancel from the overview", async ({ page
   await rescan.click();
   await expect(menu).toBeDisabled();
   await expect(page.getByRole("button", { name: "Neue Bibliothek" })).toBeEnabled();
-  await page.getByRole("button", { name: "Abbrechen" }).click();
+  const panel = await openInbox(page);
+  await panel.getByRole("button", { name: "Abbrechen" }).click();
   await expect(page.getByText("Suche abgebrochen")).toBeVisible();
+  await closeInbox(page);
   await menu.click();
   await rescan.click();
+  await openInbox(page);
   await expect(page.getByText("1 Cover neu geladen")).toBeVisible();
+  await closeInbox(page);
   await expect(page.locator(".library-overview li").last()).toContainText("3 Bücher");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
@@ -216,7 +222,8 @@ test("manage libraries in the German overview and browse a shelf without import 
   await expect(rescan).toHaveAccessibleDescription("Neue Dateien suchen und Cover neu laden");
   await rescan.click();
   await expect(page.locator("body")).toHaveAttribute("data-scan", "two/rescan");
-  await expect(page.getByRole("status")).toContainText("7 Cover neu geladen");
+  await expect(await openInbox(page)).toContainText("7 Cover neu geladen");
+  await closeInbox(page);
   await expect(link("Fachbücher")).toHaveAttribute("href", "#libraries/two");
   await link("Fachbücher").click();
   await expect(page.getByRole("searchbox")).toBeVisible();

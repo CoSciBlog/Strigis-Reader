@@ -3,6 +3,7 @@ import { Archive, Download, LockKeyhole, RotateCcw, ShieldCheck } from "@lucide/
 import { isTauri } from "@tauri-apps/api/core";
 import { computed, onMounted, onUnmounted, ref } from "vue";
 import { catalog, type Named } from "../catalog";
+import { useNotifications } from "../notifications";
 import { useCloud } from "../sync/cloud";
 import BackupFolder from "./BackupFolder.vue";
 import { service, useLabels } from "./service";
@@ -42,13 +43,13 @@ const groups = [
   "statistics",
   "sync",
 ];
-const { t, bytes, date, failure, locale } = useLabels(),
+const notices = useNotifications();
+const { t, bytes, date, failureKey, locale } = useLabels(),
   cloud = useCloud(),
   native = isTauri();
 const action = ref<"create" | "restore">("create"),
   busy = ref(false),
-  error = ref(""),
-  result = ref("");
+  error = ref("");
 const copies = ref<Copies>({ rows: [], accounts: [], retention: 5 }),
   libraries = ref<Named[]>([]);
 const retention = ref(5),
@@ -73,19 +74,24 @@ const selectedCopy = computed(() => copies.value.rows.find((c) => c.id === desti
 const count = (n: number) => n.toLocaleString(locale.value);
 const backup = <T>(op: string, args: object = {}) => service<T>("backup", op, args);
 let closed = false;
+function problem(e: unknown) {
+  const key = failureKey(e);
+  error.value = t(key);
+  notices.post({ key, error: true });
+}
 function discard(ticket: string) {
   void backup("discard", { ticket }).catch((e) => {
-    error.value = failure(e);
+    problem(e);
   });
 }
 async function run(job: () => Promise<void>) {
   if (busy.value) return;
   busy.value = true;
-  error.value = result.value = "";
+  error.value = "";
   try {
     await job();
   } catch (e) {
-    error.value = failure(e);
+    problem(e);
   } finally {
     busy.value = false;
   }
@@ -98,7 +104,7 @@ function change(mode: "create" | "restore") {
   selected.value = [...groups];
   confirm.value = replace.value = encrypt.value = credentials.value = false;
   destination.value = mode === "create" ? "device" : "file";
-  password.value = error.value = result.value = "";
+  password.value = error.value = "";
   prune.value = false;
 }
 async function refresh() {
@@ -114,7 +120,7 @@ function keep() {
     }
     copies.value = await backup("retain", { count: retention.value });
     prune.value = false;
-    result.value = t("tools.saved");
+    notices.post({ key: "tools.saved" });
   });
 }
 function submit() {
@@ -134,7 +140,7 @@ function submit() {
       });
       password.value = "";
       credentials.value = false;
-      result.value = t("recovery.created", { size: bytes(size) });
+      notices.post({ key: "recovery.created", params: { size: bytes(size) } });
       await refresh();
     } else {
       const data = await backup<Report>("inspect", {
@@ -179,9 +185,12 @@ function restore() {
     await cloud.recoverPreferences();
     await cloud.load();
     await refresh();
-    result.value = t("recovery.done", {
-      applied: count(done.applied),
-      skipped: count(done.skipped),
+    notices.post({
+      key: "recovery.done",
+      params: {
+        applied: count(done.applied),
+        skipped: count(done.skipped),
+      },
     });
   });
 }
@@ -206,7 +215,7 @@ onUnmounted(() => {
           {{ t("recovery.restore") }}
         </button>
       </div>
-      <p v-if="result" role="status">{{ result }}</p>
+
       <section class="heading" v-if="report">
         <ShieldCheck />
         <div>

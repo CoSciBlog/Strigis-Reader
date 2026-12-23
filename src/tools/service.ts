@@ -9,13 +9,16 @@ export function service<T>(
 }
 export function useLabels() {
   const { t, te, locale } = useI18n();
-  function failure(reason: unknown) {
+  function failureKey(reason: unknown) {
     const key = reason instanceof Error ? reason.message : String(reason);
     for (const prefix of ["tools.errors", "cloud.result", "shelf.errors"]) {
       const path = `${prefix}.${key}`;
-      if (/^[a-zA-Z]+$/.test(key) && te(path)) return t(path);
+      if (/^[a-zA-Z]+$/.test(key) && te(path)) return path;
     }
-    return t("tools.errors.failed");
+    return "tools.errors.failed";
+  }
+  function failure(reason: unknown) {
+    return t(failureKey(reason));
   }
   function bytes(n: number) {
     const units = ["byte", "kilobyte", "megabyte", "gigabyte", "terabyte"];
@@ -32,5 +35,5 @@ export function useLabels() {
       timeStyle: "short",
     });
   }
-  return { t, locale, failure, bytes, date };
+  return { t, locale, failure, failureKey, bytes, date };
 }

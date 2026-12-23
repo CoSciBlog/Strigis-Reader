@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import type { Action } from "../src/catalog";
+import { closeInbox, openInbox } from "./inbox";
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -62,7 +63,7 @@ test.beforeEach(async ({ page }) => {
                 );
                 return { busy: false, visited: 1514, failed: 1, networkError: "networkLimit" };
               }
-              if (r.library === "offline") throw "network";
+              if (r.library === "offline") throw "networkIo";
               if (r.library === "cloud") cloud.bookCount = 2;
               return { busy: false, visited: 1, added: 1 };
             default:
@@ -73,7 +74,11 @@ test.beforeEach(async ({ page }) => {
     });
   });
   await page.goto("/");
-  await expect(page.getByText("Refreshing “Local”")).toBeVisible();
+  await expect(page.getByText("Refreshing “Local”")).toHaveCount(0);
+  const panel = await openInbox(page);
+  await expect(panel.getByText("Refreshing “Local”")).toBeVisible();
+  await expect(panel.getByText("Checked 192")).toBeVisible();
+  await closeInbox(page);
   await expect(page.locator("body")).toHaveAttribute("data-scans", "local/startup");
 });
 
@@ -88,12 +93,20 @@ test("launch scans survive navigation, update the shelf and continue past offlin
   await page.evaluate(() => window.dispatchEvent(new Event("finish-scan")));
   await expect(body).toHaveAttribute("data-shelf", "1");
   await expect(body).toHaveAttribute("data-scans", "local/startup,offline/startup,cloud/startup");
-  await expect(page.getByText(/Refresh incomplete.*Offline/)).toBeVisible();
+  const bell = page.getByRole("button", { name: "Notifications" });
+  await expect(bell).toHaveAccessibleDescription(/3 unread notifications/);
+  const panel = await openInbox(page);
+  await expect(bell).not.toHaveAccessibleDescription(/unread/);
+  await expect(panel.getByText(/Refresh incomplete.*Offline/)).toBeVisible();
+  await expect(panel).toContainText("Connection failed");
+  await closeInbox(page);
   await page.evaluate(() => {
     location.hash = "#libraries";
   });
   await expect(page.locator(".library-overview")).toContainText("2 books");
-  await page.getByRole("button", { name: "Close", exact: true }).click();
+  await openInbox(page);
+  await panel.getByRole("button", { name: "Clear history" }).click();
+  await expect(panel.getByText("No notifications yet")).toBeVisible();
   await expect(page.getByText(/Refresh incomplete/)).toHaveCount(0);
 });
 
@@ -117,11 +130,13 @@ test("libraries save immediately and index in order after cancelling startup, ev
     await createFolderLibrary(page, name);
     await expect(body).toHaveAttribute("data-scans", "local/startup");
   }
-  await expect(page.getByText("2 libraries waiting to scan")).toBeVisible();
+  await expect((await openInbox(page)).getByText("2 libraries waiting to scan")).toBeVisible();
+  await closeInbox(page);
   await page.evaluate(() => {
     location.hash = "#settings";
   });
   await expect(page.locator(".library-overview")).toHaveCount(0);
+  await openInbox(page);
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
   await expect(body).toHaveAttribute("data-scans", "local/startup,Fiction/refresh,History/refresh");
 });
@@ -129,7 +144,8 @@ test("libraries save immediately and index in order after cancelling startup, ev
 test("a second library can be saved while the first indexes and a partial result stays visible", async ({
   page,
 }) => {
-  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await (await openInbox(page)).getByRole("button", { name: "Cancel", exact: true }).click();
+  await closeInbox(page);
   await page.evaluate(() => {
     location.hash = "#libraries";
   });
@@ -138,14 +154,19 @@ test("a second library can be saved while the first indexes and a partial result
     await createFolderLibrary(page, name);
     await expect(body).toHaveAttribute("data-scans", "local/startup,First/refresh");
   }
-  await expect(page.getByText("1 library waiting to scan")).toBeVisible();
+  const panel = await openInbox(page);
+  await expect(panel.getByText("1 library waiting to scan")).toBeVisible();
+  await panel.getByRole("button", { name: "Clear history" }).click();
+  await expect(panel.getByText("1 library waiting to scan")).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Cancel" })).toBeVisible();
   await page.evaluate(() => window.dispatchEvent(new Event("release-first")));
   await expect(body).toHaveAttribute("data-scans", "local/startup,First/refresh,Second/refresh");
-  await expect(page.getByText(/Refresh incomplete.*First/)).toBeVisible();
+  await expect(page.getByText(/Scan incomplete.*First/)).toBeVisible();
 });
 
 test("cancelling startup also stops the queue", async ({ page }) => {
+  await openInbox(page);
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
-  await expect(page.getByText(/Local/)).toHaveCount(0);
+  await expect(page.getByText(/Refreshing.*Local/)).toHaveCount(0);
   await expect(page.locator("body")).toHaveAttribute("data-scans", "local/startup");
 });

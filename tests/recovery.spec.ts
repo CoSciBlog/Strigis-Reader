@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import pkg from "../package.json" with { type: "json" };
+import { closeInbox, openInbox } from "./inbox";
 
 async function setup(page: Page) {
   await page.addInitScript(() => {
@@ -151,7 +152,8 @@ test("OPDS opt-in, inert remote markup, format, cancellation and offline link", 
   await button("Download book").click();
   await expect(page.getByRole("progressbar")).toHaveAttribute("value", "50");
   await button("Cancel").click();
-  await expect(page.getByRole("alert")).toHaveText("Operation cancelled.");
+  await expect(await openInbox(page)).toContainText("Operation cancelled.");
+  await closeInbox(page);
   await button("Download book").click();
   await expect(page.getByRole("link", { name: "View in library" })).toHaveAttribute(
     "href",
@@ -189,7 +191,8 @@ test("backup privacy defaults, selective preview and explicit replacement", asyn
   await expect(page.getByLabel(/Include sync logins/)).not.toBeChecked();
   await page.getByLabel("Encrypt this backup").uncheck();
   await button("Create backup").click();
-  await expect(page.getByRole("status")).toContainText("Backup saved");
+  await expect(await openInbox(page)).toContainText("Backup saved");
+  await closeInbox(page);
   await page.locator(".tabs").getByText("Restore", { exact: true }).click();
   await button("Verify and preview").click();
   await expect(page.getByText("Verified backup")).toBeVisible();
@@ -201,7 +204,7 @@ test("backup privacy defaults, selective preview and explicit replacement", asyn
   await expect(page.getByText(/Apply this selection/)).toBeVisible();
   await capture(page, "restore");
   await button("Confirm restore").click();
-  await expect(page.getByRole("status")).toHaveText("Applied 1 · Skipped 1");
+  await expect(await openInbox(page)).toContainText("Applied 1 · Skipped 1");
 });
 test("protect downloads, clear thumbnails and check repository links", async ({ page }) => {
   await setup(page);
@@ -211,7 +214,7 @@ test("protect downloads, clear thumbnails and check repository links", async ({ 
   await capture(page, "storage");
   await page.getByRole("button", { name: /Clear · Generated/ }).click();
   await page.getByRole("button", { name: "Confirm removal" }).click();
-  await expect(page.getByText("Cleared the selected data.")).toBeVisible();
+  await expect(await openInbox(page)).toContainText("Cleared the selected data.");
   await page.goto("/#about");
   await expect(page.locator(".project-links a")).toHaveCount(3);
   await expect(page.locator(".project-links a").last()).toHaveAttribute(

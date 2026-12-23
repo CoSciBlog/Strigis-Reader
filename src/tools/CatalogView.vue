@@ -15,6 +15,7 @@ import { isTauri } from "@tauri-apps/api/core";
 import { onMounted, onUnmounted, ref } from "vue";
 import type { Library, Named } from "../catalog";
 import { useDirectory } from "../directory";
+import { useNotifications } from "../notifications";
 import TransferStats from "../TransferStats.vue";
 import CatalogForm from "./CatalogForm.vue";
 import { type Feed, listFeeds } from "./feeds";
@@ -43,7 +44,8 @@ interface Visit {
   token: string;
   query: string;
 }
-const { t, failure } = useLabels(),
+const notices = useNotifications();
+const { t, failureKey } = useLabels(),
   native = isTauri();
 const feeds = ref<Feed[]>([]),
   libraries = ref<Library[]>([]);
@@ -56,7 +58,6 @@ const current = ref<Named>(),
   format = ref("");
 const history = ref<Visit[]>([]);
 const busy = ref(false),
-  error = ref(""),
   removing = ref(""),
   downloading = ref(false),
   saved = ref("");
@@ -69,11 +70,10 @@ const call = <T>(op: string, args: object = {}) =>
 async function run(job: () => Promise<void>) {
   if (busy.value) return;
   busy.value = true;
-  error.value = "";
   try {
     await job();
   } catch (e) {
-    error.value = failure(e);
+    notices.post({ key: failureKey(e), error: true });
   } finally {
     busy.value = false;
   }
@@ -109,7 +109,6 @@ function visit(token = "", search = "", back = false) {
 function close() {
   if (item.value) {
     item.value = undefined;
-    error.value = "";
     return;
   }
   const prior = history.value.at(-2);
@@ -119,7 +118,6 @@ function close() {
   }
   page.value = current.value = undefined;
   history.value = [];
-  error.value = "";
 }
 function select(book: Item) {
   if (book.browse && !book.formats.length) {
@@ -136,9 +134,10 @@ function select(book: Item) {
       cover.value = await call<string>("cover", { token: book.cover });
     });
 }
+let warned = false;
 async function sample() {
+  const start = startedAt;
   try {
-    const start = startedAt;
     const data = await service<{ received: number; total: number }>("opds", "status");
     if (start === startedAt)
       progress.value = {
@@ -146,12 +145,16 @@ async function sample() {
         rate: (data.received * 1000) / Math.max(1, performance.now() - start),
       };
   } catch {
-    error.value = t("tools.errors.failed");
+    if (!warned && downloading.value && start === startedAt) {
+      notices.post({ key: "tools.errors.failed", error: true });
+      warned = true;
+    }
   }
 }
 function download() {
   void run(async () => {
     const shelf = library.value;
+    warned = false;
     startedAt = performance.now();
     progress.value = { received: 0, total: 0, rate: 0 };
     downloading.value = true;
@@ -159,6 +162,11 @@ function download() {
     try {
       const id = await call<string>("download", { library: shelf, token: format.value });
       saved.value = `#libraries/${shelf}/${id}`;
+      notices.post({
+        key: "shelf.downloadDone",
+        name: item.value?.title,
+        link: { href: saved.value, label: "feeds.open" },
+      });
       await directory.refresh();
     } finally {
       clearInterval(timer);
@@ -168,7 +176,7 @@ function download() {
 }
 function cancel() {
   void service("opds", "cancel").catch((e) => {
-    error.value = failure(e);
+    notices.post({ key: failureKey(e), error: true });
   });
 }
 function remove(id: string) {
@@ -196,7 +204,7 @@ onUnmounted(() => {
         >
         <strong v-if="current"><Radio aria-hidden="true" /> {{ current.name }}</strong>
       </div>
-      <p v-if="error" role="alert" class="warning">{{ error }}</p>
+
       <p v-if="busy && !downloading" role="status">{{ t("read.loading") }}</p>
       <CatalogForm
         v-if="form"
@@ -348,15 +356,7 @@ onUnmounted(() => {
           </div>
         </section>
         <div class="rowbar">
-          <button
-            type="button"
-            class="action"
-            :disabled="busy"
-            @click="
-              form = true;
-              error = '';
-            "
-          >
+          <button type="button" class="action" :disabled="busy" @click="form = true">
             <Plus />{{ t("feeds.add") }}
           </button><a class="quiet" href="#libraries">{{ t("libraries") }}</a>
         </div>

@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import type { Action, Library } from "../src/catalog";
+import { closeInbox, openInbox } from "./inbox";
 
 test("link OPDS sources, browse on demand, download into the correct library and unlink", async ({
   page,
@@ -136,7 +137,8 @@ test("link OPDS sources, browse on demand, download into the correct library and
     delete document.body.dataset.browse;
     location.hash = "#libraries/lib/opds/saved";
   });
-  await expect(page.getByRole("alert")).toContainText("no longer available");
+  await expect(await openInbox(page)).toContainText("no longer available");
+  await closeInbox(page);
   await expect(body).not.toHaveAttribute("data-browse", /.+/);
 });
 

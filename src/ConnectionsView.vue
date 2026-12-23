@@ -5,6 +5,7 @@ import { onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { type CloudConnection, catalog, listConnections } from "./catalog";
 import NetworkFolders from "./NetworkFolders.vue";
+import { useNotifications } from "./notifications";
 import { android } from "./reader/device";
 
 const { t, te } = useI18n();
@@ -17,17 +18,18 @@ const removing = ref(false);
 const name = ref("");
 const busy = ref(false);
 const error = ref("");
-const status = ref("");
+const notices = useNotifications();
 
 async function run(operation: () => Promise<void>) {
   busy.value = true;
   error.value = "";
-  status.value = "";
   try {
     await operation();
   } catch (e) {
     const key = `shelf.errors.${String(e)}`;
-    error.value = t(te(key) ? key : "shelf.errors.io");
+    const message = te(key) ? key : "shelf.errors.io";
+    error.value = t(message);
+    notices.post({ key: message, error: true });
   } finally {
     busy.value = false;
   }
@@ -40,7 +42,6 @@ function edit(item: CloudConnection, remove: boolean) {
   removing.value = remove;
   name.value = item.name;
   error.value = "";
-  status.value = "";
   dialog.value?.showModal();
 }
 function confirm() {
@@ -59,7 +60,7 @@ function confirm() {
 function test(item: CloudConnection) {
   void run(async () => {
     await catalog({ op: "browseNetwork", config: { connection: item.id, path: "" } });
-    status.value = t("connectionsUi.success", { name: item.name });
+    notices.post({ key: "connectionsUi.success", params: { name: item.name } });
   });
 }
 onMounted(() => {
@@ -77,8 +78,6 @@ onMounted(() => {
           <Plus aria-hidden="true" />{{ t("connectionsUi.add") }}
         </button>
       </div>
-      <p v-if="error" role="alert" class="warning">{{ error }}</p>
-      <p v-if="status" role="status" class="panel notice">{{ status }}</p>
       <section v-if="items && !items.length" class="welcome panel">
         <Cloud aria-hidden="true" />
         <h2>{{ t("connectionsUi.empty") }}</h2>

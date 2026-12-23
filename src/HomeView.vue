@@ -9,12 +9,13 @@ import { summarize } from "./activity/statistics";
 import BookCover from "./BookCover.vue";
 import { catalog, type ShelfBook } from "./catalog";
 import { useDirectory } from "./directory";
+import { useNotifications } from "./notifications";
 
 const metrics = shallowRef<Metrics>();
 const summary = computed(() => summarize(metrics.value?.sessions ?? [], []));
 const metricsError = ref(false);
 const shelves = shallowRef<Record<string, ShelfBook[]>>({});
-const failure = ref(false);
+const notices = useNotifications();
 const directory = useDirectory();
 watch(
   () => directory.completed,
@@ -31,7 +32,6 @@ watch(
         favorites: ShelfBook[];
       }>({ op: "home" });
       if (stale) return;
-      failure.value = false;
 
       shelves.value = {
         added: snapshot.added,
@@ -48,7 +48,7 @@ watch(
         if (!stale) metricsError.value = true;
       }
     } catch {
-      if (!stale) failure.value = true;
+      if (!stale) notices.post({ key: "shelf.errors.database", error: true });
     }
   },
   { immediate: true },
@@ -63,7 +63,6 @@ const sections = [
 ];
 </script>
 <template>
-  <p v-if="failure" class="warning" role="alert">{{ t("shelf.errors.database") }}</p>
   <div class="shelves">
     <section :class="shelf.id" v-for="shelf in sections" :key="shelf.id">
       <h2>

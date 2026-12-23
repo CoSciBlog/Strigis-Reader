@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import type { Account, Profile } from "../src/sync/cloud";
+import { closeInbox, openInbox } from "./inbox";
 
 test("opt in, inspect a conflict, choose a resolution and forget the binding", async ({ page }) => {
   const errors: string[] = [];
@@ -109,10 +110,20 @@ test("opt in, inspect a conflict, choose a resolution and forget the binding", a
   await button("Save account").click();
   await expect(page.getByText(/Nextcloud · \/Sync/)).toBeVisible();
   await button("Test connection").click();
-  await expect(page.getByRole("alert")).toContainText("Authentication failed");
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  const panel = await openInbox(page);
+  await expect(panel).toContainText("Authentication failed");
+  await expect(panel).toContainText("Pending changes");
+  await closeInbox(page);
   await button("Sync now").click();
   await expect(page.getByText(/A winter garden/)).toBeVisible();
   await expect(page.getByRole("status")).toHaveText("Changes need review.");
+  await openInbox(page);
+  await expect(panel.getByRole("link", { name: /Review sync conflicts/ })).toHaveAttribute(
+    "href",
+    "#settings/sync",
+  );
+  await closeInbox(page);
   await page.evaluate(() => window.scrollTo(0, 0));
   if (process.env.STRIGIS_SCREENSHOTS)
     await page.screenshot({

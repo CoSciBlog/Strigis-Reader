@@ -1,6 +1,8 @@
 import { defineStore } from "pinia";
-import { computed, shallowRef } from "vue";
+import { computed, shallowRef, watch } from "vue";
 import { type Action, catalog, type Library, type Progress } from "./catalog";
+import { messages } from "./messages";
+import { useNotifications } from "./notifications";
 import { createTransfers } from "./transfers";
 
 // Share summaries between the shelf and navigation without loading any books.
@@ -42,7 +44,16 @@ export const useDirectory = defineStore("directory", () => {
   let started = false;
   const updating = shallowRef<Library>();
   const stopping = shallowRef(false);
-  const failures = shallowRef<string[]>([]);
+  const notices = useNotifications();
+  const liveScan = shallowRef<Progress>();
+  function incomplete(name?: string, reason?: unknown) {
+    const code = reason instanceof Error ? reason.message : reason;
+    const detailKey =
+      typeof code === "string" && Object.hasOwn(messages.en.shelf.errors, code)
+        ? `shelf.errors.${code}`
+        : undefined;
+    notices.post({ key: "shelf.incomplete", name, detailKey, error: true });
+  }
   const completed = shallowRef<string>();
   async function cancelStartup() {
     if (!updating.value || stopping.value) return;
@@ -50,7 +61,8 @@ export const useDirectory = defineStore("directory", () => {
     try {
       await catalog({ op: "cancelStartup" });
     } catch {
-      failures.value = [...failures.value, updating.value?.name ?? ""];
+      stopping.value = false;
+      incomplete(updating.value?.name);
     }
   }
   // A single native progress/cancel channel serves scans and offline downloads.
@@ -73,61 +85,115 @@ export const useDirectory = defineStore("directory", () => {
     Action,
     { op: "scan" | "refreshLibraries" | "connectNetwork" | "relink" | "cacheFiles" }
   >;
-  function scan(action: ScanAction, detached: () => boolean, name = "", begin?: () => boolean) {
-    const download = action.op === "cacheFiles" ? { name } : undefined;
+  // A webview reload can leave a manual native job without its original promise.
+  let recovering = false;
+  async function recover() {
+    if (activeScan.value || updating.value) return;
+    const status = await catalog<Progress>({ op: "status" });
+    if (!status?.busy || status.startup || activeScan.value || updating.value) return;
+    recovering = true;
+    activeScan.value = { library: "" };
+    liveScan.value = status;
+  }
+  // Transfers sample this same native channel for rate and ETA. Poll only
+  // non-download work here, even when the library page is unmounted.
+  const scanTarget = computed(
+    () =>
+      updating.value ?? (activeScan.value?.download === undefined ? activeScan.value : undefined),
+  );
+  watch(
+    scanTarget,
+    (target, _, cleanup) => {
+      liveScan.value = undefined;
+      if (!target) return;
+      let pending = false,
+        warned = false;
+      const poll = window.setInterval(async () => {
+        if (pending) return;
+        pending = true;
+        try {
+          const status = await catalog<Progress>({ op: "status" });
+          if (scanTarget.value !== target || !status) return;
+          if (status.busy) liveScan.value = status;
+          else if (recovering) {
+            recovering = false;
+            lastReport.value = status;
+            notices.result(status);
+            activeScan.value = undefined;
+            await refresh().catch(() => incomplete());
+          }
+        } catch {
+          if (scanTarget.value === target && !warned) {
+            notices.post({ key: "shelf.errors.io", error: true });
+            warned = true;
+            if (recovering) {
+              recovering = false;
+              activeScan.value = undefined;
+            }
+          }
+        } finally {
+          pending = false;
+        }
+      }, 350);
+      cleanup(() => window.clearInterval(poll));
+    },
+    { flush: "sync" },
+  );
 
+  function scan(
+    action: ScanAction,
+    name = "",
+    begin?: () => boolean,
+  ): Promise<Progress | undefined> {
+    const download = action.op === "cacheFiles";
     const count = download ? 0 : action.op === "refreshLibraries" ? action.libraries.length : 1;
     waiting.value += count;
     return serialize(async () => {
-      if (begin && !begin()) return;
       waiting.value -= count;
+      if (begin && !begin()) return;
       lastReport.value = undefined;
-      downloadName.value = download?.name;
-      activeScan.value = {
-        library: "library" in action ? action.library : "",
-        download: download?.name,
-      };
+      downloadName.value = download ? name : undefined;
+      const library = "library" in action ? action.library : "";
+      const label = () => name || libraries.value.find((l) => l.id === library)?.name;
+      activeScan.value = { library, download: downloadName.value };
+      const job = transfers.currentJob.value;
       try {
-        lastReport.value = await catalog<Progress>(action);
-        // Keep navigation current even when no shelf is mounted.
-        await refresh();
-        if (!download && !lastReport.value.cancelled) void transfers.fill();
-        return lastReport.value;
-      } finally {
-        // A subsequent scan replaces the detailed status. Keep a summary
-        // for partial or failed jobs even if the initiating view has gone.
-        const report = lastReport.value;
-        if (
-          (waiting.value || detached()) &&
-          (!report || report.networkError || report.failed || report.denied || report.invalid)
-        ) {
-          const ids =
-            action.op === "refreshLibraries" ? action.libraries : [activeScan.value.library];
-          const names = libraries.value.filter((l) => ids.includes(l.id)).map((l) => l.name);
-          failures.value = [...failures.value, ...(names.length ? names : [""])];
+        const report = await catalog<Progress>(action);
+        lastReport.value = report;
+        if (report && job?.state !== "paused" && report.networkError !== "wifiOnly") {
+          notices.result(report, label());
         }
+        await refresh();
+        if (!download && !report?.cancelled) void transfers.fill();
+        return report;
+      } catch (reason) {
+        if (!download) incomplete(label(), reason);
+        else
+          notices.post({
+            key: "inbox.downloadError",
+            name: label(),
+            error: true,
+            link: { href: "#settings/storage", label: "transfer.title" },
+          });
+        throw reason;
+      } finally {
         activeScan.value = undefined;
       }
     });
   }
   const transfers = createTransfers({
     run(job, begin) {
-      return scan(
-        { op: "cacheFiles", library: job.library, files: job.files },
-        () => false,
-        job.name,
-        () => {
-          if (job.state !== "queued" && job.state !== "wifi") return false;
-          begin();
-          return true;
-        },
-      );
+      return scan({ op: "cacheFiles", library: job.library, files: job.files }, job.name, () => {
+        if (job.state !== "queued" && job.state !== "wifi") return false;
+        begin();
+        return true;
+      });
     },
     active: () => activeScan.value?.download !== undefined,
     idle: () => !activeScan.value && !updating.value && !waiting.value,
     async refreshAll() {
       const ids = libraries.value.filter((l) => l.hasSources).map((l) => l.id);
-      if (ids.length) await scan({ op: "refreshLibraries", libraries: ids }, () => false);
+      if (ids.length) await scan({ op: "refreshLibraries", libraries: ids });
     },
   });
   async function startup() {
@@ -149,24 +215,21 @@ export const useDirectory = defineStore("directory", () => {
             mode: "startup",
           });
           if (report.cancelled) stopping.value = true;
-          if (report.networkError || report.failed || report.denied || report.invalid) {
-            failures.value = [...failures.value, library.name];
-          }
-        } catch {
-          failures.value = [...failures.value, library.name];
+          notices.result(report, library.name);
+        } catch (reason) {
+          incomplete(library.name, reason);
         }
         // Interrupted scans can also have committed new books.
         completed.value = library.id;
         try {
           await refresh();
         } catch {
-          if (!failures.value.includes(library.name))
-            failures.value = [...failures.value, library.name];
+          incomplete(library.name);
         }
         if (stopping.value) break;
       }
     } catch {
-      failures.value = [...failures.value, ""];
+      incomplete();
     } finally {
       updating.value = undefined;
       stopping.value = false;
@@ -179,6 +242,7 @@ export const useDirectory = defineStore("directory", () => {
     startup,
     cancelStartup,
     scan,
+    recover,
     activeScan,
     ...transfers,
     downloadName,
@@ -186,7 +250,7 @@ export const useDirectory = defineStore("directory", () => {
     waiting,
     updating,
     stopping,
-    failures,
+    liveScan,
     completed,
   };
 });

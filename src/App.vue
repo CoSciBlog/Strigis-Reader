@@ -12,6 +12,7 @@ import { useDirectory } from "./directory";
 import { dateLabel } from "./format";
 import Home from "./HomeView.vue";
 import { lazyView } from "./lazyView";
+import NotificationCenter from "./NotificationCenter.vue";
 import { pages, tabs, useNavigationLayout, useRoute } from "./navigation";
 import Planned from "./PlannedFeature.vue";
 import { resolveLanguage, usePreferences } from "./preferences";
@@ -196,32 +197,8 @@ watch(
         <span v-if="route.page === 'home'" class="today">
           <CalendarDays aria-hidden="true" />{{ date }}
         </span>
+        <NotificationCenter :route="route.hash" />
       </header>
-      <p class="warning" v-if="prefs.issue" role="alert">{{ t(prefs.issue) }}</p>
-      <a class="destination" v-if="cloud.reviews && route.category !== 'sync'" href="#settings/sync"
-        >{{ t("cloud.review") }} · {{ cloud.reviews.toLocaleString(locale) }}</a
-      >
-      <div v-if="directory.updating" class="refresh-notice panel" role="status">
-        <span>{{
-          t(directory.stopping ? "shelf.stopping" : "shelf.updating", {
-            name: directory.updating.name,
-          })
-        }}</span>
-        <button
-          type="button"
-          class="chip"
-          :disabled="directory.stopping"
-          @click="directory.cancelStartup"
-        >
-          {{ t("cancel") }}
-        </button>
-      </div>
-      <div v-if="directory.failures.length" class="refresh-notice panel" role="status">
-        <span>{{ t("shelf.incomplete") }} {{ directory.failures.filter(Boolean).join(", ") }}</span>
-        <button type="button" class="chip" @click="directory.failures = []">
-          {{ t("close") }}
-        </button>
-      </div>
       <Home v-if="route.page === 'home'" />
       <CatalogView
         v-else-if="route.page === 'catalogs' || linkedCatalog"
@@ -275,18 +252,3 @@ watch(
     </nav>
   </div>
 </template>
-
-<style scoped>
-.refresh-notice {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  padding: 0.5rem 1rem;
-  flex-wrap: wrap;
-  margin-bottom: 1rem;
-}
-.refresh-notice span {
-  flex: 1 1 12rem;
-  overflow-wrap: anywhere;
-}
-</style>

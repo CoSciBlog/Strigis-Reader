@@ -1,4 +1,17 @@
 {
+  "inbox": {
+    "error": "Error",
+    "oneAdded": "Added 1 file",
+    "title": "Notifications",
+    "unread": "1 unread notification | {count} unread notifications",
+    "active": "Active and queued",
+    "recent": "Recent",
+    "clear": "Clear history",
+    "dismiss": "Dismiss notification",
+    "empty": "No notifications yet",
+    "syncing": "Synchronizing…",
+    "downloadError": "The download manager encountered an error."
+  },
   "drive": {
     "ready": "Access to {name} selected",
     "change": "Change access",

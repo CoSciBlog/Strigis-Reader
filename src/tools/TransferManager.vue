@@ -3,8 +3,8 @@ import { Download, FolderCheck } from "@lucide/vue";
 import { onMounted, ref } from "vue";
 import type { DownloadPolicy } from "../catalog";
 import { useDirectory } from "../directory";
-import TransferStats from "../TransferStats.vue";
 import { useLabels } from "./service";
+import TransferJobs from "./TransferJobs.vue";
 
 const directory = useDirectory();
 const { t, bytes, failure } = useLabels();
@@ -53,45 +53,7 @@ onMounted(() =>
       {{ error || failure(directory.issue) }}
     </p>
     <p v-if="!directory.jobs.length">{{ t("transfer.empty") }}</p>
-    <article class="job stack" v-for="job in directory.jobs" :key="job.id">
-      <strong
-        >{{ job.name || t("transfer.auto") }} ·
-        {{ directory.libraries.find((l) => l.id === job.library)?.name }}</strong
-      >
-      <span
-        >{{
-          job.state === "wifi"
-            ? t("transfer.wifiWaiting", { name: job.name || t("transfer.auto") })
-            : t(`transfer.${job.state}`)
-        }}
-        · {{ t("shelf.downloadCount", job.files.length) }}</span
-      >
-      <p v-if="job.error" class="warning">{{ failure(job.error) }}</p>
-      <template v-if="job.state === 'running'">
-        <progress
-          :max="job.files.length"
-          :value="directory.live?.visited ?? 0"
-          :aria-label="t('transfer.running')"
-        />
-        <TransferStats />
-      </template>
-      <div class="rowbar">
-        <button
-          class="quiet"
-          type="button"
-          v-if="job.state === 'paused' || job.state === 'failed'"
-          @click="directory.control(job.id, 'resume')"
-        >
-          {{ t(job.state === "failed" ? "feeds.retry" : "transfer.resume") }}
-        </button>
-        <button v-else class="quiet" type="button" @click="directory.control(job.id, 'pause')">
-          {{ t("transfer.pause") }}
-        </button>
-        <button class="quiet" type="button" @click="directory.control(job.id, 'cancel')">
-          {{ t("cancel") }}
-        </button>
-      </div>
-    </article>
+    <TransferJobs />
     <p>{{ t("transfer.resumeHint") }}</p>
     <form
       v-if="draft"
@@ -179,13 +141,5 @@ onMounted(() =>
 .manager {
   overflow-wrap: anywhere;
   min-width: 0;
-}
-.job {
-  border-block-start: 1px solid var(--line);
-  padding-block: 0.7rem;
-}
-progress {
-  width: 100%;
-  accent-color: var(--primary);
 }
 </style>

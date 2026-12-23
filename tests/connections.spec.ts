@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import type { Action, CloudConnection } from "../src/catalog";
+import { closeInbox, openInbox } from "./inbox";
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -105,7 +106,8 @@ test("a saved connection can be selected in new and existing libraries and in sy
   await page.goto("/#connections");
   await nextcloud(page);
   await page.getByRole("button", { name: "Check", exact: true }).click();
-  await expect(page.getByRole("status")).toContainText("Personal");
+  await expect(await openInbox(page)).toContainText("“Personal” is reachable.");
+  await closeInbox(page);
   await page.getByRole("button", { name: "Rename connection" }).click();
   await page.getByRole("textbox", { name: "Connection name" }).fill("Shared");
   await page.getByRole("button", { name: "Save changes" }).click();

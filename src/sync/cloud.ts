@@ -135,7 +135,7 @@ export const useCloud = defineStore("cloud", () => {
   }
   async function refresh() {
     if (!isTauri()) return;
-    accounts.value = await bridge<Account[]>("list", { portable: portable() });
+    accounts.value = (await bridge<Account[]>("list", { portable: portable() })) ?? [];
   }
   let loading: Promise<void> | undefined;
   function load() {
