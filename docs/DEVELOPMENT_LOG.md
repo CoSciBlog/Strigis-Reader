@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-23 · Beta.27 release verification
+
+Verified build 35 from b371d08f5946 for Windows x64 and Android ARM64. The [release report](stages/beta-27.md) records local test results, the hosted workflow limitation, signer continuity and package checksums.
+
 ## 2026-12-23 · Desktop reading settings
 
 Widened the in-book settings sidebar and made the tabs wrap on desktop. The book keeps its viewport size when the panel opens. Search and other reader panels retain their original widths. See the [reading settings report](stages/reading-tabs.md).
