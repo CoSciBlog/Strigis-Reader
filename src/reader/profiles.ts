@@ -186,9 +186,17 @@ export const actions = [
   "listen",
   "rapid",
 ];
-export const defaultControls = { ...bindings, edge: 18, volume: false, pad: false, pinch: true };
+export const defaultControls = {
+  ...bindings,
+  edge: 18,
+  volume: false,
+  pad: false,
+  pinch: true,
+  hideBars: false,
+};
 export type Controls = typeof defaultControls;
 export function actionFor(input: Input, controls: Controls, rtl: boolean) {
+  if (input === "centerTap" && controls.hideBars) return "toggleBars";
   const value = controls[input];
   if (value === "forward" || value === "back")
     return (value === "forward") !== rtl ? "next" : "prev";
@@ -252,7 +260,7 @@ export function documentV1(raw?: unknown): DocumentV1 {
     const value = c[key];
     if (typeof value === "string" && actions.includes(value)) controls[key] = value;
   }
-  for (const key of ["volume", "pad", "pinch"] as const)
+  for (const key of ["volume", "pad", "pinch", "hideBars"] as const)
     if (typeof c[key] === "boolean") controls[key] = c[key];
   if (valid(c.edge, 10, 40)) controls.edge = c.edge;
   const widgets = {} as DocumentV1["widgets"];

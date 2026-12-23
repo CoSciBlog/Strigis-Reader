@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Open books with the header and footer hidden using **Hide header and footer when reading** in **Controls and gestures**. Click or tap the center zone to toggle both bars. Disabling the option restores the previous center action.
+
 ## 0.1.0-beta.26 (private prerelease)
 
 - Read the complete project credits offline in **Settings → About and licenses**. The credits describe who contributed to the reader, where its artwork came from and which projects power each feature.

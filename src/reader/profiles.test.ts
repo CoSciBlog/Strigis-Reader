@@ -51,6 +51,18 @@ test("widgets and named profiles survive a round trip, rejecting invalid setting
   });
   expect(data.saved[0]?.profile).toEqual(themes.sepia);
 });
+test("hiding the reader bars temporarily takes over only the center tap", () => {
+  for (const hideBars of [undefined, "false", 1]) {
+    expect(documentV1({ controls: { hideBars } }).controls.hideBars).toBe(false);
+  }
+  const controls = documentV1({ controls: { centerTap: "contents", hideBars: true } }).controls;
+  expect(actionFor("centerTap", controls, false)).toBe("toggleBars");
+  expect(actionFor("centerTap", controls, true)).toBe("toggleBars");
+  expect(actionFor("rightTap", controls, true)).toBe("prev");
+  expect(actionFor("doubleTap", controls, false)).toBe("focus");
+  controls.hideBars = false;
+  expect(actionFor("centerTap", controls, false)).toBe("contents");
+});
 test("directional input remaps, preserves system chords and ignores unknown actions", () => {
   expect(actionFor("ArrowLeft", defaultControls, true)).toBe("next");
   const c = documentV1({ controls: { ArrowLeft: "last", padA: "noop", edge: 90 } }).controls;

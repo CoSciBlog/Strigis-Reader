@@ -38,6 +38,11 @@ const taps = ["leftTap", "centerTap", "rightTap"] as const;
     </select></label
   >
   <template v-if="group === 'touch'">
+    <label class="adjust">
+      {{ t("studio.hideBars") }}
+      <input type="checkbox" v-model="prefs.data.controls.hideBars" aria-describedby="bars-hint">
+    </label>
+    <p id="bars-hint">{{ t("studio.hideBarsHint") }}</p>
     <div
       class="zones"
       dir="ltr"
@@ -45,7 +50,11 @@ const taps = ["leftTap", "centerTap", "rightTap"] as const;
         gridTemplateColumns: `${prefs.data.controls.edge}% 1fr ${prefs.data.controls.edge}%`,
       }"
     >
-      <span v-for="k in taps" :key="k">{{ t(`act.${prefs.data.controls[k]}`) }}</span>
+      <span v-for="k in taps" :key="k">{{
+        k === "centerTap" && prefs.data.controls.hideBars
+          ? t("act.toggleBars")
+          : t(`act.${prefs.data.controls[k]}`)
+      }}</span>
     </div>
     <label
       >{{ t("studio.edge") }} · {{ prefs.data.controls.edge }}%<input
@@ -65,7 +74,10 @@ const taps = ["leftTap", "centerTap", "rightTap"] as const;
   <p v-if="group === 'volume'">{{ t("studio.volumeHint") }}</p>
   <label v-for="key in groups[group]" :key="key" class="adjust"
     >{{ te(`input.${key}`) ? t(`input.${key}`) : key.replace(/^Key/, "")
-    }}<select v-model="prefs.data.controls[key]">
+    }}<select v-if="key === 'centerTap' && prefs.data.controls.hideBars" disabled>
+      <option>{{ t("act.toggleBars") }}</option>
+    </select>
+    <select v-else v-model="prefs.data.controls[key]">
       <option v-for="a in actions" :key="a" :value="a">{{ t(`act.${a}`) }}</option>
     </select></label
   >

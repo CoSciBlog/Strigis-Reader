@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-23 · Reader header and footer
+
+Added an opt-in preference shared by all books. The reader starts with both bars hidden and uses the existing center zone to toggle them. The saved center action and independent upper and lower widgets are preserved. See the [reader verification report](stages/reader-bars.md).
+
 ## 2026-12-23 · Documentation, credits and beta.26
 
 Updated README, changelog, credits and license metadata. Added offline credits to Settings and checked the credits and MIT text in the app and packaged archives. See the [build 34 verification report](stages/beta-26.md) for test results and checksums.

@@ -240,6 +240,7 @@ async function show(n: number, anchor?: Anchor, end = false) {
   } catch (e) {
     if (id === renderId) {
       signal("renderFailed");
+      bars.value = "visible";
       error(e);
     }
   } finally {
@@ -326,8 +327,15 @@ const format = ref("");
 const bookScope = `book-${props.book}`;
 const profile = computed(() => resolveProfile(prefs.data, format.value, bookScope));
 const controls = computed(() => prefs.data.controls);
-const focus = ref(false),
-  full = ref(false),
+const bars = ref<"visible" | "hidden" | "focus">("visible");
+watch(
+  () => controls.value.hideBars,
+  (hide) => {
+    bars.value = hide ? "hidden" : "visible";
+  },
+  { immediate: true },
+);
+const full = ref(false),
   mode = ref("");
 const start = ref(0),
   elapsed = ref(0),
@@ -336,6 +344,10 @@ const meter = new Meter();
 const stats = ref({ remaining: 0, words: 0, speed: undefined as number | undefined });
 
 let pinned: number | undefined;
+watch(bars, () => {
+  // Keep the original text anchor when the shorter page starts on an earlier line.
+  if (!fixed.value && !loading.value && options.layout === "paged") pinned = position?.offset;
+});
 let cue: Cue | undefined;
 let device: Device | undefined;
 let clock: number | undefined, gamepad: number | undefined;
@@ -545,8 +557,9 @@ function act(input: Input) {
       pinned = undefined;
       void show(total.value - 1, undefined, true);
       break;
+    case "toggleBars":
     case "focus":
-      focus.value = !focus.value;
+      bars.value = bars.value !== "visible" ? "visible" : action === "focus" ? "focus" : "hidden";
       break;
     case "full":
       full.value = !full.value;
@@ -604,7 +617,7 @@ function mouse(e: MouseEvent) {
 function cancel() {
   if (mode.value) quit();
   else if (panel.value) toggle(panel.value);
-  else if (focus.value) focus.value = false;
+  else if (bars.value !== "visible") bars.value = "visible";
   else if (full.value) full.value = false;
   else void exit();
 }
@@ -629,14 +642,16 @@ function up(event: PointerEvent) {
   const dx = event.clientX - pointer.x,
     dy = event.clientY - pointer.y;
   pointer = undefined;
-  if (root.value.scrollWidth > root.value.clientWidth + 1 || !window.getSelection()?.isCollapsed)
-    return;
-  if (Math.abs(dx) > 55 && Math.abs(dx) > 1.5 * Math.abs(dy))
+  if (!window.getSelection()?.isCollapsed) return;
+  const overflow = root.value.scrollWidth > root.value.clientWidth + 1;
+  if (!overflow && Math.abs(dx) > 55 && Math.abs(dx) > 1.5 * Math.abs(dy))
     act(dx < 0 ? "swipeLeft" : "swipeRight");
   else if (Math.abs(dx) + Math.abs(dy) < 8) {
     const at = (event.clientX - root.value.getBoundingClientRect().left) / root.value.clientWidth;
     const edge = controls.value.edge / 100;
     const input = at < edge ? "leftTap" : at > 1 - edge ? "rightTap" : "centerTap";
+    // Zoomed pages reserve drags and edge taps for panning. Keep the bars reachable.
+    if (overflow && !(input === "centerTap" && controls.value.hideBars)) return;
     if (controls.value.doubleTap === "none") {
       act(input);
       return;
@@ -823,6 +838,7 @@ onMounted(async () => {
     root.value.focus();
   } catch (e) {
     signal("renderFailed");
+    bars.value = "visible";
     error(e);
     loading.value = false;
   }
@@ -858,7 +874,11 @@ onUnmounted(() => {
     @wheel.capture="interact"
     @pointerdown.capture="activityInput"
   >
-    <div class="reader-shell" :class="{ quiet: focus || !!mode }" :style="typography(profile)">
+    <div
+      class="reader-shell"
+      :class="{ quiet: !!mode || (bars !== 'visible' && !!adapter) }"
+      :style="typography(profile)"
+    >
       <div class="reader-bar">
         <button type="button" data-exit :aria-label="backLabel" @click="exit">
           <ArrowLeft />
@@ -888,9 +908,9 @@ onUnmounted(() => {
         <button
           type="button"
           class="restore-ui"
-          v-if="focus && !mode"
+          v-if="bars === 'focus' && !mode"
           :aria-label="t('studio.show')"
-          @click="focus = false"
+          @click="bars = 'visible'"
         >
           <Eye />
         </button>
@@ -925,8 +945,8 @@ onUnmounted(() => {
             boxShadow: `inset 0 0 0 200vmax rgba(0,0,0,${profile.dim / 100})`,
           }"
         ></div>
-        <Widgets v-if="!focus && !mode" place="upper" :values="values" />
-        <Widgets v-if="!focus && !mode" place="lower" :values="values" />
+        <Widgets v-if="bars !== 'focus' && !mode" place="upper" :values="values" />
+        <Widgets v-if="bars !== 'focus' && !mode" place="lower" :values="values" />
         <Player
           v-if="mode"
           :key="mode"
@@ -1014,7 +1034,7 @@ onUnmounted(() => {
               type="button"
               @click="
                 panel = '';
-                focus = true;
+                bars = 'focus';
               "
             >
               {{ t("act.focus") }}

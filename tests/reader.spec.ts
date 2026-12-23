@@ -572,6 +572,64 @@ test("global reader tabs fall back to layout when switching to fixed pages", asy
   await expect(page.getByRole("combobox", { name: "Input device" })).toBeVisible();
   await expect(page.getByRole("tablist")).toHaveCount(0);
 });
+async function tapReadingArea(page: Page, fraction = 0.5) {
+  const box = await page.locator(".reader-stage").boundingBox();
+  if (!box) throw Error("Missing reading area");
+  const x = box.x + box.width * fraction;
+  const y = box.y + box.height / 2;
+  if (test.info().project.use.hasTouch) await page.touchscreen.tap(x, y);
+  else await page.mouse.click(x, y);
+}
+
+test("hide both reader bars on open and toggle them from the center zone", async ({ page }) => {
+  await launch(page, "EPUB");
+  const header = page.locator(".reader-shell > .reader-bar");
+  const footer = page.locator(".reader-footer");
+  const setting = page.getByLabel("Hide header and footer when reading");
+  const center = page.getByRole("combobox", { name: "Tap center" });
+  await expect(header).toBeVisible();
+  await expect(footer).toBeVisible();
+  await button(page, "Reading settings").click();
+  await readingTab(page, "Controls").click();
+  await center.selectOption("contents");
+  await setting.check();
+  await expect(center).toBeDisabled();
+  await button(page, "Close").click();
+  await expect(header).toBeHidden();
+  await expect(footer).toBeHidden();
+  await expect(button(page, "Show controls")).toBeHidden();
+  await tapReadingArea(page, 0.95);
+  await expect(page.locator("[data-widget=page]")).toHaveText("Page 2");
+  await expect(header).toBeHidden();
+  const leaf = page.locator(".reader-stage .leaf").first();
+  const fullPage = await leaf.elementHandle();
+  await tapReadingArea(page);
+  await expect(header).toBeVisible();
+  await fullPage.waitForElementState("hidden");
+  await expect(footer).toBeVisible();
+  const shorterPage = await leaf.elementHandle();
+  await tapReadingArea(page);
+  await expect(footer).toBeHidden();
+  await shorterPage.waitForElementState("hidden");
+  await expect(page.locator("[data-widget=page]")).toHaveText("Page 2");
+  await page.keyboard.press("Escape");
+  await button(page, "Back to book details").click();
+  await page.reload();
+  await button(page, "Read EPUB").click();
+  await expect(page.locator(".reader-stage .leaf").first()).toBeVisible();
+  await expect(header).toBeHidden();
+  await expect(footer).toBeHidden();
+  await tapReadingArea(page);
+  await button(page, "Reading settings").click();
+  await readingTab(page, "Controls").click();
+  await setting.uncheck();
+  await expect(center).toHaveValue("contents");
+  await expect(center).toBeEnabled();
+  await button(page, "Close").click();
+  await expect(header).toBeVisible();
+  await expect(footer).toBeVisible();
+});
+
 test("custom profile, widget placement, focus mode and native fullscreen lifecycle", async ({
   page,
 }) => {
@@ -885,6 +943,12 @@ test("fixed readers hide speech and speed reading and handle simulated pinch", a
   await expect.poll(() => stage.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
   await button(page, "Reading settings").click();
   await expect(page.getByRole("slider", { name: "Zoom" })).toHaveValue("2");
+  await readingTab(page, "Controls").click();
+  await page.getByLabel("Hide header and footer when reading").check();
+  await button(page, "Close").click();
+  await expect(page.locator(".reader-footer")).toBeHidden();
+  await tapReadingArea(page);
+  await expect(page.locator(".reader-footer")).toBeVisible();
 });
 
 test("font import checks file bytes and optionally restores a private local font", async ({
