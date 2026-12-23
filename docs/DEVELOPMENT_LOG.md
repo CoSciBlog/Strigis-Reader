@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-23 · Beta.23 release verification
+
+Build 31 packages explicit offline downloads for Windows x64 and Android ARM64. The [release report](stages/beta-23.md) records package checksums, signing continuity, the portable startup retest and remaining device checks.
+
 ## 2026-12-23 · Offline downloads from the library
 
 Book menus, book information and folder menus can now save network files to the existing private cache without opening the reader. Folder downloads reuse listings, report progress and share the scan queue. See the [implementation and verification report](stages/offline-downloads.md).
