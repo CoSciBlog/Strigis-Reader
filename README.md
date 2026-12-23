@@ -4,9 +4,9 @@
 
 Strigis Reader is an offline-first e-book and comic reader for Windows 11 x64 and Android 11 or later. Open your own files, adjust the page to suit your eyes and return to your place without an account. English and German are built in.
 
-**[0.1.0-beta.28 · private prerelease](https://github.com/CoSciBlog/Strigis-Reader/releases/tag/v0.1.0-beta.28)** · Build 36 · [Release notes](RELEASE_NOTES.md) · [Changelog](CHANGELOG.md) · [Verification report](docs/stages/beta-28.md)
+**[0.1.0-beta.29 · private prerelease](https://github.com/CoSciBlog/Strigis-Reader/releases/tag/v0.1.0-beta.29)** · Build 37 · [Release notes](RELEASE_NOTES.md) · [Changelog](CHANGELOG.md) · [Verification report](docs/stages/beta-29.md)
 
-Beta.28 lets you fit EPUB illustrations to the reading area and open EPUB images and CBZ pages in a zoomable viewer. It uses the same database schema as beta.27. If you are upgrading from beta.24 or earlier, close the app and back up your entire profile first. Those versions cannot open a schema 15 database.
+Beta.29 adds **Rescan all libraries** to the three-dot menu beside **New library**. It uses the same database schema as beta.28. If you are upgrading from beta.24 or earlier, close the app and back up your entire profile first. Those versions cannot open a schema 15 database.
 
 ## Quick start
 
@@ -46,7 +46,7 @@ Open **Settings → Advanced and developer options → Developer mode** in the r
 
 ## Refresh libraries
 
-Libraries with local or network folders can refresh on startup. OPDS catalogs open on demand. Open **Libraries → ⋮ → Edit library** and clear **Refresh automatically on startup** to update a library manually. Use **⋮ → Rescan** after the startup checks finish or are cancelled. This searches the selected library for new files, rebuilds local embedded covers and reloads cached previews of online books. Custom covers stay in place. [Network folders](docs/NETWORK_FOLDERS.md) list filenames and directories on refresh. Use **⋮ → Download book** or **⋮ → Download folder** to save books and indexed subfolders for offline reading. Opening an online book also saves a copy.
+Libraries with local or network folders can refresh on startup. OPDS catalogs open on demand. Open **Libraries → ⋮ → Edit library** and clear **Refresh automatically on startup** to update a library manually. Use **⋮ → Rescan** after the startup checks finish or are cancelled. This searches the selected library for new files, rebuilds local embedded covers and reloads cached previews of online books. Custom covers stay in place. To check every library, open the three-dot menu beside **New library** and select **Rescan all libraries**. One progress report covers the whole batch. Cancelling stops the remaining work and keeps completed changes. [Network folders](docs/NETWORK_FOLDERS.md) list filenames and directories on refresh. Use **⋮ → Download book** or **⋮ → Download folder** to save books and indexed subfolders for offline reading. Opening an online book also saves a copy.
 
 ## Check for updates
 

@@ -1,15 +1,12 @@
-# Strigis Reader 0.1.0-beta.28 · build 36
+# Strigis Reader 0.1.0-beta.29 · build 37
 
-**Private testing prerelease.** Build 36 uses database schema 15 and selective backup format v1, unchanged from beta.27. Before upgrading, close the app and back up the full profile. Beta.24 and earlier cannot open a schema 15 profile.
+**Private testing prerelease.** Build 37 uses database schema 15 and selective backup format v1, unchanged from beta.28. Before upgrading, close the app and back up the full profile. Beta.24 and earlier cannot open a schema 15 profile.
 
-## Image options in the reader
+## Rescan all libraries
 
-Open **Reading settings → Layout** and choose a scope. Both options are off by default.
+Open **Libraries** and select **⋮ → Rescan all libraries** beside **New library**. Strigis checks each library in turn, including those with automatic refresh disabled. The scan looks for new files in local and network folders and reloads eligible covers. Custom covers stay in place. OPDS catalogs still open on demand.
 
-- **Fit images to the reading area** scales EPUB covers and illustrations to the available space without cropping or stretching. In paginated mode each fitted image gets its own page.
-- **Enlarge images on click or tap** opens an EPUB image or CBZ page in a separate viewer. With a keyboard, focus the image and press Enter or Space. Zoom up to 400%, select the percentage to fit again, or press Escape to return to the book.
-
-The eye button in the viewer can restore hidden reader controls. CBZ and PDF keep their existing page fitting controls. Embedded PDF images, SVG markup and external URLs are outside the scope of the viewer.
+Follow the totals in the shared progress report. **Cancel** stops the remaining work and keeps changes already made. You can create a library during the scan. Its first scan waits until the current batch finishes.
 
 ## What you can try
 

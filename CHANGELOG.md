@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.0-beta.29 (private prerelease)
+
 - Choose **Rescan all libraries** from the three-dot menu beside **New library** to search for new files and reload covers in one cancellable pass.
 
 ## 0.1.0-beta.28 (private prerelease)
