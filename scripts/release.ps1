@@ -43,7 +43,7 @@ try {
         Invoke-StrigisBuild pnpm.cmd lint
         Invoke-StrigisBuild pnpm.cmd test
         Invoke-StrigisBuild cargo fmt --manifest-path src-tauri/Cargo.toml --check
-        Invoke-StrigisBuild cargo clippy --locked --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
+        Invoke-StrigisBuild cargo clippy --locked --manifest-path src-tauri/Cargo.toml --all-targets '--' -D warnings
     }
     if ($Part -in 'all','windows','android') {
         Invoke-StrigisBuild python scripts/notices.py
