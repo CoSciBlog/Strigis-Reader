@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-24 · Beta.37 verification
+
+Completed the full local validation and packaging run in 974 seconds. The [release report](stages/beta-37.md) records the comparison with beta.36, the native library mismatch check, the portable profile test and the final package hashes.
+
 ## 2026-12-24 · Beta.37
 
 Prepared [beta.37](stages/beta-37.md) for private Windows x64 and Android ARM64 testing. Build 45 runs validation and packaging locally.
