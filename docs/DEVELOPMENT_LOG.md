@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-24 · Faster test runs
+
+Added a [shared test runner](stages/test-performance.md) for local and CI checks. The browser suite distributes individual cases across workers. The native suite includes scale profiles and loopback HTTPS. Validation runs quick checks first and avoids a duplicate type check.
+
 ## 2026-12-24 · Beta.35 verification
 
 Verified the Windows packages and signed Android APK for build 43. The [release report](stages/beta-35.md) records package hashes, the portable profile test, certificate continuity and the GitHub Actions account limitation.

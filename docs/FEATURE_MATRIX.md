@@ -2,6 +2,7 @@
 
 | Area | Current status | Boundary |
 | --- | --- | --- |
+| [Automated testing](TESTING.md) | CPU-aware scheduling for desktop and phone browser tests and the full native suite | Serial mode available. Device and installer checks remain separate. |
 | Windows 11 | Built and launched | x64, WebView2, native diagnostics and isolated portable profile |
 | [App updates](../README.md#check-for-updates) | Manual GitHub checks and cancellable verified downloads | Windows x64 setup or portable, Android ARM64 signed release APK. Private access requires a token for in-app requests. Manual installation |
 | Android 11+ | ARM64 packages | API 36 x86_64 emulator exercised. Physical ARM64 validation pending |

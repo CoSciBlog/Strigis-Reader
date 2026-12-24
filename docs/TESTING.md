@@ -5,17 +5,17 @@ Complete [setup](BUILD.md) and use the repository root. Run the following in seq
 ```powershell
 . ./scripts/environment.ps1
 pnpm lint
-pnpm typecheck
 pnpm test
-pnpm build
-pnpm e2e
 cargo fmt --manifest-path src-tauri/Cargo.toml --check
 cargo clippy --locked --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
-cargo test --locked --manifest-path src-tauri/Cargo.toml
+pnpm test:app
 pnpm windows
 pnpm tauri android build --apk --target aarch64
 ```
 
+- `pnpm test` runs the scheduler tests and frontend unit tests. Use `pnpm test:app` for a fresh type check, Vite build, desktop and phone browser tests and full Rust suite. Install Python and OpenSSL for the loopback tests described below.
+- The runner uses half the available logical CPUs per suite, with at least one worker and caps of six browser workers and four Rust test threads. The suites overlap on machines with at least six logical CPUs. Both report durations and either failure fails the command. Use `pnpm test:app --serial` for one worker at a time on memory-constrained machines or to investigate failures.
+- For a focused rerun against the same frontend build, use `pnpm e2e tests/reader.spec.ts` or `pnpm e2e --last-failed`. Run `pnpm build` first if the app changed. Avoid other builds that replace `dist` during browser tests.
 - Biome checks formatting and lint. Use `pnpm format` and `cargo fmt --manifest-path src-tauri/Cargo.toml` for local edits.
 - Vitest covers preferences, legacy migration and future versions, version parity, locale formatting, route validation and accent contrast. Cargo tests cover repeat migrations, rollback, newer schemas and path redaction in diagnostics.
 - Playwright starts Vite preview on 127.0.0.1 port 4173. It runs desktop and phone scenarios, including every destination and settings section, German device language, manual selection, system and manual themes, text scaling, reset and damaged or newer documents. The main flow blocks non-preview requests and fails on page errors or console warnings. Set STRIGIS_SCREENSHOTS to an external directory to capture evidence. The preview labels native fields as unavailable. Library UI tests use a test-only IPC fixture with synthetic titles, exercise the four layouts and independent folder mode, change preferred format, edit metadata, navigate folders and apply batch favorites.
@@ -146,11 +146,9 @@ Use a separate local profile. Keep test books, exports, credentials, screenshots
 . ./scripts/environment.ps1
 pnpm lint
 pnpm test
-pnpm build
-pnpm e2e --workers=3
 cargo fmt --manifest-path src-tauri/Cargo.toml --check
 cargo clippy --locked --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
-cargo test --locked --manifest-path src-tauri/Cargo.toml -- --include-ignored --test-threads=1 --nocapture
+pnpm test:app
 pnpm audit
 ```
 

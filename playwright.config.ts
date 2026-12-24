@@ -1,8 +1,12 @@
+import { availableParallelism } from "node:os";
 import { defineConfig } from "@playwright/test";
+import { testPlan } from "./scripts/test-app";
 
 const baseURL = "http://127.0.0.1:4173";
 export default defineConfig({
   testDir: "tests",
+  fullyParallel: true,
+  workers: testPlan(availableParallelism()).browsers,
   webServer: {
     command: "pnpm exec vite preview --host 127.0.0.1 --port 4173 --strictPort",
     url: baseURL,

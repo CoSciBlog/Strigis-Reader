@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: validate-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
 jobs:
   build:
     runs-on: windows-2025
@@ -51,6 +55,9 @@ jobs:
           if ($LASTEXITCODE) { exit 1 }
           python scripts/test_release.py
       - run: python scripts/check-docs.py
+      - run: pnpm lint
+      - run: pnpm test
+      - run: cargo fmt --manifest-path src-tauri/Cargo.toml --check
       - run: pnpm audit
       # Tauri generates the machine-local Gradle includes during its first Android build.
       # The release step rebuilds the APK after assembling the offline notices.
@@ -67,15 +74,9 @@ jobs:
           if ($LASTEXITCODE) { exit 1 }
           git diff --exit-code -- docs/dependencies.csv
       - run: python scripts/notices.py
-      - run: pnpm lint
-      - run: pnpm typecheck
-      - run: pnpm test
-      - run: pnpm build
-      - run: pnpm e2e --workers=3
-      - run: cargo fmt --manifest-path src-tauri/Cargo.toml --check
       - run: cargo clippy --locked --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
-      - name: Native tests, scale workloads and loopback HTTPS integration
-        run: cargo test --locked --manifest-path src-tauri/Cargo.toml -- --include-ignored --test-threads=1
+      - name: Type check, build, browser tests and full native suite
+        run: pnpm test:app
       - name: Validate Windows and unsigned release builds without signing credentials
         run: ./scripts/release.ps1 -UnsignedCI
       - run: ./scripts/release.ps1 -UnsignedCI -Part verify
