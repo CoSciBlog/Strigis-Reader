@@ -1,13 +1,14 @@
-# Strigis Reader 0.1.0-beta.37 · build 45
+# Strigis Reader 0.1.0-beta.38 · build 46
 
-**Private testing prerelease.** Build 45 uses database schema 16 and selective backup format v1, unchanged from beta.36. Close the app and back up your entire profile before upgrading. Beta.29 and earlier cannot open a schema 16 database.
+**Private testing prerelease.** Build 46 uses database schema 16 and selective backup format v1, unchanged from beta.37. Close the app and back up your entire profile before upgrading. Beta.29 and earlier cannot open a schema 16 database.
 
-## Faster local builds
+## Reader menu and Android volume buttons
 
-- Windows and Android packages share one type-checked frontend build. The release script checks its fingerprint before each package and after packaging.
-- The APK and Android App Bundle reuse the ARM64 library that Tauri has already built. Gradle rejects a missing or mismatched library.
-- Validation, signing, packaging and tag checks run locally. The repository no longer runs GitHub Actions. Local inventory checks compare component names and versions without sending them to registries.
-- Reader controls, progress indicators and saved data behave as in beta.36.
+- Start speed reading from the gauge icon in the top bar of a text book.
+- Open Reading tools → Customize menu or Reading settings → Controls → Customize menu. Use the arrows to reorder commands and the panel button to move them between the top bar and sidebar. The layout applies to all books. Back and Reading tools remain in the top bar.
+- On Android, open Reading settings → Controls → Input device → Android volume buttons. Enable the buttons, choose Turn pages and close settings. Volume down advances one page and volume up goes back. In speed reading, the buttons change the pace by 10 words per minute.
+- Returning to the reader restores the button mapping. Android retains control during touch exploration. Other accessibility services no longer disable page turns just by being active.
+- Page turns and speed changes were checked with Android key events on an API 36 emulator. Physical buttons and TalkBack on a phone still need testing.
 
 ## What you can try
 

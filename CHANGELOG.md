@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.0-beta.38 (private prerelease)
+
 - Start speed reading from the top bar. Reorder reader commands and move them between the toolbar and sidebar in Customize menu.
 - Restore Android volume controls after returning to the reader. Keep the system in control during touch exploration without disabling page turns for unrelated accessibility services.
 

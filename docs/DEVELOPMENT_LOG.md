@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-24 · Beta.38
+
+Prepared [beta.38](stages/beta-38.md) for private Windows x64 and Android ARM64 testing. Build 46 includes the customizable reader menu and Android volume button fixes.
+
 ## 2026-12-24 · Reader menu and Android key handling
 
 Moved speed reading to the top bar and added [menu customization](stages/reader-menu.md) in reading tools and Controls. The Android reader now reapplies screen settings on resume and uses the activity's WebView to deliver volume events. Touch exploration keeps priority.
