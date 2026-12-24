@@ -1,13 +1,12 @@
-# Strigis Reader 0.1.0-beta.34 · build 42
+# Strigis Reader 0.1.0-beta.35 · build 43
 
-**Private testing prerelease.** Build 42 uses database schema 16 and selective backup format v1, unchanged from beta.33. Close the app and back up your entire profile before upgrading. Beta.29 and earlier cannot open a schema 16 database.
+**Private testing prerelease.** Build 43 uses database schema 16 and selective backup format v1, unchanged from beta.34. Close the app and back up your entire profile before upgrading. Beta.29 and earlier cannot open a schema 16 database.
 
-## Notifications, reading and library navigation
+## Reading controls and widgets
 
-- Open the bell to check scan progress, queued downloads, sync tasks and recent errors. Clear the session history without stopping active work.
-- Turn pages from the outer margins of the reading area. Horizontal swipes now work on fitted pages, and separate page turns wait for a slow page to finish loading.
-- Open a library with a single folder directly at its contents. The path shows only subfolders. Use the heading menu for actions on the entire folder.
-- Jump to a page by number or use the first, previous, next and last page buttons. Choose 12, 24, 48 or 96 entries per page. The default is 24.
+- Tap the center of the page to show or hide the menu bars without moving text or illustrations. Enable this gesture in Reading settings → Controls. Opening the settings panel also keeps the text column in place.
+- Long titles use the free space between widgets. In Reading settings → Widgets → Overlay, choose which values remain visible when the menus disappear. The optional overlay starts with battery level, time and section position in the top right. Existing overlay choices carry over.
+- On Android, select Android volume buttons in Reading settings → Controls. Enable them to turn pages, change font size or zoom, or scroll. During speed reading the buttons adjust the pace by 10 words per minute. Android retains volume control when accessibility services are active.
 
 ## What you can try
 

@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-24 · Beta.35
+
+Prepared [beta.35](stages/beta-35.md) for the private Windows x64 and Android ARM64 test channel. Build 43 includes the reader controls and independent overlay layout.
+
 ## 2026-12-24 · Reader widget layout
 
 The title can use the space left by an empty center zone. [Reader widgets](stages/widget-zones.md) now have separate placements for the menu bars and optional overlay. The overlay groups values on a translucent background in each occupied zone and leaves taps and scrolling to the book.

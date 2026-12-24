@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.0-beta.35 (private prerelease)
+
 - Give long book titles the space between the edge widgets. Configure a separate overlay in Reading settings → Widgets → Overlay. It starts with battery, time and section position in the top right and stays off until enabled. Existing overlay choices carry over.
 
 - Keep the page in place when toggling reader bars or opening reading settings.
