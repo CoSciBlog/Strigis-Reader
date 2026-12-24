@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-24 · Beta.39 verification
+
+Verified the Windows packages and signed Android APK for build 47. The [release report](stages/beta-39.md) records the settings regression tests, package hashes and device testing limits.
+
 ## 2026-12-24 · Beta.39
 
 Prepared [beta.39](stages/beta-39.md) for private Windows x64 and Android ARM64 testing. Build 47 keeps reading progress out of the settings panel.
