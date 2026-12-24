@@ -6,7 +6,7 @@ Strigis Reader is an offline-first e-book and comic reader for Windows 11 x64 an
 
 **[0.1.0-beta.36 · private prerelease](https://github.com/CoSciBlog/Strigis-Reader/releases/tag/v0.1.0-beta.36)** · Build 44 · [Release notes](RELEASE_NOTES.md) · [Changelog](CHANGELOG.md) · [Verification report](docs/stages/beta-36.md)
 
-Beta.36 speeds up [regression testing](docs/stages/test-performance.md) for Windows and Android releases. Reader behavior and the database are unchanged from beta.35. Close Strigis and back up your profile before upgrading. Beta.29 and earlier cannot open a schema 16 database.
+Beta.36 adds a [progress bar](docs/stages/beta-36.md) at any screen edge and speeds up [regression testing](docs/stages/test-performance.md). In Reading settings → Widgets → Progress bar, choose book or chapter progress and optional chapter markers. The database is unchanged from beta.35. Close Strigis and back up your profile before upgrading. Beta.29 and earlier cannot open a schema 16 database.
 
 ## Quick start
 

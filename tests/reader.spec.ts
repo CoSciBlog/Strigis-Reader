@@ -807,6 +807,72 @@ test("German global widget settings allow independent choices in each zone", asy
   expect(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
 });
 
+test("the progress bar follows each screen edge and survives hidden menus", async ({ page }) => {
+  await launch(page, "EPUB");
+  await button(page, "Reading settings").click();
+  await readingTab(page, "Widgets").click();
+  await button(page, "Progress bar").click();
+  const position = page.getByLabel("Bar position");
+  const bar = page.locator(".reading-progress");
+  const markers = bar.locator(".chapter-markers");
+  await expect(position).toHaveValue("footer");
+  const viewport = page.viewportSize();
+  if (!viewport) throw Error("Missing viewport");
+  const { width, height } = viewport;
+  for (const edge of ["top", "bottom", "left", "right"]) {
+    await position.selectOption(edge);
+    await expect(bar).toHaveAttribute("data-position", edge);
+    const vertical = edge === "left" || edge === "right";
+    expect(await bar.boundingBox()).toEqual({
+      x: edge === "right" ? width - 4 : 0,
+      y: edge === "bottom" ? height - 4 : 0,
+      width: vertical ? 4 : width,
+      height: vertical ? height : 4,
+    });
+    await expect(markers).toHaveCSS("background-image", /repeating-linear-gradient.*50%/);
+  }
+  await expect(bar).toHaveCSS("pointer-events", "none");
+  await page.getByLabel("Mark chapter starts").uncheck();
+  await expect(markers).toHaveCount(0);
+  await page.getByLabel("Mark chapter starts").check();
+  await capture(page, "progress-settings");
+  await readingTab(page, "Controls").click();
+  await page.getByLabel("Hide header and footer when reading").check();
+  await button(page, "Close").click();
+  await page.reload();
+  await button(page, "Read EPUB").click();
+  await expect(bar).toHaveAttribute("data-position", "right");
+  await expect(markers).toBeVisible();
+  await expect(page.locator(".reader-footer")).toBeHidden();
+  await tapReadingArea(page);
+  await button(page, "Next chapter").click();
+  await expect
+    .poll(async () => Number(await bar.getAttribute("aria-valuenow")))
+    .toBeGreaterThanOrEqual(50);
+  await button(page, "Reading settings").click();
+  await readingTab(page, "Widgets").click();
+  await button(page, "Progress bar").click();
+  await page.getByLabel("Show progress for").selectOption("chapter");
+  await expect(bar).toHaveAccessibleName("Chapter progress");
+  await expect(markers).toHaveCount(0);
+  await expect(bar).toHaveAttribute("aria-valuenow", "0");
+  await position.selectOption("off");
+  await expect(bar).toHaveCount(0);
+});
+
+test("fixed pages use book progress without chapter markers", async ({ page }) => {
+  await launch(page, "CBZ");
+  await button(page, "Reading settings").click();
+  await readingTab(page, "Widgets").click();
+  await button(page, "Progress bar").click();
+  await page.getByLabel("Bar position").selectOption("bottom");
+  const bar = page.locator(".reading-progress");
+  await expect(bar.locator(".chapter-markers")).toHaveCount(0);
+  await page.getByLabel("Show progress for").selectOption("chapter");
+  await expect(bar).toHaveAccessibleName("Book progress");
+  await expect(bar).toHaveAttribute("aria-valuenow", "33.3");
+});
+
 test("the title uses free space and the optional overlay stays compact without moving the page", async ({
   page,
 }) => {

@@ -242,8 +242,17 @@ export function keyboard(event: KeyboardEvent): Input | undefined {
     return event.code as Input;
 }
 
+export const progressPositions = ["off", "footer", "top", "bottom", "left", "right"] as const;
+export type ProgressPosition = (typeof progressPositions)[number];
+export interface ProgressBarSettings {
+  position: ProgressPosition;
+  scope: "book" | "chapter";
+  markers: boolean;
+}
+
 interface DocumentV1 {
   version: 1;
+  progressBar: ProgressBarSettings;
   overlayEnabled: boolean;
   layers: Record<string, Patch>;
   saved: { name: string; profile: Patch }[];
@@ -332,7 +341,15 @@ export function documentV1(raw?: unknown): DocumentV1 {
       if (typeof name === "string" && name.trim())
         saved.push({ name: name.slice(0, 50), profile: clean(profile) });
     }
-  return { version: 1, layers, controls, widgets, overlayEnabled, saved };
+  const bar = object(input.progressBar);
+  const progressBar: ProgressBarSettings = {
+    position:
+      progressPositions.find((p) => p === bar.position) ??
+      (widgets.progress.zones.length ? "footer" : "off"),
+    scope: bar.scope === "chapter" ? "chapter" : "book",
+    markers: bar.markers !== false,
+  };
+  return { version: 1, layers, controls, widgets, overlayEnabled, progressBar, saved };
 }
 export function resolveProfile(doc: DocumentV1, format = "", book = ""): Profile {
   return { ...base, ...doc.layers.global, ...doc.layers[format], ...doc.layers[book] };

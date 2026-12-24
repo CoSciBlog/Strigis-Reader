@@ -241,11 +241,20 @@
   margin: 0;
   padding: 0;
   border: none;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.35rem;
 }
 .studio .widget-placement button {
   text-align: center;
+  overflow-wrap: anywhere;
+}
+@media (width < 32rem) {
+  .widget-placement {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .widget-placement button:last-child {
+    grid-column: 1 / -1;
+  }
 }
 .widget-zones {
   min-width: 0;

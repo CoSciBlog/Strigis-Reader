@@ -40,6 +40,7 @@ import {
   type WidgetName,
 } from "./profiles";
 import Player from "./ReaderPlayer.vue";
+import ReaderProgress from "./ReaderProgress.vue";
 import Studio from "./ReaderStudio.vue";
 import Widgets from "./ReaderWidgets.vue";
 
@@ -1202,13 +1203,16 @@ onUnmounted(() => {
           </div>
         </aside>
       </div>
+      <ReaderProgress
+        v-if="adapter && prefs.data.progressBar.position !== 'off'"
+        :settings="prefs.data.progressBar"
+        :book="fraction"
+        :chapter="chapter"
+        :sections="total"
+        :fixed="fixed"
+        :rtl="options.rtl"
+      />
       <div class="reader-footer" v-if="adapter">
-        <progress
-          v-if="prefs.data.widgets.progress.zones.length"
-          :value="fraction"
-          max="1"
-          :aria-label="t('read.progress')"
-        ></progress>
         <div class="reader-bar" :dir="options.rtl ? 'rtl' : 'ltr'">
           <button
             type="button"

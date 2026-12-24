@@ -2,9 +2,14 @@
 
 **Private testing prerelease.** Build 44 uses database schema 16 and selective backup format v1, unchanged from beta.35. Close the app and back up your entire profile before upgrading. Beta.29 and earlier cannot open a schema 16 database.
 
+## Reading progress
+
+- Open Reading settings → Widgets → Progress bar. Keep the bar at the footer, turn it off or pin it to the top, bottom, left or right edge. A pinned bar stays visible when the menus disappear.
+- Choose book progress with optional markers at chapter starts or follow just the current chapter. Markers use the same section boundaries as chapter navigation. Fixed pages show book progress only.
+- The bar and the percentage widget now have separate settings. Your previous choice of showing or hiding the bar carries over.
+
 ## Faster regression checks
 
-- This build focuses on test infrastructure. Reading controls, widget settings and saved data behave as in beta.35.
 - Run `pnpm test:app` for a fresh frontend build, desktop and phone browser tests and the full native suite. Worker counts adapt to available CPUs. Use `pnpm test:app --serial` to investigate failures or reduce memory use.
 - On one 16-thread Windows machine, the browser and native checks took 103.5 seconds together, down from 237.9 seconds with the same coverage. This comparison excludes frontend compilation and packaging. Results vary by machine.
 

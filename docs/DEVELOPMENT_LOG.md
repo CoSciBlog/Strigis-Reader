@@ -2,7 +2,7 @@
 
 ## 2026-12-24 · Beta.36
 
-Prepared [beta.36](stages/beta-36.md) for private Windows x64 and Android ARM64 testing. Build 44 carries the new test runner with no change to the reader or storage formats.
+Prepared [beta.36](stages/beta-36.md) for private Windows x64 and Android ARM64 testing. Build 44 adds a configurable progress bar and a faster test runner. The bar uses the existing reading position and section boundaries. It works independently of the percentage widget. No database or backup changes were needed.
 
 ## 2026-12-24 · Faster test runs
 

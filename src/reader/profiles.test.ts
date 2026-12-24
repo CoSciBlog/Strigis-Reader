@@ -14,6 +14,20 @@ import {
   volumePresets,
 } from "./profiles";
 
+test("the progress bar inherits legacy visibility once and validates saved choices", () => {
+  expect(documentV1({}).progressBar.position).toBe("footer");
+  const widgets = { progress: { zones: [] } };
+  expect(documentV1({ widgets }).progressBar.position).toBe("off");
+  expect(
+    documentV1({ progressBar: { position: "center", scope: 1, markers: "false" } }).progressBar,
+  ).toEqual({ position: "footer", scope: "book", markers: true });
+  for (const position of ["off", "footer", "left", "right", "top", "bottom"]) {
+    const progressBar = { position, scope: "chapter", markers: false };
+    const doc = documentV1({ widgets, progressBar });
+    expect(documentV1(JSON.parse(JSON.stringify(doc))).progressBar).toEqual(progressBar);
+  }
+});
+
 test("volume presets survive reload without replacing custom key assignments", () => {
   expect(volumePreset(defaultControls)).toBe("pages");
   for (const { id, volumeUp, volumeDown } of volumePresets) {

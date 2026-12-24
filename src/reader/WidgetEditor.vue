@@ -2,6 +2,7 @@
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import {
+  progressPositions,
   useReading,
   type WidgetName,
   type WidgetZone,
@@ -14,6 +15,8 @@ const prefs = useReading();
 const { t } = useI18n();
 const placements = ["zones", "overlayZones"] as const;
 const placement = ref<(typeof placements)[number]>("zones");
+const editingProgress = ref(false);
+const bar = computed(() => prefs.data.progressBar);
 const selected = ref<Record<typeof placement.value, WidgetZone>>({
   zones: "topLeft",
   overlayZones: "topRight",
@@ -42,85 +45,117 @@ function resetStyle() {
       v-for="target in placements"
       :key="target"
       type="button"
-      :aria-pressed="placement === target"
-      @click="placement = target"
+      :aria-pressed="!editingProgress && placement === target"
+      @click="
+        placement = target;
+        editingProgress = false;
+      "
     >
       {{ t(`studio.${target}`) }}
     </button>
-  </fieldset>
-  <template v-if="placement === 'overlayZones'">
-    <label class="adjust">
-      {{ t("studio.widgetOverlay") }}
-      <input type="checkbox" v-model="prefs.data.overlayEnabled">
-    </label>
-    <p v-if="prefs.data.overlayEnabled && !prefs.data.controls.hideBars">
-      {{ t("studio.overlayControlsHint") }}
-    </p>
-    <p v-else>{{ t("studio.overlayHint") }}</p>
-  </template>
-  <fieldset class="widget-zones" :aria-label="t('studio.widgetZone')">
-    <button
-      v-for="item in counts"
-      :key="item.key"
-      type="button"
-      :aria-pressed="zone === item.key"
-      @click="selected[placement] = item.key"
-    >
-      {{ t(`studio.${item.key}`) }}
-      <span aria-hidden="true">{{ item.count }}</span>
+    <button type="button" :aria-pressed="editingProgress" @click="editingProgress = true">
+      {{ t("studio.progressBar") }}
     </button>
   </fieldset>
-  <fieldset class="widget-options">
-    <legend>{{ t(`studio.${zone}`) }}</legend>
-    <div>
-      <label v-for="name in widgetNames" :key="name">
-        <input type="checkbox" v-model="prefs.data.widgets[name][placement]" :value="zone">
-        {{ t(`widget.${name}`) }}
+  <template v-if="editingProgress">
+    <label>
+      {{ t("studio.barPosition") }}
+      <select v-model="bar.position">
+        <option v-for="position in progressPositions" :key="position" :value="position">
+          {{ t(`studio.barPositions.${position}`) }}
+        </option>
+      </select>
+    </label>
+    <template v-if="bar.position !== 'off'">
+      <label>
+        {{ t("studio.barScope") }}
+        <select v-model="bar.scope">
+          <option value="book">{{ t("widget.progress") }}</option>
+          <option value="chapter">{{ t("widget.local") }}</option>
+        </select>
       </label>
-    </div>
-  </fieldset>
-  <details class="widget-style">
-    <summary>{{ t("studio.widgetStyle") }}</summary>
-    <div>
-      <label
-        >{{ t("studio.widget")
-        }}<select v-model="id">
-          <option v-for="name in widgetNames" :key="name" :value="name">
-            {{ t(`widget.${name}`) }}
-          </option>
-        </select></label
+      <label v-if="bar.scope === 'book'" class="adjust">
+        {{ t("studio.chapterMarkers") }}
+        <input type="checkbox" v-model="bar.markers">
+      </label>
+      <p>{{ t("studio.barHint") }}</p>
+    </template>
+  </template>
+  <template v-else>
+    <template v-if="placement === 'overlayZones'">
+      <label class="adjust">
+        {{ t("studio.widgetOverlay") }}
+        <input type="checkbox" v-model="prefs.data.overlayEnabled">
+      </label>
+      <p v-if="prefs.data.overlayEnabled && !prefs.data.controls.hideBars">
+        {{ t("studio.overlayControlsHint") }}
+      </p>
+      <p v-else>{{ t("studio.overlayHint") }}</p>
+    </template>
+    <fieldset class="widget-zones" :aria-label="t('studio.widgetZone')">
+      <button
+        v-for="item in counts"
+        :key="item.key"
+        type="button"
+        :aria-pressed="zone === item.key"
+        @click="selected[placement] = item.key"
       >
-      <label class="adjust"
-        >{{ t("studio.labels") }}<input type="checkbox" v-model="w.label"></label
-      >
-      <label
-        >{{ t("studio.size") }} · {{ w.size }} px<input
-          type="range"
-          v-model.number="w.size"
-          min="10"
-          max="32"
-        ></label
-      >
-      <label
-        >{{ t("studio.opacity") }} · {{ w.opacity }}%<input
-          type="range"
-          v-model.number="w.opacity"
-          min="10"
-          max="100"
-        ></label
-      >
-      <label class="adjust"
-        >{{ t("studio.ink")
-        }}<input
-          type="color"
-          :value="w.color || '#333333'"
-          @input="w.color = ($event.target as HTMLInputElement).value"
-        ></label
-      >
-      <button type="button" @click="resetStyle()">
-        {{ t("studio.resetWidgetStyle") }}
+        {{ t(`studio.${item.key}`) }}
+        <span aria-hidden="true">{{ item.count }}</span>
       </button>
-    </div>
-  </details>
-  <p>{{ t("studio.widgetHint") }}</p>
+    </fieldset>
+    <fieldset class="widget-options">
+      <legend>{{ t(`studio.${zone}`) }}</legend>
+      <div>
+        <label v-for="name in widgetNames" :key="name">
+          <input type="checkbox" v-model="prefs.data.widgets[name][placement]" :value="zone">
+          {{ t(`widget.${name}`) }}
+        </label>
+      </div>
+    </fieldset>
+    <details class="widget-style">
+      <summary>{{ t("studio.widgetStyle") }}</summary>
+      <div>
+        <label
+          >{{ t("studio.widget")
+          }}<select v-model="id">
+            <option v-for="name in widgetNames" :key="name" :value="name">
+              {{ t(`widget.${name}`) }}
+            </option>
+          </select></label
+        >
+        <label class="adjust"
+          >{{ t("studio.labels") }}<input type="checkbox" v-model="w.label"></label
+        >
+        <label
+          >{{ t("studio.size") }} · {{ w.size }} px<input
+            type="range"
+            v-model.number="w.size"
+            min="10"
+            max="32"
+          ></label
+        >
+        <label
+          >{{ t("studio.opacity") }} · {{ w.opacity }}%<input
+            type="range"
+            v-model.number="w.opacity"
+            min="10"
+            max="100"
+          ></label
+        >
+        <label class="adjust"
+          >{{ t("studio.ink")
+          }}<input
+            type="color"
+            :value="w.color || '#333333'"
+            @input="w.color = ($event.target as HTMLInputElement).value"
+          ></label
+        >
+        <button type="button" @click="resetStyle()">
+          {{ t("studio.resetWidgetStyle") }}
+        </button>
+      </div>
+    </details>
+    <p>{{ t("studio.widgetHint") }}</p>
+  </template>
 </template>

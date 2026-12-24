@@ -4,6 +4,7 @@
 
 ## 0.1.0-beta.36 (private prerelease)
 
+- Pin the progress bar to any screen edge, keep it at the footer or turn it off. Choose book progress with optional chapter markers or current chapter progress for reflowable books.
 - Speed up regression checks with bounded browser and Rust workers, per-suite timing and a serial fallback. Run quick validation steps before Android compilation and cancel superseded branch checks.
 
 ## 0.1.0-beta.35 (private prerelease)
