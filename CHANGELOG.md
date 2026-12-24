@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Keep the page in place when toggling reader bars or opening reading settings.
+
 ## 0.1.0-beta.34 (private prerelease)
 
 - Jump to any library page, use numbered buttons or move directly to the first or last page. Choose 12, 24, 48 or 96 items per page.

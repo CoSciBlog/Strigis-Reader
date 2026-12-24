@@ -590,7 +590,7 @@ test("desktop reading settings scale with the window without repaginating the bo
   await settings.click();
   await expect(panel).toBeVisible();
   if (!before) throw Error("Missing book");
-  expect(await stage.boundingBox()).toMatchObject({ width: before.width, height: before.height });
+  expect(await stage.boundingBox()).toEqual(before);
   await readingTab(page, "Widgets").click();
   for (const width of [1024, 1366, 1920]) {
     await page.setViewportSize({ width, height: 768 });
@@ -602,7 +602,7 @@ test("desktop reading settings scale with the window without repaginating the bo
     const book = await stage.boundingBox();
     if (!book) throw Error("Missing book");
     expect(book.width).toBe(before.width);
-    if (width >= 1366) expect(book.x + book.width).toBeLessThanOrEqual(bounds.x + 1);
+    expect(book.x).toBeCloseTo((width - book.width) / 2, 0);
     await expect(page.getByRole("tabpanel")).toHaveAccessibleName("Widgets");
     expect(
       await panel.getByRole("tablist").evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
@@ -752,15 +752,14 @@ test("hide both reader bars on open and toggle them from the center zone", async
   await expect(page.locator("[data-widget=page]")).toHaveText("Page 2");
   await expect(header).toBeHidden();
   const leaf = page.locator(".reader-stage .leaf").first();
-  const fullPage = await leaf.elementHandle();
+  const bounds = await leaf.boundingBox();
   await tapReadingArea(page);
   await expect(header).toBeVisible();
-  await fullPage.waitForElementState("hidden");
+  expect(await leaf.boundingBox()).toEqual(bounds);
   await expect(footer).toBeVisible();
-  const shorterPage = await leaf.elementHandle();
   await tapReadingArea(page);
   await expect(footer).toBeHidden();
-  await shorterPage.waitForElementState("hidden");
+  expect(await leaf.boundingBox()).toEqual(bounds);
   await expect(page.locator("[data-widget=page]")).toHaveText("Page 2");
   await page.keyboard.press("Escape");
   await button(page, "Back to book details").click();
@@ -972,7 +971,8 @@ test("EPUB cover fits the reading area and opens a separate zoomable image viewe
   expect(await image.evaluate((el) => el.clientWidth)).toBeGreaterThan(width * 1.4);
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("Escape");
-  await expect(viewer).toHaveCount(0);
+  // The dialog loses its accessible role before the queued close event unmounts it.
+  await expect(page.locator(".image-viewer")).toHaveCount(0);
   await expect(cover).toBeFocused();
   await cover.press("Enter");
   await expect(viewer).toBeVisible();
@@ -1020,11 +1020,19 @@ test("the image viewer keeps hidden reader controls reachable", async ({ page })
   await readingTab(page, "Controls").click();
   await page.getByLabel("Hide header and footer when reading").check();
   await button(page, "Close").click();
+  // Measure a fresh page after the one-time switch from permanent to overlay bars.
+  await page.reload();
+  await button(page, "Read EPUB").click();
   await expect(page.locator(".reader-footer")).toBeHidden();
-  await button(page, "The coast").click();
+  const cover = button(page, "The coast");
+  await expect(cover).toBeVisible();
+  const image = await cover.elementHandle();
+  const bounds = await image.boundingBox();
+  await cover.click();
   await button(page, "Show controls").click();
   await expect(page.locator(".reader-footer")).toBeVisible();
   await expect(page.locator(".image-viewer")).toHaveCount(0);
+  expect(await image.boundingBox()).toEqual(bounds);
 });
 test("CBZ uses its existing page fit and can open a page in the image viewer", async ({ page }) => {
   await launch(page, "CBZ");

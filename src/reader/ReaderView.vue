@@ -378,10 +378,6 @@ const meter = new Meter();
 const stats = ref({ remaining: 0, words: 0, speed: undefined as number | undefined });
 
 let pinned: number | undefined;
-watch(bars, () => {
-  // Keep the original text anchor when the shorter page starts on an earlier line.
-  if (!fixed.value && !loading.value && options.layout === "paged") pinned = position?.offset;
-});
 let cue: Cue | undefined;
 let device: Device | undefined;
 let clock: number | undefined, gamepad: number | undefined;
@@ -983,7 +979,11 @@ onUnmounted(() => {
   >
     <div
       class="reader-shell"
-      :class="{ quiet: !!mode || (bars !== 'visible' && !!adapter) }"
+      :class="{
+        quiet: !!mode || (bars !== 'visible' && !!adapter),
+        'overlay-bars': controls.hideBars && !mode,
+        playing: !!mode,
+      }"
       :style="typography(profile)"
     >
       <div class="reader-bar">

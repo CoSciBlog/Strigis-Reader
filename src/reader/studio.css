@@ -220,11 +220,12 @@
   inset: 0;
   pointer-events: none;
 }
-.reader-shell.quiet {
-  grid-template-rows: minmax(0, 1fr);
-}
 .quiet > .reader-bar,
 .quiet > .reader-footer {
+  visibility: hidden;
+}
+.quiet:is(.overlay-bars, .playing) > .reader-bar,
+.quiet:is(.overlay-bars, .playing) > .reader-footer {
   display: none;
 }
 .restore-ui {
@@ -417,12 +418,6 @@
 @media (width >= 60rem) {
   .reading-area:has(> .reader-panel > .studio) {
     --settings-width: clamp(32rem, min(42vw, 100% - var(--text-width)), 46rem);
-  }
-  /* Use the free margin for the panel without changing pagination. */
-  .reading-area:has(> .reader-panel > .studio)
-    > .reader-surface
-    > .reader-stage.flow:not(.fit-images) {
-    margin-left: max(0px, (100% - var(--settings-width) - var(--text-width)) / 2);
   }
   .reader-panel:has(> .studio) {
     --gap: 1rem;

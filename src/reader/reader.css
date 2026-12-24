@@ -13,6 +13,7 @@ dialog.reader {
 .reader-shell {
   height: 100%;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
     env(safe-area-inset-left);
@@ -328,4 +329,29 @@ dialog.reader {
 }
 .reader-panel .reader-bar h2 {
   font-size: 1rem;
+}
+
+.reader-shell > .reader-bar,
+.reader-shell > .reader-footer {
+  grid-column: 1;
+  z-index: 1;
+}
+.reader-shell > .reader-bar {
+  grid-row: 1;
+}
+.reader-shell > .reader-footer {
+  grid-row: 3;
+}
+.reading-area {
+  grid-area: 2 / 1;
+}
+/* Transient bars share the page. Keep panels and messages between the bars. */
+.overlay-bars > .reading-area {
+  grid-row: 1 / -1;
+  display: grid;
+  grid-template-rows: subgrid;
+}
+.overlay-bars .reader-panel,
+.overlay-bars .reader-message {
+  grid-row: 2;
 }
