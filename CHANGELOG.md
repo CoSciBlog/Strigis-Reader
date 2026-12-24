@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Hide the reading progress bar and chapter markers while reading settings or menu customization are open. Restore the selected display on close without shifting the page.
+
 ## 0.1.0-beta.38 (private prerelease)
 
 - Start speed reading from the top bar. Reorder reader commands and move them between the toolbar and sidebar in Customize menu.

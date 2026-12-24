@@ -807,11 +807,42 @@ test("German global widget settings allow independent choices in each zone", asy
   expect(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
 });
 
+test("reading settings hide footer progress without moving the page", async ({ page }) => {
+  await launch(page, "EPUB");
+  await button(page, "Next page").click();
+  await expect(page.locator("[data-widget=page]")).toHaveText("Page 2");
+  const bar = page.locator(".reading-progress");
+  const stage = page.locator(".reader-stage");
+  await expect(bar).toHaveAttribute("data-position", "footer");
+  await expect(bar.locator(".chapter-markers")).toBeVisible();
+  const before = await stage.boundingBox();
+  const progress = await bar.getAttribute("aria-valuenow");
+  await button(page, "Reading settings").click();
+  await expect(page.getByRole("tabpanel", { name: "Layout" })).toBeVisible();
+  await capture(page, "settings-no-progress");
+  await expect(bar).toBeHidden();
+  expect(await stage.boundingBox()).toEqual(before);
+  await readingTab(page, "Typography").click();
+  await expect(bar).toBeHidden();
+  await button(page, "Close").click();
+  await expect(bar.locator(".chapter-markers")).toBeVisible();
+  await expect(bar).toHaveAttribute("aria-valuenow", progress ?? "");
+  expect(await stage.boundingBox()).toEqual(before);
+  await button(page, "Reading tools").click();
+  await button(page, "Customize menu").click();
+  await expect(bar).toBeHidden();
+  await button(page, "Close").click();
+  await expect(bar).toBeVisible();
+});
+
 test("the progress bar follows each screen edge and survives hidden menus", async ({ page }) => {
   await launch(page, "EPUB");
-  await button(page, "Reading settings").click();
-  await readingTab(page, "Widgets").click();
-  await button(page, "Progress bar").click();
+  const openSettings = async () => {
+    await button(page, "Reading settings").click();
+    await readingTab(page, "Widgets").click();
+    await button(page, "Progress bar").click();
+  };
+  await openSettings();
   const position = page.getByLabel("Bar position");
   const bar = page.locator(".reading-progress");
   const markers = bar.locator(".chapter-markers");
@@ -821,6 +852,9 @@ test("the progress bar follows each screen edge and survives hidden menus", asyn
   const { width, height } = viewport;
   for (const edge of ["top", "bottom", "left", "right"]) {
     await position.selectOption(edge);
+    await expect(bar).toBeHidden();
+    await button(page, "Close").click();
+    await expect(bar).toBeVisible();
     await expect(bar).toHaveAttribute("data-position", edge);
     const vertical = edge === "left" || edge === "right";
     expect(await bar.boundingBox()).toEqual({
@@ -830,6 +864,8 @@ test("the progress bar follows each screen edge and survives hidden menus", asyn
       height: vertical ? height : 4,
     });
     await expect(markers).toHaveCSS("background-image", /repeating-linear-gradient.*50%/);
+    await openSettings();
+    await expect(bar).toBeHidden();
   }
   await expect(bar).toHaveCSS("pointer-events", "none");
   await page.getByLabel("Mark chapter starts").uncheck();
@@ -849,14 +885,16 @@ test("the progress bar follows each screen edge and survives hidden menus", asyn
   await expect
     .poll(async () => Number(await bar.getAttribute("aria-valuenow")))
     .toBeGreaterThanOrEqual(50);
-  await button(page, "Reading settings").click();
-  await readingTab(page, "Widgets").click();
-  await button(page, "Progress bar").click();
+  await openSettings();
   await page.getByLabel("Show progress for").selectOption("chapter");
+  await expect(bar).toBeHidden();
+  await button(page, "Close").click();
   await expect(bar).toHaveAccessibleName("Chapter progress");
   await expect(markers).toHaveCount(0);
   await expect(bar).toHaveAttribute("aria-valuenow", "0");
+  await openSettings();
   await position.selectOption("off");
+  await button(page, "Close").click();
   await expect(bar).toHaveCount(0);
 });
 
@@ -867,8 +905,10 @@ test("fixed pages use book progress without chapter markers", async ({ page }) =
   await button(page, "Progress bar").click();
   await page.getByLabel("Bar position").selectOption("bottom");
   const bar = page.locator(".reading-progress");
+  await expect(bar).toBeHidden();
   await expect(bar.locator(".chapter-markers")).toHaveCount(0);
   await page.getByLabel("Show progress for").selectOption("chapter");
+  await button(page, "Close").click();
   await expect(bar).toHaveAccessibleName("Book progress");
   await expect(bar).toHaveAttribute("aria-valuenow", "33.3");
 });

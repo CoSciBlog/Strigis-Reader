@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-24 · Progress bar in reading settings
+
+Reproduced the visible footer progress bar in beta.38 on desktop and phone layouts. The reader now hides the bar and its chapter markers during reading settings and menu customization. Keeping the footer spacing in place preserves the page geometry.
+
 ## 2026-12-24 · Beta.38 verification
 
 Verified the Windows packages and signed Android APK for build 46. The [release report](stages/beta-38.md) records local test results, package hashes and device testing limits.

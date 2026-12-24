@@ -1238,6 +1238,7 @@ onUnmounted(() => {
       </div>
       <ReaderProgress
         v-if="adapter && prefs.data.progressBar.position !== 'off'"
+        v-show="panel !== 'layout' && panel !== 'menu'"
         :settings="prefs.data.progressBar"
         :book="fraction"
         :chapter="chapter"
