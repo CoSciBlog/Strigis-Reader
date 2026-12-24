@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Keep the page in place when toggling reader bars or opening reading settings.
+- Map Android volume buttons to page turns, text size, fixed-page zoom or scrolling. In speed reading, enabled volume buttons adjust words per minute.
 
 ## 0.1.0-beta.34 (private prerelease)
 

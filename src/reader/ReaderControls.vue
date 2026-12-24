@@ -1,8 +1,15 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { android } from "./device";
-import { actions, defaultControls, type Input, useReading } from "./profiles";
+import {
+  actions,
+  defaultControls,
+  type Input,
+  useReading,
+  volumePreset,
+  volumePresets,
+} from "./profiles";
 
 const prefs = useReading();
 const { t, te } = useI18n();
@@ -28,6 +35,15 @@ const groups: Record<string, Input[]> = {
   pad: ["padLeft", "padRight", "padA", "padB"],
 };
 const group = ref("touch");
+const preset = computed({
+  get: () => volumePreset(prefs.data.controls),
+  set(id) {
+    const pair = volumePresets.find((item) => item.id === id);
+    if (!pair) return;
+    prefs.data.controls.volumeUp = pair.volumeUp;
+    prefs.data.controls.volumeDown = pair.volumeDown;
+  },
+});
 const taps = ["leftTap", "centerTap", "rightTap"] as const;
 </script>
 <template>
@@ -71,7 +87,20 @@ const taps = ["leftTap", "centerTap", "rightTap"] as const;
   <label class="adjust" v-if="group === 'pad' || group === 'volume'"
     >{{ t("studio.enable") }}<input type="checkbox" v-model="prefs.data.controls[group]"></label
   >
-  <p v-if="group === 'volume'">{{ t("studio.volumeHint") }}</p>
+  <template v-if="group === 'volume'">
+    <label class="adjust">
+      {{ t("studio.volumePreset") }}
+      <select v-model="preset">
+        <option v-if="preset === 'custom'" value="custom" disabled>
+          {{ t("studio.volumeModes.custom") }}
+        </option>
+        <option v-for="pair in volumePresets" :key="pair.id" :value="pair.id">
+          {{ t(`studio.volumeModes.${pair.id}`) }}
+        </option>
+      </select>
+    </label>
+    <p>{{ t("studio.volumeHint") }}</p>
+  </template>
   <label v-for="key in groups[group]" :key="key" class="adjust"
     >{{ te(`input.${key}`) ? t(`input.${key}`) : key.replace(/^Key/, "")
     }}<select v-if="key === 'centerTap' && prefs.data.controls.hideBars" disabled>

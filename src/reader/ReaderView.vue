@@ -33,6 +33,7 @@ import {
   actionFor,
   type Input,
   keyboard,
+  ranges,
   resolveProfile,
   typography,
   useReading,
@@ -227,7 +228,7 @@ function record() {
 }
 // Relative turns need the new page's column count and scroll extent. Explicit
 // jumps still supersede the pending render and any turns based on it.
-let pendingTurns: number[] = [];
+let pendingTurns: { by: number; fraction: number }[] = [];
 let pendingLayout = false;
 async function show(n: number, anchor?: Anchor, end = false) {
   if (!viewport || n < 0 || n >= total.value || closing) return;
@@ -271,7 +272,7 @@ async function show(n: number, anchor?: Anchor, end = false) {
       pendingTurns = [];
       if (rendered && !closing) {
         if (pendingLayout) update();
-        for (const by of turns) step(by);
+        for (const { by, fraction } of turns) step(by, fraction);
       }
     }
   }
@@ -284,10 +285,10 @@ function jump(n: number, offset = 0) {
   void show(n, { key: adapter.value?.sections[n]?.key ?? "", offset, ratio: 0 });
   root.value?.focus({ preventScroll: true });
 }
-function step(by: number) {
+function step(by: number, fraction = 0.9) {
   if (!viewport || !root.value || closing) return;
   if (loading.value) {
-    pendingTurns.push(by);
+    pendingTurns.push({ by, fraction });
     return;
   }
   pinned = undefined;
@@ -297,7 +298,7 @@ function step(by: number) {
       (by > 0 && el.scrollTop + el.clientHeight < el.scrollHeight - 1) ||
       (by < 0 && el.scrollTop > 1)
     ) {
-      el.scrollBy(0, by * el.clientHeight * 0.9);
+      el.scrollBy(0, by * el.clientHeight * fraction);
       return;
     }
   }
@@ -421,18 +422,18 @@ function syncOptions() {
     rtl: p.rtl,
   });
 }
+const volumeActive = computed(
+  () =>
+    controls.value.volume &&
+    !panel.value &&
+    (!mode.value || mode.value === "rapid") &&
+    !preview.value,
+);
 function deviceUpdate() {
   if (!device || closing) return;
-  void device
-    .apply(
-      profile.value,
-      full.value,
-      controls.value.volume && !panel.value && !mode.value && !preview.value,
-      !document.hidden,
-    )
-    .then(() => {
-      battery.value = device?.battery.value;
-    });
+  void device.apply(profile.value, full.value, volumeActive.value, !document.hidden).then(() => {
+    battery.value = device?.battery.value;
+  });
 }
 function visibility() {
   if (document.hidden) background();
@@ -559,7 +560,15 @@ function animateControls() {
   }, 80);
 }
 function volume(e: Event) {
-  if (controls.value.volume) act(e.type === "volumeUp" ? "volumeUp" : "volumeDown");
+  if (!volumeActive.value || closing || document.hidden) return;
+  const up = e.type === "volumeUp";
+  if (mode.value === "rapid") adjustReading("wpm", up);
+  else act(up ? "volumeUp" : "volumeDown");
+}
+function adjustReading(field: "size" | "wpm" | "zoom", increase: boolean) {
+  const [min, max, increment] = ranges[field];
+  const value = profile.value[field] + (increase ? increment : -increment);
+  prefs.change(bookScope, { [field]: Math.max(min, Math.min(max, value)) });
 }
 function act(input: Input) {
   if (!adapter.value || mode.value || panel.value || preview.value || closing || document.hidden)
@@ -567,6 +576,14 @@ function act(input: Input) {
   interact();
   const action = actionFor(input, controls.value, options.rtl);
   switch (action) {
+    case "larger":
+    case "smaller":
+      adjustReading(fixed.value ? "zoom" : "size", action === "larger");
+      break;
+    case "scrollUp":
+    case "scrollDown":
+      step(action === "scrollUp" ? -1 : 1, 0.2);
+      break;
     case "next":
       step(1);
       break;

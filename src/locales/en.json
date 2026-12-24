@@ -951,6 +951,13 @@
     "keys": "Keyboard",
     "mouse": "Mouse",
     "volume": "Android volume buttons",
+    "volumePreset": "Button mapping",
+    "volumeModes": {
+      "pages": "Turn pages",
+      "size": "Font size or zoom",
+      "scroll": "Scroll",
+      "custom": "Custom"
+    },
     "pad": "Standard controller",
     "edge": "Width of each edge zone",
     "hideBars": "Hide header and footer when reading",
@@ -964,7 +971,7 @@
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out",
     "enable": "Enable in reader",
-    "volumeHint": "Volume keys stay with the system when accessibility services are active.",
+    "volumeHint": "In speed reading, + and − change the speed by 10 words per minute. Scrolling moves a fifth of the screen or turns a page in paged mode. Volume keys stay with the system when accessibility services are active.",
     "resetKeys": "Reset all controls",
     "widget": "Widget",
     "labels": "Show label with value",
@@ -1030,6 +1037,10 @@
     "speed": "Reading speed"
   },
   "act": {
+    "larger": "Increase font size or zoom",
+    "smaller": "Decrease font size or zoom",
+    "scrollUp": "Scroll up",
+    "scrollDown": "Scroll down",
     "none": "Off",
     "prev": "Previous page",
     "next": "Next page",

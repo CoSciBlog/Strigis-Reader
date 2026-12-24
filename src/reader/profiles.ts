@@ -185,6 +185,10 @@ export const actions = [
   "next",
   "back",
   "forward",
+  "larger",
+  "smaller",
+  "scrollUp",
+  "scrollDown",
   "prevChapter",
   "nextChapter",
   "first",
@@ -205,6 +209,18 @@ export const defaultControls = {
   hideBars: false,
 };
 export type Controls = typeof defaultControls;
+export const volumePresets = [
+  { id: "pages", volumeUp: bindings.volumeUp, volumeDown: bindings.volumeDown },
+  { id: "size", volumeUp: "larger", volumeDown: "smaller" },
+  { id: "scroll", volumeUp: "scrollUp", volumeDown: "scrollDown" },
+] as const;
+export function volumePreset(controls: Controls) {
+  return (
+    volumePresets.find(
+      (pair) => pair.volumeUp === controls.volumeUp && pair.volumeDown === controls.volumeDown,
+    )?.id ?? "custom"
+  );
+}
 export function actionFor(input: Input, controls: Controls, rtl: boolean) {
   if (input === "centerTap" && controls.hideBars) return "toggleBars";
   const value = controls[input];

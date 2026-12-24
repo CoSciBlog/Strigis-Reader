@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-24 · Reader controls
+
+[Reader controls](stages/reader-controls.md) now keep the book stationary when toggling the bars. Extended the existing Android key mappings and reused the per-book settings for font size, zoom and speed.
+
 ## 2026-12-24 · Beta.34 verification
 
 Verified the Windows and signed Android packages for build 42. The [release report](stages/beta-34.md) records package hashes, the portable-profile test, Android certificate continuity, local test results and the GitHub Actions account limitation.

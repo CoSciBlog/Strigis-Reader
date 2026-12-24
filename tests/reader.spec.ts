@@ -1488,3 +1488,71 @@ test("automatic sync follows reading, bookmarks, book close and app exit", async
   await expect(body).toHaveAttribute("data-syncs", "7");
   await expect(body).toHaveAttribute("data-synced-state", "closed");
 });
+
+test("Android volume keys turn pages, resize text, scroll and adjust speed", async ({ page }) => {
+  await page.addInitScript(() =>
+    Object.defineProperty(navigator, "userAgent", { value: "Android" }),
+  );
+  await launch(page, "EPUB");
+  const controls = async () => {
+    await readingTab(page, "Controls").click();
+    await page.getByLabel("Input device").selectOption("volume");
+  };
+  const press = async (key: "volumeUp" | "volumeDown") => {
+    await expect(page.locator("body")).toHaveAttribute("data-screen", /"volume":true/);
+    await page.evaluate((name) => window.dispatchEvent(new Event(name)), key);
+  };
+  const stage = page.locator(".reader-stage");
+  const size = () => stage.evaluate((el) => getComputedStyle(el).fontSize);
+  const mapping = page.getByLabel("Button mapping");
+  await button(page, "Reading settings").click();
+  await controls();
+  await expect(mapping).toHaveValue("pages");
+  await page.getByLabel("Enable in reader").check();
+  await button(page, "Close").click();
+  await press("volumeDown");
+  await expect(page.locator("[data-widget=page]")).toHaveText("Page 2");
+  await press("volumeUp");
+  await expect(page.locator("[data-widget=page]")).toHaveText("Page 1");
+  await button(page, "Reading settings").click();
+  await controls();
+  await page.getByLabel("Volume up").selectOption("larger");
+  await expect(mapping).toHaveValue("custom");
+  await page.getByLabel("Volume down").selectOption("smaller");
+  await expect(mapping).toHaveValue("size");
+  await button(page, "Close").click();
+  const initial = await size();
+  await press("volumeUp");
+  await expect.poll(size).not.toBe(initial);
+  await press("volumeDown");
+  await expect.poll(size).toBe(initial);
+  await button(page, "Reading settings").click();
+  await readingTab(page, "Layout").click();
+  await page.getByRole("combobox", { name: "Layout", exact: true }).selectOption("scroll");
+  await controls();
+  await mapping.selectOption("scroll");
+  await expect(page.getByLabel("Volume up")).toHaveValue("scrollUp");
+  await expect(page.getByLabel("Volume down")).toHaveValue("scrollDown");
+  await button(page, "Close").click();
+  await expect(stage).toHaveClass(/scroll/);
+  const offset = () => stage.evaluate((el) => el.scrollTop);
+  const start = await offset();
+  await press("volumeDown");
+  await expect.poll(offset).toBeGreaterThan(start);
+  const scrolled = await offset();
+  await page.keyboard.press("f");
+  await expect(page.locator(".reader-footer")).toBeHidden();
+  expect(await offset()).toBe(scrolled);
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".reader-footer")).toBeVisible();
+  expect(await offset()).toBe(scrolled);
+  await press("volumeUp");
+  await expect.poll(offset).toBeCloseTo(start, 0);
+  await page.keyboard.press("r");
+  const speed = page.locator(".player .rate input");
+  await expect(speed).toHaveValue("300");
+  await press("volumeUp");
+  await expect(speed).toHaveValue("310");
+  await press("volumeDown");
+  await expect(speed).toHaveValue("300");
+});

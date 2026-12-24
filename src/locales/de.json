@@ -1125,6 +1125,13 @@
     "keys": "Tastatur",
     "mouse": "Maus",
     "volume": "Android-Lautstärketasten",
+    "volumePreset": "Tastenbelegung",
+    "volumeModes": {
+      "pages": "Umblättern",
+      "size": "Schriftgröße oder Zoom",
+      "scroll": "Scrollen",
+      "custom": "Individuell"
+    },
     "pad": "Standard-Controller",
     "edge": "Breite je Randzone",
     "hideBars": "Kopf- und Fußleiste beim Lesen ausblenden",
@@ -1138,7 +1145,7 @@
     "zoomIn": "Vergrößern",
     "zoomOut": "Verkleinern",
     "enable": "Im Lesemodus aktivieren",
-    "volumeHint": "Bei aktiven Bedienungshilfen steuert das System die Lautstärketasten.",
+    "volumeHint": "Beim Schnelllesen ändern + und − das Tempo um 10 Wörter pro Minute. Scrollen bewegt den Inhalt um ein Fünftel der Bildschirmhöhe oder blättert im Seitenmodus um. Bei aktiven Bedienungshilfen steuert das System die Lautstärketasten.",
     "resetKeys": "Alle Eingaben zurücksetzen",
     "widget": "Widget",
     "labels": "Wert mit Beschriftung",
@@ -1204,6 +1211,10 @@
     "speed": "Lesetempo"
   },
   "act": {
+    "larger": "Schrift oder Zoom vergrößern",
+    "smaller": "Schrift oder Zoom verkleinern",
+    "scrollUp": "Nach oben scrollen",
+    "scrollDown": "Nach unten scrollen",
     "none": "Aus",
     "prev": "Vorherige Seite",
     "next": "Nächste Seite",

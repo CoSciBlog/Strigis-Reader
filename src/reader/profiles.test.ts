@@ -10,7 +10,22 @@ import {
   keyboard,
   resolveProfile,
   themes,
+  volumePreset,
+  volumePresets,
 } from "./profiles";
+
+test("volume presets survive reload without replacing custom key assignments", () => {
+  expect(volumePreset(defaultControls)).toBe("pages");
+  for (const { id, volumeUp, volumeDown } of volumePresets) {
+    const { controls } = documentV1({ controls: { volume: true, volumeUp, volumeDown } });
+    expect(controls.volume).toBe(true);
+    expect(volumePreset(controls)).toBe(id);
+  }
+  const { controls } = documentV1({ controls: { volumeUp: "next", volumeDown: "prev" } });
+  expect(volumePreset(controls)).toBe("custom");
+  expect(controls.volumeUp).toBe("next");
+  expect(controls.volumeDown).toBe("prev");
+});
 
 test("book and format settings inherit live global values independently", () => {
   const doc = documentV1({
