@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-24 · Beta.38 verification
+
+Verified the Windows packages and signed Android APK for build 46. The [release report](stages/beta-38.md) records local test results, package hashes and device testing limits.
+
 ## 2026-12-24 · Beta.38
 
 Prepared [beta.38](stages/beta-38.md) for private Windows x64 and Android ARM64 testing. Build 46 includes the customizable reader menu and Android volume button fixes.
