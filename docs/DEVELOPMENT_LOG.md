@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-24 · Beta.37
+
+Prepared [beta.37](stages/beta-37.md) for private Windows x64 and Android ARM64 testing. Build 45 runs validation and packaging locally.
+
 ## 2026-12-24 · Local builds
 
 Moved validation and tag checks to the [local release process](RELEASING.md). The frontend fingerprint and ARM64 byte comparison guard reuse across the Windows and Android packages. Local inventory checks compare component identities without registry requests.

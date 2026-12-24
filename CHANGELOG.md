@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.0-beta.37 (private prerelease)
+
 - Run validation and packaging locally. Reuse one verified frontend build across all packages and the same ARM64 library for APK and bundle. Remove the GitHub Actions workflow.
 
 ## 0.1.0-beta.36 (private prerelease)

@@ -1,17 +1,13 @@
-# Strigis Reader 0.1.0-beta.36 · build 44
+# Strigis Reader 0.1.0-beta.37 · build 45
 
-**Private testing prerelease.** Build 44 uses database schema 16 and selective backup format v1, unchanged from beta.35. Close the app and back up your entire profile before upgrading. Beta.29 and earlier cannot open a schema 16 database.
+**Private testing prerelease.** Build 45 uses database schema 16 and selective backup format v1, unchanged from beta.36. Close the app and back up your entire profile before upgrading. Beta.29 and earlier cannot open a schema 16 database.
 
-## Reading progress
+## Faster local builds
 
-- Open Reading settings → Widgets → Progress bar. Keep the bar at the footer, turn it off or pin it to the top, bottom, left or right edge. A pinned bar stays visible when the menus disappear.
-- Choose book progress with optional markers at chapter starts or follow just the current chapter. Markers use the same section boundaries as chapter navigation. Fixed pages show book progress only.
-- The bar and the percentage widget now have separate settings. Your previous choice of showing or hiding the bar carries over.
-
-## Faster regression checks
-
-- Run `pnpm test:app` for a fresh frontend build, desktop and phone browser tests and the full native suite. Worker counts adapt to available CPUs. Use `pnpm test:app --serial` to investigate failures or reduce memory use.
-- On one 16-thread Windows machine, the browser and native checks took 103.5 seconds together, down from 237.9 seconds with the same coverage. This comparison excludes frontend compilation and packaging. Results vary by machine.
+- Windows and Android packages share one type-checked frontend build. The release script checks its fingerprint before each package and after packaging.
+- The APK and Android App Bundle reuse the ARM64 library that Tauri has already built. Gradle rejects a missing or mismatched library.
+- Validation, signing, packaging and tag checks run locally. The repository no longer runs GitHub Actions. Local inventory checks compare component names and versions without sending them to registries.
+- Reader controls, progress indicators and saved data behave as in beta.36.
 
 ## What you can try
 
