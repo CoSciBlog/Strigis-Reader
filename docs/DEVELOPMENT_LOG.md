@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-24 · Reader widget layout
+
+The title can use the space left by an empty center zone. [Reader widgets](stages/widget-zones.md) now have separate placements for the menu bars and optional overlay. The overlay groups values on a translucent background in each occupied zone and leaves taps and scrolling to the book.
+
 ## 2026-12-24 · Reader controls
 
 [Reader controls](stages/reader-controls.md) now keep the book stationary when toggling the bars. Extended the existing Android key mappings and reused the per-book settings for font size, zoom and speed.

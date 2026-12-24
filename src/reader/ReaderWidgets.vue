@@ -10,20 +10,29 @@ const props = defineProps<{
 }>();
 const prefs = useReading();
 const { t } = useI18n();
+const overlayOrder: WidgetName[] = [
+  "battery",
+  "clock",
+  ...widgetNames.filter((id) => id !== "battery" && id !== "clock"),
+];
 const columns = computed(() =>
   widgetRows[props.row].map((zone) => {
-    const ids = widgetNames.filter((id) => {
+    const ids = (props.overlay ? overlayOrder : widgetNames).filter((id) => {
       const widget = prefs.data.widgets[id];
-      return (
-        props.values[id] && widget.zones.includes(zone) && (!props.overlay || widget.keepVisible)
-      );
+      const zones = props.overlay ? widget.overlayZones : widget.zones;
+      return props.values[id] && zones.includes(zone);
     });
     return {
       zone,
       widgets: ids.map((id) => {
         const widget = prefs.data.widgets[id];
         const together = id === "pages" && !widget.label && ids.includes("page");
-        return { id, ...widget, value: together ? `/ ${props.values[id]}` : props.values[id] };
+        return {
+          id,
+          ...widget,
+          together,
+          value: together ? `/ ${props.values[id]}` : props.values[id],
+        };
       }),
     };
   }),
@@ -46,6 +55,7 @@ const wide = computed(() =>
         v-for="w in column.widgets"
         :key="w.id"
         :data-widget="w.id"
+        :class="{ together: w.together }"
         dir="auto"
         :style="{ fontSize: `${w.size}px`, opacity: w.opacity / 100, color: w.color || undefined }"
         :title="t(`widget.${w.id}`)"

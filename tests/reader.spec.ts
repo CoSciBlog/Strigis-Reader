@@ -85,10 +85,15 @@ async function prepareReader(
         key: String(i),
         title: i ? "Landfall" : "Departure",
       }));
+      const title = location.search.includes("widgetSample")
+        ? "Islands and the Rivers of the Western Coast: An Illustrated Field Guide to the Northern Archipelago".repeat(
+            3,
+          )
+        : "Islands";
       const items = [
         {
           id: "id",
-          title: "Islands",
+          title,
           author: "Robin",
           favorite: 0,
           series: "",
@@ -218,7 +223,7 @@ async function prepareReader(
               }
               case "reader_device":
                 document.body.dataset.screen = JSON.stringify(args);
-                return {};
+                return location.search.includes("widgetSample") ? { battery: 99 } : {};
               case "reader_voices":
                 return [{ id: "local", language: "en-GB", name: "Test system voice" }];
               case "reader_speak":
@@ -248,7 +253,7 @@ async function prepareReader(
                 return { items, collections: [] };
               case "details":
                 document.body.dataset.details = "requested";
-                return { title: "Islands" };
+                return { title };
               case "open_reader":
                 document.body.dataset.file = args.file;
                 document.body.dataset.opens = String(Number(document.body.dataset.opens ?? 0) + 1);
@@ -792,8 +797,79 @@ test("German global widget settings allow independent choices in each zone", asy
   await expect(battery).not.toBeChecked();
   await button(page, "Unten rechts").click();
   await expect(battery).toBeChecked();
+  await button(page, "Overlay").click();
+  await expect(page.getByLabel("Overlay bei ausgeblendeten Menüs anzeigen")).not.toBeChecked();
+  await expect(button(page, "Oben rechts")).toHaveAttribute("aria-pressed", "true");
+  await expect(battery).toBeChecked();
+  await button(page, "Menüleisten").click();
+  await expect(button(page, "Unten rechts")).toHaveAttribute("aria-pressed", "true");
   const panel = page.getByRole("tabpanel");
   expect(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+});
+
+test("the title uses free space and the optional overlay stays compact without moving the page", async ({
+  page,
+}) => {
+  await prepareReader(page, "EPUB");
+  await page.goto("/?widgetSample#libraries/lib/id");
+  await button(page, "Read EPUB").click();
+  await button(page, "Reading settings").click();
+  await readingTab(page, "Widgets").click();
+  await button(page, "Top right").click();
+  await page.getByLabel("Current time", { exact: true }).check();
+  await page.getByLabel("Battery", { exact: true }).check();
+  await button(page, "Close").click();
+  const title = page.locator("[data-widget=title]");
+  const clock = page.locator("[data-widget=clock]");
+  const battery = page.locator("[data-widget=battery]");
+  await expect(battery).toHaveText("99%");
+  const textBox = await title.boundingBox();
+  const timeBox = await clock.boundingBox();
+  if (!textBox || !timeBox) throw Error("Missing reader widgets");
+  expect(textBox.width).toBeGreaterThan((page.viewportSize()?.width ?? 0) * 0.6);
+  expect(timeBox.x - textBox.x - textBox.width).toBeGreaterThanOrEqual(6);
+  expect(timeBox.x - textBox.x - textBox.width).toBeLessThan(12);
+  await capture(page, "title-width");
+  await button(page, "Reading settings").click();
+  await readingTab(page, "Widgets").click();
+  await button(page, "Overlay").click();
+  const enabled = page.getByLabel("Show overlay when menus are hidden");
+  await expect(enabled).not.toBeChecked();
+  await enabled.check();
+  await expect(page.getByText(/Tap the center of the page to switch/)).toBeVisible();
+  await capture(page, "overlay-settings");
+  await readingTab(page, "Controls").click();
+  await page.getByLabel("Hide header and footer when reading").check();
+  await button(page, "Close").click();
+  await page.reload();
+  await button(page, "Read EPUB").click();
+  const overlay = page.locator(".widget-row.overlay [data-zone=topRight]");
+  await expect(overlay.locator("span")).toHaveText(["99%", /\d+:\d+/, "1 / 2"]);
+  await expect(overlay).toHaveCSS("pointer-events", "none");
+  const box = await overlay.boundingBox();
+  if (!box) throw Error("Missing overlay");
+  expect(box.width).toBeLessThan(220);
+  expect(box.x + box.width).toBeCloseTo((page.viewportSize()?.width ?? 0) - 10, -1);
+  await capture(page, "overlay");
+  const stage = page.locator(".reader-stage");
+  const before = await stage.boundingBox();
+  await tapReadingArea(page);
+  await expect(title).toBeVisible();
+  await expect(overlay).toHaveCount(0);
+  expect(await stage.boundingBox()).toEqual(before);
+  await capture(page, "overlay-bars");
+  await tapReadingArea(page);
+  await expect(overlay).toBeVisible();
+  expect(await stage.boundingBox()).toEqual(before);
+  await page.keyboard.press("Escape");
+  await button(page, "Reading settings").click();
+  await readingTab(page, "Widgets").click();
+  await button(page, "Overlay").click();
+  await enabled.uncheck();
+  await button(page, "Close").click();
+  await tapReadingArea(page);
+  await expect(page.locator(".reader-footer")).toBeHidden();
+  await expect(page.locator(".widget-row.overlay")).toHaveCount(0);
 });
 
 test("six widget zones have independent checklists and keep their positions across reload", async ({
@@ -849,11 +925,15 @@ test("six widget zones have independent checklists and keep their positions acro
   await readingTab(page, "Widgets").click();
   await button(page, "Top center").click();
   await check("Current time").uncheck();
+  await button(page, "Overlay").click();
+  await check("Show overlay when menus are hidden").check();
+  await check("Current time").uncheck();
+  await button(page, "Bottom right").click();
+  await check("Current time").check();
   await page.getByText("Widget appearance", { exact: true }).click();
   await page.getByRole("combobox", { name: "Widget", exact: true }).selectOption("clock");
-  await check("Keep visible when bars are hidden").check();
   await button(page, "Reset appearance").click();
-  await expect(check("Keep visible when bars are hidden")).toBeChecked();
+  await expect(check("Current time")).toBeChecked();
   await button(page, "Close").click();
   await expect(widget("topCenter", "clock")).toHaveCount(0);
   await expect(widget("bottomRight", "clock")).toBeVisible();

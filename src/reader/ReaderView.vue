@@ -926,7 +926,12 @@ onMounted(async () => {
       elapsed.value++;
       stamp.value = new Date();
       if (elapsed.value % 60 === 0) {
-        if (prefs.data.widgets.battery.zones.length) deviceUpdate();
+        const batteryWidget = prefs.data.widgets.battery;
+        if (
+          batteryWidget.zones.length ||
+          (prefs.data.overlayEnabled && batteryWidget.overlayZones.length)
+        )
+          deviceUpdate();
         if (cloud.accounts.some((account) => account.config.enabled)) {
           flush();
           void cloud.trigger("reading");
@@ -1076,7 +1081,7 @@ onUnmounted(() => {
             boxShadow: `inset 0 0 0 200vmax rgba(0,0,0,${profile.dim / 100})`,
           }"
         ></div>
-        <template v-if="bars === 'hidden' && !mode && adapter">
+        <template v-if="prefs.data.overlayEnabled && bars === 'hidden' && !mode && adapter">
           <Widgets row="top" overlay :values="values" />
           <Widgets row="bottom" overlay :values="values" />
         </template>

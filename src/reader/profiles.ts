@@ -126,7 +126,7 @@ export type WidgetZone = (typeof widgetZones)[number];
 
 export interface Widget {
   zones: WidgetZone[];
-  keepVisible: boolean;
+  overlayZones: WidgetZone[];
   label: boolean;
   size: number;
   color: string;
@@ -140,7 +140,7 @@ export function widgetDefault(id: WidgetName): Widget {
         : ["chapter", "page", "pages", "progress", "position"].includes(id)
           ? ["bottomCenter"]
           : [],
-    keepVisible: false,
+    overlayZones: [],
     label: false,
     size: id === "title" ? 16 : 14,
     color: "",
@@ -244,6 +244,7 @@ export function keyboard(event: KeyboardEvent): Input | undefined {
 
 interface DocumentV1 {
   version: 1;
+  overlayEnabled: boolean;
   layers: Record<string, Patch>;
   saved: { name: string; profile: Patch }[];
   controls: Controls;
@@ -296,7 +297,10 @@ export function documentV1(raw?: unknown): DocumentV1 {
     const zones = w.zones;
     if (Array.isArray(zones)) {
       v.zones = widgetZones.filter((zone) => zones.includes(zone));
-      v.keepVisible = w.keepVisible === true;
+      const overlayZones = w.overlayZones;
+      if (Array.isArray(overlayZones))
+        v.overlayZones = widgetZones.filter((zone) => overlayZones.includes(zone));
+      else if (w.keepVisible === true) v.overlayZones = [...v.zones];
     } else {
       // Earlier profiles stored one toolbar or overlay placement per widget.
       const place = w.place ?? (id === "title" ? "header" : "footer");
@@ -305,13 +309,21 @@ export function documentV1(raw?: unknown): DocumentV1 {
       const column = align === "start" ? 0 : align === "end" ? 2 : 1;
       const visible = typeof w.visible === "boolean" ? w.visible : v.zones.length > 0;
       v.zones = visible ? [row[column]] : [];
-      v.keepVisible = w.place === "upper" || w.place === "lower";
+      if (w.place === "upper" || w.place === "lower") v.overlayZones = [...v.zones];
     }
     if (typeof w.label === "boolean") v.label = w.label;
     if (valid(w.size, 10, 32)) v.size = w.size;
     if (valid(w.opacity, 10, 100)) v.opacity = w.opacity;
     if (color(w.color)) v.color = w.color;
     widgets[id] = v;
+  }
+  // Preserve previous opt-ins and intentionally empty overlays across upgrades.
+  const hasOverlay = widgetNames.some((id) => widgets[id].overlayZones.length > 0);
+  const overlayEnabled =
+    input.overlayEnabled === true || (input.overlayEnabled === undefined && hasOverlay);
+  if (input.overlayEnabled === undefined && !hasOverlay) {
+    for (const id of ["battery", "clock", "position"] as const)
+      widgets[id].overlayZones = ["topRight"];
   }
   const saved: DocumentV1["saved"] = [];
   if (Array.isArray(input.saved))
@@ -320,7 +332,7 @@ export function documentV1(raw?: unknown): DocumentV1 {
       if (typeof name === "string" && name.trim())
         saved.push({ name: name.slice(0, 50), profile: clean(profile) });
     }
-  return { version: 1, layers, controls, widgets, saved };
+  return { version: 1, layers, controls, widgets, overlayEnabled, saved };
 }
 export function resolveProfile(doc: DocumentV1, format = "", book = ""): Profile {
   return { ...base, ...doc.layers.global, ...doc.layers[format], ...doc.layers[book] };

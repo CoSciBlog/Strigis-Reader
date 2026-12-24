@@ -75,7 +75,7 @@ test("widgets and named profiles survive a round trip, rejecting invalid setting
   expect(data.widgets.clock).toMatchObject({
     opacity: 50,
     zones: ["topCenter"],
-    keepVisible: true,
+    overlayZones: ["topCenter"],
     size: 14,
   });
   expect(data.saved[0]?.profile).toEqual(themes.sepia);
@@ -92,7 +92,7 @@ test("legacy widgets migrate by row and alignment and preserve visibility", () =
   expect(widgets.title.zones).toEqual([]);
   expect(widgets.page.zones).toEqual(["topRight"]);
   expect(widgets.chapter.zones).toEqual(["bottomLeft"]);
-  expect(widgets.battery).toMatchObject({ zones: ["bottomRight"], keepVisible: true });
+  expect(widgets.battery).toMatchObject({ zones: ["bottomRight"], overlayZones: ["bottomRight"] });
   expect(widgets.progress.zones).toEqual(["bottomCenter"]);
 });
 test("widget zones accept multiple positions, reject duplicates and persist empty choices", () => {
@@ -106,8 +106,33 @@ test("widget zones accept multiple positions, reject duplicates and persist empt
     },
   });
   expect(widgets.title.zones).toEqual([]);
-  expect(widgets.clock).toMatchObject({ zones: ["topCenter", "bottomRight"], keepVisible: false });
+  expect(widgets.clock).toMatchObject({
+    zones: ["topCenter", "bottomRight"],
+    overlayZones: ["topRight"],
+  });
   expect(documentV1(JSON.parse(JSON.stringify({ widgets }))).widgets).toEqual(widgets);
+});
+test("overlay selection is optional, independent and preserves prior opt-ins", () => {
+  const defaults = documentV1();
+  expect(defaults.overlayEnabled).toBe(false);
+  expect(defaults.widgets.battery.overlayZones).toEqual(["topRight"]);
+  expect(defaults.widgets.position.overlayZones).toEqual(["topRight"]);
+  const doc = documentV1({
+    widgets: { clock: { zones: ["bottomLeft"], keepVisible: true } },
+  });
+  expect(doc.overlayEnabled).toBe(true);
+  expect(doc.widgets.battery.overlayZones).toEqual([]);
+  expect(doc.widgets.clock.overlayZones).toEqual(["bottomLeft"]);
+  doc.widgets.clock.overlayZones.length = 0;
+  expect(doc.widgets.clock.zones).toEqual(["bottomLeft"]);
+  doc.overlayEnabled = false;
+  expect(documentV1(doc)).toEqual(doc);
+  expect(
+    documentV1({
+      overlayEnabled: "true",
+      widgets: { clock: { zones: [], overlayZones: ["topLeft", "invalid", "topLeft"] } },
+    }).widgets.clock.overlayZones,
+  ).toEqual(["topLeft"]);
 });
 test("hiding the reader bars temporarily takes over only the center tap", () => {
   for (const hideBars of [undefined, "false", 1]) {

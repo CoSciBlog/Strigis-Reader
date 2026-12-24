@@ -12,31 +12,59 @@ import {
 
 const prefs = useReading();
 const { t } = useI18n();
-const zone = ref<WidgetZone>("topLeft");
+const placements = ["zones", "overlayZones"] as const;
+const placement = ref<(typeof placements)[number]>("zones");
+const selected = ref<Record<typeof placement.value, WidgetZone>>({
+  zones: "topLeft",
+  overlayZones: "topRight",
+});
+const zone = computed(() => selected.value[placement.value]);
 const id = ref<WidgetName>("title");
 const w = computed(() => prefs.data.widgets[id.value]);
 const counts = computed(() =>
   widgetZones.map((key) => ({
     key,
-    count: widgetNames.filter((name) => prefs.data.widgets[name].zones.includes(key)).length,
+    count: widgetNames.filter((name) => prefs.data.widgets[name][placement.value].includes(key))
+      .length,
   })),
 );
 function resetStyle() {
   prefs.data.widgets[id.value] = {
     ...widgetDefault(id.value),
     zones: w.value.zones,
-    keepVisible: w.value.keepVisible,
+    overlayZones: w.value.overlayZones,
   };
 }
 </script>
 <template>
+  <fieldset class="widget-placement" :aria-label="t('studio.widgetPlacement')">
+    <button
+      v-for="target in placements"
+      :key="target"
+      type="button"
+      :aria-pressed="placement === target"
+      @click="placement = target"
+    >
+      {{ t(`studio.${target}`) }}
+    </button>
+  </fieldset>
+  <template v-if="placement === 'overlayZones'">
+    <label class="adjust">
+      {{ t("studio.widgetOverlay") }}
+      <input type="checkbox" v-model="prefs.data.overlayEnabled">
+    </label>
+    <p v-if="prefs.data.overlayEnabled && !prefs.data.controls.hideBars">
+      {{ t("studio.overlayControlsHint") }}
+    </p>
+    <p v-else>{{ t("studio.overlayHint") }}</p>
+  </template>
   <fieldset class="widget-zones" :aria-label="t('studio.widgetZone')">
     <button
       v-for="item in counts"
       :key="item.key"
       type="button"
       :aria-pressed="zone === item.key"
-      @click="zone = item.key"
+      @click="selected[placement] = item.key"
     >
       {{ t(`studio.${item.key}`) }}
       <span aria-hidden="true">{{ item.count }}</span>
@@ -46,7 +74,7 @@ function resetStyle() {
     <legend>{{ t(`studio.${zone}`) }}</legend>
     <div>
       <label v-for="name in widgetNames" :key="name">
-        <input type="checkbox" v-model="prefs.data.widgets[name].zones" :value="zone">
+        <input type="checkbox" v-model="prefs.data.widgets[name][placement]" :value="zone">
         {{ t(`widget.${name}`) }}
       </label>
     </div>
@@ -92,10 +120,6 @@ function resetStyle() {
       <button type="button" @click="resetStyle()">
         {{ t("studio.resetWidgetStyle") }}
       </button>
-      <label class="adjust">
-        {{ t("studio.keepWidget") }}
-        <input type="checkbox" v-model="w.keepVisible">
-      </label>
     </div>
   </details>
   <p>{{ t("studio.widgetHint") }}</p>

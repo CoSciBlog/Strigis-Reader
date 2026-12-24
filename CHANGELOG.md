@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Give long book titles the space between the edge widgets. Configure a separate overlay in Reading settings → Widgets → Overlay. It starts with battery, time and section position in the top right and stays off until enabled. Existing overlay choices carry over.
+
 - Keep the page in place when toggling reader bars or opening reading settings.
 - Map Android volume buttons to page turns, text size, fixed-page zoom or scrolling. In speed reading, enabled volume buttons adjust words per minute.
 

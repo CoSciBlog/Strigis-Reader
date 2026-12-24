@@ -235,6 +235,18 @@
   opacity: 0.65;
   z-index: 1;
 }
+.widget-placement {
+  display: grid;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+.studio .widget-placement button {
+  text-align: center;
+}
 .widget-zones {
   min-width: 0;
   padding: 0;
@@ -254,6 +266,7 @@
   text-align: center;
   overflow-wrap: anywhere;
 }
+.studio .widget-placement button[aria-pressed="true"],
 .studio .widget-zones button[aria-pressed="true"] {
   background: var(--selected);
   color: var(--primary);
@@ -342,9 +355,18 @@
 .widget-row > div:last-child {
   justify-content: flex-end;
 }
+/* Keep a populated middle zone centered. Let opposite edges share the full row. */
+.widget-row:has([data-widget="title"]) {
+  grid-template-columns: minmax(0, 1fr) fit-content(50%) minmax(0, 1fr);
+  column-gap: 0.5rem;
+}
+.widget-row:not(.single):has(> :where(div:nth-child(2):empty)) {
+  grid-template-columns: repeat(2, minmax(0, auto));
+}
 .widget-row.single {
   grid-template-columns: minmax(0, 1fr);
 }
+.widget-row > div:nth-child(2):empty,
 .widget-row.single > div:empty {
   display: none;
 }
@@ -365,17 +387,40 @@
 }
 .widget-row.overlay {
   position: absolute;
-  inset-inline: 0.45rem;
-  background: color-mix(in srgb, var(--surface) 85%, transparent);
+  inset-inline: 0.65rem;
   pointer-events: none;
-  padding: 0.3rem;
+  user-select: none;
+  overflow: hidden;
+  gap: 0.35rem;
+  color: #fff;
+}
+.widget-row.overlay > div:not(:empty) {
+  justify-self: start;
+  max-width: 100%;
+  padding: 0.32rem 0.55rem;
   border-radius: 0.5rem;
+  background: rgb(16 16 19 / 78%);
+  text-shadow: 0 1px 2px rgb(0 0 0 / 55%);
+}
+.widget-row.overlay > div:nth-child(2) {
+  justify-self: center;
+}
+.widget-row.overlay > div:last-child {
+  justify-self: end;
+}
+.widget-row.overlay [data-widget="progress"] {
+  color: inherit;
+}
+.widget-row.overlay span + span:not(.together)::before {
+  content: "·";
+  margin-inline-end: 0.4rem;
+  opacity: 0.8;
 }
 .widget-row.overlay[data-widget-row="top"] {
-  top: 0.25rem;
+  top: 0.65rem;
 }
 .widget-row.overlay[data-widget-row="bottom"] {
-  bottom: 0.25rem;
+  bottom: 0.65rem;
 }
 .reader .read-status {
   flex: 1;
