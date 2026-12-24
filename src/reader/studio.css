@@ -220,6 +220,10 @@
   inset: 0;
   pointer-events: none;
 }
+.reader-shell > .reader-bar {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
 .quiet > .reader-bar,
 .quiet > .reader-footer {
   visibility: hidden;
@@ -438,15 +442,31 @@
 .reader-shell > .reader-bar > [data-exit] {
   margin-right: auto;
 }
-/* Keep the physical zone centers independent of the asymmetric toolbar buttons. */
-.reader-shell > .reader-bar:has(.widget-row.wide) {
-  flex-wrap: wrap;
+.reader-tool {
+  display: flex;
+  gap: 0.65rem;
+  align-items: center;
 }
+.reader-tool svg {
+  width: 1.15rem;
+  height: 1.15rem;
+  flex: none;
+  color: var(--primary);
+}
+/* Keep the physical zone centers independent of the asymmetric toolbar buttons. */
 .reader-shell > .reader-bar > .widget-row.wide {
   order: 1;
   flex-basis: 100%;
 }
 @media (width < 42rem) {
+  .reader-shell > .reader-bar {
+    column-gap: 0;
+    padding-inline: 0.25rem;
+  }
+  .reader-shell > .reader-bar > .widget-row {
+    order: 1;
+    flex-basis: 100%;
+  }
   .reader-footer .reader-bar:has(.widget-row.wide) {
     flex-wrap: wrap;
   }

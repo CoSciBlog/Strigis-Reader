@@ -14,6 +14,18 @@ import {
   volumePresets,
 } from "./profiles";
 
+test("reader menu restores custom order and keeps every command reachable exactly once", () => {
+  const defaults = documentV1({}).menu;
+  expect(defaults.top).toContain("rapid");
+  const menu = documentV1({
+    menu: { top: ["listen", "metrics", "bogus", "listen"], side: ["rapid", "layout", "metrics"] },
+  }).menu;
+  expect(menu.top).toEqual(["listen", "metrics", "contents", "find"]);
+  expect(menu.side).toEqual(["rapid", "layout", "marks", "focus", "full"]);
+  expect(documentV1({ menu }).menu).toEqual(menu);
+  expect(documentV1({ menu: { top: false, side: [null, "__proto__"] } }).menu).toEqual(defaults);
+});
+
 test("the progress bar inherits legacy visibility once and validates saved choices", () => {
   expect(documentV1({}).progressBar.position).toBe("footer");
   const widgets = { progress: { zones: [] } };

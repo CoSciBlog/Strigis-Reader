@@ -856,6 +856,7 @@
       "unsupported": "This book variant is unsupported. Try a different file or format."
     },
     "tools": "Reading tools",
+    "menu": "Customize menu",
     "marks": "Bookmarks and notes"
   },
   "studio": {
@@ -971,7 +972,20 @@
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out",
     "enable": "Enable in reader",
-    "volumeHint": "In speed reading, + and − change the speed by 10 words per minute. Scrolling moves a fifth of the screen or turns a page in paged mode. Volume keys stay with the system when accessibility services are active.",
+    "volumeReserved": "Android touch exploration is active. The volume buttons remain available to the system.",
+    "volumeHint": "Close settings to use the buttons. For page turns, volume down advances and volume up goes back. In speed reading, + and − change the speed by 10 words per minute. Scrolling moves a fifth of the screen or turns a page in paged mode.",
+    "menuHint": "Use the arrows to reorder commands. The last button moves a command between the top bar and sidebar. Changes apply to all books.",
+    "menuArea": {
+      "top": "Top bar",
+      "side": "Sidebar"
+    },
+    "menuMove": {
+      "up": "Move {name} up",
+      "down": "Move {name} down",
+      "top": "Move {name} to the top bar",
+      "side": "Move {name} to the sidebar"
+    },
+    "menuReset": "Reset menu",
     "resetKeys": "Reset all controls",
     "widget": "Widget",
     "labels": "Show label with value",

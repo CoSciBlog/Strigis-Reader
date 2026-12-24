@@ -1635,6 +1635,51 @@ test("automatic sync follows reading, bookmarks, book close and app exit", async
   await expect(body).toHaveAttribute("data-synced-state", "closed");
 });
 
+test("speed reading starts from the toolbar and menu placement survives reload", async ({
+  page,
+}) => {
+  await launch(page, "EPUB");
+  const header = page.locator(".reader-shell > .reader-bar");
+  const rapid = header.getByRole("button", { name: "Speed reading" });
+  await expect(rapid.locator("svg")).toBeVisible();
+  await capture(page, "menu-top");
+  await rapid.click();
+  await expect(page.locator(".player")).toBeVisible();
+  await button(page, "Stop").click();
+  await button(page, "Reading tools").click();
+  await expect(
+    page.locator(".reader-panel").getByRole("button", { name: "Speed reading" }),
+  ).toHaveCount(0);
+  await button(page, "Customize menu").click();
+  await button(page, "Move Speed reading to the sidebar").click();
+  await button(page, "Move Speed reading up").click();
+  await button(page, "Move Bookmarks and notes to the top bar").click();
+  await button(page, "Move Bookmarks and notes up").click();
+  await button(page, "Move Reading settings to the sidebar").click();
+  await capture(page, "menu-editor");
+  await page.reload();
+  await button(page, "Read EPUB").click();
+  await expect(header.getByRole("button", { name: "Bookmarks and notes" })).toBeVisible();
+  await expect(rapid).toHaveCount(0);
+  await expect(header.getByRole("button", { name: "Reading settings" })).toHaveCount(0);
+  await button(page, "Reading tools").click();
+  const panel = page.locator(".reader-panel");
+  await expect(panel.locator(".reader-tool")).toHaveText([
+    "Distraction-free reading",
+    "Fullscreen",
+    "Speed reading",
+    "Text-to-speech",
+    "Reading settings",
+    "Customize menu",
+  ]);
+  await button(page, "Reading settings").click();
+  await readingTab(page, "Controls").click();
+  await page.getByText("Customize menu", { exact: true }).click();
+  await button(page, "Reset menu").click();
+  await button(page, "Close").click();
+  await expect(rapid).toBeVisible();
+});
+
 test("Android volume keys turn pages, resize text, scroll and adjust speed", async ({ page }) => {
   await page.addInitScript(() =>
     Object.defineProperty(navigator, "userAgent", { value: "Android" }),
@@ -1654,8 +1699,16 @@ test("Android volume keys turn pages, resize text, scroll and adjust speed", asy
   await button(page, "Reading settings").click();
   await controls();
   await expect(mapping).toHaveValue("pages");
+  await expect(mapping).toBeDisabled();
   await page.getByLabel("Enable in reader").check();
+  await expect(mapping).toBeEnabled();
+  await expect(page.locator("body")).toHaveAttribute("data-screen", /"volume":false/);
   await button(page, "Close").click();
+  await expect(page.locator("body")).toHaveAttribute("data-screen", /"volume":true/);
+  await page.evaluate(() => {
+    delete document.body.dataset.screen;
+    window.dispatchEvent(new Event("readerResume"));
+  });
   await press("volumeDown");
   await expect(page.locator("[data-widget=page]")).toHaveText("Page 2");
   await press("volumeUp");

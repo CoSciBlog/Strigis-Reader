@@ -1030,6 +1030,7 @@
       "unsupported": "Diese Buchvariante wird nicht unterstützt. Wähle eine andere Datei oder ein anderes Format."
     },
     "tools": "Lesewerkzeuge",
+    "menu": "Menü anpassen",
     "marks": "Lesezeichen und Notizen"
   },
   "studio": {
@@ -1145,7 +1146,20 @@
     "zoomIn": "Vergrößern",
     "zoomOut": "Verkleinern",
     "enable": "Im Lesemodus aktivieren",
-    "volumeHint": "Beim Schnelllesen ändern + und − das Tempo um 10 Wörter pro Minute. Scrollen bewegt den Inhalt um ein Fünftel der Bildschirmhöhe oder blättert im Seitenmodus um. Bei aktiven Bedienungshilfen steuert das System die Lautstärketasten.",
+    "volumeReserved": "Die Android-Funktion „Tippen & Entdecken“ ist aktiv. Die Lautstärketasten bleiben für das System verfügbar.",
+    "volumeHint": "Schließe die Einstellungen, um die Tasten zu verwenden. Beim Blättern führt Leiser zur nächsten und Lauter zur vorherigen Seite. Beim Schnelllesen ändern + und − das Tempo um 10 Wörter pro Minute. Scrollen bewegt den Inhalt um ein Fünftel der Bildschirmhöhe oder blättert im Seitenmodus um.",
+    "menuHint": "Die Pfeile ändern die Reihenfolge. Mit dem rechten Symbol wechselst du zwischen Menüleiste und Seitenleiste. Die Auswahl gilt für alle Bücher.",
+    "menuArea": {
+      "top": "Obere Menüleiste",
+      "side": "Seitenleiste"
+    },
+    "menuMove": {
+      "up": "{name} nach oben verschieben",
+      "down": "{name} nach unten verschieben",
+      "top": "{name} in die obere Menüleiste verschieben",
+      "side": "{name} in die Seitenleiste verschieben"
+    },
+    "menuReset": "Menü zurücksetzen",
     "resetKeys": "Alle Eingaben zurücksetzen",
     "widget": "Widget",
     "labels": "Wert mit Beschriftung",

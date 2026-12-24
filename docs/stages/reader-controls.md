@@ -12,7 +12,7 @@ In Reading settings → Controls → Input device → Android volume buttons, en
 
 Size changes apply to the current book in five percentage point increments for text or 0.25 zoom steps for fixed pages. Scroll actions move one fifth of the viewport when vertical movement is possible and otherwise use page navigation.
 
-In speed reading, enabled buttons change the current book's rate by 10 words per minute within the existing 60–1,000 range. Read-aloud, open reader panels, image previews and Android accessibility services leave the keys with the system. The native handler accepts one event per press.
+In speed reading, enabled buttons change the current book's rate by 10 words per minute within the existing 60–1,000 range. Read-aloud, open reader panels, image previews and Android touch exploration leave the keys with the system. The native handler accepts one event per press. See the [menu and volume key update](reader-menu.md) for the current behavior.
 
 ## Verification
 

@@ -1,6 +1,7 @@
 import { defineStore } from "pinia";
 import { ref, watch } from "vue";
 import { contrastRatio } from "../theme";
+import { type ReaderMenu, readerMenu } from "./menu";
 import type { Fit, Layout } from "./types";
 
 export const formats = ["EPUB", "PDF", "CBZ", "FB2", "TXT", "MOBI", "AZW3"];
@@ -252,6 +253,7 @@ export interface ProgressBarSettings {
 
 interface DocumentV1 {
   version: 1;
+  menu: ReaderMenu;
   progressBar: ProgressBarSettings;
   overlayEnabled: boolean;
   layers: Record<string, Patch>;
@@ -349,7 +351,8 @@ export function documentV1(raw?: unknown): DocumentV1 {
     scope: bar.scope === "chapter" ? "chapter" : "book",
     markers: bar.markers !== false,
   };
-  return { version: 1, layers, controls, widgets, overlayEnabled, progressBar, saved };
+  const menu = readerMenu(object(input.menu));
+  return { version: 1, layers, controls, widgets, overlayEnabled, progressBar, menu, saved };
 }
 export function resolveProfile(doc: DocumentV1, format = "", book = ""): Profile {
   return { ...base, ...doc.layers.global, ...doc.layers[format], ...doc.layers[book] };

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Start speed reading from the top bar. Reorder reader commands and move them between the toolbar and sidebar in Customize menu.
+- Restore Android volume controls after returning to the reader. Keep the system in control during touch exploration without disabling page turns for unrelated accessibility services.
+
 ## 0.1.0-beta.37 (private prerelease)
 
 - Run validation and packaging locally. Reuse one verified frontend build across all packages and the same ARM64 library for APK and bundle. Remove the GitHub Actions workflow.

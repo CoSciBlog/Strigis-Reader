@@ -10,7 +10,6 @@ import android.speech.tts.UtteranceProgressListener
 import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.view.WindowManager
-import android.webkit.WebView
 import androidx.appcompat.app.AppCompatActivity
 import app.tauri.annotation.Command
 import app.tauri.annotation.TauriPlugin
@@ -21,7 +20,6 @@ import app.tauri.plugin.Plugin
 class ReadingPlugin(activity: Activity) : Plugin(activity) {
     private val host = activity as MainActivity
     private val main = Handler(Looper.getMainLooper())
-    private var web: WebView? = null
     private var speech: TextToSpeech? = null
     private var pending: Invoke? = null
     private var sequence = 0
@@ -32,10 +30,8 @@ class ReadingPlugin(activity: Activity) : Plugin(activity) {
     private val bars = WindowInsets.Type.systemBars()
     private val keep = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
 
-    override fun load(webView: WebView) { web = webView }
-
     private fun resetScreen() {
-        host.readerKey = null
+        host.readerKeysEnabled = false
         val orientation = originalOrientation ?: return
         val window = host.window
         if (!originalAwake) window.clearFlags(keep)
@@ -85,14 +81,13 @@ class ReadingPlugin(activity: Activity) : Plugin(activity) {
                             systemBarsBehavior = originalBehavior
                         }
                     }
-                    host.readerKey = if (options.getBoolean("volume")) { up ->
-                        val key = if (up) "volumeUp" else "volumeDown"
-                        web?.evaluateJavascript("window.dispatchEvent(new Event('$key'))", null)
-                    } else null
+                    host.readerKeysEnabled = options.getBoolean("volume")
                 }
                 val level = host.getSystemService(BatteryManager::class.java)
                     .getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
-                invoke.resolveObject(if (level in 0..100) mapOf("battery" to level) else emptyMap<String,Int>())
+                val state = mutableMapOf<String, Any>("touchExploration" to host.touchExploration)
+                if (level in 0..100) state["battery"] = level
+                invoke.resolveObject(state)
             } catch (_: Exception) {
                 resetScreen()
                 invoke.reject("device")
@@ -203,6 +198,5 @@ class ReadingPlugin(activity: Activity) : Plugin(activity) {
         resetScreen()
         speech?.shutdown()
         speech = null
-        web = null
     }
 }

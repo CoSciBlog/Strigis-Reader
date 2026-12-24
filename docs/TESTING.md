@@ -167,6 +167,12 @@ Run `pnpm e2e tests/connections.spec.ts tests/network.spec.ts tests/sync.spec.ts
 
 Run `pnpm e2e tests/startup.spec.ts tests/overview.spec.ts` after the frontend build. Check navigation during a pending scan, manual mode, cancellation, failure isolation and the shelf count after completion. Native tests cover migration from schema 11, incremental refresh, an interrupted SMB listing during first open and manual refresh after opting out. On a device, start with an unavailable server, verify a later local library refreshes, then reconnect and retry from its menu. Confirm resume alone does not restart the queue.
 
+## Reader menu and Android buttons
+
+Run `pnpm e2e tests/reader.spec.ts --grep "speed reading starts from|Android volume keys"` against a fresh build. Check the default toolbar, both directions of placement, reordering, reload, access to settings from the sidebar and reset. The browser test simulates volume events and the activity resume notification.
+
+After Android setup run `./src-tauri/gen/android/gradlew.bat -p src-tauri/gen/android :app:testUniversalDebugUnitTest -x :app:rustBuildUniversalDebug` for the Kotlin key tests without building a JNI library. On an isolated Android device open a multi-page text, choose the page-turn preset, close settings and check one forward and one backward press. Repeat after returning from Home. Test the speed control separately and confirm the system still handles the keys outside the reader.
+
 ## Distribution gates
 
 Run `python scripts/test_release.py` for precedence, version parity, tag rejection, archive credits, SBOM component identity, optimized Windows revisions and native alignment checks. Run `python scripts/check-docs.py` for local references and add --online to request the public URLs in reviewed documentation. Do not enable external requests for unreviewed contributions. Use the [local release procedure](RELEASING.md) to check the frontend fingerprint and offline package inventory.

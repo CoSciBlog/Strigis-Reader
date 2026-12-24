@@ -1,16 +1,13 @@
 <script setup lang="ts">
 import {
-  Activity,
   ArrowLeft,
   ChevronLeft,
   ChevronRight,
   Ellipsis,
   Eye,
-  List,
-  Search,
+  ListOrdered,
   SkipBack,
   SkipForward,
-  SlidersHorizontal,
   X,
 } from "@lucide/vue";
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, shallowRef, watch } from "vue";
@@ -28,6 +25,7 @@ import Notebook from "../activity/ReaderNotebook.vue";
 import type { Cue } from "./cues";
 import { android, Device, voiceState, warn } from "./device";
 import { fontReady, localFont } from "./font";
+import { type MenuArea, type MenuItem, menuItems } from "./menu";
 import { Meter } from "./meter";
 import {
   actionFor,
@@ -39,6 +37,7 @@ import {
   useReading,
   type WidgetName,
 } from "./profiles";
+import ReaderMenuEditor from "./ReaderMenuEditor.vue";
 import Player from "./ReaderPlayer.vue";
 import ReaderProgress from "./ReaderProgress.vue";
 import Studio from "./ReaderStudio.vue";
@@ -81,16 +80,6 @@ const fraction = ref(0);
 const chapter = ref(0);
 const revision = ref(0);
 const total = computed(() => adapter.value?.sections.length ?? 0);
-const menus = computed(() =>
-  [
-    { id: "contents", icon: List },
-    { id: "find", icon: Search },
-    { id: "layout", icon: SlidersHorizontal },
-    { id: "metrics", icon: Activity },
-    { id: "tools", icon: Ellipsis },
-  ].filter((item) => item.id !== "find" || adapter.value?.search),
-);
-
 const fixed = computed(() => Boolean(adapter.value?.page));
 const names = computed(
   () =>
@@ -344,6 +333,38 @@ function toggle(id: string) {
   revision.value++;
   if (panel.value !== "find") engine.stopSearch();
 }
+function menuActions(area: MenuArea) {
+  return prefs.data.menu[area].filter((id) => {
+    if (id === "find") return adapter.value?.search;
+    if (id === "listen" || id === "rapid") return !fixed.value;
+    return true;
+  });
+}
+const topActions = computed(() => menuActions("top"));
+const sideActions = computed(() => menuActions("side"));
+function unavailable(id: MenuItem) {
+  return (
+    (id === "marks" && !current.value) || ((id === "listen" || id === "rapid") && loading.value)
+  );
+}
+function openMenuItem(id: MenuItem) {
+  switch (id) {
+    case "full":
+      full.value = !full.value;
+      break;
+    case "focus":
+      if (panel.value) toggle(panel.value);
+      bars.value = "focus";
+      break;
+    case "rapid":
+    case "listen":
+      if (panel.value) toggle(panel.value);
+      launch(id);
+      break;
+    default:
+      toggle(id);
+  }
+}
 async function find() {
   searching.value = true;
   searched.value = false;
@@ -447,6 +468,7 @@ async function shutdown() {
   clearTimeout(tapTimer);
   window.removeEventListener("volumeUp", volume);
   window.removeEventListener("volumeDown", volume);
+  window.removeEventListener("readerResume", deviceUpdate);
   document.removeEventListener("visibilitychange", visibility);
   viewport?.clearGuide();
   mode.value = "";
@@ -919,6 +941,7 @@ onMounted(async () => {
     deviceUpdate();
     window.addEventListener("volumeUp", volume);
     window.addEventListener("volumeDown", volume);
+    window.addEventListener("readerResume", deviceUpdate);
     document.addEventListener("visibilitychange", visibility);
     animateControls();
     clock = window.setInterval(() => {
@@ -1017,17 +1040,30 @@ onUnmounted(() => {
         <template v-if="adapter">
           <button
             type="button"
-            v-for="menu in menus"
-            :key="menu.id"
-            :title="t(`read.${menu.id}`)"
-            :aria-label="t(`read.${menu.id}`)"
-            :aria-pressed="panel === menu.id"
+            v-for="id in topActions"
+            :key="id"
+            :title="t(menuItems[id].label)"
+            :aria-label="t(menuItems[id].label)"
+            :aria-pressed="id === 'full' ? full : panel === id"
+            :disabled="unavailable(id)"
             @pointerdown="capture"
             @keydown.enter="capture"
             @keydown.space="capture"
-            @click="toggle(menu.id)"
+            @click="openMenuItem(id)"
           >
-            <component :is="menu.icon" />
+            <component :is="menuItems[id].icon" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            :title="t('read.tools')"
+            :aria-label="t('read.tools')"
+            :aria-pressed="panel === 'tools'"
+            @pointerdown="capture"
+            @keydown.enter="capture"
+            @keydown.space="capture"
+            @click="toggle('tools')"
+          >
+            <Ellipsis aria-hidden="true" />
           </button>
         </template>
       </div>
@@ -1165,27 +1201,24 @@ onUnmounted(() => {
             @refresh="marksChanged"
             @jump="goMark"
           />
+          <ReaderMenuEditor v-if="panel === 'menu'" />
           <template v-if="panel === 'tools'">
-            <button type="button" :disabled="!current" @click="toggle('marks')">
-              {{ t("read.marks") }}
-            </button>
             <button
+              v-for="id in sideActions"
+              :key="id"
+              class="reader-tool"
               type="button"
-              @click="
-                panel = '';
-                bars = 'focus';
-              "
+              :disabled="unavailable(id)"
+              :aria-pressed="id === 'full' ? full : undefined"
+              @click="openMenuItem(id)"
             >
-              {{ t("act.focus") }}
+              <component :is="menuItems[id].icon" aria-hidden="true" />
+              {{ t(menuItems[id].label) }}
             </button>
-            <button type="button" :aria-pressed="full" @click="full = !full">
-              {{ t("act.full") }}
+            <p v-if="fixed">{{ t("studio.noText") }}</p>
+            <button type="button" class="reader-tool" @click="toggle('menu')">
+              <ListOrdered aria-hidden="true" />{{ t("read.menu") }}
             </button>
-            <template v-if="!fixed">
-              <button type="button" @click="launch('listen')">{{ t("speech") }}</button>
-              <button type="button" @click="launch('rapid')">{{ t("studio.rapid") }}</button>
-            </template>
-            <p v-else>{{ t("studio.noText") }}</p>
           </template>
           <dl v-if="panel === 'metrics'">
             <template v-for="(v, k) in metrics" :key="k"

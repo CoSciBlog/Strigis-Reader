@@ -3,6 +3,7 @@ import { ref } from "vue";
 import type { Profile } from "./profiles";
 
 export const android = typeof navigator !== "undefined" && /Android/i.test(navigator.userAgent);
+export const touchExploration = ref(false);
 export function warn(speech = false) {
   if (isTauri()) void invoke("reader_event", { speech }).catch(() => {});
 }
@@ -86,11 +87,15 @@ export class Device {
     this.jobs = this.jobs
       .then(async () => {
         const options = { full, volume, awake: p.awake, orientation: p.orientation };
-        const data = await invoke<{ battery?: number }>("reader_device", {
-          token: active ? this.token : null,
-          options,
-        });
+        const data = await invoke<{ battery?: number; touchExploration?: boolean }>(
+          "reader_device",
+          {
+            token: active ? this.token : null,
+            options,
+          },
+        );
         this.battery.value = data.battery;
+        touchExploration.value = data.touchExploration === true;
       })
       .catch(() => {
         warn();

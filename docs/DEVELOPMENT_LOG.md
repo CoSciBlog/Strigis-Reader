@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-24 · Reader menu and Android key handling
+
+Moved speed reading to the top bar and added [menu customization](stages/reader-menu.md) in reading tools and Controls. The Android reader now reapplies screen settings on resume and uses the activity's WebView to deliver volume events. Touch exploration keeps priority.
+
 ## 2026-12-24 · Beta.37 verification
 
 Completed the full local validation and packaging run in 974 seconds. The [release report](stages/beta-37.md) records the comparison with beta.36, the native library mismatch check, the portable profile test and the final package hashes.

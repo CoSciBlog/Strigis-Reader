@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { android } from "./device";
+import { android, touchExploration } from "./device";
 import {
   actions,
   defaultControls,
@@ -10,6 +10,7 @@ import {
   volumePreset,
   volumePresets,
 } from "./profiles";
+import ReaderMenuEditor from "./ReaderMenuEditor.vue";
 
 const prefs = useReading();
 const { t, te } = useI18n();
@@ -47,6 +48,10 @@ const preset = computed({
 const taps = ["leftTap", "centerTap", "rightTap"] as const;
 </script>
 <template>
+  <details class="widget-style">
+    <summary>{{ t("read.menu") }}</summary>
+    <ReaderMenuEditor />
+  </details>
   <label
     >{{ t("studio.device")
     }}<select v-model="group">
@@ -90,7 +95,7 @@ const taps = ["leftTap", "centerTap", "rightTap"] as const;
   <template v-if="group === 'volume'">
     <label class="adjust">
       {{ t("studio.volumePreset") }}
-      <select v-model="preset">
+      <select v-model="preset" :disabled="!prefs.data.controls.volume">
         <option v-if="preset === 'custom'" value="custom" disabled>
           {{ t("studio.volumeModes.custom") }}
         </option>
@@ -99,6 +104,7 @@ const taps = ["leftTap", "centerTap", "rightTap"] as const;
         </option>
       </select>
     </label>
+    <p v-if="touchExploration" role="status">{{ t("studio.volumeReserved") }}</p>
     <p>{{ t("studio.volumeHint") }}</p>
   </template>
   <label v-for="key in groups[group]" :key="key" class="adjust"
@@ -106,7 +112,11 @@ const taps = ["leftTap", "centerTap", "rightTap"] as const;
     }}<select v-if="key === 'centerTap' && prefs.data.controls.hideBars" disabled>
       <option>{{ t("act.toggleBars") }}</option>
     </select>
-    <select v-else v-model="prefs.data.controls[key]">
+    <select
+      v-else
+      v-model="prefs.data.controls[key]"
+      :disabled="group === 'volume' && !prefs.data.controls.volume"
+    >
       <option v-for="a in actions" :key="a" :value="a">{{ t(`act.${a}`) }}</option>
     </select></label
   >
