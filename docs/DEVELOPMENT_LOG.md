@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-24 · Beta.36 verification
+
+Verified the Windows packages and signed Android APK for build 44. The [release report](stages/beta-36.md) includes the package hashes, the progress bar checks on desktop and phone layouts and the GitHub Actions account limitation.
+
 ## 2026-12-24 · Beta.36
 
 Prepared [beta.36](stages/beta-36.md) for private Windows x64 and Android ARM64 testing. Build 44 adds a configurable progress bar and a faster test runner. The bar uses the existing reading position and section boundaries. It works independently of the percentage widget. No database or backup changes were needed.
