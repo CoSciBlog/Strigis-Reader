@@ -1,12 +1,12 @@
-# Strigis Reader 0.1.0-beta.35 · build 43
+# Strigis Reader 0.1.0-beta.36 · build 44
 
-**Private testing prerelease.** Build 43 uses database schema 16 and selective backup format v1, unchanged from beta.34. Close the app and back up your entire profile before upgrading. Beta.29 and earlier cannot open a schema 16 database.
+**Private testing prerelease.** Build 44 uses database schema 16 and selective backup format v1, unchanged from beta.35. Close the app and back up your entire profile before upgrading. Beta.29 and earlier cannot open a schema 16 database.
 
-## Reading controls and widgets
+## Faster regression checks
 
-- Tap the center of the page to show or hide the menu bars without moving text or illustrations. Enable this gesture in Reading settings → Controls. Opening the settings panel also keeps the text column in place.
-- Long titles use the free space between widgets. In Reading settings → Widgets → Overlay, choose which values remain visible when the menus disappear. The optional overlay starts with battery level, time and section position in the top right. Existing overlay choices carry over.
-- On Android, select Android volume buttons in Reading settings → Controls. Enable them to turn pages, change font size or zoom, or scroll. During speed reading the buttons adjust the pace by 10 words per minute. Android retains volume control when accessibility services are active.
+- This build focuses on test infrastructure. Reading controls, widget settings and saved data behave as in beta.35.
+- Run `pnpm test:app` for a fresh frontend build, desktop and phone browser tests and the full native suite. Worker counts adapt to available CPUs. Use `pnpm test:app --serial` to investigate failures or reduce memory use.
+- On one 16-thread Windows machine, the browser and native checks took 103.5 seconds together, down from 237.9 seconds with the same coverage. This comparison excludes frontend compilation and packaging. Results vary by machine.
 
 ## What you can try
 

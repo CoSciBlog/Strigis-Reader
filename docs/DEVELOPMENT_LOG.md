@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-24 · Beta.36
+
+Prepared [beta.36](stages/beta-36.md) for private Windows x64 and Android ARM64 testing. Build 44 carries the new test runner with no change to the reader or storage formats.
+
 ## 2026-12-24 · Faster test runs
 
 Added a [shared test runner](stages/test-performance.md) for local and CI checks. The browser suite distributes individual cases across workers. The native suite includes scale profiles and loopback HTTPS. Validation runs quick checks first and avoids a duplicate type check.

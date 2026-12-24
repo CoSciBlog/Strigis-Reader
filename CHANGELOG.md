@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.0-beta.36 (private prerelease)
+
 - Speed up regression checks with bounded browser and Rust workers, per-suite timing and a serial fallback. Run quick validation steps before Android compilation and cancel superseded branch checks.
 
 ## 0.1.0-beta.35 (private prerelease)
