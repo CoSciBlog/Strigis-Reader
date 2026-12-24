@@ -29,6 +29,7 @@ Use `-DesktopOnly` on both setup and validation to skip Android. Dot-source envi
 | --- | --- |
 | `pnpm dev` | Vite UI preview on localhost port 1420 without the native host |
 | `pnpm build` | Type-checked production assets in dist/ |
+| `./scripts/release.ps1 -Validate` | [Local release checks and packaging](RELEASING.md) with one frontend build and a reusable Cargo target |
 | `pnpm windows` | src-tauri/target/debug/strigis-reader.exe with embedded assets |
 | `pnpm android` | Signed ARM64 APK in artifacts/{version} on the signing host. Requires the [local signing identity](RELEASING.md) |
 | `pnpm tauri android dev` | Interactive development on an authorized device or emulator |

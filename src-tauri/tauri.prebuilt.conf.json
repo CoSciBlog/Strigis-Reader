@@ -1,0 +1,5 @@
+{
+  "build": {
+    "beforeBuildCommand": "python scripts/frontend.py"
+  }
+}

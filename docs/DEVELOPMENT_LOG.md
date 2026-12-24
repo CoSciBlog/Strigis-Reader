@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-24 · Local builds
+
+Moved validation and tag checks to the [local release process](RELEASING.md). The frontend fingerprint and ARM64 byte comparison guard reuse across the Windows and Android packages. Local inventory checks compare component identities without registry requests.
+
 ## 2026-12-24 · Beta.36 verification
 
 Verified the Windows packages and signed Android APK for build 44. The [release report](stages/beta-36.md) includes the package hashes, the progress bar checks on desktop and phone layouts and the GitHub Actions account limitation.

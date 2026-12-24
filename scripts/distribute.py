@@ -224,9 +224,9 @@ def verify_mobile(path, record, revision, signed=False):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("task", choices=["portable", "windows", "android", "finish", "verify"])
-    parser.add_argument("--unsigned-ci", action="store_true")
+    parser.add_argument("--unsigned", "--unsigned-ci", action="store_true")
     args = parser.parse_args()
-    task, signed = args.task, not args.unsigned_ci
+    task, signed = args.task, not args.unsigned
     record = check()
     version = record["version"]
     head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()

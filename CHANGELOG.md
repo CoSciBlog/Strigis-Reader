@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Run validation and packaging locally. Reuse one verified frontend build across all packages and the same ARM64 library for APK and bundle. Remove the GitHub Actions workflow.
+
 ## 0.1.0-beta.36 (private prerelease)
 
 - Pin the progress bar to any screen edge, keep it at the footer or turn it off. Choose book progress with optional chapter markers or current chapter progress for reflowable books.

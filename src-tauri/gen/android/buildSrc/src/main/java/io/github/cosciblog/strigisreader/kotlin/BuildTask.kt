@@ -1,4 +1,5 @@
 import java.io.File
+import java.nio.file.Files
 import org.apache.tools.ant.taskdefs.condition.Os
 import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
@@ -23,6 +24,20 @@ abstract class BuildTask : DefaultTask() {
 
     @TaskAction
     fun assemble() {
+        // The release CLI already built and staged this ABI before invoking Gradle.
+        // Android Studio and standalone builds still use the normal Tauri callback.
+        val prebuilt = System.getenv("STRIGIS_RELEASE_ARM64")
+        if (release == true && target == "aarch64" && !prebuilt.isNullOrEmpty()) {
+            val source = File(prebuilt)
+            val staged = File(projectDir, "src/main/jniLibs/arm64-v8a/libstrigis_reader_lib.so")
+            if (!source.isFile || source.length() == 0L || !staged.isFile ||
+                Files.mismatch(source.toPath(), staged.toPath()) != -1L
+            ) {
+                throw GradleException("The staged ARM64 library differs from the Tauri release build")
+            }
+            logger.lifecycle("Verified Tauri ARM64 library for release packaging")
+            return
+        }
         val executable = """pnpm""";
         try {
             runTauriCli(executable)

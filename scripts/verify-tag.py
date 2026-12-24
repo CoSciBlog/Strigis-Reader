@@ -1,5 +1,5 @@
 """Accept only the annotated release tag on the checked-out, versioned commit."""
-import os
+import argparse
 import subprocess
 from version import ROOT, check, advance
 import json
@@ -9,10 +9,12 @@ def git(*args):
     return subprocess.check_output(["git", *args], cwd=ROOT, text=True).strip()
 
 
-tag = os.environ["GITHUB_REF_NAME"]
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("tag")
+tag = parser.parse_args().tag
 record = check(tag=tag)
 ref = "refs/tags/" + tag
-if os.environ["GITHUB_REF"] != ref or git("cat-file", "-t", ref) != "tag":
+if git("cat-file", "-t", ref) != "tag":
     raise ValueError("An annotated release tag is required")
 if git("rev-parse", ref + "^{commit}") != git("rev-parse", "HEAD"):
     raise ValueError("Tag does not point to this checkout")

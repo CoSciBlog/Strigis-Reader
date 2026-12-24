@@ -1,12 +1,50 @@
 import json
 import unittest
 import struct
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 from distribute import certificate_pin, verify_signer
 from distribute import notice_bytes, notice_files, purl, verify_elf, verify_windows_revision, sbom
+from frontend import fingerprint
+import inventory
 from version import advance, check, order, ROOT
 
 
 class ReleaseTests(unittest.TestCase):
+    def test_release_frontend_includes_asset_names_and_bytes(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            with self.assertRaises(ValueError):
+                fingerprint(root)
+            (root / "index.html").write_bytes(b"index")
+            folder = root / "assets"
+            folder.mkdir()
+            asset = folder / "first.js"
+            asset.write_bytes(b"first")
+            before = fingerprint(root)
+            self.assertEqual(before, fingerprint(root))
+            asset.write_bytes(b"other")
+            self.assertNotEqual(before, fingerprint(root))
+            asset.write_bytes(b"first")
+            asset.rename(folder / "second.js")
+            self.assertNotEqual(before, fingerprint(root))
+
+    def test_local_inventory_rejects_stale_or_duplicate_components(self):
+        rows = ("Registry,Component,Version\nMaven,org.example:app,1\n"
+                "npm,@app/client,2\ncrates.io,library,3\n")
+        with (patch.object(inventory, "android_coordinates", return_value={("org.example", "app", "1")}),
+              patch.object(inventory, "npm_specs", return_value=["@app/client@2"]),
+              patch.object(inventory, "cargo_packages", return_value=[("crates.io", "library", "3")]) as cargo,
+              patch.object(inventory, "request", side_effect=AssertionError("Unexpected network access"))):
+            with patch.object(Path, "open", unittest.mock.mock_open(read_data=rows)):
+                inventory.check_local()
+                cargo.assert_called_once_with(offline=True)
+            for stale in (rows.replace("library,3", "library,4"), rows + "npm,@app/client,2\n"):
+                with (patch.object(Path, "open", unittest.mock.mock_open(read_data=stale)),
+                      self.assertRaises(ValueError)):
+                    inventory.check_local()
+
     def test_release_identity(self):
         pin = certificate_pin()
         report = ("Verified using v3 scheme (APK Signature Scheme v3): true\n"

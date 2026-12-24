@@ -19,28 +19,21 @@ The default increase is one. Supply --code only to reserve a larger unused integ
 
 The default output is artifacts/{version}. To keep local test packages separate, set `$env:STRIGIS_RELEASE_ROOT = 'artifacts/releases'` in the same shell for packaging and verification. Each version directory must contain exactly the expected release files.
 
-Use a neutral checkout path outside a personal profile. Rust may embed source paths in compiled diagnostics and debug symbols. Put CARGO_HOME in a dedicated non-personal location before fetching dependencies. Do not copy user configuration or credentials into the workspace. Use a new empty target directory per clean run and remove other generated ABIs from the Android staging area by moving them to a private build directory. Use one packaging process at a time. The portable and installed Windows builds use the same Cargo binary path. The script captures each before building the next. Gradle cleans the Android build before generating release inputs.
+Use a neutral checkout path outside a personal profile. Rust may embed source paths in compiled diagnostics and debug symbols. Put CARGO_HOME in a dedicated non-personal location before fetching dependencies. Do not copy user configuration or credentials into the workspace. The release script uses a reusable local Cargo target under src-tauri/target/distribution by default. Keep the same checkout, toolchain and dependency cache for incremental builds. For a cold build, set CARGO_TARGET_DIR to a fresh absolute directory. Use one packaging process at a time. Windows variants share a binary path, so the script captures each before building the next. Keep only the ARM64 ABI in the Android staging area.
+
+After [setup](BUILD.md), run the local release pipeline in PowerShell 7 from the repository root.
 
 ```powershell
 $env:CARGO_HOME = "$PWD/.tools/package-cargo"
-./scripts/setup-dev.ps1
-. ./scripts/environment.ps1
-python scripts/version.py
-python scripts/check-docs.py
-pnpm audit
-# Generate the local Tauri Gradle includes before invoking Gradle directly.
-pnpm tauri android build --apk --target aarch64
-./src-tauri/gen/android/gradlew.bat -p src-tauri/gen/android :app:dependencies --configuration universalReleaseRuntimeClasspath --console=plain *> .tools/gradle-deps.log
-python scripts/inventory.py
-git diff --exit-code -- docs/dependencies.csv
-python scripts/notices.py
-# Run the complete regression suite in TESTING.md before accepting artifacts.
-$env:CARGO_TARGET_DIR = "$PWD/src-tauri/target/release-$([guid]::NewGuid().ToString('N').Substring(0,8))"
-./scripts/release.ps1
-./scripts/release.ps1 -Part verify
+$env:STRIGIS_RELEASE_ROOT = 'artifacts/releases'
+./scripts/release.ps1 -Validate
 ```
 
-Stop on any error or advisory. The inventory job sends public component names and versions to OSV. Check registry metadata changes before accepting an updated inventory. The release script collects local notices and locked MPL Rust source archives. See [third-party obligations](../THIRD_PARTY_NOTICES.md). Missing dedicated text files in the local package caches are listed in .tools/license-review.txt. Reconcile this list with the actual shipping targets. Include the notices archive with every authorized distribution.
+The first setup needs the pinned SDKs, package sources and tools in the corresponding caches. Subsequent runs reuse them. The script runs version, documentation, release, lint, unit, Rust formatting and Clippy checks, prepares notices, type-checks and builds the frontend once, then runs the full browser and Rust tests. The packaging hooks check the same frontend fingerprint for both Windows variants and Android. A final check detects changes during packaging. Regular Tauri commands keep their own frontend build.
+
+Tauri builds and stages the release ARM64 library before starting Gradle. During this invocation only, Gradle checks the staged bytes against the Cargo output for both APK and bundle. Missing or different bytes stop the build. Gradle cleans its app outputs first. Android Studio and direct builds keep their normal Rust callbacks. A local dependency comparison runs before signing, followed by distribution verification. Step durations appear in the terminal. Use `-Validate -Unsigned` for local checks without signing credentials. Unsigned outputs go to artifacts/unsigned and must stay local.
+
+The local inventory check compares all package names and versions from the pnpm lock, locked Cargo metadata and resolved Gradle graph to docs/dependencies.csv. It does not retrieve new advisories or registry license metadata. With network access approved, use `pnpm audit` and `python scripts/inventory.py` separately to refresh advisory information. The latter queries registries and OSV using public dependency names and versions. Review inventory changes and advisories before distribution. The release script collects local notices and locked MPL Rust source archives. See [third-party obligations](../THIRD_PARTY_NOTICES.md). Missing dedicated text files in the local package caches are listed in .tools/license-review.txt. Reconcile this list with the actual shipping targets. Include the notices archive with every authorized distribution.
 
 Check compiled archives for both slash conventions and escaped local profile paths.
 
@@ -70,8 +63,13 @@ The private PKCS#12 store lives in `%USERPROFILE%\.strigis-reader-signing\releas
 
 For device qualification, test fresh installation, same-signer upgrade, process death, storage permissions and scheduled work on disposable devices. Include a [16 KiB page-size](https://developer.android.com/guide/practices/page-sizes) system. Play submission requires separate review and an upload key. No AAB is published by this process.
 
-## CI, tags and publication
+## Local tags and publication
 
-The [workflow](../.github/workflows/validate.yml) runs verification and local packaging for branches, pull requests, manual runs and v-prefixed tags. It has read-only repository access, pinned action commits, no stored checkout credentials, no signing secrets and no publishing step. The tag path checks an annotated tag, the release.json projection and the exact checked-out commit. Earlier reachable version tags must have lower versions and codes. Restrict creation of v-prefixed tags to maintainers using repository rules. This checks tag identity. It does not authenticate the maintainer. Apply independently verified maintainer signatures if required by repository policy.
+This repository has no active GitHub Actions workflow. Build, test, sign and verify locally. GitHub hosts Git history and approved releases. Only after validation, create the approved annotated version tag locally on the intended revision. Verify it before pushing.
 
-Only after validation, create the approved annotated version tag locally on the intended source revision. Verify its target and metadata. A future authorized tag push would retain CI artifacts for seven days. Treat CI artifacts as visible to anyone allowed to read that run. CI uses -UnsignedCI in artifacts/ci and excludes the unsigned APK from retained downloads. Publish only the separately verified local release set. Confirm the [acceptance checklist](ACCEPTANCE.md), licensing, screenshots, package identity, release notes and final hashes before requesting separate publication approval. Do not upload debug, unsigned, private or unreviewed materials to a public release or Play.
+```powershell
+$version = (Get-Content release.json -Raw | ConvertFrom-Json).version
+python scripts/verify-tag.py "v$version"
+```
+
+The local check validates the tag object, checked-out commit and release identity against previous reachable versions and Android codes. Publish only the separately verified local release set. Confirm the [acceptance checklist](ACCEPTANCE.md), licensing, screenshots, package identity, release notes and final hashes. Keep unreviewed materials, debug builds and unsigned Android packages out of the release.

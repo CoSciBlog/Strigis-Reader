@@ -1,4 +1,5 @@
 """Refresh the registry inventory and query OSV for the public dependencies only."""
+import argparse
 import concurrent.futures
 import csv
 import json
@@ -40,7 +41,7 @@ def requirements(license):
     return "Retain notices and license; review terms in THIRD_PARTY_NOTICES.md"
 
 
-def android_packages():
+def android_coordinates():
     graph = Path(".tools/gradle-deps.log").read_text(encoding="utf-8")
     if "FAILED" in graph or "BUILD SUCCESSFUL" not in graph:
         raise ValueError("Incomplete Android dependency tree")
@@ -49,6 +50,10 @@ def android_packages():
         r"--- ([\w.]+):([\w.-]+):(\S+)(?: -> (\S+))?", graph
     ):
         coordinates.add((group, name, resolved or ver))
+    return coordinates
+
+
+def android_packages():
     def maven(coordinate):
         group, name, version = coordinate
         host = "https://dl.google.com/dl/android/maven2" if group.startswith(("androidx.", "com.google.android.")) else "https://repo.maven.apache.org/maven2"
@@ -69,17 +74,18 @@ def android_packages():
         return ("Maven", f"{group}:{name}", version, url, author, license)
 
     with concurrent.futures.ThreadPoolExecutor(4) as pool:
-        yield from pool.map(maven, coordinates)
+        yield from pool.map(maven, android_coordinates())
 
 
-def packages():
-    yield from android_packages()
+def npm_specs():
     lock = Path("pnpm-lock.yaml").read_text().split("\npackages:\n")[1].split("\nsnapshots:")[0]
-    names = re.findall(r"^  '?(\S+?@[^'\s]+)'?:$", lock, re.M)
-    with concurrent.futures.ThreadPoolExecutor(6) as pool:
-        yield from pool.map(npm, names)
+    return re.findall(r"^  '?(\S+?@[^'\s]+)'?:$", lock, re.M)
+
+
+def cargo_packages(offline=False):
     cargo = json.loads(subprocess.check_output([
         "cargo", "metadata", "--locked", "--format-version", "1",
+        *(["--offline"] if offline else []),
         "--manifest-path", "src-tauri/Cargo.toml",
     ]))
     for p in cargo["packages"]:
@@ -89,7 +95,29 @@ def packages():
                    ", ".join(p["authors"]), p["license"])
 
 
+def packages():
+    yield from android_packages()
+    with concurrent.futures.ThreadPoolExecutor(6) as pool:
+        yield from pool.map(npm, npm_specs())
+    yield from cargo_packages()
+
+
+def check_local():
+    expected = {("Maven", f"{g}:{n}", v) for g, n, v in android_coordinates()}
+    expected.update(("npm", *spec.rsplit("@", 1)) for spec in npm_specs())
+    expected.update(row[:3] for row in cargo_packages(offline=True))
+    with Path("docs/dependencies.csv").open(encoding="utf-8") as stream:
+        saved = [(r["Registry"], r["Component"], r["Version"]) for r in csv.DictReader(stream)]
+    if expected != set(saved) or len(saved) != len(expected):
+        raise ValueError("Dependency inventory mismatch. Review the locks and refresh the inventory.")
+    print(f"Verified {len(expected)} local package identities")
+
+
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check-local", action="store_true", help="Compare package identities offline")
+    if parser.parse_args().check_local:
+        return check_local()
     rows = sorted(packages())
     with Path("docs/dependencies.csv").open("w", encoding="utf-8", newline="") as stream:
         writer = csv.writer(stream, lineterminator="\n")

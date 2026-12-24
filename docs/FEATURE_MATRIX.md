@@ -78,7 +78,7 @@
 | Extensions | Documented | [Compiled provider interfaces](EXTENSIONS.md). No runtime plugins, Dropbox, Google Drive, OneDrive, AI calls, PIN or biometric unlock |
 | Windows distribution | Local beta | Current-user NSIS installer and portable ZIP with adjacent Data folder. WebView2 required. Unsigned. No MSI or Windows ARM64 |
 | Android distribution | Local beta | Signed ARM64 release APK, minimum API 30, target 37. The AAB stays a local build input. No store upload or physical ARM64 launch |
-| Release automation | Private prereleases | Central version tracker, tag guard, pinned CI, [release guide](RELEASING.md), SHA-256, CycloneDX inventory and third-party texts. Local Android signing with pinned certificate. Windows signing and public distribution pending |
+| Release automation | Private prereleases | Central version tracker, local tag guard and build validation, [release guide](RELEASING.md), SHA-256, CycloneDX inventory and third-party texts. Local Android signing with pinned certificate. Windows signing and public distribution pending |
 | PDF reflow, CBR, DJVU | Deferred | Outside initial format scope |
 
 See [release verification](stages/10-release-report.md) for packaging limits. See [project context](PROJECT_CONTEXT.md) for requirements and optional features. See [reading limits](stages/04-reader.md), [platform coverage](stages/05-reading-profiles.md) and [testing](TESTING.md) for verification scope.
