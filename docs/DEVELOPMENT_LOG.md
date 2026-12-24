@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-24 · Beta.39
+
+Prepared [beta.39](stages/beta-39.md) for private Windows x64 and Android ARM64 testing. Build 47 keeps reading progress out of the settings panel.
+
 ## 2026-12-24 · Progress bar in reading settings
 
 Reproduced the visible footer progress bar in beta.38 on desktop and phone layouts. The reader now hides the bar and its chapter markers during reading settings and menu customization. Keeping the footer spacing in place preserves the page geometry.
