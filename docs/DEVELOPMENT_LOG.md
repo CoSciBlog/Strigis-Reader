@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-24 · Beta.35 verification
+
+Verified the Windows packages and signed Android APK for build 43. The [release report](stages/beta-35.md) records package hashes, the portable profile test, certificate continuity and the GitHub Actions account limitation.
+
 ## 2026-12-24 · Beta.35
 
 Prepared [beta.35](stages/beta-35.md) for the private Windows x64 and Android ARM64 test channel. Build 43 includes the reader controls and independent overlay layout.
