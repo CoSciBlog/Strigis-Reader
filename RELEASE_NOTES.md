@@ -1,14 +1,14 @@
-# Strigis Reader 0.1.0-beta.44 · build 52
+# Strigis Reader 0.1.0-beta.45 · build 53
 
-**Private testing prerelease. Close the app and back up your entire profile before upgrading.** Build 52 keeps the schema 17 database introduced in beta.40. Beta.39 and earlier cannot open a migrated profile. Keep the original backup if you need to roll back. The selective backup format remains v1.
+**Private testing prerelease. Close the app and back up your entire profile before upgrading.** Build 53 keeps the schema 17 database introduced in beta.40. Beta.39 and earlier cannot open a migrated profile. Keep the original backup if you need to roll back. The selective backup format remains v1.
 
-**Update all devices before syncing.** Pause automatic sync on all devices before upgrading. Versions through beta.43 cannot read a snapshot once it contains the new file index. Beta.44 can read older snapshots. After upgrading, sync the device with existing reading data first.
+**Update all devices before syncing.** Pause automatic sync on all devices before upgrading. Versions through beta.43 cannot read a snapshot once it contains the new file index. Beta.45 can read older snapshots. After upgrading, sync the device with existing reading data first.
 
-## What's new since beta.43
+## What's new since beta.44
 
-- Sync progress, bookmarks, highlights and notes for network books before downloading them. Scan the same network folder on the other device, then sync and open **Book information** to review your reading data.
-- In **Settings → Sync**, preview unmatched records and choose an equivalent edition manually when needed. A unique name, relative folder hash, file size and format allow provisional matching until the content can be verified.
-- Sync includes file names, sizes and folder hashes for matching. Book files, covers and full paths stay out of sync. File names are visible to the storage provider in plain mode. Use encrypted sync for private records.
+- Reflowable EPUBs now use the book's text alignment, indentation, spacing and emphasis by default. Local stylesheets, embedded styles and inline formatting are supported.
+- To use your own settings for a book, open **Reading settings → Layout** and enable **Ignore book CSS**. Bookmarks and highlights keep their text positions even when page breaks change.
+- Support is limited to text formatting. The reader keeps control of themes, fonts and illustration sizes. External resources and scripts remain disabled.
 
 ## What you can try
 

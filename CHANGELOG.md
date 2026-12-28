@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-beta.45 (private prerelease)
 
 - Read EPUBs with the book's text alignment, indentation, spacing and emphasis. Turn on **Ignore book CSS** in Reading settings → Layout to use your own style for a book. Semantic emphasis and text positions are preserved.
 
