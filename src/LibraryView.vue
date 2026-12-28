@@ -269,6 +269,9 @@ function clear() {
 watch(pages, (total) => {
   page.value = Math.min(page.value, total - 1);
 });
+const canSelectPage = computed(
+  () => selected.value.length > 0 || (props.area === "favorites" && visible.value.length > 0),
+);
 async function changePage(index: number) {
   if (!Number.isInteger(index) || index < 0 || index >= pages.value) return;
   page.value = index;
@@ -342,7 +345,7 @@ function folderActions(dir?: FolderItem) {
           },
         ]
       : []),
-    ...(dir ? pinAction(next) : []),
+    ...(dir && next.length > 1 ? pinAction(next) : []),
     {
       icon: Plus,
       label: "shelf.assignFolder",
@@ -922,17 +925,7 @@ onUnmounted(() => {
             </button>
           </div>
         </nav>
-        <div class="tools">
-          <button
-            v-for="action in level ? pinAction(path) : []"
-            :key="action.label"
-            type="button"
-            class="chip"
-            :title="t(action.description)"
-            @click="action.run"
-          >
-            <component :is="action.icon" aria-hidden="true" />{{ t(action.label) }}
-          </button>
+        <div class="shelf-totals">
           <strong ref="summary" class="shelf-summary" tabindex="-1" aria-live="polite">
             <template v-if="children.length"
               >{{ t("shelf.folderCount", children.length) }} ·
@@ -942,15 +935,21 @@ onUnmounted(() => {
               t("shelf.pageStatus", { current: page + 1, total: pages })
             }}</span>
           </strong>
-          <button type="button" class="chip" v-if="hasFilters || filters.search" @click="clear">
-            {{ t("shelf.clear") }}
-          </button>
-          <div class="grow"></div>
-          <div class="shelf-paging" v-if="entries > pageSizes[0]">
-            <form
-              v-if="pages > 1"
-              @submit.prevent="jumpInput && changePage(jumpInput.valueAsNumber - 1)"
-            >
+          <select
+            v-if="entries > pageSizes[0]"
+            :value="count"
+            :aria-label="t('shelf.pageSize')"
+            :title="t('shelf.pageSize')"
+            @change="changeSize"
+          >
+            <option v-for="size in pageSizes" :key="size" :value="size">
+              {{ t("shelf.perPage", { n: size }) }}
+            </option>
+          </select>
+        </div>
+        <div class="tools" v-if="pages > 1 || hasFilters || filters.search || canSelectPage">
+          <div class="shelf-paging" v-if="pages > 1">
+            <form @submit.prevent="jumpInput && changePage(jumpInput.valueAsNumber - 1)">
               <label>
                 {{ t("shelf.page") }}
                 <input
@@ -975,21 +974,14 @@ onUnmounted(() => {
                 <ArrowRight aria-hidden="true" />
               </button>
             </form>
-            <select
-              :value="count"
-              :aria-label="t('shelf.pageSize')"
-              :title="t('shelf.pageSize')"
-              @change="changeSize"
-            >
-              <option v-for="size in pageSizes" :key="size" :value="size">
-                {{ t("shelf.perPage", { n: size }) }}
-              </option>
-            </select>
           </div>
+          <button type="button" class="chip" v-if="hasFilters || filters.search" @click="clear">
+            {{ t("shelf.clear") }}
+          </button>
           <button
             type="button"
             class="chip"
-            v-if="selected.length || (area === 'favorites' && visible.length)"
+            v-if="canSelectPage"
             @click="selected = selected.length ? [] : visible.map((b) => b.id)"
           >
             {{ t(selected.length ? "shelf.none" : "shelf.all") }}

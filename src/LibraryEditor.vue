@@ -10,7 +10,9 @@ import {
   type LibrarySelection,
   type Named,
   type NetworkInput,
+  type OfflineState,
 } from "./catalog";
+import { useDirectory } from "./directory";
 import NetworkFolders from "./NetworkFolders.vue";
 import SubfolderSelection from "./SubfolderSelection.vue";
 
@@ -31,6 +33,15 @@ const options = ref({
   copy: !!props.library?.copy,
   evictFinished: !!props.library?.evictFinished,
 });
+const directory = useDirectory();
+const rootPins = ref<Record<string, boolean>>({});
+function pinned(id: string) {
+  return directory.offline?.pins.some((pin) => pin.source === id && !pin.folder) ?? false;
+}
+function togglePin(id: string, checked: boolean) {
+  if (checked === pinned(id)) delete rootPins.value[id];
+  else rootPins.value[id] = checked;
+}
 const source = shallowRef<InitialSource>();
 const folderLabel = ref("");
 const busy = ref(false);
@@ -94,12 +105,14 @@ async function save() {
   try {
     let scanId: string | string[] | undefined;
     if (props.library) {
-      await catalog({
+      const state = await catalog<OfflineState | null>({
         op: "configure",
+        rootPins: rootPins.value,
         library: props.library.id,
         name: name.value,
         ...options.value,
       });
+      if (state) await directory.applyPins(state, Object.values(rootPins.value).includes(true));
     } else if (split.value && selection.value) {
       scanId = await catalog<string[]>({ op: "createLibraries", ...selection.value });
       source.value = undefined;
@@ -127,7 +140,13 @@ async function save() {
     busy.value = false;
   }
 }
-onMounted(() => dialog.value?.showModal());
+onMounted(() => {
+  dialog.value?.showModal();
+  // Transfers normally load after startup scans. Settings can open before then.
+  if (props.library?.network?.length && !directory.offline) {
+    void directory.inspectOffline().catch(failure);
+  }
+});
 onUnmounted(clearSource);
 </script>
 <template>
@@ -154,6 +173,19 @@ onUnmounted(clearSource);
           <p v-if="key === 'copy' || key === 'evictFinished'">
             {{ t(key === "copy" ? "shelf.copyHint" : "shelf.cacheHint") }}
           </p>
+        </div>
+        <div v-if="library.network?.length">
+          <label v-for="item in library.network" :key="item.id" :data-tip="t('transfer.pinHint')">
+            <input
+              type="checkbox"
+              :checked="rootPins[item.id] ?? pinned(item.id)"
+              :disabled="busy || !directory.offline"
+              @change="togglePin(item.id, ($event.target as HTMLInputElement).checked)"
+            >
+            {{ t("transfer.pin")
+            }}<span v-if="library.network.length > 1" dir="auto">{{ item.name }}</span>
+          </label>
+          <p>{{ t("transfer.pinHint") }}</p>
         </div>
       </section>
       <section v-else class="stack">

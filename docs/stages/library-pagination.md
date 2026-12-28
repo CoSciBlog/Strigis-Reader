@@ -1,6 +1,6 @@
 # Library pagination
 
-The results toolbar accepts a page number. Press Enter or use the arrow to jump. The footer provides first, previous, numbered, next and last page buttons. It highlights the current page and reduces the number of buttons on narrow screens. After navigation, focus returns to the summary above the results.
+The first row shows the folder and book counts with the page size on the right when more than 12 entries are available. When results span multiple pages, the row below accepts a page number and shows the total number of pages. Press Enter or use the arrow to jump. The footer provides first, previous, numbered, next and last page buttons. It highlights the current page and reduces the number of buttons on narrow screens. After navigation, focus returns to the summary above the results.
 
 Page sizes are 12, 24, 48 and 96. The default is 24. A size change keeps the first entry of the previous page in the new range. This choice lasts for the current shelf view. Folders and direct books share a page. Descendant counts do not affect page boundaries. Selections survive page changes. Filters and folder navigation reset the page.
 

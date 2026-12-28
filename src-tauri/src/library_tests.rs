@@ -313,6 +313,7 @@ fn managed_files_and_independent_libraries() {
                 refresh_on_start: true,
                 evict_finished: false,
                 folder_view: false,
+                root_pins: Default::default(),
                 copy: true,
             },
         )
@@ -853,6 +854,7 @@ fn overview_renames_in_place_and_removes_only_the_selected_library() {
             refresh_on_start: true,
             evict_finished: true,
             folder_view: true,
+            root_pins: Default::default(),
             library: env.lib.clone(),
             name: name.into(),
         })
@@ -972,6 +974,7 @@ fn startup_refresh_respects_preferences_and_manual_override() {
                 refresh_on_start: false,
                 evict_finished: false,
                 folder_view: false,
+                root_pins: Default::default(),
             },
         )
         .unwrap();

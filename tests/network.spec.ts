@@ -19,6 +19,9 @@ test.beforeEach(async ({ page }) => {
     let evictFinished = false;
     const managed = location.search.includes("manager");
     if (managed) network.push({ id: "source", name: "North", provider: "nextcloud" });
+    if (location.search.includes("multi")) {
+      network.push({ id: "south", name: "South", provider: "webdav" });
+    }
     const state = {
       network: "wifi",
       used: {},
@@ -136,7 +139,13 @@ test.beforeEach(async ({ page }) => {
               return { busy: false, visited: 2 };
             case "configure":
               evictFinished = r.evictFinished;
-              return;
+              for (const [source, enabled] of Object.entries(r.rootPins)) {
+                state.pins = state.pins.filter((p) => p.source !== source || p.folder);
+                const name = network.find((n) => n.id === source)?.name;
+                if (!name) throw "networkFolder";
+                if (enabled) state.pins.push({ source, name, folder: "", library: "lib" });
+              }
+              return Object.keys(r.rootPins).length ? structuredClone(state) : null;
             case "cacheFiles":
               if (
                 r.library !== "lib" ||
@@ -535,7 +544,19 @@ test("an unavailable preview keeps an online title readable", async ({ page }) =
 test("pin a source, pause the queue and resume in the manager", async ({ page }) => {
   await page.goto("/?online&manager#libraries/lib");
   await page.locator(".folder-toggle").click();
-  await page.getByRole("button", { name: "Keep offline", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Keep offline" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Actions for Photo" }).click();
+  await expect(page.getByRole("menuitem", { name: /Keep offline/ })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.locator(".shelf-back").click();
+  await edit(page);
+  const pin = page.getByRole("checkbox", { name: "Keep offline", exact: true });
+  await pin.check();
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await edit(page);
+  await expect(pin).not.toBeChecked();
+  await pin.check();
+  await page.getByRole("button", { name: "Save changes" }).click();
   await openInbox(page);
   await page.getByRole("button", { name: "Pause", exact: true }).click();
   await page.getByRole("link", { name: /Download manager/ }).click();
@@ -550,6 +571,25 @@ test("pin a source, pause the queue and resume in the manager", async ({ page })
   await panel.getByRole("button", { name: "Stop keeping offline" }).click();
   await expect(panel).not.toContainText("North");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("library settings keep network roots independent", async ({ page }) => {
+  await page.goto("/?online&manager&multi#libraries");
+  const north = page.getByRole("checkbox", { name: /Keep offline.*North/ });
+  const south = page.getByRole("checkbox", { name: /Keep offline.*South/ });
+  const save = page.getByRole("button", { name: "Save changes" });
+  await edit(page);
+  await north.check();
+  await save.click();
+  await edit(page);
+  await expect(north).toBeChecked();
+  await expect(south).not.toBeChecked();
+  await north.uncheck();
+  await south.check();
+  await save.click();
+  await edit(page);
+  await expect(north).not.toBeChecked();
+  await expect(south).toBeChecked();
 });
 
 test("cloud storage grant browses subfolders and connects the correct provider", async ({

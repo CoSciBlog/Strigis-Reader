@@ -634,6 +634,7 @@ fn smb_system_source_survives_refresh_failures_and_disconnect() {
                 evict_finished: false,
                 refresh_on_start: true,
                 folder_view: true,
+                root_pins: Default::default(),
             },
         );
         let favorite = catalog.handle(
@@ -721,7 +722,7 @@ fn smb_system_source_survives_refresh_failures_and_disconnect() {
     };
     finish();
     assert!(path.exists());
-    op(Request::Configure {
+    let configure = |id: &str, enabled| Request::Configure {
         name: "A".into(),
         library: library.clone(),
         recursive: true,
@@ -729,9 +730,18 @@ fn smb_system_source_survives_refresh_failures_and_disconnect() {
         refresh_on_start: true,
         evict_finished: true,
         folder_view: false,
-    });
+        root_pins: [(id.to_owned(), enabled)].into(),
+    };
+    assert!(
+        catalog
+            .handle(&storage, configure("unknown", true))
+            .is_err()
+    );
+    assert_eq!(op(Request::List)[0]["evictFinished"], 0);
+    let pinned = op(configure(&source, true));
+    assert_eq!(pinned["pins"][0]["source"], source);
+    assert_eq!(pinned["pins"][0]["folder"], "");
     assert_eq!(op(Request::List)[0]["evictFinished"], 1);
-    policy::pin(&db, &source, "", true).unwrap();
     finish();
     assert!(path.exists());
     assert_eq!(op(Request::OfflinePlan), json!([]));
@@ -741,7 +751,7 @@ fn smb_system_source_survives_refresh_failures_and_disconnect() {
     db.execute("UPDATE cache_usage SET accessed=0", []).unwrap();
     op(Request::CleanOffline);
     assert!(path.exists());
-    policy::pin(&db, &source, "", false).unwrap();
+    assert_eq!(op(configure(&source, false))["pins"], json!([]));
     op(Request::CleanOffline);
     assert!(!path.exists());
     policy::Policy::default().save(&db).unwrap();

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Set **Keep offline** for each network source in **Edit library**. Existing selections remain active. Use the three-dot menu on individual subfolders to keep those branches offline.
+- See folder and book counts beside the page size. Enter a page number on the row below.
+
 ## 0.1.0-beta.41 (private prerelease)
 
 - Create a folder on Nextcloud or HTTPS WebDAV while choosing a sync path or a network backup destination.

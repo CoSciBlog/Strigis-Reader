@@ -182,6 +182,8 @@ pub enum Request {
         refresh_on_start: bool,
         #[serde(rename = "folderView", default)]
         folder_view: bool,
+        #[serde(rename = "rootPins", default)]
+        root_pins: std::collections::BTreeMap<String, bool>,
     },
     Scan {
         library: String,
@@ -747,8 +749,14 @@ impl Catalog {
                 return insert_name(&db, Some(&library), &name).map(Value::String);
             }
             PreviewLibraries { source } => return self.preview_libraries(&db, storage, source),
-            CreateLibraries { ticket, folders, prefix } => return self.create_libraries(&mut db, storage, &ticket, folders, prefix),
-            RefreshLibraries { libraries, rescan } => return scan::refresh_libraries(self, &mut db, storage, &libraries, rescan),
+            CreateLibraries {
+                ticket,
+                folders,
+                prefix,
+            } => return self.create_libraries(&mut db, storage, &ticket, folders, prefix),
+            RefreshLibraries { libraries, rescan } => {
+                return scan::refresh_libraries(self, &mut db, storage, &libraries, rescan);
+            }
             SetCatalogs { library, catalogs } => {
                 let tx = db.transaction()?;
                 set_catalogs(&tx, &library, &catalogs)?;
@@ -758,7 +766,9 @@ impl Catalog {
                 let name = valid_name(&name)?;
                 let library = match source {
                     InitialSource::Opds { catalogs } => {
-                        if catalogs.is_empty() { return Err(Failure("catalogMissing")); }
+                        if catalogs.is_empty() {
+                            return Err(Failure("catalogMissing"));
+                        }
                         let tx = db.transaction()?;
                         let library = insert_name(&tx, None, name)?;
                         set_catalogs(&tx, &library, &catalogs)?;
@@ -781,7 +791,10 @@ impl Catalog {
                         *pending = None;
                         library
                     }
-                    InitialSource::Network { name: label, config } => {
+                    InitialSource::Network {
+                        name: label,
+                        config,
+                    } => {
                         let draft = network::prepare(&db, storage, &label, *config)?;
                         let tx = db.transaction()?;
                         let library = insert_name(&tx, None, name)?;
@@ -815,21 +828,44 @@ impl Catalog {
                 evict_finished,
                 refresh_on_start,
                 folder_view,
+                root_pins,
             } => {
-                if db.execute(
+                let tx = db.transaction()?;
+                if tx.execute(
                     "UPDATE OR IGNORE libraries SET name=?,recursive=?,copy=?,evict_finished=?,refresh_on_start=?,folder_view=? WHERE id=?",
                     params![valid_name(&name)?, recursive, copy, evict_finished, refresh_on_start, folder_view, library],
                 )? == 0 {
                     return Err(Failure("name"));
                 }
+                for (source, enabled) in &root_pins {
+                    let belongs: bool = tx.query_row(
+                        "SELECT EXISTS(SELECT 1 FROM sources s JOIN network_folders n ON n.source=s.id
+                         WHERE s.id=? AND s.library=?)",
+                        params![source, library],
+                        |row| row.get(0),
+                    )?;
+                    if !belongs {
+                        return Err(Failure("networkFolder"));
+                    }
+                    network::policy::pin(&tx, source, "", *enabled)?;
+                }
+                let state = if root_pins.is_empty() {
+                    Value::Null
+                } else {
+                    network::policy::state(&tx, storage)?
+                };
+                tx.commit()?;
+                return Ok(state);
             }
             Scan { library, mode } => {
                 return scan::start(self, &mut db, storage, &library, mode, None);
             }
             LocalAccess => return Ok(json!(storage.local_access())),
-            SaveConnection {name,config} => return connections::save(&db, storage, &name, *config),
-            RenameConnection {id,name} => connections::rename(&db,&id,&name)?,
-            RemoveConnection {id} => connections::remove(&db,&id)?,
+            SaveConnection { name, config } => {
+                return connections::save(&db, storage, &name, *config);
+            }
+            RenameConnection { id, name } => connections::rename(&db, &id, &name)?,
+            RemoveConnection { id } => connections::remove(&db, &id)?,
             BrowseNetwork { config } => return network::browse_input(&db, storage, &config),
             ConnectNetwork {
                 library,

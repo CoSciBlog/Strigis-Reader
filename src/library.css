@@ -866,7 +866,17 @@
   right: var(--tap);
 }
 
+.shelf-totals {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.55rem;
+}
+.shelf-totals select {
+  font-size: 0.9rem;
+}
 .shelf-summary {
+  overflow-wrap: anywhere;
   scroll-margin-block-start: var(--gap);
 }
 .shelf-paging,
@@ -1142,6 +1152,15 @@
   }
 }
 @container content (width < 21rem) {
+  .shelf-totals {
+    gap: 0.35rem;
+  }
+  .shelf-totals .shelf-summary {
+    font-size: 0.9rem;
+  }
+  .catalog .shelf-totals select {
+    padding-inline: 0.4rem;
+  }
   .catalog .browsing .search {
     flex-basis: calc(100% - var(--tap) - 2.5rem);
   }

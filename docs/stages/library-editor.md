@@ -8,6 +8,10 @@
 
 Open the three-dot menu beside a library to edit its name and settings, refresh the index, add more sources, manage connections or remove the library. Removal requires confirmation. Selecting the name still opens the shelf.
 
+## Offline settings
+
+Each connected network source has a **Keep offline** checkbox. Save changes to apply root selections together with the other settings in one transaction. Cancel discards the edits. The download manager queues newly selected files using the current transfer policy. Removing a selection leaves existing copies and separately selected subfolders intact. Local-only libraries omit these controls. See [network downloads](offline-manager.md).
+
 [Desktop menu](../screenshots/library-menu-desktop.png) · [New library](../screenshots/library-create-phone.png) · [Edit library](../screenshots/library-edit-phone.png)
 
 ## Default folder view

@@ -8,7 +8,7 @@ Open **Settings → Storage and cache → Download manager** or use the Librarie
 
 Transfer speed uses received bytes over elapsed time. Remaining time needs known sizes and is approximate, particularly after retries or skips. Direct OPDS acquisitions show progress separately. The platform connection indicator cannot guarantee that a given server is reachable. The Wi-Fi option restricts book downloads, including direct acquisitions. Metadata refreshes and previews can still use other connections.
 
-Choose **Keep offline** on a network folder to include indexed descendants and new files discovered on later scans. Pins survive restarts. Removing a pin stops future automatic selection and leaves existing copies eligible for cleanup. Review queued jobs separately. Preloading uses the preferred files of the next two or three numbered volumes in the same library and series. Missing series information prevents prediction.
+Select **Keep offline** under **Edit library** to include indexed descendants of a network source and new files discovered on later scans. Use the three-dot menu on a subfolder to select just that branch. Pins survive restarts. Removing a pin stops future automatic selection and leaves existing copies eligible for cleanup. Review queued jobs separately. Preloading uses the preferred files of the next two or three numbered volumes in the same library and series. Missing series information prevents prediction.
 
 ## Device policy
 

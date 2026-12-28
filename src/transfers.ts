@@ -201,9 +201,13 @@ export function createTransfers(runner: Runner) {
       issue.value = "io";
     }
   }
+  async function applyPins(state: OfflineState, added: boolean) {
+    apply(state);
+    if (added) await fill();
+  }
   async function pin(source: string, folder: string, enabled: boolean) {
-    apply(await catalog<OfflineState>({ op: "offlinePin", source, folder, enabled }));
-    if (enabled) await fill();
+    const state = await catalog<OfflineState>({ op: "offlinePin", source, folder, enabled });
+    await applyPins(state, enabled);
   }
   async function preload(library: string, book: string) {
     try {
@@ -283,6 +287,7 @@ export function createTransfers(runner: Runner) {
     issue,
     fill,
     pin,
+    applyPins,
     preload,
     savePolicy,
     inspectOffline,

@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-28 · Library offline settings and pagination
+
+Moved persistent network source selection into [Edit library](stages/library-editor.md#offline-settings). Saving validates each edited source against its library. The [results toolbar](stages/library-pagination.md) groups the counts with page size and places the page jump on the following row.
+
 ## 2026-12-28 · Beta.41 release packages
 
 Built and verified [0.1.0-beta.41, build 49](stages/beta-41.md) locally from `b9b47649b865`. Both Windows variants and the signed Android ARM64 APK passed packaging checks. The Android certificate matches beta.40. The five GitHub attachments include the three app packages, notices and download checksums.

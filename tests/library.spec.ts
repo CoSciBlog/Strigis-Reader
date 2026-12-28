@@ -745,6 +745,15 @@ test("page controls navigate a mixed shelf, retain selection and resize around t
   for (const width of [640, 360, 320]) {
     await page.setViewportSize({ width, height: 740 });
     await expect(button("Last page")).toBeVisible();
+    const summary = await page.locator(".shelf-summary").boundingBox();
+    const selector = await size.boundingBox();
+    const jump = await input.boundingBox();
+    if (!summary || !selector || !jump) throw Error("Missing shelf controls");
+    expect(summary.x + summary.width).toBeLessThanOrEqual(selector.x);
+    expect(
+      Math.abs(summary.y + summary.height / 2 - selector.y - selector.height / 2),
+    ).toBeLessThan(2);
+    expect(jump.y).toBeGreaterThanOrEqual(selector.y + selector.height);
     expect(
       await nav.evaluate(
         (el) =>

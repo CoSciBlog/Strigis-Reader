@@ -210,6 +210,7 @@ export type Action =
       name: string;
       recursive: boolean;
       folderView: boolean;
+      rootPins: Record<string, boolean>;
       copy: boolean;
       evictFinished: boolean;
       refreshOnStart: boolean;
