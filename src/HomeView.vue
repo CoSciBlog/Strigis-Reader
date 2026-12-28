@@ -7,10 +7,21 @@ import { activity, type Metrics } from "./activity/data";
 import MetricGrid from "./activity/MetricGrid.vue";
 import { summarize } from "./activity/statistics";
 import BookCover from "./BookCover.vue";
+import BookMenu from "./BookMenu.vue";
 import { catalog, type ShelfBook } from "./catalog";
 import { useDirectory } from "./directory";
+import { useHomeActions } from "./homeActions";
+import MembershipDialog from "./MembershipDialog.vue";
 import { useNotifications } from "./notifications";
 
+const emit = defineEmits<{ refreshRecent: [] }>();
+const revision = ref(0);
+const { busy, membership, problem, inspect, mark, favorite, choose, assign } = useHomeActions(
+  () => {
+    revision.value++;
+    emit("refreshRecent");
+  },
+);
 const metrics = shallowRef<Metrics>();
 const summary = computed(() => summarize(metrics.value?.sessions ?? [], []));
 const metricsError = ref(false);
@@ -18,7 +29,7 @@ const shelves = shallowRef<Record<string, ShelfBook[]>>({});
 const notices = useNotifications();
 const directory = useDirectory();
 watch(
-  () => directory.completed,
+  [() => directory.completed, revision, () => directory.lastReport?.downloadTotal],
   async (_, __, cleanup) => {
     let stale = false;
     cleanup(() => {
@@ -81,25 +92,45 @@ const sections = [
         compact
       />
       <div v-else-if="shelves[shelf.id]?.length" class="home-books">
-        <a
-          class="destination"
-          v-for="item in shelves[shelf.id]"
-          :key="item.id"
-          :title="item.title"
-          :href="`#libraries/${item.library}/${item.id}/read`"
-        >
-          <BookCover :book="item" class="home-cover" aria-hidden="true" />
-          <span class="book-text">
-            <span>{{ item.title }}</span>
-            <small v-if="item.progress != null">
-              <progress aria-hidden="true" max="1" :value="item.progress"></progress>
-              {{ item.progress.toLocaleString(locale, { style: "percent" }) }}
-            </small>
-          </span>
-        </a>
+        <div class="home-book" v-for="item in shelves[shelf.id]" :key="item.id">
+          <a
+            class="destination"
+            :title="item.title"
+            :href="`#libraries/${item.library}/${item.id}/read`"
+          >
+            <BookCover :book="item" class="home-cover" aria-hidden="true" />
+            <span class="book-text">
+              <span>{{ item.title }}</span>
+              <small v-if="item.progress != null">
+                <progress aria-hidden="true" max="1" :value="item.progress"></progress>
+                {{ item.progress.toLocaleString(locale, { style: "percent" }) }}
+              </small>
+            </span>
+          </a>
+          <BookMenu
+            :book="item"
+            :library="item.library"
+            :busy="busy"
+            @info="inspect(item)"
+            @mark="mark"
+            @favorite="favorite"
+            @assign="choose(item.library, $event)"
+          />
+        </div>
       </div>
       <p v-else>{{ t(`empty.${shelf.id}`) }}</p>
     </section>
+  </div>
+  <div v-if="membership" class="catalog">
+    <MembershipDialog
+      :target="{ book: membership.book }"
+      :library="membership.library"
+      :collections="membership.library.collections ?? []"
+      :busy="busy"
+      :problem="problem"
+      @close="membership = undefined"
+      @add="assign"
+    />
   </div>
 </template>
 <style scoped>
@@ -168,6 +199,33 @@ const sections = [
   font-size: 0.86rem;
   min-width: 0;
 }
+.home-book {
+  position: relative;
+  min-width: 0;
+}
+:is(.opened, .added) .home-book :deep(.action-menu) {
+  position: absolute;
+  top: 0.35rem;
+  right: 0;
+}
+.home-book :deep(.action-menu > .chip) {
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  border-radius: var(--radius);
+}
+.favorites .home-book {
+  display: flex;
+  align-items: center;
+}
+.favorites .destination {
+  min-width: 0;
+  flex: 1;
+}
+.favorites .home-book :deep(.chip:is(:hover, [aria-expanded="true"])) {
+  background: var(--selected);
+}
 .shelves .home-cover {
   width: 100%;
   padding: 0;
@@ -233,7 +291,7 @@ progress::-webkit-progress-value {
     scroll-padding-inline: 0.45rem;
     gap: 0.75rem;
   }
-  .home-books a {
+  .home-book {
     scroll-snap-align: start;
   }
 }

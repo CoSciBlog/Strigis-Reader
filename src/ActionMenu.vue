@@ -12,12 +12,20 @@ export interface MenuAction {
   disabled?: boolean;
   count?: number;
 }
-const props = defineProps<{ name: string; busy?: boolean; actions: MenuAction[] }>();
+const props = defineProps<{
+  name: string;
+  busy?: boolean;
+  actions: MenuAction[];
+  prepare?: () => Promise<boolean>;
+  floating?: boolean;
+}>();
 const { t } = useI18n();
 const trigger = ref<HTMLButtonElement>();
 const menu = ref<HTMLElement>();
 const id = useId();
 const expanded = ref(false);
+const preparing = ref(false);
+const position = ref<{ top?: string; bottom?: string; right: string }>();
 const above = ref(false);
 const height = ref(0);
 function focusItem(index: number) {
@@ -29,20 +37,40 @@ function move(step: number) {
   focusItem(items.indexOf(document.activeElement ?? document.body) + step);
 }
 async function open(index = 0) {
-  if (!trigger.value) return;
+  if (!trigger.value || preparing.value) return;
+  if (props.prepare) {
+    trigger.value.focus({ preventScroll: true });
+    preparing.value = true;
+    try {
+      if (!(await props.prepare()) || document.activeElement !== trigger.value) return;
+    } finally {
+      preparing.value = false;
+    }
+  }
   const rect = trigger.value.getBoundingClientRect();
   const tabs = document.querySelector(".bottom")?.getBoundingClientRect();
   const below = (tabs?.height ? tabs.top : window.innerHeight) - rect.bottom;
   above.value = rect.top > below;
   height.value = Math.max(below, rect.top) - 12;
+  if (props.floating) {
+    position.value = {
+      right: `${Math.max(8, window.innerWidth - rect.right)}px`,
+      ...(above.value
+        ? { bottom: `${window.innerHeight - rect.top + 5}px` }
+        : { top: `${rect.bottom + 5}px` }),
+    };
+  }
   expanded.value = true;
   await nextTick();
   // Keep the first column’s popup inside the content area, clear of the sidebar.
   const panel = menu.value;
-  if (!panel) return;
+  if (!panel || !trigger.value) return;
   const left = panel.getBoundingClientRect().left;
-  const edge = Math.max(8, panel.closest(".catalog")?.getBoundingClientRect().left ?? 0);
-  if (left < edge) panel.style.right = `${left - edge}px`;
+  const edge = Math.max(
+    8,
+    trigger.value.closest(".catalog, .shelves")?.getBoundingClientRect().left ?? 0,
+  );
+  if (left < edge) panel.style.right = `${parseFloat(panel.style.right || "0") + left - edge}px`;
   focusItem(index);
 }
 function close() {
@@ -55,10 +83,25 @@ function activate(action: MenuAction) {
   action.run();
 }
 function leave(event: FocusEvent) {
-  if (!(event.currentTarget as HTMLElement).contains(event.relatedTarget as Node | null)) {
-    expanded.value = false;
-  }
+  const next = event.relatedTarget as Node | null;
+  if (!trigger.value?.contains(next) && !menu.value?.contains(next)) expanded.value = false;
 }
+watch(expanded, (open, _, cleanup) => {
+  if (!open || !props.floating || !trigger.value) return;
+  const anchor = trigger.value.getBoundingClientRect();
+  function dismiss(event: Event) {
+    // Scrolling the trigger into view can dispatch a delayed event after opening.
+    const current = trigger.value?.getBoundingClientRect();
+    if (event.type === "scroll" && current?.x === anchor.x && current.y === anchor.y) return;
+    close();
+  }
+  window.addEventListener("scroll", dismiss, true);
+  window.addEventListener("resize", dismiss);
+  cleanup(() => {
+    window.removeEventListener("scroll", dismiss, true);
+    window.removeEventListener("resize", dismiss);
+  });
+});
 watch(
   () => props.busy,
   () => {
@@ -77,6 +120,7 @@ watch(
       :title="t('shelf.actionsFor', { name: props.name })"
       aria-haspopup="menu"
       :aria-expanded="expanded"
+      :aria-busy="preparing || undefined"
       :aria-controls="expanded ? id : undefined"
       @click="expanded ? close() : open()"
       @keydown.down.prevent="open()"
@@ -84,39 +128,41 @@ watch(
     >
       <EllipsisVertical aria-hidden="true" />
     </button>
-    <div
-      v-if="expanded"
-      ref="menu"
-      :id="id"
-      role="menu"
-      :aria-label="name"
-      :class="{ above }"
-      :style="{ maxHeight: `${height}px` }"
-      @keydown.down.prevent="move(1)"
-      @keydown.up.prevent="move(-1)"
-      @keydown.home.prevent="focusItem(0)"
-      @keydown.end.prevent="focusItem(-1)"
-      @keydown.esc.stop="close"
-    >
-      <button
-        v-for="action in actions"
-        :key="action.label"
-        type="button"
-        role="menuitem"
-        tabindex="-1"
-        :class="{ divider: action.divider }"
-        :aria-label="action.description ? t(action.label) : undefined"
-        :aria-description="action.description ? t(action.description) : undefined"
-        :aria-disabled="action.disabled || undefined"
-        @click="activate(action)"
+    <Teleport v-if="expanded" to="body" :disabled="!floating">
+      <div
+        ref="menu"
+        @focusout="leave"
+        :id="id"
+        role="menu"
+        :aria-label="name"
+        :class="{ above: above && !floating, floating }"
+        :style="{ ...position, maxHeight: `${height}px` }"
+        @keydown.down.prevent="move(1)"
+        @keydown.up.prevent="move(-1)"
+        @keydown.home.prevent="focusItem(0)"
+        @keydown.end.prevent="focusItem(-1)"
+        @keydown.esc.stop="close"
       >
-        <component :is="action.icon" aria-hidden="true" />
-        <span>
-          {{ t(action.label) }}<template v-if="action.count"> ({{ action.count }})</template>
-          <small v-if="action.description">{{ t(action.description) }}</small>
-        </span>
-      </button>
-    </div>
+        <button
+          v-for="action in actions"
+          :key="action.label"
+          type="button"
+          role="menuitem"
+          tabindex="-1"
+          :class="{ divider: action.divider }"
+          :aria-label="action.description ? t(action.label) : undefined"
+          :aria-description="action.description ? t(action.description) : undefined"
+          :aria-disabled="action.disabled || undefined"
+          @click="activate(action)"
+        >
+          <component :is="action.icon" aria-hidden="true" />
+          <span>
+            {{ t(action.label) }}<template v-if="action.count"> ({{ action.count }})</template>
+            <small v-if="action.description">{{ t(action.description) }}</small>
+          </span>
+        </button>
+      </div>
+    </Teleport>
   </div>
 </template>
 <style scoped>
@@ -137,6 +183,11 @@ watch(
   border-radius: var(--radius);
   box-shadow: var(--shadow);
   padding: 0.35rem;
+}
+[role="menu"].floating {
+  position: fixed;
+  top: auto;
+  z-index: 20;
 }
 [role="menu"].above {
   top: auto;

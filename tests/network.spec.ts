@@ -82,6 +82,7 @@ test.beforeEach(async ({ page }) => {
             if (r.op === "progress") return { status, latest: 0.8, furthest: 0.8 };
             if (r.op === "status") {
               status = r.status;
+              document.body.dataset.readingStatus = status;
               if (evictFinished && status === "finished") locations.splice(1);
             }
             return;
@@ -114,6 +115,7 @@ test.beforeEach(async ({ page }) => {
                   copy: 0,
                   recursive: 1,
                   evictFinished: Number(evictFinished),
+                  collections: [{ id: "c1", name: "Coast", bookCount: book.collections.length }],
                   network,
                   hasSources: Number(location.search.includes("startup")),
                   systemSmb: location.search.includes("android"),
@@ -173,6 +175,32 @@ test.beforeEach(async ({ page }) => {
                 };
               locations.push({ ...remote, remote: 0, managed: 1, cached: 1 });
               return { downloadTotal: 1, visited: 1, added: 1, unchanged: 0, failed: 0 };
+            case "home": {
+              const preview = {
+                id: book.id,
+                title: book.title,
+                library: "lib",
+                cover: null,
+                remoteFile: null,
+              };
+              return {
+                opened: status === "reading" ? [{ ...preview, progress: 0.8 }] : [],
+                added: [preview],
+                favorites: book.favorite ? [preview] : [],
+              };
+            }
+            case "readTarget":
+              if (r.library !== "lib" || r.book !== book.id) return null;
+              document.body.dataset.lookup = r.book;
+              return structuredClone(book);
+            case "favorite":
+              if (r.books[0] !== book.id) throw "missing";
+              book.favorite = Number(r.enabled);
+              return;
+            case "assign":
+              if (r.collection !== "c1" || r.books[0] !== book.id) throw "missing";
+              book.collections.push(r.collection);
+              return;
             case "books":
               return {
                 roots: online
@@ -649,4 +677,52 @@ test("switching drives cancels pending sign-in and only an authorized account ca
   await sheet.getByRole("button", { name: "Change access" }).click();
   await expect(sheet.getByRole("button", { name: "Browse folders" })).toBeDisabled();
   expect(await sheet.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBeTruthy();
+});
+
+test("Home book menus update status, downloads, collections and favorites without starting the reader", async ({
+  page,
+}) => {
+  await page.goto("/?online");
+  const button = (row: string) =>
+    page.locator(`.shelves .${row}`).getByRole("button", { name: "Actions for Shore" });
+  const action = (name: string) => page.getByRole("menuitem", { name, exact: true });
+  await expect(button("opened")).toBeVisible();
+  await expect(page.locator("body")).not.toHaveAttribute("data-lookup", /.+/);
+  await button("opened").focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(action("Book information")).toBeFocused();
+  await expect(page.getByRole("menuitem")).toHaveCount(6);
+  await expect(action("Add to favorites")).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press("Escape");
+  await expect(button("opened")).toBeFocused();
+  await button("opened").click();
+  await action("Download book").click();
+  await expect(page.locator("body")).toHaveAttribute("data-download", "file");
+  await button("added").click();
+  await expect(action("Available offline")).toHaveAttribute("aria-disabled", "true");
+  await action("Add to favorites").click();
+  await button("favorites").click();
+  await action("Remove from favorites").click();
+  await expect(button("favorites")).toHaveCount(0);
+  await button("added").click();
+  await action("Add to collection").click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Coast" }).click();
+  await expect(dialog).toHaveCount(0);
+  await button("opened").click();
+  await action("Add to collection").click();
+  await expect(dialog.getByRole("button", { name: /Coast/ })).toBeDisabled();
+  await page.keyboard.press("Escape");
+  await button("opened").click();
+  await action("Mark as read").click();
+  await expect(page.locator("body")).toHaveAttribute("data-reading-status", "finished");
+  await expect(button("opened")).toHaveCount(0);
+  await button("added").click();
+  await action("Mark as unread").click();
+  await expect(page.locator("body")).toHaveAttribute("data-reading-status", "unread");
+  await expect(page).toHaveURL(/\?online$/);
+  await button("added").click();
+  await action("Book information").click();
+  await expect(page).toHaveURL(/#libraries\/lib\/shore$/);
+  await expect(page.getByRole("dialog", { name: "Shore" })).toBeVisible();
 });

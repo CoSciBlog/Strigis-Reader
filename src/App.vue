@@ -204,7 +204,7 @@ watch(
         <NotificationCenter :route="route.hash" />
       </header>
       <p v-if="screenFailed" role="alert">{{ t("fullscreenError") }}</p>
-      <Home v-if="route.page === 'home'" />
+      <Home v-if="route.page === 'home'" @refresh-recent="refreshRecent" />
       <CatalogView
         v-else-if="route.page === 'catalogs' || linkedCatalog"
         :key="route.hash"

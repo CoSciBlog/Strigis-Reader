@@ -4,7 +4,6 @@ import {
   ArrowRight,
   ArrowUp,
   BookCheck,
-  BookOpen,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -15,9 +14,7 @@ import {
   FolderTree,
   GalleryHorizontal,
   Heart,
-  HeartOff,
   Image as ImageIcon,
-  Info,
   LayoutGrid,
   List,
   ListFilter,
@@ -37,6 +34,7 @@ import BookProgress from "./activity/BookProgress.vue";
 import { activity } from "./activity/data";
 import { useAndroidBack } from "./androidBack";
 import BookCover from "./BookCover.vue";
+import BookMenu from "./BookMenu.vue";
 import CollectionOverview from "./CollectionOverview.vue";
 import {
   type Action,
@@ -305,10 +303,6 @@ useAndroidBack(() => canGoUp.value && !reading.value, goUp);
 const plans = computed(() => folderDownloads(books.value, path.value));
 const confirmDownload = ref<HTMLDialogElement>();
 const folderPlan = shallowRef<{ name: string; plan: FolderDownload }>();
-function downloadBook(item: Book) {
-  const size = item.files.find((f) => f.id === item.preferred)?.size;
-  directory.enqueue(library.value, item.title, [{ book: item.id, file: item.preferred, size }]);
-}
 function pinAction([source, ...parts]: string[]) {
   if (!source || !current.value?.network?.some((n) => n.id === source)) return [];
   const folder = parts.length ? `${parts.join("/")}/` : "";
@@ -624,39 +618,6 @@ function readingLabel(item: Book) {
   if (item.status === "finished") return t("journal.finished");
   if (item.progress == null) return "";
   return item.progress.toLocaleString(locale.value, { style: "percent" });
-}
-function bookActions(item: Book) {
-  const disabled = busy.value;
-  const file = item.files.find((f) => f.id === item.preferred);
-  const state = file && networkState(file);
-  return [
-    { icon: Info, label: "shelf.bookInfo", run: () => inspect(item) },
-    ...(state
-      ? [
-          {
-            icon: state === "cached" ? Check : Download,
-            label: state === "cached" ? "shelf.cached" : "shelf.downloadBook",
-            disabled: state === "cached" || directory.pending(item.preferred),
-            run: () => downloadBook(item),
-          },
-        ]
-      : []),
-    { icon: BookCheck, label: "shelf.markRead", disabled, run: () => markBook(item, "finished") },
-    { icon: BookOpen, label: "shelf.markUnread", disabled, run: () => markBook(item, "unread") },
-    {
-      icon: Plus,
-      label: "shelf.assign",
-      disabled,
-      divider: true,
-      run: () => chooseCollection(item),
-    },
-    {
-      icon: item.favorite ? HeartOff : Heart,
-      label: item.favorite ? "shelf.unstar" : "shelf.star",
-      disabled,
-      run: () => run({ op: "favorite", books: [item.id], enabled: !item.favorite }),
-    },
-  ];
 }
 function availability(item: Book) {
   const file = item.files.find((f) => f.id === item.preferred);
@@ -1148,7 +1109,15 @@ onUnmounted(() => {
                   :aria-label="t('shelf.select', { title: item.title })"
                 ></label
               >
-              <ActionMenu :name="item.title" :actions="bookActions(item)" />
+              <BookMenu
+                :book="item"
+                :library="library"
+                :busy="busy"
+                @info="inspect"
+                @mark="markBook"
+                @assign="chooseCollection"
+                @favorite="run({ op: 'favorite', books: [item.id], enabled: !item.favorite })"
+              />
               <span v-if="marked?.id === item.id" class="status-badge" role="status">
                 {{ t(`journal.${marked.status}`) }}
               </span>
@@ -1320,7 +1289,7 @@ onUnmounted(() => {
                   type="button"
                   class="chip"
                   :disabled="directory.pending(book.preferred)"
-                  @click="downloadBook(book)"
+                  @click="directory.enqueueBook(library, book)"
                 >
                   <Download aria-hidden="true" />{{ t("shelf.downloadBook") }}
                 </button>

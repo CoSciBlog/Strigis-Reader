@@ -152,6 +152,19 @@ test("home links show local and network covers, keep progress and tolerate unava
                 ],
                 added: [online, local, { ...local, id: "c", title: "Waldwege", cover: "missing" }],
               };
+            case "readTarget": {
+              const item = r.book === local.id ? local : online;
+              if (item.library !== r.library || item.id !== r.book) return null;
+              const preferred = item.remoteFile ?? "file-a";
+              return {
+                ...item,
+                favorite: Number(item === local),
+                preferred,
+                files: [
+                  { id: preferred, locations: [{ remote: Number(!!item.remoteFile), missing: 0 }] },
+                ],
+              };
+            }
             case "image":
               return r.id === "custom" ? cover("Nordlicht", "#356368", 160) : null;
             case "networkCover":
@@ -188,6 +201,19 @@ test("home links show local and network covers, keep progress and tolerate unava
   await expect(page.locator(".stats .metrics")).toContainText("Wörter pro Minute");
   await expect(page.locator(".stats .metrics")).toContainText("191");
   await capture(page, "covers");
+  const opened = page.locator(".shelves .opened");
+  await opened.getByRole("button", { name: /Aktionen für Nordlicht/ }).click();
+  await expect(page.getByRole("menuitem", { name: "Aus Favoriten entfernen" })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "Buch herunterladen" })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  const added = page.locator(".shelves .added");
+  await added.getByRole("button", { name: /Aktionen für Die Insel/ }).click();
+  await expect(page.getByRole("menuitem", { name: "Buch herunterladen" })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "Zu Favoriten hinzufügen" })).toBeInViewport({
+    ratio: 1,
+  });
+  await capture(page, "cover-menu");
+  await page.keyboard.press("Escape");
   await page.getByRole("link", { name: /Zuletzt hinzugefügt/ }).click();
   await expect(page).toHaveURL(/#libraries$/);
   await expect(page.getByRole("button", { name: "Schnellzugriff" })).toHaveCount(0);

@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-28 · Home book actions
+
+Shared the [library book menu](stages/home-covers.md#home-book-menus) with all three Home book lists. Opening the menu resolves one current record within its library. The menu stays clear of the horizontal scroll area. Browser coverage includes local, online and cached titles, keyboard navigation, collection membership, favorite toggles and changes to reading status.
+
 ## 2026-12-28 · Beta.42 release packages
 
 Built [0.1.0-beta.42, build 50](stages/beta-42.md) locally from `5b3cec0175da`. Windows packaging and the portable profile upgrade passed. The signed Android ARM64 APK retains the beta.41 certificate. The five GitHub attachments include the three app packages, notices and download checksums.

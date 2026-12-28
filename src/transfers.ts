@@ -85,6 +85,10 @@ export function createTransfers(runner: Runner) {
   function pending(file: string) {
     return requested.value.has(file);
   }
+  function enqueueBook(library: string, item: Book) {
+    const size = item.files.find((f) => f.id === item.preferred)?.size;
+    enqueue(library, item.title, [{ book: item.id, file: item.preferred, size }]);
+  }
   function enqueue(library: string, name: string, files: DownloadFile[], bytes?: number) {
     const unique = new Map(files.map((f) => [f.file, f]));
     for (const job of jobs.value)
@@ -275,6 +279,7 @@ export function createTransfers(runner: Runner) {
   return {
     start,
     enqueue,
+    enqueueBook,
     control,
     jobs,
     currentJob,

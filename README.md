@@ -22,7 +22,7 @@ Beta.40 adds per-library folder defaults, keeps menus available during scans and
 
 ## Navigate your reading space
 
-Home shows cover rows in **Recently opened** and **Recently added**. Swipe across either row on a phone to browse more books. Select a cover or title to read. A book icon appears when artwork is unavailable. Use the floating book button to resume the last active book at its saved position.
+Home shows cover rows in **Recently opened** and **Recently added**. Swipe across either row on a phone to browse more books. Select a cover or title to read. Open a book’s three-dot menu in either row or in **Favorites** for book information, reading status, collection membership and favorites. **Download book** is available for online titles. A book icon appears when artwork is unavailable. Use the floating book button to resume the last active book at its saved position.
 
 Use the sidebar or phone navigation to switch pages. Search for individual books inside a library. The shelf headings link to history, libraries, favorites and statistics. Each library layout shows saved progress and completed titles. Remove one filter using its × button or clear all. With a mouse, hover or focus a cover to select it. Touch layouts keep selection controls visible.
 
