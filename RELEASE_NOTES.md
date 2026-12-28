@@ -1,14 +1,12 @@
-# Strigis Reader 0.1.0-beta.40 · build 48
+# Strigis Reader 0.1.0-beta.41 · build 49
 
-**Private testing prerelease. Close the app and back up your entire profile before upgrading.** Build 48 migrates the local database to schema 17. Beta.39 and earlier cannot open a migrated profile. Keep the original backup if you need to roll back. The selective backup format remains v1.
+**Private testing prerelease. Close the app and back up your entire profile before upgrading.** Build 49 keeps the schema 17 database introduced in beta.40. Beta.39 and earlier cannot open a migrated profile. Keep the original backup if you need to roll back. The selective backup format remains v1.
 
-## What's new since beta.38
+## What's new since beta.40
 
-- Choose **Open in folder view by default** in each library's settings. Android Back moves up one folder before returning to the library list.
-- Keep using library menus during scans and queue further scans. Cycle through four layouts with a single button.
-- Hold a supported control for a short hint in English or German. Keyboard users can focus a control with Tab and dismiss its hint with Escape.
-- EPUB chapter icons and small symbols now follow the text size. Small logos stay compact. Covers with one local raster image inside a simple SVG wrapper now open.
-- Reading progress and chapter markers stay out of the way while reading settings are open. Closing settings restores them without moving the page.
+- Open **Settings → Appearance and accessibility → Fullscreen app** to hide the Android status and navigation bars. Swipe from an edge to reveal them temporarily. On Windows, press Escape outside dialogs to leave fullscreen.
+- In **Reading settings → Screen**, choose whether books follow the app setting or always open with fullscreen on or off. Use **Reading tools → Fullscreen** for a temporary change while reading.
+- Choose **New folder** when selecting a sync path or a network backup destination on Nextcloud or HTTPS WebDAV. Creating a folder writes it to the server immediately. Canceling the selection leaves the folder in place. Select **Use selection** to accept the new sync path.
 
 ## What you can try
 
