@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-28 · Beta.42 release packages
+
+Built [0.1.0-beta.42, build 50](stages/beta-42.md) locally from `5b3cec0175da`. Windows packaging and the portable profile upgrade passed. The signed Android ARM64 APK retains the beta.41 certificate. The five GitHub attachments include the three app packages, notices and download checksums.
+
 ## 2026-12-28 · Library offline settings and pagination
 
 Moved persistent network source selection into [Edit library](stages/library-editor.md#offline-settings). Saving validates each edited source against its library. The [results toolbar](stages/library-pagination.md) groups the counts with page size and places the page jump on the following row.
