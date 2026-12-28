@@ -4,9 +4,9 @@
 
 Strigis Reader is an offline-first e-book and comic reader for Windows 11 x64 and Android 11 or later. Open your own files, adjust the page to suit your eyes and return to your place without an account. English and German are built in.
 
-**[0.1.0-beta.42 · private prerelease](https://github.com/CoSciBlog/Strigis-Reader/releases/tag/v0.1.0-beta.42)** · Build 50 · [Release notes](RELEASE_NOTES.md) · [Changelog](CHANGELOG.md) · [Verification report](docs/stages/beta-42.md)
+**[0.1.0-beta.43 · private prerelease](https://github.com/CoSciBlog/Strigis-Reader/releases/tag/v0.1.0-beta.43)** · Build 51 · [Release notes](RELEASE_NOTES.md) · [Changelog](CHANGELOG.md) · [Verification report](docs/stages/beta-43.md)
 
-Beta.40 adds per-library folder defaults, keeps menus available during scans and sizes EPUB symbols with the surrounding text. Android Back moves up one folder at a time.
+Beta.43 brings the library’s three-dot book menu to Recently opened, Recently added and Favorites on Home. Select the cover or title to start reading.
 
 **Back up your closed profile before upgrading.** Beta.40 migrates the database to schema 17. Beta.39 and earlier cannot reopen an upgraded profile.
 

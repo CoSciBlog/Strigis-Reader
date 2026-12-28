@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-beta.43 (private prerelease)
 
 - Open the three-dot menu on a book in Recently opened, Recently added or Favorites on Home. View book information, download online books, mark a title read or unread, add it to a collection or change its favorite status.
 

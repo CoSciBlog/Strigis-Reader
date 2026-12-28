@@ -1,11 +1,12 @@
-# Strigis Reader 0.1.0-beta.42 · build 50
+# Strigis Reader 0.1.0-beta.43 · build 51
 
-**Private testing prerelease. Close the app and back up your entire profile before upgrading.** Build 50 keeps the schema 17 database introduced in beta.40. Beta.39 and earlier cannot open a migrated profile. Keep the original backup if you need to roll back. The selective backup format remains v1.
+**Private testing prerelease. Close the app and back up your entire profile before upgrading.** Build 51 keeps the schema 17 database introduced in beta.40. Beta.39 and earlier cannot open a migrated profile. Keep the original backup if you need to roll back. The selective backup format remains v1.
 
-## What's new since beta.41
+## What's new since beta.42
 
-- Open **Libraries → ⋮ → Edit library** to set **Keep offline** for each network source. Choose **Save changes** to apply your selections. Existing offline selections remain active. To keep just one subfolder, use that folder's three-dot menu.
-- Folder and book counts now share a row with the page size. The page number, total pages and jump button appear directly below. Changing the page size keeps the previous first entry in view.
+- Open the three-dot menu beside a book on **Home** in **Recently opened**, **Recently added** or **Favorites**. Select the cover or title to open the reader as before.
+- Use the menu to view book information, download online titles, mark a book read or unread, add it to a collection in its library or change its favorite status.
+- On narrow screens the menu opens above or below the button and stays clear of the horizontally scrolling row.
 
 ## What you can try
 
