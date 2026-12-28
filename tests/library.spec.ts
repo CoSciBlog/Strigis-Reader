@@ -745,9 +745,15 @@ test("page controls navigate a mixed shelf, retain selection and resize around t
   for (const width of [640, 360, 320]) {
     await page.setViewportSize({ width, height: 740 });
     await expect(button("Last page")).toBeVisible();
-    const summary = await page.locator(".shelf-summary").boundingBox();
-    const selector = await size.boundingBox();
-    const jump = await input.boundingBox();
+    // Sample one layout frame so a scroll after resizing cannot offset just one control.
+    const [summary, selector, jump] = await page.evaluate(() =>
+      [".shelf-summary", ".shelf-totals select", ".shelf-paging input"].map((query) => {
+        const element = document.querySelector(query);
+        if (!element?.getClientRects().length) throw Error(`Missing shelf control: ${query}`);
+        const { x, y, width, height } = element.getBoundingClientRect();
+        return { x, y, width, height };
+      }),
+    );
     if (!summary || !selector || !jump) throw Error("Missing shelf controls");
     expect(summary.x + summary.width).toBeLessThanOrEqual(selector.x);
     expect(
