@@ -84,6 +84,7 @@ pub fn run() {
             catalog::library,
             reader::open_reader,
             reader::reader_part,
+            reader::reader_image_sizes,
             reader::reader_save,
             reader::shutdown_complete,
             reader::close_reader

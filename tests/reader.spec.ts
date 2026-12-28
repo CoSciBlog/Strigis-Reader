@@ -81,6 +81,12 @@ async function prepareReader(
                           "The shining tide swept across the old sea wall.\n\n".repeat(110),
                       ),
                     ];
+      if (location.search.includes("glyphs"))
+        content[0] = new TextEncoder().encode(
+          '<h1><span><img src="chapter.jpg" alt="2"></span>A new chapter</h1>' +
+            '<p>Start <img src="dot.jpg"> middle <img src="dot.jpg"> end</p>' +
+            '<div><img src="logo.jpg" alt="Publisher"></div><p>Following text</p>',
+        );
       const sections = content.map((_, i) => ({
         key: String(i),
         title: i ? "Landfall" : "Departure",
@@ -146,6 +152,7 @@ async function prepareReader(
               };
               file?: string;
               index: number;
+              indices: number[];
               anchor: unknown;
               asset: boolean;
             },
@@ -262,13 +269,23 @@ async function prepareReader(
                   format,
                   sections,
                   images: illustrated
-                    ? ["coast.png"]
+                    ? ["coast.png", "chapter.jpg", "dot.jpg", "logo.jpg"]
                     : format === "CBZ"
                       ? ["1.png", "10.png", "2.png"]
                       : [],
                   size: content.reduce((n, x) => n + x.length, 0),
                   anchor,
                 };
+              case "reader_image_sizes":
+                return args.indices.map(
+                  (i) =>
+                    [
+                      [300, 440],
+                      [191, 191],
+                      [8, 19],
+                      [150, 150],
+                    ][i],
+                );
               case "reader_part":
                 if (location.search.includes("holdPage") && args.index === 2) {
                   document.body.dataset.requested = "2";
@@ -307,6 +324,24 @@ async function launch(...args: Parameters<typeof prepareReader>) {
 function button(page: Page, name: string) {
   return page.getByRole("button", { name, exact: true });
 }
+test("pressing a reader tool for help keeps the page in place", async ({ page }) => {
+  await launch(page, "EPUB");
+  const settings = button(page, "Reading settings");
+  const stage = page.locator(".reader-stage");
+  const before = await stage.boundingBox();
+  await settings.hover();
+  await page.mouse.down();
+  const tip = page.getByRole("tooltip");
+  await expect(tip).toContainText("layout and appearance");
+  await expect(tip).toBeInViewport({ ratio: 1 });
+  await page.mouse.up();
+  await expect(page.locator(".reader-panel")).toHaveCount(0);
+  expect(await stage.boundingBox()).toEqual(before);
+  await page.keyboard.press("Escape");
+  await expect(tip).toHaveCount(0);
+  await settings.click();
+  await expect(page.locator(".reader-panel")).toBeVisible();
+});
 function readingTab(page: Page, name: string) {
   return page.getByRole("tab", { name, exact: true });
 }
@@ -958,6 +993,8 @@ test("the title uses free space and the optional overlay stays compact without m
   expect(box.x + box.width).toBeCloseTo((page.viewportSize()?.width ?? 0) - 10, -1);
   await capture(page, "overlay");
   const stage = page.locator(".reader-stage");
+  // Widgets can appear before the EPUB renderer applies the text column width.
+  await expect(stage.locator(".leaf").first()).toBeVisible();
   const before = await stage.boundingBox();
   await tapReadingArea(page);
   await expect(title).toBeVisible();
@@ -1110,6 +1147,45 @@ test("RSVP retains the exact word across close and reopen", async ({ page }) => 
   await button(page, "Pause").click();
   await button(page, "Stop").click();
   await expect(page.locator(".player")).toHaveCount(0);
+});
+test("EPUB heading icons, glyphs and logos stay small even with image fitting", async ({
+  page,
+}) => {
+  await prepareReader(page, "EPUB");
+  await page.goto("/?illustrated&glyphs#libraries/lib/id");
+  await button(page, "Read EPUB").click();
+  const leaf = page.locator(".reader-stage .leaf").first();
+  const verify = async () => {
+    const icon = leaf.locator("h2 canvas");
+    const glyphs = leaf.locator("p .inline-icon canvas");
+    const logo = leaf.locator(".ornament canvas");
+    await expect(icon).toHaveAttribute("height", "256");
+    await expect(glyphs).toHaveCount(2);
+    await expect(logo).toBeInViewport({ ratio: 1 });
+    await expect(leaf.getByText("Following text")).toBeInViewport();
+    const heading = leaf.getByText("A new chapter");
+    await expect(heading).toHaveAttribute("data-start", "2");
+    const title = await heading.boundingBox();
+    const marker = await icon.boundingBox();
+    const glyph = await glyphs.first().boundingBox();
+    const brand = await logo.boundingBox();
+    if (!title || !marker || !glyph || !brand) throw Error("missing image or title");
+    expect(marker.x + marker.width).toBeLessThanOrEqual(title.x);
+    expect(Math.abs(marker.y - title.y)).toBeLessThan(title.height / 2);
+    expect(marker.height).toBeLessThanOrEqual(title.height);
+    expect(glyph.width).toBeLessThan(glyph.height);
+    expect(glyph.height).toBeLessThan(marker.height);
+    expect(brand.width).toBeLessThanOrEqual(150);
+    expect(brand.width).toBeGreaterThan(marker.width);
+    await expect(leaf.locator(".illustration")).toHaveCount(0);
+  };
+  await verify();
+  await button(page, "Reading settings").click();
+  await page.getByLabel("Fit images to the reading area").check();
+  await button(page, "Close").click();
+  await expect(page.locator(".reader-stage")).toHaveClass(/fit-images/);
+  await verify();
+  await capture(page, "inline-icons");
 });
 test("EPUB cover fits the reading area and opens a separate zoomable image viewer", async ({
   page,
