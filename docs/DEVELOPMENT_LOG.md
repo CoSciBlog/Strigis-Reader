@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-28 · EPUB text formatting
+
+Added [local EPUB text styles](stages/epub-styles.md) and an opt-out in the reader's Layout tab. Inline formatting keeps logical offsets for highlights, bookmarks and narration. Compared the logical content of 187 documents from four private EPUBs locally.
+
 ## 2026-12-28 · Beta.44 release packages
 
 Built [0.1.0-beta.44, build 52](stages/beta-44.md) locally from `91ebd0264c35`. Verified the portable Windows profile upgrade and the Android certificate against beta.43. The release notes explain how to update all clients before sharing the new file index.

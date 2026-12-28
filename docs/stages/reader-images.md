@@ -11,7 +11,7 @@ The normal paginated and scrolling views apply these rules automatically, includ
 
 - Images sharing a heading with text follow the heading size. In prose, an image on the same line of markup as text follows the font size if its longest edge is at most 384 pixels or its dimensions are unknown. These symbols occupy one em in height and up to three em in width.
 - A standalone image up to 256 pixels on its longest edge stays centered, within its natural width and a height limit of seven em or a quarter of the reading area, whichever is smaller.
-- Other images use the illustration layout. These thresholds are heuristics. High-resolution logos may still appear as illustrations and low-resolution illustrations may appear as ornaments. Publisher CSS is ignored.
+- Other images use the illustration layout. These thresholds are heuristics. High-resolution logos may still appear as illustrations and low-resolution illustrations may appear as ornaments. Publisher CSS does not set image dimensions.
 
 The archive reader checks up to 64 KiB of each image header before pagination, then decodes images on demand. A section can display up to 24 distinct local rasters in up to 512 places. The parser accepts a simple SVG wrapper with one direct image child referencing a local raster. It never renders the SVG itself or loads external URLs.
 

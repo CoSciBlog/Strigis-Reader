@@ -37,6 +37,7 @@ export async function reflow(source: Source, signal: AbortSignal): Promise<Adapt
     }
   }
   const epub = source.info.format === "EPUB";
+  if (epub && source.info.styles?.length) worker.postMessage({ styles: source.info.styles });
   const info = epub
     ? { sections: source.info.sections, name: "EPUB · parse5" }
     : await request<{ sections: Section[]; name: string }>(

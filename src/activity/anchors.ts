@@ -7,6 +7,17 @@ export interface Passage {
   quote: string;
 }
 function edge(node: Node, offset: number) {
+  // Selecting a whole formatted paragraph can return element boundaries
+  // between runs instead of offsets inside the text nodes.
+  if (
+    node instanceof HTMLElement &&
+    !node.hasAttribute("data-start") &&
+    node.matches("p,h2,span")
+  ) {
+    const child = node.childNodes[offset] ?? node.childNodes[offset - 1];
+    if (child instanceof HTMLElement && child.hasAttribute("data-start"))
+      return edge(child, offset === node.childNodes.length ? 1 : 0);
+  }
   if (
     node instanceof HTMLElement &&
     node.hasAttribute("data-start") &&
@@ -50,14 +61,19 @@ function quoteOf(range: Range) {
   const sheet = first.closest(".leaf");
   if (!sheet) return "";
   const blocks = flowBlocks(sheet);
+  let previous = first;
   for (let i = blocks.indexOf(first) + 1; i < blocks.length; i++) {
     const block = blocks[i];
-    if (!block || block === last) break;
+    if (!block) break;
+    if (Number(block.dataset.start) > Number(previous.dataset.start) + previous.textContent.length)
+      parts.push("\n");
+    if (block === last) break;
     if (block.querySelector("canvas")) return "";
-    parts.push(block.textContent ?? "");
+    parts.push(block.textContent);
+    previous = block;
   }
   parts.push(last.textContent?.slice(0, range.endOffset));
-  return parts.join("\n");
+  return parts.join("");
 }
 export function selection(root: HTMLElement, sections: Section[]): Passage | undefined {
   const sel = window.getSelection();

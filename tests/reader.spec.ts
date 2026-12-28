@@ -87,6 +87,11 @@ async function prepareReader(
             '<p>Start <img src="dot.jpg"> middle <img src="dot.jpg"> end</p>' +
             '<div><img src="logo.jpg" alt="Publisher"></div><p>Following text</p>',
         );
+      if (location.search.includes("bookCss"))
+        content[0] = new TextEncoder().encode(
+          '<head><link rel="stylesheet" href="book.css"><style>p .run {font-style:italic}</style></head>' +
+            '<body><p class="lead">Sea <span class="run">wind</span> today.</p><p style="text-align:right"><strong>End</strong></p></body>',
+        );
       const sections = content.map((_, i) => ({
         key: String(i),
         title: i ? "Landfall" : "Departure",
@@ -268,6 +273,12 @@ async function prepareReader(
                   token: "test",
                   format,
                   sections,
+                  styles: location.search.includes("bookCss")
+                    ? [
+                        ["book.css", "@import 'format.css';"],
+                        ["format.css", ".lead {text-align:center; text-indent:1.5em;}"],
+                      ]
+                    : [],
                   images: illustrated
                     ? ["coast.png", "chapter.jpg", "dot.jpg", "logo.jpg"]
                     : format === "CBZ"
@@ -1206,6 +1217,57 @@ test("RSVP retains the exact word across close and reopen", async ({ page }) => 
   await button(page, "Pause").click();
   await button(page, "Stop").click();
   await expect(page.locator(".player")).toHaveCount(0);
+});
+test("EPUB book CSS can be ignored and restored without changing text anchors", async ({
+  page,
+}) => {
+  await prepareReader(page, "EPUB");
+  await page.goto("/?bookCss#libraries/lib/id");
+  await button(page, "Read EPUB").click();
+  const leaf = page.locator(".reader-stage .leaf").first();
+  const paragraph = leaf.locator("p").first();
+  const end = leaf.getByText("End", { exact: true });
+  const toggle = page.getByLabel("Ignore book CSS");
+  const verify = async () => {
+    await expect(paragraph).toHaveCSS("text-align", "center");
+    await expect(paragraph.getByText("wind", { exact: true })).toHaveCSS("font-style", "italic");
+    await expect(end).toHaveAttribute("data-start", "16");
+    await expect(leaf.locator("p").last()).toHaveCSS("text-align", "right");
+  };
+  await verify();
+  await paragraph.evaluate((el) => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    window.getSelection()?.removeAllRanges();
+    window.getSelection()?.addRange(range);
+  });
+  await button(page, "Reading tools").click();
+  await button(page, "Bookmarks and notes").click();
+  await button(page, "Annotation").click();
+  await page.getByLabel("Note text").fill("Across styles");
+  await page.getByLabel("Highlight color").selectOption("mint");
+  await button(page, "Save").click();
+  await expect(page.locator(".notebook article blockquote")).toHaveText("Sea wind today.");
+  await button(page, "Close").click();
+  const highlighted = () =>
+    page.evaluate(() => Array.from(CSS.highlights.get("mint") ?? [])[0]?.toString());
+  await expect.poll(highlighted).toBe("Sea wind today.");
+  await button(page, "Reading settings").click();
+  await toggle.check();
+  await button(page, "Close").click();
+  await expect(paragraph).not.toHaveCSS("text-align", "center");
+  await expect(paragraph).toHaveText("Sea wind today.");
+  await expect(paragraph.locator("span")).toHaveCount(0);
+  await expect.poll(highlighted).toBe("Sea wind today.");
+  await expect(end).toHaveAttribute("data-start", "16");
+  await expect(end).toHaveCSS("font-weight", "700");
+  await page.reload();
+  await button(page, "Read EPUB").click();
+  await button(page, "Reading settings").click();
+  await expect(toggle).toBeChecked();
+  await toggle.uncheck();
+  await button(page, "Close").click();
+  await verify();
 });
 test("EPUB heading icons, glyphs and logos stay small even with image fitting", async ({
   page,

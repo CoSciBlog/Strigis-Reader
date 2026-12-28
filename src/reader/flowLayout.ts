@@ -16,6 +16,7 @@ export function appendBlocks(
   sheet: HTMLElement,
   blocks: Block[],
   sizes: ReadonlyMap<number, [number, number] | null>,
+  ignoreBookCss = false,
 ) {
   let offset = 0;
   let group: number | undefined;
@@ -32,10 +33,26 @@ export function appendBlocks(
     if (!inline) line = undefined;
     group = block.inlineGroup;
     const el = document.createElement(line ? "span" : tag);
-    el.dataset.start = String(offset);
+    const start = offset;
+    el.dataset.start = String(start);
     offset += block.text.length + 1;
     if (block.image === undefined) {
-      el.textContent = block.text;
+      if (!ignoreBookCss && block.style) Object.assign((line ?? el).style, block.style);
+      if (
+        block.runs?.length &&
+        (!ignoreBookCss || block.runs.some((r) => Object.keys(r.semantic).length))
+      ) {
+        // Inline leaves share one logical block. No extra offset or separator
+        // is inserted at an emphasis or CSS boundary.
+        delete el.dataset.start;
+        for (const [i, run] of block.runs.entries()) {
+          const span = document.createElement("span");
+          span.dataset.start = String(start + run.start);
+          span.textContent = block.text.slice(run.start, block.runs[i + 1]?.start);
+          Object.assign(span.style, ignoreBookCss ? run.semantic : run.style);
+          el.append(span);
+        }
+      } else el.textContent = block.text;
     } else {
       el.className = line ? "inline-icon" : size && longest <= 256 ? "ornament" : "illustration";
       const canvas = document.createElement("canvas");

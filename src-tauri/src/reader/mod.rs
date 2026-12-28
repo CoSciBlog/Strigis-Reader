@@ -457,7 +457,11 @@ impl Reader {
         )
         .map_err(|_| "database")?;
         let parsing = crate::diagnostics::performance::time("parse");
-        let (source, sections) = prepare(snapshot, &format, size)?;
+        let (mut source, sections) = prepare(snapshot, &format, size)?;
+        let styles = match &mut source {
+            Source::Archive(a) if format == "EPUB" => a.styles(),
+            _ => Vec::new(),
+        };
         drop(parsing);
         if cancelled() {
             return Err("cancelled");
@@ -479,7 +483,7 @@ impl Reader {
         let cache: u32 = db
             .query_row("SELECT sections FROM storage_policy", [], |r| r.get(0))
             .map_err(|_| "database")?;
-        let info = json!({"token":token,"format":format,"sections":sections,"images":images,"anchor":anchor,"size":size,"cacheSections":cache});
+        let info = json!({"token":token,"format":format,"sections":sections,"images":images,"styles":styles,"anchor":anchor,"size":size,"cacheSections":cache});
         *active = Some(Session {
             token,
             book,
@@ -703,7 +707,11 @@ mod tests {
                 )
             };
             let opf = format!(
-                r#"<package><manifest>{item}<item id="b" media-type="application/xhtml+xml" href="two.xhtml"/><item id="a" media-type="application/xhtml+xml" href="one.xhtml"/></manifest><spine><itemref idref="a"/><itemref idref="b"/></spine></package>"#
+                r#"<package><manifest>{item}<item id="b" media-type="application/xhtml+xml" href="two.xhtml"/><item id="a" media-type="application/xhtml+xml" href="one.xhtml"/>
+                <item id="style" media-type="text/css" href="css/main.css"/>
+                <item id="outside" media-type="text/css" href="../../private.css"/>
+                <item id="broken" media-type="text/css" href="absent.css"/>
+                </manifest><spine><itemref idref="a"/><itemref idref="b"/></spine></package>"#
             );
             let file = archive(&[
                 ("mimetype", "application/epub+zip"),
@@ -713,6 +721,8 @@ mod tests {
                 ),
                 ("Book/main.opf", &opf),
                 ("Book/toc", toc),
+                ("Book/css/main.css", "p {text-indent: 1em}"),
+                ("private.css", "unused"),
                 ("Book/one.xhtml", "<p>First</p>"),
                 ("Book/two.xhtml", "<p>Second</p>"),
             ]);
@@ -722,6 +732,13 @@ mod tests {
                 panic!()
             };
             assert_eq!(zip.read(&sections[0].key, false).unwrap(), b"<p>First</p>");
+            assert_eq!(
+                zip.styles(),
+                [(
+                    "Book/css/main.css".to_owned(),
+                    "p {text-indent: 1em}".to_owned()
+                )]
+            );
         }
     }
     #[test]

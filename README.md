@@ -122,7 +122,7 @@ Collections show a flat list or grid. Each belongs to one library, and sync asso
 
 | DRM-free input | What to expect |
 | --- | --- |
-| EPUB 2 and 3 | Reflowable text, navigation and local raster images, including simple SVG wrappers around a single raster. Publisher scripts, CSS, vector graphics and fixed layout are excluded. |
+| EPUB 2 and 3 | Reflowable text, navigation, [optional book CSS](docs/stages/epub-styles.md) and local raster images, including simple SVG wrappers around a single raster. Publisher scripts, vector graphics and fixed layout are excluded. |
 | PDF | Fixed pages, zoom, spreads, outlines and search when text is available. No reflow or OCR. |
 | CBZ | Naturally sorted static JPEG, PNG, GIF or WebP pages, including manga direction. |
 | TXT and FB2 | UTF-8 text. FB2 pictures and note links are unsupported. |

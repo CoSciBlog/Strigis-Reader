@@ -65,7 +65,7 @@ export class Viewport {
       const data = await this.engine.blocks(index, signal);
       const sizes = await this.engine.source.imageSizes(data, signal);
       check(signal);
-      appendBlocks(sheet, data, sizes);
+      appendBlocks(sheet, data, sizes, this.settings.ignoreBookCss);
       if (!sheet.childElementCount) throw Error("invalid");
     }
     sheet.dataset.index = String(index);
@@ -189,7 +189,21 @@ export class Viewport {
     );
     const range = document.createRange();
     range.setStart(text, start);
-    range.setEnd(text, Math.min(start + length, text.textContent?.length ?? 0));
+    // A word can span several adjacent styles within the same paragraph.
+    let tail = target;
+    let end = start + length;
+    while (end > tail.textContent.length) {
+      const next = tail.nextElementSibling;
+      if (
+        !(next instanceof HTMLElement) ||
+        next.firstChild?.nodeType !== Node.TEXT_NODE ||
+        Number(next.dataset.start) !== Number(tail.dataset.start) + tail.textContent.length
+      )
+        break;
+      end -= tail.textContent.length;
+      tail = next;
+    }
+    range.setEnd(tail.firstChild ?? text, Math.min(end, tail.textContent.length));
     if (CSS.highlights) {
       const guide = new Highlight(range);
       guide.priority = 1;

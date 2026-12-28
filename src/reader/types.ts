@@ -15,6 +15,7 @@ export interface Publication {
   format: string;
   sections: Section[];
   images: string[];
+  styles?: [string, string][];
   size: number;
   anchor: Anchor | null;
 }
@@ -27,6 +28,7 @@ export interface Settings {
   zoom: number;
   fit: Fit;
   fitImages: boolean;
+  ignoreBookCss: boolean;
   enlargeImages: boolean;
   imageLabel: string;
 }
@@ -42,12 +44,38 @@ export type Visual =
   | { kind: "pre"; text: string };
 export interface Block {
   text: string;
+  style?: BookStyle;
+  runs?: { start: number; style: BookStyle; semantic: BookStyle }[];
   heading?: boolean;
   image?: number;
   /** Logical blocks sharing a line of prose or a heading with an image. */
   inlineGroup?: number;
   presentation?: { visual: Visual; blocks: number };
 }
+export type BookStyle = Partial<
+  Record<
+    | "textAlign"
+    | "textIndent"
+    | "marginTop"
+    | "marginBottom"
+    | "marginLeft"
+    | "marginRight"
+    | "paddingLeft"
+    | "paddingRight"
+    | "paddingTop"
+    | "paddingBottom"
+    | "fontSize"
+    | "fontWeight"
+    | "fontStyle"
+    | "fontVariant"
+    | "textDecoration"
+    | "verticalAlign"
+    | "textTransform"
+    | "letterSpacing"
+    | "lineHeight",
+    string
+  >
+>;
 export interface Adapter {
   name: string;
   sections: Section[];

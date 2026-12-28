@@ -69,6 +69,7 @@ export const base = {
   fixed: "single" as Layout,
   fit: "screen" as Fit,
   fitImages: false,
+  ignoreBookCss: false,
   enlargeImages: false,
   zoom: 1,
   orientation: "auto",

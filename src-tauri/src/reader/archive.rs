@@ -10,6 +10,7 @@ const MIB: u64 = 1024 * 1024;
 pub struct Archive {
     zip: ZipArchive<File>,
     pub images: Vec<String>,
+    styles: Vec<String>,
 }
 
 fn safe(name: &str) -> bool {
@@ -101,7 +102,11 @@ impl Archive {
                 images.push(name.to_owned())
             }
         }
-        Ok(Self { zip, images })
+        Ok(Self {
+            zip,
+            images,
+            styles: Vec::new(),
+        })
     }
     // Read only a bounded header for layout. Pixel decoding stays lazy and
     // uses the normal reader limits, including when a header is incomplete.
@@ -133,6 +138,28 @@ impl Archive {
         }
         Ok(data)
     }
+    // Styles are optional. Only read manifest entries, and never let a
+    // malformed stylesheet prevent the user from opening the text.
+    pub fn styles(&mut self) -> Vec<(String, String)> {
+        let mut budget = MIB;
+        let mut result = Vec::new();
+        for path in std::mem::take(&mut self.styles) {
+            let Ok(size) = self.zip.by_name(&path).map(|file| file.size()) else {
+                continue;
+            };
+            if size > 512 * 1024 || size > budget {
+                continue;
+            }
+            budget -= size;
+            if let Ok(data) = self.read(&path, false)
+                && let Ok(css) = String::from_utf8(data)
+            {
+                result.push((path, css));
+            }
+        }
+        result
+    }
+
     pub fn epub(&mut self) -> Result<Vec<Section>> {
         if self.read("mimetype", false)? != b"application/epub+zip" {
             return Err("invalid");
@@ -154,6 +181,12 @@ impl Archive {
                 && let Some(key) = resolve(path, href)
             {
                 let media = n.attribute("media-type").unwrap_or("");
+                if media.eq_ignore_ascii_case("text/css")
+                    && self.styles.len() < 64
+                    && !self.styles.contains(&key)
+                {
+                    self.styles.push(key.clone());
+                }
                 if n.attribute("properties")
                     .is_some_and(|v| v.split_whitespace().any(|s| s == "nav"))
                 {

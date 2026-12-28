@@ -1,5 +1,6 @@
 import { parse, type DefaultTreeAdapterTypes as Tree } from "parse5";
-import type { Block, TableCell, Visual } from "./types";
+import { archivePath, chapterStyles } from "./bookStyles";
+import type { Block, BookStyle, TableCell, Visual } from "./types";
 
 const skip = new Set([
   "head",
@@ -31,20 +32,15 @@ const breaks = new Set([
   "figure",
   "figcaption",
 ]);
-function localAsset(base: string, href: string, images: string[]) {
-  if (!href || href.startsWith("/") || href.includes(":") || href.includes("\\")) return -1;
-  const parts = base.split("/").slice(0, -1);
-  const path = href.split(/[?#]/)[0] ?? "";
-  for (const piece of path.split("/")) {
-    if (piece === ".." && !parts.pop()) return -1;
-    if (piece && piece !== "." && piece !== "..") parts.push(piece.replaceAll("%20", " "));
-  }
-  return images.indexOf(parts.join("/"));
-}
-// Parse into inert data. No document parser, URLs, CSS or publisher markup enter the WebView.
-export function blocks(html: string, base: string, images: string[]) {
+// Preserve the logical text while keeping presentation separate from anchors.
+export function blocks(html: string, base: string, images: string[], files?: Map<string, string>) {
   if (html.length > 1500000 || html.split("<", 30001).length > 30000) throw Error("limit");
   const doc = parse(html);
+  const styles = files ? chapterStyles(doc, base, files) : undefined;
+  let paragraph: BookStyle = {},
+    inline: BookStyle = {},
+    semantic: BookStyle = {};
+  let runs: NonNullable<Block["runs"]> = [];
   const list: Block[] = [];
   // Keep the original text blocks for saved positions, search and narration.
   // A presentation spans those blocks only in the word display.
@@ -57,8 +53,15 @@ export function blocks(html: string, base: string, images: string[]) {
     occurrences = 0;
   const assets = new Set<number>();
   function flush() {
-    const text = buffer.replace(/\s+/gu, " ").trim();
-    if (text) list.push({ text, heading });
+    const text = buffer.trimEnd();
+    if (text) {
+      const block: Block = { text, heading };
+      if (Object.keys(paragraph).length) block.style = paragraph;
+      if (runs.some((r) => Object.keys(r.style).length))
+        block.runs = runs.filter((r) => r.start < text.length);
+      list.push(block);
+    }
+    runs = [];
     buffer = "";
   }
   function finishLine() {
@@ -77,7 +80,7 @@ export function blocks(html: string, base: string, images: string[]) {
   function addImage(src: string, alt: string) {
     flush();
     if (cell) cell.text += ` ${alt} `;
-    const image = localAsset(base, src, images);
+    const image = images.indexOf(archivePath(base, src) ?? "");
     // Repeated glyphs in a chapter can reference the same tiny bitmap hundreds of times.
     if (image >= 0 && occurrences++ < 512 && (assets.size < 24 || assets.has(image))) {
       assets.add(image);
@@ -87,7 +90,10 @@ export function blocks(html: string, base: string, images: string[]) {
   function visit(n: Tree.Node, depth: number) {
     if (depth > 100 || list.length > 12000) throw Error("limit");
     if ("value" in n) {
-      buffer += n.value;
+      let part = n.value.replace(/\s+/gu, " ");
+      if (!buffer || buffer.endsWith(" ")) part = part.trimStart();
+      if (part && styles) runs.push({ start: buffer.length, style: inline, semantic });
+      buffer += part;
       if (visual?.kind === "pre") visual.text += n.value;
       else if (cell) cell.text += n.value;
       else if (visual?.kind === "table" && caption) visual.caption += n.value;
@@ -111,6 +117,30 @@ export function blocks(html: string, base: string, images: string[]) {
     const begin = !visual && (n.nodeName === "table" || n.nodeName === "pre");
     const separate = begin || title || breaks.has(n.nodeName);
     if (separate) finishLine();
+    const prior = { paragraph, inline, semantic };
+    const styled = styles && "tagName" in n ? styles.push(n) : undefined;
+    if (styled) {
+      if (separate || n.nodeName === "body" || n.nodeName === "html") {
+        const inherited: BookStyle = {};
+        for (const key of [
+          "textAlign",
+          "textIndent",
+          "fontStyle",
+          "fontWeight",
+          "fontVariant",
+          "textTransform",
+          "letterSpacing",
+        ] as const) {
+          if (paragraph[key]) inherited[key] = paragraph[key];
+        }
+        paragraph = { ...inherited, ...styled.style };
+        inline = {};
+        semantic = {};
+      } else {
+        inline = { ...inline, ...styled.style };
+        if (styled.basic) semantic = { ...semantic, ...styled.basic };
+      }
+    }
     const start = list.length;
     if (begin)
       visual =
@@ -157,6 +187,10 @@ export function blocks(html: string, base: string, images: string[]) {
       visual = undefined;
     }
     if (title) heading = false;
+    if (styled) {
+      styles?.pop();
+      ({ paragraph, inline, semantic } = prior);
+    }
   }
   visit(doc, 0);
   finishLine();

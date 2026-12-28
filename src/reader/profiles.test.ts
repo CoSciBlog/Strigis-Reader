@@ -93,6 +93,15 @@ test("book and format settings inherit live global values independently", () => 
   expect(resolveProfile(doc, "EPUB", "book-one")).toMatchObject({ weight: 700, size: 130 });
   expect(() => documentV1({ version: 2 })).toThrow();
 });
+test("book CSS defaults on and can be ignored per book", () => {
+  const doc = documentV1({
+    layers: { global: { ignoreBookCss: "true" }, "book-one": { ignoreBookCss: true } },
+  });
+  expect(resolveProfile(doc, "EPUB", "book-two").ignoreBookCss).toBe(false);
+  expect(
+    resolveProfile(documentV1(JSON.parse(JSON.stringify(doc))), "EPUB", "book-one").ignoreBookCss,
+  ).toBe(true);
+});
 test("image fitting and viewer are independent opt-ins across profile layers", () => {
   const doc = documentV1({
     layers: {
