@@ -1,6 +1,7 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { defineStore } from "pinia";
 import { computed, nextTick, ref } from "vue";
+import type { MarkPreview, Status } from "../activity/data";
 import { type Preferences, settingsDocument, usePreferences } from "../preferences";
 import { clean, documentV1, type Patch, useReading } from "../reader/profiles";
 
@@ -44,12 +45,19 @@ export function newProfile() {
 }
 export type Profile = ReturnType<typeof newProfile>;
 interface Identity {
+  name?: string;
+  preview?: {
+    progress: { status: Status; fraction: number } | null;
+    marks: MarkPreview[];
+  };
   fingerprint: string;
   work: string;
   identifier: string;
   format: string;
 }
 interface FileItem {
+  location?: string;
+  name?: string;
   id: string;
   title: string;
   identity: Identity;

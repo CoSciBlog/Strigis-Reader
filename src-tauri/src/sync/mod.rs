@@ -1,4 +1,5 @@
 pub mod backup;
+mod book_index;
 pub(crate) mod dav;
 mod envelope;
 pub mod opds;
@@ -42,10 +43,17 @@ fn parse<T: serde::de::DeserializeOwned>(s: &str) -> Result<T> {
     serde_json::from_str(s).map_err(|_| "invalid")
 }
 fn hash(bytes: &[u8]) -> String {
-    Sha256::digest(bytes)
-        .iter()
-        .map(|b| format!("{b:02x}"))
-        .collect()
+    crate::scan::fingerprint(Sha256::new().chain_update(bytes))
+}
+
+/// Check a provisional match against the actual bytes at first download.
+pub(crate) fn matches_listing(db: &Connection, file: &str, digest: &str) -> rusqlite::Result<bool> {
+    db.query_row(
+        "SELECT NOT EXISTS(SELECT 1 FROM cloud_profiles p, json_each(p.state,'$.expected') e
+        WHERE e.key=?1 AND e.value<>?2)",
+        params![file, digest],
+        |r| r.get(0),
+    )
 }
 fn now() -> i64 {
     SystemTime::now()
@@ -360,10 +368,7 @@ fn transfer(
     provider: &mut dyn Provider,
     metrics: &mut Metrics,
 ) -> Result<Value> {
-    let (_, state, _) = load(db, &p.id)?;
-    let tx = db.transaction().db()?;
-    let local = Local::read(&tx, p, &state, portable)?;
-    tx.commit().db()?;
+    let (_, mut state, _) = load(db, &p.id)?;
     check_cancel()?;
     let object = provider.fetch()?;
     let mut doc = if let Some(source) = &object {
@@ -376,6 +381,7 @@ fn transfer(
             version: 1,
             profile: p.profile.clone(),
             generation: 0,
+            books: Default::default(),
             records: Default::default(),
         }
     };
@@ -384,6 +390,12 @@ fn transfer(
     for (key, record) in &doc.records {
         records::validate(key, record)?
     }
+    doc.validate_index()?;
+    // Resolve listing-only files before generating local rows or tombstones.
+    state.books.clone_from(&doc.books);
+    let tx = db.transaction().db()?;
+    let local = Local::read(&tx, p, &state, portable)?;
+    tx.commit().db()?;
     let mut plan = protocol::reconcile(&mut doc, &local, &state)?;
     if plan.uploads > 0 {
         require(doc.records.len() <= 50000, "limit")?;
@@ -579,9 +591,35 @@ fn list(db: &mut Connection, portable: &Value) -> Result<Value> {
                 .filter(|v| p.categories.contains(protocol::category(&v.key)))
                 .collect::<Vec<_>>()
         );
-        item["missing"] = json!(state.missing.values().collect::<Vec<_>>());
+        item["missing"] = json!(
+            state
+                .missing
+                .values()
+                .map(|b| {
+                    let mut value = json!(b);
+                    if let Some(h) = state.books.get(&b.fingerprint) {
+                        value["name"] = json!(h.name);
+                    }
+                    if let Some(preview) = state.previews.get(&b.fingerprint) {
+                        value["preview"] = json!(preview);
+                    }
+                    value
+                })
+                .collect::<Vec<_>>()
+        );
         if !state.missing.is_empty() || !state.conflicts.is_empty() {
-            item["files"] = json!(records::files(db, &p)?.into_values().collect::<Vec<_>>());
+            item["files"] = json!(
+                records::files(db, &p)?
+                    .into_values()
+                    .map(|f| {
+                        let mut value = json!(f);
+                        if let Some(h) = f.hint {
+                            value["name"] = json!(h.name);
+                        }
+                        value
+                    })
+                    .collect::<Vec<_>>()
+            );
         }
         let logs:String=db.query_row("SELECT json_group_array(json_object('at',stamp,'result',result,'http',http,'retries',retries,'probe',probe) ORDER BY rowid DESC) FROM cloud_events WHERE profile=?",[&id],|r|r.get(0)).db()?;
         item["events"] = parse(&logs)?;
@@ -759,9 +797,7 @@ pub async fn cloud(app: tauri::AppHandle, request: Request) -> Result<Value> {
                 require(
                     local.identity.format == remote.format
                         && !state.links.values().any(|f| f == &file)
-                        && !files
-                            .values()
-                            .any(|f| f.identity.fingerprint == fingerprint),
+                        && !files.values().any(|f| f.stored == fingerprint),
                     "edition",
                 )?;
                 state.links.insert(fingerprint, file);

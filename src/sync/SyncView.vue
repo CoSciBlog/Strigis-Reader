@@ -12,6 +12,7 @@ import {
 import { isTauri } from "@tauri-apps/api/core";
 import { computed, nextTick, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
+import BookMarks from "../activity/BookMarks.vue";
 import { type CloudConnection, catalog, listConnections, type NetworkInput } from "../catalog";
 import { davAddress } from "../davAddress";
 import { type Account, bridge, categories, newProfile, type Profile, useCloud } from "./cloud";
@@ -43,6 +44,7 @@ const needsLogin = computed(
 );
 const busy = computed(() => !!cloud.running || saving.value);
 const selected = ref<Record<string, string>>({});
+const choosing = ref("");
 const top = ref<HTMLElement>();
 const decisions = (merge: boolean) => (merge ? ["local", "remote", "merge"] : ["local", "remote"]);
 const controls = ["wifi", "mobile"] as const;
@@ -154,6 +156,7 @@ function candidates(a: Account, remote: Account["missing"][number]) {
     .map((f) => ({
       ...f,
       likely: !!(
+        (remote.name && remote.name === f.name) ||
         (remote.identifier && remote.identifier === f.identity.identifier) ||
         (remote.work && remote.work === f.identity.work)
       ),
@@ -353,6 +356,7 @@ onMounted(async () => {
           <div>
             <h2>{{ t("cloud.accounts") }}</h2>
             <p>{{ t("cloud.intro") }}</p>
+            <p>{{ t("cloud.indexUpgrade") }}</p>
           </div>
           <button class="action" type="button" :disabled="busy" @click="edit()">
             <Plus />{{ t("cloud.add") }}
@@ -444,32 +448,54 @@ onMounted(async () => {
             <div class="review" v-for="m in a.missing" :key="m.fingerprint">
               <strong
                 >{{ t("cloud.edition") }} · {{ m.format }} ·
-                {{ m.fingerprint.slice(0, 12) }}</strong
+                <bdi>{{ m.name || m.fingerprint.slice(0, 12) }}</bdi></strong
               >
+              <p v-if="m.preview?.progress">
+                {{ t(`journal.${m.preview.progress.status}`) }} ·
+                {{ t("read.progress") }}
+                {{
+                  m.preview.progress.fraction.toLocaleString(locale, {
+                    style: "percent",
+                    maximumFractionDigits: 1,
+                  })
+                }}
+              </p>
+              <BookMarks v-if="m.preview?.marks.length" :preview="m.preview.marks" />
               <p>{{ t("cloud.editionHint") }}</p>
-              <label
-                >{{ t("cloud.file")
-                }}<select v-model="selected[m.fingerprint]">
-                  <option v-for="f in candidates(a, m)" :key="f.id" :value="f.id">
-                    {{ f.title }} · {{ f.identity.fingerprint.slice(0, 12) }}
-                    {{ f.likely ? t("cloud.likely") : "" }}
-                  </option>
-                </select></label
-              >
               <button
+                v-if="a.files?.length"
                 type="button"
                 class="soft"
-                :disabled="busy || !selected[m.fingerprint]"
-                @click="
-                  mutate('link', {
-                    id: a.config.id,
-                    fingerprint: m.fingerprint,
-                    file: selected[m.fingerprint],
-                  })
-                "
+                :aria-expanded="choosing === m.fingerprint"
+                @click="choosing = choosing === m.fingerprint ? '' : m.fingerprint"
               >
-                {{ t("cloud.link") }}
+                {{ t("cloud.chooseEdition") }}
               </button>
+              <template v-if="choosing === m.fingerprint">
+                <label
+                  >{{ t("cloud.file")
+                  }}<select v-model="selected[m.fingerprint]">
+                    <option v-for="f in candidates(a, m)" :key="f.id" :value="f.id">
+                      {{ f.title }} · {{ f.location || f.identity.fingerprint.slice(0, 12) }}
+                      {{ f.likely ? t("cloud.likely") : "" }}
+                    </option>
+                  </select></label
+                >
+                <button
+                  type="button"
+                  class="soft"
+                  :disabled="busy || !selected[m.fingerprint]"
+                  @click="
+                    mutate('link', {
+                      id: a.config.id,
+                      fingerprint: m.fingerprint,
+                      file: selected[m.fingerprint],
+                    })
+                  "
+                >
+                  {{ t("cloud.link") }}
+                </button>
+              </template>
             </div>
           </section>
           <details>
@@ -621,6 +647,7 @@ onMounted(async () => {
 }
 .review,
 .cloud li {
+  overflow-wrap: anywhere;
   border-top: 1px solid var(--line);
   padding: 0.6rem 0;
 }

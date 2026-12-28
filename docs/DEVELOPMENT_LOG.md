@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-28 · Reading data for online books
+
+Added [file name hints and listing-only matches](stages/online-reading-data.md) to app-wide sync. Book information reads marks from the local database. Sync can preview unassigned records before a library is indexed. The extended snapshot requires updated clients on all devices.
+
 ## 2026-12-28 · Beta.43 release packages
 
 Built [0.1.0-beta.43, build 51](stages/beta-43.md) locally from `a290b5cbdd39`. The library resize test now measures all controls in one layout frame. The full suite passed with one desktop-only case skipped on phones. Verified the portable Windows profile upgrade and the Android signing certificate against beta.42.

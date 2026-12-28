@@ -1282,6 +1282,7 @@
     "noPeriod": "No reading time recorded for this period.",
     "lifetime": "All time",
     "bookStats": "Book statistics",
+    "noBookMarks": "No bookmarks, highlights or notes saved for this book yet.",
     "noBookTime": "No reading time recorded for this book yet.",
     "json": "JSON",
     "csv": "CSV",
@@ -1506,7 +1507,7 @@
     "share": "Sync data",
     "privacy": "Only selected data is synced. Clearing an option keeps existing remote data.",
     "save": "Save account",
-    "intro": "Sync all libraries via Nextcloud or WebDAV. Book files, covers and local paths stay on this device.",
+    "intro": "Sync all libraries via Nextcloud or WebDAV. File names, sizes and folder hashes help match books without downloading them. Book files, covers and full paths stay private.",
     "vault": "Encrypted",
     "standard": "Unencrypted",
     "pending": "Pending changes",
@@ -1525,8 +1526,10 @@
     "remote": "Keep remote",
     "merge": "Merge",
     "edition": "Unmatched edition",
-    "editionHint": "The file fingerprint differs. Link only an equivalent edition with the same layout. A wrong match can misplace reading positions.",
-    "file": "Local edition",
+    "editionHint": "No unique match. Scan the network folder or link an equivalent edition with the same layout. A wrong match can misplace reading positions.",
+    "file": "Library edition",
+    "chooseEdition": "Match edition",
+    "indexUpgrade": "Update all devices before syncing. Versions through beta.43 cannot read sync files that include file names.",
     "link": "Confirm edition match",
     "likely": "Similar metadata",
     "diagnostics": "Sync diagnostics and log",
@@ -1547,7 +1550,7 @@
     "createHint": "This creates the folder in the cloud. It stays there even if you cancel the selection later.",
     "moved": "Saving starts a fresh sync at the new destination. The previous folder stays unchanged.",
     "upgrade": "Sync paused. Edit this account and enable sync for all libraries.",
-    "ambiguous": "Files in multiple libraries are skipped to protect separate reading positions ({count}).",
+    "ambiguous": "Ambiguous entries were skipped to keep reading positions separate ({count}).",
     "explain": "What gets shared?"
   }
 }

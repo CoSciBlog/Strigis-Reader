@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, shallowRef } from "vue";
 import { useI18n } from "vue-i18n";
 import type { Book } from "../catalog";
+import BookMarks from "./BookMarks.vue";
 import { activity, type Metrics, type Progress, type Status, statuses } from "./data";
 import MetricGrid from "./MetricGrid.vue";
 import { summarize } from "./statistics";
@@ -98,6 +99,7 @@ onMounted(() => update());
         </template>
       </template>
     </div>
+    <BookMarks :book="book.id" />
     <details @toggle="loadStats" class="book-stats">
       <summary>{{ t("journal.bookStats") }}</summary>
       <p v-if="statsFailed" role="alert">{{ t("journal.error") }}</p>

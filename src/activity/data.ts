@@ -20,6 +20,7 @@ export interface Mark {
   updated?: number;
   device?: string;
 }
+export type MarkPreview = Pick<Mark, "id" | "kind" | "title" | "body" | "quote">;
 export interface Progress {
   status: Status;
   latest: number;

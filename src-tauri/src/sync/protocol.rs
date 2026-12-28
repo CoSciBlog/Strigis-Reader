@@ -40,25 +40,31 @@ pub struct Document {
     pub version: u32,
     pub profile: String,
     pub generation: u64,
+    #[serde(
+        default,
+        skip_serializing_if = "BTreeMap::is_empty",
+        deserialize_with = "unique_records"
+    )]
+    pub books: book_index::Index,
     #[serde(deserialize_with = "unique_records")]
     pub records: Records,
 }
-fn unique_records<'de, D: serde::Deserializer<'de>>(
+fn unique_records<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
     input: D,
-) -> std::result::Result<Records, D::Error> {
+) -> std::result::Result<BTreeMap<String, T>, D::Error> {
     use serde::de::{Error, MapAccess, Visitor};
-    struct Unique;
-    impl<'de> Visitor<'de> for Unique {
-        type Value = Records;
+    struct Unique<T>(std::marker::PhantomData<T>);
+    impl<'de, T: Deserialize<'de>> Visitor<'de> for Unique<T> {
+        type Value = BTreeMap<String, T>;
         fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
             f.write_str("distinct record keys")
         }
         fn visit_map<M: MapAccess<'de>>(
             self,
             mut map: M,
-        ) -> std::result::Result<Records, M::Error> {
-            let mut rows = Records::new();
-            while let Some((key, value)) = map.next_entry::<String, Record>()? {
+        ) -> std::result::Result<Self::Value, M::Error> {
+            let mut rows = BTreeMap::new();
+            while let Some((key, value)) = map.next_entry::<String, T>()? {
                 if rows.len() >= 50000 || rows.insert(key, value).is_some() {
                     return Err(M::Error::custom("invalid record set"));
                 }
@@ -66,7 +72,7 @@ fn unique_records<'de, D: serde::Deserializer<'de>>(
             Ok(rows)
         }
     }
-    input.deserialize_map(Unique)
+    input.deserialize_map(Unique(std::marker::PhantomData))
 }
 #[derive(Serialize, Deserialize, Clone)]
 pub struct Base {
@@ -96,6 +102,9 @@ pub struct Conflict {
 #[serde(default)]
 pub struct State {
     pub generation: u64,
+    pub books: book_index::Index,
+    pub previews: BTreeMap<String, book_index::Preview>,
+    pub expected: BTreeMap<String, String>,
     pub base: BTreeMap<String, Base>,
     pub deferred: BTreeMap<String, Base>,
     pub links: BTreeMap<String, String>,
@@ -245,6 +254,12 @@ pub fn reconcile(doc: &mut Document, local: &records::Local, state: &State) -> R
                             .state
                             .missing
                             .insert(b.fingerprint.clone(), b.clone());
+                        result
+                            .state
+                            .previews
+                            .entry(b.fingerprint.clone())
+                            .or_default()
+                            .add(&key, &r.data);
                     }
                     continue;
                 }
@@ -350,6 +365,20 @@ pub fn reconcile(doc: &mut Document, local: &records::Local, state: &State) -> R
             require(slots.insert((category(key), &file.book)), "edition")?;
         }
     }
+    result.uploads += doc.index_books(local);
+    doc.validate_index()?;
+    for (fp, file) in &local.files {
+        if !file.manual
+            && file.hint.as_ref().is_some_and(|h| h.content.is_none())
+            && let Some(content) = doc.books.get(fp).and_then(|h| h.content.as_ref())
+        {
+            result
+                .state
+                .expected
+                .insert(file.id.clone(), content.clone());
+        }
+    }
+    result.state.books.clone_from(&doc.books);
     if result.uploads > 0 {
         doc.generation += 1;
         result.state.generation = doc.generation

@@ -75,11 +75,18 @@ test.beforeEach(async ({ page }) => {
         async invoke(
           ...[cmd, args]:
             | ["library", { request: Action }]
-            | ["activity", { request: { op: "status"; status: Status } | { op: "progress" } }]
+            | [
+                "activity",
+                { request: { op: "status"; status: Status } | { op: "progress" | "marks" } },
+              ]
         ) {
           if (cmd === "activity") {
             const r = args.request;
             if (r.op === "progress") return { status, latest: 0.8, furthest: 0.8 };
+            if (r.op === "marks")
+              return [
+                { id: "m", kind: "bookmark", title: "Beach", body: "Remember this", quote: "" },
+              ];
             if (r.op === "status") {
               status = r.status;
               document.body.dataset.readingStatus = status;
@@ -549,6 +556,18 @@ test("confirm a nested folder download only after reviewing the selection", asyn
   await closeInbox(page);
   await page.locator('.folder-open[title="Rights"]').click();
   await expect(page.locator("article")).toContainText("Available offline");
+});
+
+test("online book details expose reading data without requesting the file", async ({ page }) => {
+  await page.goto("/?online&offline#libraries/lib");
+  await page.getByRole("button", { name: "Actions for Shore" }).click();
+  await page.getByRole("menuitem", { name: "Book information" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("progressbar")).toHaveAttribute("aria-valuetext", "80%");
+  await dialog.getByText("Bookmarks and notes").click();
+  await expect(dialog).toContainText("Remember this");
+  await expect(dialog.getByRole("button", { name: "Download book" })).toBeVisible();
+  await expect(dialog).not.toContainText("Download incomplete");
 });
 
 test("failed downloads in book details can be retried", async ({ page }) => {

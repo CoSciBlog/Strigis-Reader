@@ -544,6 +544,194 @@ fn shared_login_sets_the_entire_sync_destination_only_for_new_dav_profiles() {
     assert!(apply_connection(&mut p, &mut account, login(Kind::Webdav)).is_err());
 }
 
+fn network_device(online_only: bool) -> Result<Device> {
+    let mut d = Device::new("remote:Private/Story.txt", b"fixture");
+    d.db.execute_batch(
+        "DELETE FROM cloud_profiles;
+        UPDATE file_references SET name='Story.txt',folder='Private/';
+        UPDATE files SET metadata=json_object('title','Story');",
+    )
+    .db()?;
+    if online_only {
+        d.db.execute("UPDATE files SET fingerprint='pending:'||id", [])
+            .db()?;
+    }
+    let mut p = profile();
+    p.library = APP_SCOPE.into();
+    d.p = save(&d.db, p, secret(), &|_, _| Ok(id()))?;
+    Ok(d)
+}
+
+#[test]
+fn reading_data_matches_an_uncached_listing_and_survives_first_download() -> Result<()> {
+    let mut a = network_device(false)?;
+    let mut b = network_device(true)?;
+    let mut server = Memory::default();
+    a.position(0.43);
+    a.mark("bookmark");
+    a.mark("note");
+    a.sync(&mut server)?;
+    let raw = String::from_utf8(envelope::decode("reading", "", &server.bytes)?).unwrap();
+    assert!(raw.contains("Story.txt"));
+    assert!(!raw.contains("Private") && !raw.contains("remote:"));
+    b.sync(&mut server)?;
+    assert!(b.state().missing.is_empty());
+    assert_eq!(b.count("annotations"), 2);
+    assert_eq!(
+        b.db.query_row(
+            "SELECT fraction FROM reading_progress WHERE file=? AND best_file=?",
+            params![b.file, b.file],
+            |r| r.get::<_, f64>(0)
+        )
+        .db()?,
+        0.43
+    );
+    assert!(
+        b.db.query_row("SELECT fingerprint LIKE 'pending:%' FROM files", [], |r| {
+            r.get::<_, bool>(0)
+        })
+        .db()?
+    );
+    assert_eq!(b.count("file_references"), 1);
+    assert!(matches_listing(&b.db, &b.file, &hash(b"fixture")).db()?);
+    assert!(!matches_listing(&b.db, &b.file, &hash(b"other")).db()?);
+    assert_eq!(b.sync(&mut server)?.uploaded, 0);
+    b.db.execute("DELETE FROM annotations WHERE kind='bookmark'", [])
+        .db()?;
+    b.sync(&mut server)?;
+    a.sync(&mut server)?;
+    assert_eq!(a.count("annotations"), 1);
+    b.db.execute("UPDATE files SET fingerprint=?", [hash(b"fixture")])
+        .db()?;
+    assert_eq!(b.sync(&mut server)?.uploaded, 0);
+    assert_eq!(b.count("reading_progress"), 1);
+    Ok(())
+}
+
+#[test]
+fn legacy_snapshot_backfills_one_name_and_last_mark_deletion_reaches_online_book() -> Result<()> {
+    let mut a = network_device(false)?;
+    let mut b = network_device(true)?;
+    let mut server = Memory::default();
+    a.mark("bookmark");
+    a.sync(&mut server)?;
+    let mut legacy: Value =
+        serde_json::from_slice(&envelope::decode("reading", "", &server.bytes)?).unwrap();
+    legacy.as_object_mut().unwrap().remove("books");
+    server.bytes = envelope::encode("reading", "", legacy.to_string().into_bytes())?;
+    b.sync(&mut server)?;
+    assert_eq!(b.count("annotations"), 0);
+    assert_eq!(a.sync(&mut server)?.uploaded, 1);
+    b.sync(&mut server)?;
+    assert_eq!(b.count("annotations"), 1);
+    a.db.execute("DELETE FROM annotations", []).db()?;
+    a.sync(&mut server)?;
+    b.sync(&mut server)?;
+    assert_eq!(b.count("annotations"), 0);
+    assert_eq!(b.sync(&mut server)?.uploaded, 0);
+    Ok(())
+}
+
+#[test]
+fn ambiguous_listings_do_not_assign_marks_or_publish_unrelated_names() -> Result<()> {
+    let mut a = network_device(false)?;
+    let mut b = network_device(true)?;
+    let mut server = Memory::default();
+    a.mark("note");
+    a.sync(&mut server)?;
+    b.db.execute_batch("INSERT INTO sources VALUES('second','lib','elsewhere','Other',1,0);
+        INSERT INTO books(id,library) VALUES('other','lib');
+        INSERT INTO editions VALUES('other-ed','other','');
+        INSERT INTO files VALUES('other-f','lib','other-ed','pending:other-f','TXT',42,'','','{}');
+        UPDATE books SET preferred='other-f' WHERE id='other';
+        INSERT INTO file_references VALUES('second','remote:Private/Story.txt','other-f','Private/','Story.txt',1,42,0,'');").db()?;
+    b.sync(&mut server)?;
+    assert_eq!(b.count("annotations"), 0);
+    assert_eq!(b.state().missing.len(), 1);
+    b.db.execute(
+        "UPDATE file_references SET name='Unrelated.txt' WHERE source='second'",
+        [],
+    )
+    .db()?;
+    b.sync(&mut server)?;
+    assert_eq!(b.count("annotations"), 1);
+    assert_eq!(server.writes, 1);
+    let raw = String::from_utf8(envelope::decode("reading", "", &server.bytes)?).unwrap();
+    assert!(!raw.contains("Unrelated.txt"));
+    Ok(())
+}
+
+#[test]
+fn unknown_size_requires_a_manual_link_without_downloading() -> Result<()> {
+    let mut a = network_device(false)?;
+    let mut b = network_device(true)?;
+    let mut server = Memory::default();
+    a.mark("bookmark");
+    a.sync(&mut server)?;
+    b.db.execute("UPDATE files SET size=-1", []).db()?;
+    b.sync(&mut server)?;
+    assert_eq!(b.count("annotations"), 0);
+    let view = list(&mut b.db, &Value::Null)?;
+    assert_eq!(view[0]["files"][0]["id"], b.file);
+    let mut state = b.state();
+    state.links.insert(hash(b"fixture"), b.file.clone());
+    update(&b.db, &b.p, &state)?;
+    b.sync(&mut server)?;
+    assert_eq!(b.count("annotations"), 1);
+    assert_eq!(server.writes, 1);
+    Ok(())
+}
+
+#[test]
+fn pending_first_upload_keeps_one_address_after_verification() -> Result<()> {
+    let mut a = network_device(true)?;
+    let mut b = network_device(false)?;
+    let mut server = Memory::default();
+    a.db.execute("INSERT INTO favorites SELECT id FROM books", [])
+        .db()?;
+    a.sync(&mut server)?;
+    b.sync(&mut server)?;
+    assert_eq!(b.count("favorites"), 1);
+    b.position(0.4);
+    b.sync(&mut server)?;
+    a.sync(&mut server)?;
+    assert_eq!(a.count("reading_progress"), 1);
+    assert_eq!(a.state().books.len(), 1);
+    assert_eq!(a.sync(&mut server)?.uploaded, 0);
+    a.db.execute("UPDATE files SET fingerprint=?", [hash(b"fixture")])
+        .db()?;
+    assert_eq!(a.sync(&mut server)?.uploaded, 0);
+    Ok(())
+}
+
+#[test]
+fn mismatch_and_missing_catalog_show_read_only_data_without_import() -> Result<()> {
+    let mut a = network_device(false)?;
+    let mut b = network_device(true)?;
+    let mut server = Memory::default();
+    a.position(0.42);
+    a.mark("bookmark");
+    a.sync(&mut server)?;
+    for sql in [
+        "UPDATE files SET size=43",
+        "UPDATE files SET size=42;UPDATE file_references SET folder='Other/'",
+        "UPDATE file_references SET folder='Private/';UPDATE files SET fingerprint=printf('%064x',123)",
+        "DELETE FROM libraries",
+    ] {
+        b.db.execute_batch(sql).db()?;
+        b.sync(&mut server)?;
+        assert_eq!(b.count("reading_progress"), 0);
+        assert_eq!(b.count("annotations"), 0);
+        let view = list(&mut b.db, &Value::Null)?;
+        let missing = &view[0]["missing"][0];
+        assert_eq!(missing["name"], "Story.txt");
+        assert_eq!(missing["preview"]["progress"]["fraction"], 0.42);
+        assert_eq!(missing["preview"]["marks"][0]["kind"], "bookmark");
+    }
+    assert_eq!(server.writes, 1);
+    Ok(())
+}
+
 #[test]
 fn app_sync_spans_libraries_without_leaking_memberships() -> Result<()> {
     let (mut a, mut b, mut server) = pair();

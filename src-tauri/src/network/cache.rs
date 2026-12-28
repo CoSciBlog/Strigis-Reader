@@ -132,7 +132,10 @@ fn prune(db: &Connection, source: &str) -> Result<()> {
         AND NOT EXISTS(SELECT 1 FROM covers WHERE book=e.book AND manual=1)
         AND NOT EXISTS(SELECT 1 FROM favorites WHERE book=e.book)
         AND NOT EXISTS(SELECT 1 FROM members WHERE book=e.book)
-        AND NOT EXISTS(SELECT 1 FROM reading_progress WHERE book=e.book))", [source])?;
+        AND NOT EXISTS(SELECT 1 FROM reading_progress WHERE book=e.book)
+        AND NOT EXISTS(SELECT 1 FROM annotations WHERE book=e.book)
+        AND NOT EXISTS(SELECT 1 FROM reading_sessions WHERE book=e.book)
+        AND NOT EXISTS(SELECT 1 FROM cloud_samples WHERE book=e.book))", [source])?;
     Ok(())
 }
 
@@ -401,7 +404,10 @@ impl Remote {
         }
         let tx = db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
         // Transfers can overlap. Recheck the version and limits in the serialized commit.
-        if !Remote::lookup(&tx, book, file)?.is_some_and(|latest| self.same_version(&latest)) {
+        if !Remote::lookup(&tx, book, file)?.is_some_and(|latest| self.same_version(&latest))
+            || (self.fingerprint.starts_with("pending:")
+                && !crate::sync::matches_listing(&tx, file, &fp)?)
+        {
             return Err(Failure("changed"));
         }
         let current = super::policy::Policy::read(&tx)?;

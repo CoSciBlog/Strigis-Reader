@@ -81,7 +81,29 @@ test("opt in, inspect a conflict, choose a resolution and forget the binding", a
                 remote_summary: { fraction: 0.5 },
               },
             ];
+            current.missing = [
+              {
+                fingerprint: "other",
+                name: "Mountain.epub",
+                work: "",
+                identifier: "",
+                format: "EPUB",
+                preview: {
+                  progress: { fraction: 0.31, status: "reading" },
+                  marks: [
+                    { id: "b", kind: "note", title: "Chapter 1", body: "At the summit", quote: "" },
+                  ],
+                },
+              },
+            ];
             current.files = [
+              {
+                id: "uncached",
+                title: "Mountain",
+                name: "Mountain.epub",
+                location: "Books · Network / Fiction/Mountain.epub",
+                identity: { fingerprint: "unread", format: "EPUB", identifier: "", work: "" },
+              },
               {
                 id: "file",
                 title: "A winter garden",
@@ -155,6 +177,14 @@ test("opt in, inspect a conflict, choose a resolution and forget the binding", a
   await closeInbox(page);
   await button("Sync now").click();
   await expect(page.getByText(/A winter garden/)).toBeVisible();
+  await expect(page.getByText("Mountain.epub")).toBeVisible();
+  await expect(page.getByText(/31%/)).toBeVisible();
+  await page.getByText("Bookmarks and notes", { exact: true }).click();
+  await expect(page.getByText("At the summit")).toBeVisible();
+  await page.getByRole("button", { name: "Match edition" }).click();
+  await expect(page.getByRole("combobox", { name: "Library edition" })).toContainText(
+    "Fiction/Mountain.epub",
+  );
   await expect(page.getByRole("status")).toHaveText("Changes need review.");
   await openInbox(page);
   await expect(panel.getByRole("link", { name: /Review sync conflicts/ })).toHaveAttribute(

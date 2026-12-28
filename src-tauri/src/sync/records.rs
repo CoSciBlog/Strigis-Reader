@@ -4,13 +4,20 @@ use super::{
 };
 use std::collections::{BTreeMap, BTreeSet};
 
-#[derive(Serialize, Clone)]
+#[derive(Serialize, Clone, PartialEq)]
 pub struct File {
     pub id: String,
     pub book: String,
     pub identity: Identity,
     pub title: String,
+    pub location: String,
+    #[serde(skip)]
+    pub stored: String,
     pub preferred: bool,
+    #[serde(skip)]
+    pub hint: Option<book_index::Hint>,
+    #[serde(skip)]
+    pub manual: bool,
 }
 pub struct Local {
     pub device: String,
@@ -28,12 +35,48 @@ fn hint(raw: String) -> String {
     }
 }
 pub fn files(db: &Connection, p: &Profile) -> Result<BTreeMap<String, File>> {
-    db.prepare("SELECT f.id,b.id,f.fingerprint,f.format,f.work_key,e.identifier,coalesce(json_extract(coalesce(m.overrides,f.metadata),'$.title'),''),b.preferred=f.id
-      FROM files f JOIN editions e ON e.id=f.edition JOIN books b ON b.id=e.book LEFT JOIN metadata m ON m.book=b.id WHERE (?1='*' OR b.library=?1) AND f.library=b.library AND length(f.fingerprint)=64").db()?
-      .query_map([&p.library],|r|{
-          let id:String=r.get(0)?;
-          Ok((id.clone(),File{id,book:r.get(1)?,identity:Identity{fingerprint:r.get(2)?,format:r.get(3)?,work:hint(r.get(4)?),identifier:hint(r.get(5)?)},title:r.get(6)?,preferred:r.get(7)?}))
-      }).db()?.collect::<rusqlite::Result<_>>().db()
+    let mut statement = db.prepare("SELECT f.id,b.id,f.fingerprint,f.format,f.work_key,e.identifier,coalesce(json_extract(coalesce(m.overrides,f.metadata),'$.title'),''),b.preferred=f.id,r.name,r.folder,f.size,
+      (SELECT name FROM libraries WHERE id=b.library) || ' · ' || coalesce((SELECT label FROM sources WHERE id=r.source) || ' / ' || r.folder || r.name, substr(f.fingerprint,1,12))
+      FROM files f JOIN editions e ON e.id=f.edition JOIN books b ON b.id=e.book LEFT JOIN metadata m ON m.book=b.id
+      LEFT JOIN file_references r ON r.rowid=(SELECT x.rowid FROM file_references x WHERE x.file=f.id AND x.missing=0 AND x.locator NOT LIKE 'cache:%'
+          ORDER BY x.locator LIKE 'remote:%' DESC,x.folder,x.name LIMIT 1)
+      WHERE (?1='*' OR b.library=?1) AND f.library=b.library AND (length(f.fingerprint)=64 OR
+        (?1='*' AND f.fingerprint LIKE 'pending:%' AND r.locator LIKE 'remote:%'))").db()?;
+    statement
+        .query_map([&p.library], |r| {
+            let id: String = r.get(0)?;
+            let stored: String = r.get(2)?;
+            let listing = if p.library == APP_SCOPE
+                && let Some(name) = r.get::<_, Option<String>>(8)?
+            {
+                book_index::Hint::new(name, r.get(9)?, r.get(10)?, &stored)
+            } else {
+                None
+            };
+            let identity = Identity {
+                fingerprint: stored.clone(),
+                format: r.get(3)?,
+                work: hint(r.get(4)?),
+                identifier: hint(r.get(5)?),
+            };
+            Ok((
+                id.clone(),
+                File {
+                    id,
+                    book: r.get(1)?,
+                    stored,
+                    identity,
+                    title: r.get(6)?,
+                    preferred: r.get(7)?,
+                    hint: listing,
+                    manual: false,
+                    location: r.get(11)?,
+                },
+            ))
+        })
+        .db()?
+        .collect::<rusqlite::Result<_>>()
+        .db()
 }
 
 const PROGRESS:&str="SELECT coalesce(p.file,b.preferred),'',p.updated,
@@ -78,11 +121,18 @@ impl Local {
     }
     pub fn read(db: &Connection, p: &Profile, state: &State, portable: &Value) -> Result<Self> {
         let mut files = files(db, p)?;
+        for (remote, id) in &state.links {
+            if let Some(f) = files.get_mut(id) {
+                f.identity.fingerprint = remote.clone();
+                f.manual = true;
+            }
+        }
         // One remote fingerprint cannot safely address independent copies in two libraries.
         // Leave those records untouched, including their acknowledged tombstone state.
         let app_wide = p.library == APP_SCOPE;
         let mut duplicates = BTreeSet::new();
         if app_wide {
+            book_index::bind(&mut files, &state.books, &mut duplicates);
             let mut seen = BTreeSet::new();
             for f in files.values() {
                 if !seen.insert(&f.identity.fingerprint) {
@@ -91,13 +141,11 @@ impl Local {
             }
             files.retain(|_, f| !duplicates.contains(&f.identity.fingerprint));
         }
-        let mut aliases = BTreeMap::new();
-        for (remote, id) in &state.links {
-            if let Some(f) = files.get_mut(id) {
-                aliases.insert(f.identity.fingerprint.clone(), remote.clone());
-                f.identity.fingerprint = remote.clone()
-            }
-        }
+        let aliases: BTreeMap<_, _> = files
+            .values()
+            .filter(|f| f.stored != f.identity.fingerprint)
+            .map(|f| (f.stored.as_str(), &f.identity.fingerprint))
+            .collect();
         let mut enabled = p.categories.clone();
         if portable.is_null() {
             for k in ["profiles", "settings", "appearance"] {
@@ -281,7 +329,8 @@ impl Local {
             .collect()
     }
     pub fn same(&self, other: &Self) -> bool {
-        self.rows.len() == other.rows.len()
+        self.files == other.files
+            && self.rows.len() == other.rows.len()
             && self.rows.iter().all(|(k, r)| {
                 other
                     .rows
@@ -302,7 +351,7 @@ fn anchor(value: &Value) -> bool {
     serde_json::from_value::<crate::reader::Anchor>(value.clone())
         .is_ok_and(|a| a.key.len() <= 2048 && (0.0..=1.0).contains(&a.ratio))
 }
-fn digest(value: &str) -> bool {
+pub(super) fn digest(value: &str) -> bool {
     value.len() == 64 && value.bytes().all(|v| v.is_ascii_hexdigit())
 }
 fn text(v: &Value, max: usize) -> bool {
