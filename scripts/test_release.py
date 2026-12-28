@@ -1,9 +1,12 @@
 import json
+import os
 import unittest
 import struct
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
+from zipfile import ZipFile
+import distribute
 from distribute import certificate_pin, verify_signer
 from distribute import notice_bytes, notice_files, purl, verify_elf, verify_windows_revision, sbom
 from frontend import fingerprint
@@ -12,6 +15,57 @@ from version import advance, check, order, ROOT
 
 
 class ReleaseTests(unittest.TestCase):
+    def test_signed_release_stages_only_downloads_and_their_checksums(self):
+        version = check()["version"]
+        prefix = f"Strigis-Reader-{version}-"
+        with (TemporaryDirectory() as tmp,
+              patch.dict(os.environ, STRIGIS_RELEASE_ROOT=tmp),
+              patch("distribute.covered_sources", return_value=[]),
+              patch("distribute.verify_windows_revision"),
+              patch("distribute.verify_mobile"),
+              patch("distribute.notice_files", return_value={"NOTICES.txt": ROOT / "LICENSE"}),
+              patch("builtins.print")):
+            local = Path(tmp) / version
+            local.mkdir()
+            github = Path(tmp) / "github" / version
+            names = {prefix + suffix for suffix in ("windows-x64-setup.exe", "windows-x64-portable.zip",
+                                                     "android-arm64-signed.apk", "notices.zip")}
+            (local / (prefix + "windows-x64-setup.exe")).write_bytes(b"setup")
+            (local / (prefix + "android-arm64-signed.apk")).write_bytes(b"apk")
+            with ZipFile(local / (prefix + "windows-x64-portable.zip"), "w") as archive:
+                archive.writestr("Strigis-Reader.exe", b"portable")
+                distribute.add_notices(archive)
+            with patch("sys.argv", ["distribute.py", "finish"]):
+                distribute.main()
+            self.assertEqual(len(list(local.iterdir())), 8)
+            self.assertEqual(len((local / "SHA256SUMS.txt").read_text().splitlines()), 7)
+            self.assertEqual({p.name for p in github.iterdir()}, names | {"SHA256SUMS.txt"})
+            manifest = github / "SHA256SUMS.txt"
+            expected = "".join(f"{distribute.sha(local / name)}  {name}\n" for name in sorted(names))
+            self.assertEqual(manifest.read_bytes(), expected.encode())
+            with patch("sys.argv", ["distribute.py", "verify"]):
+                distribute.main()
+                manifest.write_bytes(b"wrong")
+                with self.assertRaisesRegex(ValueError, "GitHub checksum"):
+                    distribute.main()
+                manifest.write_bytes(expected.encode())
+                (github / (prefix + "notices.zip")).write_bytes(b"changed")
+                with self.assertRaisesRegex(ValueError, "GitHub asset mismatch"):
+                    distribute.main()
+            with patch("sys.argv", ["distribute.py", "github"]):
+                distribute.main()
+                (github / "build.json").write_bytes(b"unexpected")
+                with self.assertRaisesRegex(ValueError, "Unexpected GitHub"):
+                    distribute.main()
+                (local / "SHA256SUMS.txt").write_bytes(b"stale")
+                with self.assertRaisesRegex(ValueError, "Checksum mismatch"):
+                    distribute.main()
+
+    def test_unsigned_github_staging_is_rejected(self):
+        with (patch("sys.argv", ["distribute.py", "github", "--unsigned"]),
+              self.assertRaisesRegex(ValueError, "Unsigned builds")):
+            distribute.main()
+
     def test_release_frontend_includes_asset_names_and_bytes(self):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)

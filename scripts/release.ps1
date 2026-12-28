@@ -1,7 +1,7 @@
 # Run in PowerShell 7 from a clean checkout after setup-dev.ps1.
 [CmdletBinding()]
 param(
-    [ValidateSet("all", "windows", "android", "finish", "verify")][string]$Part = "all",
+    [ValidateSet("all", "windows", "android", "finish", "verify", "github")][string]$Part = "all",
     [switch]$Validate,
     [Alias("UnsignedCI")][switch]$Unsigned
 )
@@ -17,6 +17,7 @@ try {
     . "$PSScriptRoot/environment.ps1"
     $mode = @()
     if ($Validate -and $Part -ne 'all') { throw 'Validation requires the complete release build' }
+    if ($Unsigned -and $Part -eq 'github') { throw 'GitHub staging requires a signed release' }
     if ($Unsigned) {
         $mode = @('--unsigned')
         $env:STRIGIS_RELEASE_ROOT = 'artifacts/unsigned'
@@ -75,7 +76,7 @@ try {
         Invoke-StrigisBuild python scripts/distribute.py android @mode
     }
     if ($Part -in 'all','windows','android') { Invoke-StrigisBuild python scripts/frontend.py }
-    if ($Part -in 'all','windows','finish','verify') {
+    if ($Part -in 'all','windows','finish','verify','github') {
         $releaseRoot = $env:STRIGIS_RELEASE_ROOT ?? 'artifacts'
         $installer = Get-Item -LiteralPath "$releaseRoot/$version/Strigis-Reader-$version-windows-x64-setup.exe"
         if ($installer.VersionInfo.ProductVersion -ne $version -or
@@ -85,7 +86,9 @@ try {
     if ($Part -in 'all','finish') {
         Invoke-StrigisBuild python scripts/distribute.py finish @mode
     }
-    if ($Part -eq 'verify' -or $Validate) {
+    if ($Part -eq 'github') {
+        Invoke-StrigisBuild python scripts/distribute.py github
+    } elseif ($Part -eq 'verify' -or $Validate) {
         Invoke-StrigisBuild python scripts/distribute.py verify @mode
     }
     Invoke-StrigisBuild git diff --exit-code -- pnpm-lock.yaml src-tauri/Cargo.lock

@@ -9,6 +9,7 @@ import re
 import shutil
 import struct
 import subprocess
+from tempfile import TemporaryDirectory
 import tomllib
 from urllib.parse import quote
 from urllib.request import urlopen
@@ -32,6 +33,34 @@ def require(condition, message):
 def sha(path):
     with path.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def checksum_list(digests: dict[Path, str]) -> str:
+    return "".join(f"{digests[path]}  {path.name}\n" for path in sorted(digests))
+
+
+def github_assets(folder: Path, downloads: dict[Path, str], *, stage: bool) -> None:
+    """Keep the upload directory separate from the complete local release."""
+    manifest = folder / "SHA256SUMS.txt"
+    expected = {path.name for path in downloads} | {manifest.name}
+    if folder.exists():
+        require({p.name for p in folder.iterdir()} <= expected, "Unexpected GitHub release files")
+    if stage:
+        folder.mkdir(parents=True, exist_ok=True)
+        with TemporaryDirectory(dir=folder.parent) as tmp:
+            for source, digest in downloads.items():
+                copy = Path(tmp) / source.name
+                shutil.copyfile(source, copy)
+                require(sha(copy) == digest, f"Changed release file: {source.name}")
+            staged = Path(tmp) / manifest.name
+            staged.write_text(checksum_list(downloads), encoding="utf-8", newline="\n")
+            for source in downloads:
+                (Path(tmp) / source.name).replace(folder / source.name)
+            staged.replace(manifest)
+    require({p.name for p in folder.iterdir()} == expected, "Missing or unexpected GitHub release files")
+    for source, digest in downloads.items():
+        require(sha(folder / source.name) == digest, f"GitHub asset mismatch: {source.name}")
+    require(manifest.read_bytes() == checksum_list(downloads).encode(), "GitHub checksum mismatch")
 
 
 def bundletool(*args):
@@ -223,10 +252,11 @@ def verify_mobile(path, record, revision, signed=False):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("task", choices=["portable", "windows", "android", "finish", "verify"])
+    parser.add_argument("task", choices=["portable", "windows", "android", "finish", "verify", "github"])
     parser.add_argument("--unsigned", "--unsigned-ci", action="store_true")
     args = parser.parse_args()
     task, signed = args.task, not args.unsigned
+    require(signed or task != "github", "Unsigned builds cannot be staged for GitHub")
     record = check()
     version = record["version"]
     head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
@@ -242,9 +272,10 @@ def main():
     notes = out / "RELEASE_NOTES.md"
     checksums = out / "SHA256SUMS.txt"
     metadata = out / "build.json"
-    assets = [setup, portable, apk, notices, bom, notes, metadata]
+    downloads = [setup, portable, apk, notices]
+    assets = [*downloads, bom, notes, metadata]
     identity = {"androidReleaseSigned": signed, "androidCertificateSha256": certificate_pin() if signed else None}
-    if task == "verify":
+    if task in ("verify", "github"):
         build = json.loads(metadata.read_text(encoding="utf-8"))
         require(identity.items() <= build.items(), "Signing metadata mismatch")
         require(build["version"] == version and build["androidCode"] == record["androidCode"],
@@ -293,11 +324,16 @@ def main():
                 if path == portable:
                     verify_windows_revision(z.read("Strigis-Reader.exe"), revision)
         verify_mobile(apk, record, revision, signed=signed)
-        data = "".join(f"{sha(path)}  {path.name}\n" for path in sorted(assets))
+        digests = {path: sha(path) for path in assets}
+        data = checksum_list(digests)
         if task == "finish":
             checksums.write_text(data, encoding="utf-8", newline="\n")
         require(checksums.read_text() == data, "Checksum mismatch")
         print(data)
+        folder = out.parent / "github" / version
+        if signed and (task != "verify" or folder.exists()):
+            github_assets(folder, {path: digests[path] for path in downloads}, stage=task != "verify")
+            print(f"Verified GitHub upload directory: {folder}")
 
 
 if __name__ == "__main__":

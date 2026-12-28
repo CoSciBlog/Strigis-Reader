@@ -37,7 +37,7 @@ The local inventory check compares all package names and versions from the pnpm 
 
 Check compiled archives for both slash conventions and escaped local profile paths.
 
-Partial stages are windows, android, finish and verify. Use a single version, revision and target directory throughout. The final set contains one signed ARM64 APK, the Windows installer and portable ZIP, notices, SBOM, build metadata, release notes and SHA256SUMS.txt. The Gradle output keeps the unsigned AAB for a separate, future Play workflow. The verifier checks package identity, native revision, ABI, alignment, permissions, the signing certificate, checksums and the complete distribution file list. The unsigned bundle is validated during the Android step with a digest-pinned [bundletool](https://developer.android.com/tools/bundletool).
+Partial stages are windows, android, finish, verify and github. Use a single version, revision and target directory throughout. The complete local set contains one signed ARM64 APK, the Windows installer and portable ZIP, notices, SBOM, build metadata, release notes and SHA256SUMS.txt. The Gradle output keeps the unsigned AAB for a separate, future Play workflow. The verifier checks package identity, native revision, ABI, alignment, permissions, the signing certificate, checksums and the complete distribution file list. The unsigned bundle is validated during the Android step with a digest-pinned [bundletool](https://developer.android.com/tools/bundletool).
 
 The ZIP copies of the credit and notice documents spell out source paths for repository-only files. Every included notice is compared with the prepared content during verification. Keep the matching checkout and generated NOTICES.txt when rerunning the verifier.
 
@@ -72,4 +72,18 @@ $version = (Get-Content release.json -Raw | ConvertFrom-Json).version
 python scripts/verify-tag.py "v$version"
 ```
 
-The local check validates the tag object, checked-out commit and release identity against previous reachable versions and Android codes. Publish only the separately verified local release set. Confirm the [acceptance checklist](ACCEPTANCE.md), licensing, screenshots, package identity, release notes and final hashes. Keep unreviewed materials, debug builds and unsigned Android packages out of the release.
+The local check validates the tag object, checked-out commit and release identity against previous reachable versions and Android codes. Confirm the [acceptance checklist](ACCEPTANCE.md), licensing, screenshots, package identity, release notes and final hashes. Keep unreviewed materials, debug builds and unsigned Android packages out of the release.
+
+### GitHub attachments
+
+Signed builds automatically prepare `<release-root>/github/<version>/` during `finish`. The default root is `artifacts`. With the example above it is `artifacts/releases`. To regenerate the upload folder from an existing signed build, run `./scripts/release.ps1 -Part github` with the same root. This rechecks all eight local files before copying anything. The `verify` step also checks the upload folder when present. Unexpected files there stop staging and verification.
+
+For an authorized release, attach only these five files from the verified GitHub folder.
+
+- Signed Android ARM64 APK
+- Windows x64 setup EXE
+- Windows x64 portable ZIP
+- Third-party notices ZIP
+- `SHA256SUMS.txt` covering those four downloads
+
+Use the local `RELEASE_NOTES.md` as the release description. Keep the standalone Markdown file, `build.json`, CycloneDX SBOM and seven-entry checksum list in the local version directory. Avoid wildcard uploads from that directory. Check the names, sizes and SHA-256 digests of the five attachments against the GitHub folder on the draft and after publication. GitHub provides source archives separately.
