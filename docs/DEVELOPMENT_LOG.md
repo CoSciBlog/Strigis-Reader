@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-28 · Beta.40 release packages
+
+Prepared [0.1.0-beta.40, build 48](stages/beta-40.md) from revision `2ec442ef5d30`. The signed ARM64 APK retains the beta.39 certificate. The portable Windows upgrade test migrated an isolated schema 16 profile to schema 17. The GitHub download set contains three app packages, notices and checksums. The full eight-file set stays local.
+
 ## 2026-12-28 · EPUB icons and illustrations
 
 The reader used to reserve an illustration slot for every raster, including symbols in headings. The [reflow layout](stages/reader-images.md#epub-image-sizing) now groups related text and images while keeping individual offsets for search and highlights. A bounded archive header read supplies dimensions before pagination. A single local raster inside an SVG cover wrapper can now be read without loading publisher markup. Checked all 186 sections of four local EPUBs and measured representative pages at desktop and phone sizes. Only synthetic examples are included in the repository.
