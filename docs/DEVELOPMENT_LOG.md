@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-28 · Beta.43 release packages
+
+Built [0.1.0-beta.43, build 51](stages/beta-43.md) locally from `a290b5cbdd39`. The library resize test now measures all controls in one layout frame. The full suite passed with one desktop-only case skipped on phones. Verified the portable Windows profile upgrade and the Android signing certificate against beta.42.
+
 ## 2026-12-28 · Home book actions
 
 Shared the [library book menu](stages/home-covers.md#home-book-menus) with all three Home book lists. Opening the menu resolves one current record within its library. The menu stays clear of the horizontal scroll area. Browser coverage includes local, online and cached titles, keyboard navigation, collection membership, favorite toggles and changes to reading status.
