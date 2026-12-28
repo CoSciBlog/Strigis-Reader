@@ -1,6 +1,14 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-beta.40 (private prerelease)
+
+- Keep EPUB chapter icons and small text symbols on the same line as the text. Small standalone logos stay compact even with image fitting enabled. The reader also opens covers that wrap a single local raster image in SVG.
+- Set **Open in folder view by default** for individual libraries. Existing libraries keep their flat view. This upgrades the local database to schema 17. Back up the closed profile before upgrading because beta.39 and earlier cannot read it.
+- Keep the library and collection menus available during scans. You can edit libraries, organize books and queue additional scans while the current scan continues.
+- Hold supported buttons, icons and settings labels to see a short hint in English or German. Keyboard users can pause on a control after pressing Tab and dismiss the hint with Escape.
+- Cycle through grid, cover gallery, compact list and detailed list with one button. The Folders toggle stays separate.
+- Android Back now goes up one visible folder at a time in the library. At the library root it resumes normal navigation.
+- Prepare five GitHub attachments for signed releases. The download checksum list covers the three app packages and the notices archive. All eight local files remain available for verification.
 
 ## 0.1.0-beta.39 (private prerelease)
 

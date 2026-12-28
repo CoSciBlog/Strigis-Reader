@@ -4,9 +4,11 @@
 
 Strigis Reader is an offline-first e-book and comic reader for Windows 11 x64 and Android 11 or later. Open your own files, adjust the page to suit your eyes and return to your place without an account. English and German are built in.
 
-**[0.1.0-beta.39 · private prerelease](https://github.com/CoSciBlog/Strigis-Reader/releases/tag/v0.1.0-beta.39)** · Build 47 · [Release notes](RELEASE_NOTES.md) · [Changelog](CHANGELOG.md) · [Verification report](docs/stages/beta-39.md)
+**[0.1.0-beta.40 · private prerelease](https://github.com/CoSciBlog/Strigis-Reader/releases/tag/v0.1.0-beta.40)** · Build 48 · [Release notes](RELEASE_NOTES.md) · [Changelog](CHANGELOG.md) · [Verification report](docs/stages/beta-40.md)
 
-Beta.39 keeps the reading progress bar and chapter markers out of reading settings and menu customization. The database is unchanged from beta.38. Close Strigis and back up your profile before upgrading. Beta.29 and earlier cannot open a schema 16 database.
+Beta.40 adds per-library folder defaults, keeps menus available during scans and sizes EPUB symbols with the surrounding text. Android Back moves up one folder at a time.
+
+**Back up your closed profile before upgrading.** Beta.40 migrates the database to schema 17. Beta.39 and earlier cannot reopen an upgraded profile.
 
 ## Quick start
 
@@ -88,9 +90,13 @@ Select a book to open its preferred file immediately. Closing the reader returns
 
 After you start reading, use the floating book button in the lower right to return to the last saved position. Home offers a shortcut to resume a recent unfinished book.
 
-Select the **Folders** icon beside the sorting control to browse by source. With one local or network folder, the library opens its contents directly. With multiple folders, choose a source first. Select the library name in the path to reach individually added files. The path above the results lets you jump back to any parent. Use the up arrow to go back one level. Select **Folders** again to show all matching books together.
+To start in folder view every time you open a particular library, choose **⋮ → Edit library → Open in folder view by default** and save. **Include subfolders** controls scanning separately. The **Folders** icon beside the sorting control switches the view for the current visit.
 
-The four adjacent icons switch both folders and books between grid, cover gallery, compact list and detailed list without leaving the current folder. All four layouts show the first matching book’s cover in the current sort order. If no books match directly inside a folder, the first match in its subfolders supplies the cover. Empty folders and books without artwork keep the folder or cloud icon. A folder count includes matching books in its descendants. Search and filters hide branches without matches. Individual files appear at the library root. For older libraries, enable **Library settings → Include subfolders** and refresh to include empty folders.
+With one local or network folder, the library opens its contents directly. With multiple folders, choose a source first. Select the library name in the path to reach individually added files. The path above the results lets you jump back to any parent. Use the up arrow to go back one level. Select **Folders** again to show all matching books together.
+
+Tap the layout icon to cycle through grid, cover gallery, compact list and detailed list, then back to grid. The icon shows the current layout. The separate **Folders** button toggles folder browsing. Switching layouts keeps the current folder, page and selection.
+
+All four layouts show the first matching book’s cover in the current sort order. If no books match directly inside a folder, the first match in its subfolders supplies the cover. Empty folders and books without artwork keep the folder or cloud icon. A folder count includes matching books in its descendants. Search and filters hide branches without matches. Individual files appear at the library root. For older libraries, enable **Library settings → Include subfolders** and refresh to include empty folders.
 
 Organize favorites, tags and series. Search and edit metadata without changing the source files. A book can have several file formats. Choose one in its details.
 
@@ -116,7 +122,7 @@ Collections show a flat list or grid. Each belongs to one library, and sync asso
 
 | DRM-free input | What to expect |
 | --- | --- |
-| EPUB 2 and 3 | Reflowable text, navigation and local raster images. Publisher scripts, CSS, SVG and fixed layout are excluded. |
+| EPUB 2 and 3 | Reflowable text, navigation and local raster images, including simple SVG wrappers around a single raster. Publisher scripts, CSS, vector graphics and fixed layout are excluded. |
 | PDF | Fixed pages, zoom, spreads, outlines and search when text is available. No reflow or OCR. |
 | CBZ | Naturally sorted static JPEG, PNG, GIF or WebP pages, including manga direction. |
 | TXT and FB2 | UTF-8 text. FB2 pictures and note links are unsupported. |
@@ -130,7 +136,7 @@ These screenshots show the running Windows beta.2 portable build. The [Android h
 
 ## Personalize reading
 
-In **Reading settings → Layout**, turn on **Fit images to the reading area** to scale EPUB covers and illustrations without cropping. Enable **Enlarge images on click or tap** separately to open EPUB images or CBZ pages in the [image viewer](docs/stages/reader-images.md). Use the plus and minus buttons to zoom. Select the percentage to fit the image again.
+In **Reading settings → Layout**, turn on **Fit images to the reading area** to scale EPUB covers and illustrations without cropping. Chapter icons and small symbols scale with the surrounding text. Small standalone logos stay centered and compact. Enable **Enlarge images on click or tap** separately to open EPUB images or CBZ pages in the [image viewer](docs/stages/reader-images.md). Use the plus and minus buttons to zoom. Select the percentage to fit the image again.
 
 Open **Settings → Reader** to set defaults for all books or one format. Inside a book, open **Reading settings** to override individual values, import a private font or save a named profile. Changes apply immediately. Controls and widgets are shared. Use **Reading tools** (the three dots) for fullscreen and distraction-free reading. Double-tap toggles the controls by default.
 
@@ -153,6 +159,8 @@ Choose **Share statistics as an image** to preview a JPG for all libraries, a li
 Reading days count local dates with measured activity. Speed estimates need at least ten seconds of sessions with measurable text movement or fixed-layout page turns. **Reading history** lists individual sessions. Both views offer local exports and confirmed history deletion. Exported files can contain private text. See [the data guide](docs/decisions/0005-reading-data.md) for what gets stored and how the estimates work.
 
 **Settings → Appearance and accessibility** offers text scaling, high contrast and reduced motion. The reader also supports custom typography, day, night and sepia presets, optional overlays and adjustable controls. Voice and device features depend on the operating system.
+
+For a short hint, hold a supported button, icon or settings label for about half a second. Release it without activating the action. With a keyboard, pause after tabbing to the control and press Escape to dismiss the hint. Holding a book on the shelf still opens its context menu. Text selection in the reader is unchanged.
 
 ## Synchronize selected data
 

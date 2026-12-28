@@ -1,11 +1,14 @@
-# Strigis Reader 0.1.0-beta.39 · build 47
+# Strigis Reader 0.1.0-beta.40 · build 48
 
-**Private testing prerelease.** Build 47 uses database schema 16 and selective backup format v1, unchanged from beta.38. Close the app and back up your entire profile before upgrading. Beta.29 and earlier cannot open a schema 16 database.
+**Private testing prerelease. Close the app and back up your entire profile before upgrading.** Build 48 migrates the local database to schema 17. Beta.39 and earlier cannot open a migrated profile. Keep the original backup if you need to roll back. The selective backup format remains v1.
 
-## Reading settings
+## What's new since beta.38
 
-- The reading progress bar and chapter markers now hide when you open Reading settings or Customize menu. They no longer cover the controls.
-- Close the panel to see the selected progress display again. Opening settings preserves the page position. The fix covers the footer and all four screen edges.
+- Choose **Open in folder view by default** in each library's settings. Android Back moves up one folder before returning to the library list.
+- Keep using library menus during scans and queue further scans. Cycle through four layouts with a single button.
+- Hold a supported control for a short hint in English or German. Keyboard users can focus a control with Tab and dismiss its hint with Escape.
+- EPUB chapter icons and small symbols now follow the text size. Small logos stay compact. Covers with one local raster image inside a simple SVG wrapper now open.
+- Reading progress and chapter markers stay out of the way while reading settings are open. Closing settings restores them without moving the page.
 
 ## What you can try
 
@@ -17,7 +20,7 @@
 
 ## Requirements and installation
 
-Verify downloads against SHA256SUMS.txt. The Windows builds are unsigned. The Android signer SHA-256 is listed in build.json.
+Verify downloads against SHA256SUMS.txt. The Windows builds are unsigned. The Android signer SHA-256 is `f4a78b53b70a03028663fb3032d7b93f746f50c772ca6a3b2b2ffcf208e2eaa0`.
 
 | File suffix | Intended use |
 | --- | --- |
