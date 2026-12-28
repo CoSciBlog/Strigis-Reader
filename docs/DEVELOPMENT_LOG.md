@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-28 · Beta.41 release packages
+
+Built and verified [0.1.0-beta.41, build 49](stages/beta-41.md) locally from `b9b47649b865`. Both Windows variants and the signed Android ARM64 APK passed packaging checks. The Android certificate matches beta.40. The five GitHub attachments include the three app packages, notices and download checksums.
+
 ## 2026-12-28 · Cloud destination folders
 
 Added [folder creation](stages/cloud-connections.md#creating-a-destination) to the sync and backup destination selectors. A single authenticated WebDAV MKCOL creates one child below the current folder. Saved connections and sync accounts resolve credentials in native code. A sync path changes only after the user accepts the selection. Library scanning and backup restoration retain their previous access model.
