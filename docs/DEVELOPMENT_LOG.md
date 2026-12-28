@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-28 · Beta.45 release packages
+
+Built [0.1.0-beta.45, build 53](stages/beta-45.md) locally from `ebe6f732b510`. Verified the portable Windows profile upgrade and the Android certificate against beta.44. Desktop and phone tests confirmed that a highlight spanning text styles survives the switch to reader formatting.
+
 ## 2026-12-28 · EPUB text formatting
 
 Added [local EPUB text styles](stages/epub-styles.md) and an opt-out in the reader's Layout tab. Inline formatting keeps logical offsets for highlights, bookmarks and narration. Compared the logical content of 187 documents from four private EPUBs locally.
