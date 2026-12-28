@@ -237,7 +237,7 @@ watch(
         <template v-if="tab === 'display'">
           <Fields
             :value="profile"
-            :fields="['brightness', 'dim', 'warmth', 'awake']"
+            :fields="['screenMode', 'brightness', 'dim', 'warmth', 'awake']"
             @change="edit"
           />
           <Fields v-if="android" :value="profile" :fields="['orientation']" @change="edit" />

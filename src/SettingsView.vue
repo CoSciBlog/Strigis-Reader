@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ArrowLeft, ChevronRight } from "@lucide/vue";
+import { isTauri } from "@tauri-apps/api/core";
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import About from "./AboutView.vue";
@@ -73,6 +74,11 @@ const percentage = computed(() =>
         <UpdatePanel />
       </div>
       <div v-else-if="selected === 'appearance'" class="panel options">
+        <label v-if="isTauri()" class="row" :data-tip="t('tips.fullscreen')">
+          <strong>{{ t("appFullscreen") }}</strong>
+          <input type="checkbox" v-model="prefs.fullscreen" aria-describedby="fullscreen-hint">
+        </label>
+        <p v-if="isTauri()" id="fullscreen-hint">{{ t("fullscreenHint") }}</p>
         <Choice label="theme" :choices="themes" v-model="prefs.settings.theme" />
         <AccentPicker />
         <Choice label="density" :choices="densities" v-model="prefs.settings.density" />

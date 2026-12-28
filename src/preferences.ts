@@ -73,6 +73,7 @@ export const cardWidths = [720, 1080, 2160] as const;
 export type CardWidth = (typeof cardWidths)[number];
 const cardKey = "strigis.statisticsWidth";
 const sidebarKey = "strigis.sidebar";
+const fullscreenKey = "strigis.fullscreen";
 const sidebarDefaults = { desktop: true, tablet: false };
 function object(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value))
@@ -100,6 +101,7 @@ export const usePreferences = defineStore("preferences", () => {
   // These layout choices belong to this display, outside the sync and backup document.
   const cardWidth = ref<CardWidth>(1080);
   const sidebar = ref({ ...sidebarDefaults });
+  const fullscreen = ref(false);
   function save() {
     if (issue.value === "futureVersion") return;
     try {
@@ -114,6 +116,7 @@ export const usePreferences = defineStore("preferences", () => {
     settings.value = state.settings;
     if (state.future) issue.value = "futureVersion";
     if (state.migrated) save();
+    fullscreen.value = localStorage.getItem(fullscreenKey) === "true";
     const width = Number(localStorage.getItem(cardKey));
     cardWidth.value = cardWidths.find((w) => w === width) ?? 1080;
     const saved = localStorage.getItem(sidebarKey);
@@ -125,6 +128,17 @@ export const usePreferences = defineStore("preferences", () => {
     if (!issue.value) issue.value = "storageError";
   }
   watch(settings, save, { deep: true, flush: "sync" });
+  watch(
+    fullscreen,
+    (enabled) => {
+      try {
+        localStorage.setItem(fullscreenKey, String(enabled));
+      } catch {
+        if (!issue.value) issue.value = "storageError";
+      }
+    },
+    { flush: "sync" },
+  );
   watch(
     sidebar,
     (layout) => {
@@ -148,9 +162,10 @@ export const usePreferences = defineStore("preferences", () => {
     { flush: "sync" },
   );
   function reset() {
+    fullscreen.value = false;
     cardWidth.value = 1080;
     settings.value = { ...defaults };
     sidebar.value = { ...sidebarDefaults };
   }
-  return { settings, sidebar, cardWidth, issue, reset };
+  return { settings, sidebar, cardWidth, fullscreen, issue, reset };
 });

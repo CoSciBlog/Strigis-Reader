@@ -14,6 +14,21 @@ import {
   volumePresets,
 } from "./profiles";
 
+test("fullscreen follows the app unless a validated reading preference overrides it", () => {
+  expect(resolveProfile(documentV1()).screenMode).toBe("appScreen");
+  const doc = documentV1({
+    layers: {
+      global: { screenMode: "fullscreen" },
+      EPUB: { screenMode: "windowed" },
+      "book-a": { screenMode: "appScreen" },
+      "book-b": { screenMode: true },
+    },
+  });
+  expect(resolveProfile(doc, "PDF").screenMode).toBe("fullscreen");
+  expect(resolveProfile(doc, "EPUB", "book-a").screenMode).toBe("appScreen");
+  expect(resolveProfile(doc, "EPUB", "book-b").screenMode).toBe("windowed");
+});
+
 test("reader menu restores custom order and keeps every command reachable exactly once", () => {
   const defaults = documentV1({}).menu;
   expect(defaults.top).toContain("rapid");

@@ -1090,6 +1090,65 @@ test("six widget zones have independent checklists and keep their positions acro
   await expect(page.locator(".reader-footer")).toBeVisible();
   await expect(widget("bottomRight", "clock")).toHaveCount(1);
 });
+test("app fullscreen persists and reader overrides restore the shell on exit", async ({ page }) => {
+  await prepareReader(page, "EPUB");
+  await page.goto("/#settings/appearance");
+  const shell = page.getByRole("checkbox", { name: "Fullscreen app" });
+  const screen = page.locator("body");
+  await expect(shell).not.toBeChecked();
+  await shell.check();
+  await expect(screen).toHaveAttribute("data-screen", /"token":null.*"full":true/);
+  await page.reload();
+  await expect(shell).toBeChecked();
+  await expect(screen).toHaveAttribute("data-screen", /"full":true/);
+  await page.goto("/#libraries/lib/id");
+  const read = button(page, "Read EPUB");
+  await read.click();
+  await expect(screen).toHaveAttribute("data-screen", /"token":".*".*"full":true/);
+  await button(page, "Reading settings").click();
+  await readingTab(page, "Screen").click();
+  const setting = page.getByLabel("Fullscreen while reading");
+  await expect(setting).toHaveValue("appScreen");
+  await setting.selectOption("windowed");
+  await expect(screen).toHaveAttribute("data-screen", /"full":false/);
+  await button(page, "Close").click();
+  await button(page, "Back to book details").click();
+  await expect(screen).toHaveAttribute("data-screen", /"token":null.*"full":true/);
+  await page.reload();
+  await read.click();
+  await expect(screen).toHaveAttribute("data-screen", /"full":false/);
+  await button(page, "Reading tools").click();
+  await button(page, "Fullscreen").click();
+  await expect(screen).toHaveAttribute("data-screen", /"full":true/);
+  await button(page, "Close").click();
+  await page.keyboard.press("Escape");
+  await expect(screen).toHaveAttribute("data-screen", /"full":false/);
+  await button(page, "Back to book details").click();
+  await page.goto("/#settings/appearance");
+  await expect(shell).toBeChecked();
+  await page.keyboard.press("Escape");
+  await expect(shell).not.toBeChecked();
+  await expect(screen).toHaveAttribute("data-screen", /"full":false/);
+});
+
+test("reader-only fullscreen survives reopening without hiding the app bars", async ({ page }) => {
+  await prepareReader(page, "EPUB");
+  await page.goto("/#settings/reader");
+  await readingTab(page, "Screen").click();
+  await page.getByLabel("Fullscreen while reading").selectOption("fullscreen");
+  await page.goto("/#libraries/lib/id");
+  await button(page, "Read EPUB").click();
+  const screen = page.locator("body");
+  await expect(screen).toHaveAttribute("data-screen", /"full":true/);
+  await page.keyboard.press("Escape");
+  await expect(screen).toHaveAttribute("data-screen", /"full":false/);
+  await button(page, "Back to book details").click();
+  await button(page, "Read EPUB").click();
+  await expect(screen).toHaveAttribute("data-screen", /"full":true/);
+  await button(page, "Back to book details").click();
+  await expect(screen).toHaveAttribute("data-screen", /"token":null.*"full":false/);
+});
+
 test("custom profile, widget placement, focus mode and native fullscreen lifecycle", async ({
   page,
 }) => {

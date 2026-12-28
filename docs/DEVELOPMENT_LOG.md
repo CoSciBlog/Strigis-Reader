@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-28 · App and reader fullscreen
+
+Added a device-local fullscreen preference in Appearance and accessibility. A [reading profile](stages/05-reading-profiles.md#fullscreen) can follow the app or explicitly request fullscreen on or off. The shell and reader serialize native screen requests. Closing a book restores the shell's choice while releasing reader-only controls. Android reapplies hidden system bars when the window regains focus.
+
 ## 2026-12-28 · Beta.40 release packages
 
 Prepared [0.1.0-beta.40, build 48](stages/beta-40.md) from revision `2ec442ef5d30`. The signed ARM64 APK retains the beta.39 certificate. The portable Windows upgrade test migrated an isolated schema 16 profile to schema 17. The GitHub download set contains three app packages, notices and checksums. The full eight-file set stays local.

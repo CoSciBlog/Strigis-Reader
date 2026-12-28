@@ -138,7 +138,9 @@ These screenshots show the running Windows beta.2 portable build. The [Android h
 
 In **Reading settings → Layout**, turn on **Fit images to the reading area** to scale EPUB covers and illustrations without cropping. Chapter icons and small symbols scale with the surrounding text. Small standalone logos stay centered and compact. Enable **Enlarge images on click or tap** separately to open EPUB images or CBZ pages in the [image viewer](docs/stages/reader-images.md). Use the plus and minus buttons to zoom. Select the percentage to fit the image again.
 
-Open **Settings → Reader** to set defaults for all books or one format. Inside a book, open **Reading settings** to override individual values, import a private font or save a named profile. Changes apply immediately. Controls and widgets are shared. Use **Reading tools** (the three dots) for fullscreen and distraction-free reading. Double-tap toggles the controls by default.
+Open **Settings → Reader** to set defaults for all books or one format. Inside a book, open **Reading settings** to override individual values, import a private font or save a named profile. Changes apply immediately. Controls and widgets are shared. Double-tap toggles the controls by default.
+
+Enable **Settings → Appearance and accessibility → Fullscreen app** to use the whole screen. On Android, swipe in from an edge to reveal the status and navigation bars briefly. On Windows, press Escape outside dialogs to leave fullscreen. In **Reading settings → Screen**, choose **Follow app setting**, **On** or **Off**. The **Fullscreen** button under **Reading tools** temporarily changes the current session. Closing the book restores the app setting.
 
 Open **Reading settings → Widgets** to choose a zone at the top or bottom of the page. Select left, center or right, then check the values to show there. Each zone accepts multiple widgets. For example, put the time at the top right, page numbers at the bottom center and remaining reading time at the bottom right. Under **Widget appearance** you can change the style of a value and keep it visible while the bars are hidden.
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Start the app in fullscreen on this device. Choose whether books follow that setting or open with fullscreen on or off. Android hides the system status and navigation bars and lets you reveal them temporarily with an edge swipe.
+
 ## 0.1.0-beta.40 (private prerelease)
 
 - Keep EPUB chapter icons and small text symbols on the same line as the text. Small standalone logos stay compact even with image fitting enabled. The reader also opens covers that wrap a single local raster image in SVG.

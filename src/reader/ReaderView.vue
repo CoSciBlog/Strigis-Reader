@@ -12,6 +12,7 @@ import {
 } from "@lucide/vue";
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, shallowRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
+import { usePreferences } from "../preferences";
 import { useCloud } from "../sync/cloud";
 import { Engine } from "./engine";
 import ImageViewer from "./ImageViewer.vue";
@@ -380,6 +381,7 @@ async function find() {
   }
 }
 const prefs = useReading();
+const appPrefs = usePreferences();
 const format = ref("");
 const bookScope = `book-${props.book}`;
 const profile = computed(() => resolveProfile(prefs.data, format.value, bookScope));
@@ -392,8 +394,16 @@ watch(
   },
   { immediate: true },
 );
-const full = ref(false),
-  mode = ref("");
+const full = ref(false);
+const mode = ref("");
+// The toolbar and Escape override the default for this session only.
+watch(
+  [() => profile.value.screenMode, () => appPrefs.fullscreen],
+  ([setting, app]) => {
+    full.value = setting === "appScreen" ? app : setting === "fullscreen";
+  },
+  { immediate: true },
+);
 const start = ref(0),
   elapsed = ref(0),
   battery = ref<number>();
@@ -472,7 +482,7 @@ async function shutdown() {
   document.removeEventListener("visibilitychange", visibility);
   viewport?.clearGuide();
   mode.value = "";
-  return device?.apply(profile.value, false, false, false);
+  return device?.apply(profile.value, appPrefs.fullscreen, false, false);
 }
 watch(
   () => [

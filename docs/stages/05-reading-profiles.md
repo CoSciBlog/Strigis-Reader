@@ -68,3 +68,13 @@ Built with `pnpm windows` and `pnpm android` from implementation commit `20d8b25
 - The profile list and individual overrides are local. Removing a library leaves overrides associated with its old book IDs. Quick estimates can be inaccurate for uneven chapters or rapid jumps. RSVP groups use whitespace and punctuation. Languages without space-separated words need better segmentation.
 - Vite still warns about the lazy PDF chunk and the optional sax stream import. MSVC logged library creation. Gradle and Java emitted compatibility warnings. Tauri used a copy fallback for Windows symlinks.
 - No remote CI run, release signing, push, tag or publication. Work stops at stage 5.
+
+## Fullscreen
+
+The app setting is off by default. **Settings → Appearance and accessibility → Fullscreen app** changes the current window and persists locally on the device. It stays outside portable preferences and sync. Resetting the app settings turns it off.
+
+**Reading settings → Screen → Fullscreen while reading** supports **Follow app setting**, **On** and **Off**. Existing profiles follow the app. A book override takes precedence over its format and the global reading profile. The reader toolbar action and its default M shortcut are temporary. Closing the reader restores the app choice. Hiding the reader menus remains a separate control.
+
+On Android the activity hides status and navigation bars and allows transient edge swipes. It reapplies the request when the window regains focus. System dialogs, keyboards and device policy can temporarily affect the bars. Window cutout padding and in-app navigation remain available. On Windows, Escape exits fullscreen outside dialogs.
+
+An API 36 x86_64 emulator with three-button navigation reproduced a bottom tab overlap in normal mode. The activity now reserves the visible system and cutout insets and forwards the remaining insets to the WebView. With the corrected debug APK, both bars stayed hidden across app restart and resume. A reader-only setting hid them on opening and reopening a synthetic EPUB and restored them on close. A bottom swipe temporarily exposed both bars. The reading area gained 132 physical pixels in height on this emulator. Physical Android and native Windows fullscreen interaction remain untested for this change.

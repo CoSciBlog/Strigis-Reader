@@ -1,5 +1,6 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { ref } from "vue";
+import { applyScreen } from "../screen";
 import type { Profile } from "./profiles";
 
 export const android = typeof navigator !== "undefined" && /Android/i.test(navigator.userAgent);
@@ -77,23 +78,15 @@ export class Speaker {
 }
 
 export class Device {
-  private jobs = Promise.resolve();
   battery = ref<number>();
   constructor(
     private token: string,
     private failure: () => void,
   ) {}
   apply(p: Profile, full: boolean, volume: boolean, active = true) {
-    this.jobs = this.jobs
-      .then(async () => {
-        const options = { full, volume, awake: p.awake, orientation: p.orientation };
-        const data = await invoke<{ battery?: number; touchExploration?: boolean }>(
-          "reader_device",
-          {
-            token: active ? this.token : null,
-            options,
-          },
-        );
+    const options = { full, volume, awake: p.awake, orientation: p.orientation };
+    return applyScreen(active ? this.token : null, options)
+      .then((data) => {
         this.battery.value = data.battery;
         touchExploration.value = data.touchExploration === true;
       })
@@ -101,6 +94,5 @@ export class Device {
         warn();
         this.failure();
       });
-    return this.jobs;
   }
 }

@@ -7,8 +7,6 @@ import android.os.Handler
 import android.os.Looper
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
-import android.view.WindowInsets
-import android.view.WindowInsetsController
 import android.view.WindowManager
 import androidx.appcompat.app.AppCompatActivity
 import app.tauri.annotation.Command
@@ -25,9 +23,6 @@ class ReadingPlugin(activity: Activity) : Plugin(activity) {
     private var sequence = 0
     private var originalOrientation: Int? = null
     private var originalAwake = false
-    private var originalBars = 0
-    private var originalBehavior = 0
-    private val bars = WindowInsets.Type.systemBars()
     private val keep = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
 
     private fun resetScreen() {
@@ -35,10 +30,6 @@ class ReadingPlugin(activity: Activity) : Plugin(activity) {
         val orientation = originalOrientation ?: return
         val window = host.window
         if (!originalAwake) window.clearFlags(keep)
-        window.insetsController?.apply {
-            show(originalBars)
-            systemBarsBehavior = originalBehavior
-        }
         host.requestedOrientation = orientation
         originalOrientation = null
     }
@@ -57,12 +48,6 @@ class ReadingPlugin(activity: Activity) : Plugin(activity) {
                     if (originalOrientation == null) {
                         originalOrientation = host.requestedOrientation
                         originalAwake = window.attributes.flags and keep != 0
-                        originalBehavior = window.insetsController?.systemBarsBehavior ?: 0
-                        val insets = window.decorView.rootWindowInsets
-                        originalBars = 0
-                        for (type in listOf(WindowInsets.Type.statusBars(), WindowInsets.Type.navigationBars())) {
-                            if (insets?.isVisible(type) != false) originalBars = originalBars or type
-                        }
                     }
                     val orientation = when (options.getString("orientation")) {
                         "portrait" -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
@@ -72,17 +57,9 @@ class ReadingPlugin(activity: Activity) : Plugin(activity) {
                     if (host.requestedOrientation != orientation) host.requestedOrientation = orientation
                     if (options.getBoolean("awake") || originalAwake) window.addFlags(keep)
                     else window.clearFlags(keep)
-                    window.insetsController?.apply {
-                        if (options.getBoolean("full")) {
-                            systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-                            hide(bars)
-                        } else {
-                            show(originalBars)
-                            systemBarsBehavior = originalBehavior
-                        }
-                    }
                     host.readerKeysEnabled = options.getBoolean("volume")
                 }
+                host.applyFullscreen(options.getBoolean("full"))
                 val level = host.getSystemService(BatteryManager::class.java)
                     .getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
                 val state = mutableMapOf<String, Any>("touchExploration" to host.touchExploration)

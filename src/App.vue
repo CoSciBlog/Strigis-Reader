@@ -17,6 +17,7 @@ import { pages, tabs, useNavigationLayout, useRoute } from "./navigation";
 import Planned from "./PlannedFeature.vue";
 import { resolveLanguage, usePreferences } from "./preferences";
 import ResumeButton from "./ResumeButton.vue";
+import { useAppScreen } from "./screen";
 import { useCloud } from "./sync/cloud";
 import { useTheme } from "./theme";
 import { useTooltips } from "./tooltips";
@@ -30,6 +31,7 @@ const Settings = lazyView(() => import("./SettingsView.vue"));
 const { t, locale } = useI18n();
 useTooltips();
 const prefs = usePreferences();
+const screenFailed = useAppScreen();
 const route = useRoute();
 const linkedCatalog = computed(() => {
   const match = /^#\/?libraries\/([^/]+)\/opds\/([^/]+)$/.exec(route.value.hash);
@@ -201,6 +203,7 @@ watch(
         </span>
         <NotificationCenter :route="route.hash" />
       </header>
+      <p v-if="screenFailed" role="alert">{{ t("fullscreenError") }}</p>
       <Home v-if="route.page === 'home'" />
       <CatalogView
         v-else-if="route.page === 'catalogs' || linkedCatalog"

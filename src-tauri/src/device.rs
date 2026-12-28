@@ -63,15 +63,16 @@ mod desktop {
             awake: bool,
         ) -> Result<Value> {
             let mut original = self.fullscreen.lock().map_err(|_| "device")?;
-            if active && original.is_none() {
+            // Fullscreen may belong to the shell even without a reader session.
+            if (active || full) && original.is_none() {
                 *original = Some(window.is_fullscreen().map_err(|_| "device")?);
             }
             if let Some(was) = *original {
-                let desired = was || (active && full);
+                let desired = was || full;
                 if window.is_fullscreen().map_err(|_| "device")? != desired {
                     window.set_fullscreen(desired).map_err(|_| "device")?;
                 }
-                if !active {
+                if !active && !full {
                     *original = None
                 }
             }
