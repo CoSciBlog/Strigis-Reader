@@ -1,12 +1,11 @@
-# Strigis Reader 0.1.0-beta.41 · build 49
+# Strigis Reader 0.1.0-beta.42 · build 50
 
-**Private testing prerelease. Close the app and back up your entire profile before upgrading.** Build 49 keeps the schema 17 database introduced in beta.40. Beta.39 and earlier cannot open a migrated profile. Keep the original backup if you need to roll back. The selective backup format remains v1.
+**Private testing prerelease. Close the app and back up your entire profile before upgrading.** Build 50 keeps the schema 17 database introduced in beta.40. Beta.39 and earlier cannot open a migrated profile. Keep the original backup if you need to roll back. The selective backup format remains v1.
 
-## What's new since beta.40
+## What's new since beta.41
 
-- Open **Settings → Appearance and accessibility → Fullscreen app** to hide the Android status and navigation bars. Swipe from an edge to reveal them temporarily. On Windows, press Escape outside dialogs to leave fullscreen.
-- In **Reading settings → Screen**, choose whether books follow the app setting or always open with fullscreen on or off. Use **Reading tools → Fullscreen** for a temporary change while reading.
-- Choose **New folder** when selecting a sync path or a network backup destination on Nextcloud or HTTPS WebDAV. Creating a folder writes it to the server immediately. Canceling the selection leaves the folder in place. Select **Use selection** to accept the new sync path.
+- Open **Libraries → ⋮ → Edit library** to set **Keep offline** for each network source. Choose **Save changes** to apply your selections. Existing offline selections remain active. To keep just one subfolder, use that folder's three-dot menu.
+- Folder and book counts now share a row with the page size. The page number, total pages and jump button appear directly below. Changing the page size keeps the previous first entry in view.
 
 ## What you can try
 

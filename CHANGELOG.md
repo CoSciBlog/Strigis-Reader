@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-beta.42 (private prerelease)
 
 - Set **Keep offline** for each network source in **Edit library**. Existing selections remain active. Use the three-dot menu on individual subfolders to keep those branches offline.
 - See folder and book counts beside the page size. Enter a page number on the row below.
