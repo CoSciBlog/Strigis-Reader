@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-28 · Cloud destination folders
+
+Added [folder creation](stages/cloud-connections.md#creating-a-destination) to the sync and backup destination selectors. A single authenticated WebDAV MKCOL creates one child below the current folder. Saved connections and sync accounts resolve credentials in native code. A sync path changes only after the user accepts the selection. Library scanning and backup restoration retain their previous access model.
+
 ## 2026-12-28 · App and reader fullscreen
 
 Added a device-local fullscreen preference in Appearance and accessibility. A [reading profile](stages/05-reading-profiles.md#fullscreen) can follow the app or explicitly request fullscreen on or off. The shell and reader serialize native screen requests. Closing a book restores the shell's choice while releasing reader-only controls. Android reapplies hidden system bars when the window regains focus.

@@ -5,7 +5,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import os
 import io
 import zipfile
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
 import json
 from pathlib import Path
 import shutil
@@ -29,6 +29,7 @@ publication = archive.getvalue()
 
 class DAV(BaseHTTPRequestHandler):
     items = {}
+    folders = set()
     lock = threading.Lock()
     attempts = 0
 
@@ -53,6 +54,23 @@ class DAV(BaseHTTPRequestHandler):
             self.send(401)
             return False
         return True
+
+    def do_MKCOL(self):
+        if not self.authorized():
+            return
+        if self.headers.get("Content-Length", "0") != "0":
+            return self.send(415)
+        if self.path.endswith("/Forbidden/"):
+            return self.send(403)
+        if self.path.endswith("/Missing/Child/"):
+            return self.send(409)
+        if not self.path.endswith("50%25/") or not unquote(self.path).endswith("/.App/Bücher + 50%/"):
+            return self.send(400)
+        with self.lock:
+            if self.path in self.folders:
+                return self.send(405)
+            self.folders.add(self.path)
+        self.send(201)
 
     def do_PROPFIND(self):
         if self.authorized():

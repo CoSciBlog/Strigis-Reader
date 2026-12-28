@@ -15,6 +15,24 @@ fn config(provider: Kind, server: &str) -> Config {
     }
 }
 
+#[test]
+fn folder_creation_rejects_non_dav_and_invalid_segments() {
+    let mut c = config(Kind::Webdav, "https://cloud.invalid");
+    assert_eq!(create_dav_folder(&c, "Notes").unwrap_err().0, "networkAuth");
+    c.user = "demo".into();
+    c.password = "synthetic".into();
+    for name in [
+        "", " ", " input", ".", "..", "a/b", "a\\b", "a\nb", "a?", "a#",
+    ] {
+        assert_eq!(create_dav_folder(&c, name).unwrap_err().0, "folderName");
+    }
+    c.path = "a".repeat(510);
+    assert_eq!(create_dav_folder(&c, "ä").unwrap_err().0, "folderName");
+    c.path.clear();
+    c.provider = Kind::Ftp;
+    assert!(create_dav_folder(&c, "Notes").is_err());
+}
+
 pub(crate) fn exercise_dav(agent: ureq::Agent, base: &str, user: &str, password: &str) {
     for kind in [Kind::Nextcloud, Kind::Webdav] {
         let mut c = config(kind, base);
@@ -23,6 +41,26 @@ pub(crate) fn exercise_dav(agent: ureq::Agent, base: &str, user: &str, password:
         }
         c.user = user.to_owned();
         c.password = password.to_owned();
+        c.path = ".App".into();
+        let mut destination = dav::Dav::new(&c).unwrap();
+        destination.agent = agent.clone();
+        destination.create_folder("Bücher + 50%").unwrap();
+        assert_eq!(
+            destination.create_folder("Bücher + 50%").unwrap_err().0,
+            "folderExists"
+        );
+        assert_eq!(
+            destination.create_folder("Forbidden").unwrap_err().0,
+            "folderDenied"
+        );
+        c.path = "Missing".into();
+        let mut missing = dav::Dav::new(&c).unwrap();
+        missing.agent = agent.clone();
+        assert_eq!(
+            missing.create_folder("Child").unwrap_err().0,
+            "networkFolder"
+        );
+        c.path.clear();
         let mut client = dav::Dav::new(&c).unwrap();
         client.agent = agent.clone();
         let entries = client.list(&client.root()).unwrap();

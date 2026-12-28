@@ -32,6 +32,30 @@ impl Config {
 }
 
 impl Dav {
+    // Explicit destination picker action only. Library scans remain read-only.
+    pub(super) fn create_folder(&self, name: &str) -> Result<()> {
+        if component(name).is_err() || name.trim() != name || name.contains(['?', '#']) {
+            return Err(Failure("folderName"));
+        }
+        let mut target = self.root.clone();
+        target
+            .path_segments_mut()
+            .map_err(|_| BAD)?
+            .pop_if_empty()
+            .push(name)
+            .push("");
+        let request = Request::builder().method("MKCOL").uri(target.as_str());
+        match self.send(request, &[])?.status().as_u16() {
+            201 => Ok(()),
+            401 => Err(AUTH),
+            403 | 423 => Err(Failure("folderDenied")),
+            405 | 412 => Err(Failure("folderExists")),
+            404 | 409 => Err(LIST),
+            507 => Err(Failure("folderSpace")),
+            _ => Err(Failure("folderCreate")),
+        }
+    }
+
     pub(super) fn new(config: &Config) -> Result<Self> {
         let root = config.dav_folder()?;
         let preview = if config.provider == Kind::Nextcloud {

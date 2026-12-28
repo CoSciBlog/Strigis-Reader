@@ -21,7 +21,7 @@
 | General and advanced | Implemented | Start page, language, confirmed reset and device-local developer switch (off by default) |
 | Storage and privacy | Implemented | Database, thumbnails, text, temporary downloads, completed downloads, sync logs and backups. Clear generated covers, temporary downloads or logs separately. Download location choice when roots differ |
 | [Settings](stages/settings-and-logs.md) | Implemented | Cloud and synchronization in Settings. Combined appearance and accessibility, advanced and developer options. Generated covers up to 2,048 MiB and up to 24 reader sections. |
-| Network folder backup | Implemented | Browse authenticated Nextcloud and HTTPS WebDAV connections without enabling sync. One plain and one encrypted backup per folder. |
+| Network folder backup | Implemented | Browse authenticated Nextcloud and HTTPS WebDAV connections and create backup destination folders without enabling sync. One plain and one encrypted backup per folder. |
 | Daily log files | Opt-in | Local date, severity and allowlisted events. Paged viewer, optional calendar-day expiry and manual deletion. |
 | Settings persistence | Implemented | WebView document v2, v1 migration, validation, future-version protection. Optional sync and selective backup export |
 | Diagnostics | Implemented | Runtime and build facts, masked paths, schema, log level, uptime, local consistency checks and anonymous reading record counts |
@@ -72,7 +72,7 @@
 | Offline text-to-speech | Reflow only | Installed Windows or offline Android voices, sentence playback, rate, pitch, sleep timer, optional advance. Resume restarts the current segment. Android audio output awaits testing on a device with a voice |
 | Speed reading | Reflow only | Single-word highlighting on the original page or a separate one-to-five-word display. Adjustable timing, automatic page following, per-book mode and original content offsets |
 | Illustrated speed reading | Word display | Local EPUB raster images, parsed HTML tables and preformatted blocks. Pause by default or continue after 10, 20 or 30 seconds |
-| WebDAV and Nextcloud sync | Implemented, opt-in | One active destination across all libraries. Browse an existing HTTPS folder. Basic or app password and strong ETags. Tested against a loopback fixture. Live Nextcloud validation pending |
+| WebDAV and Nextcloud sync | Implemented, opt-in | One active destination across all libraries. Browse or explicitly create an HTTPS destination folder. Basic or app password and strong ETags. Tested against a loopback fixture. Live Nextcloud validation pending |
 | Categories and matching | Implemented | 14 categories. Exact file digest and format, manual edition links. Original files and covers excluded |
 | Scheduling | Platform dependent | Manual, startup, resume, background, book open and close, a minute of visible reading, mark changes and queued retry. Windows waits up to six seconds at exit. Android background delivery is best effort |
 | Conflict review and protection | Implemented | Revision checks, tombstones, compatible merges, DPAPI or Android Keystore and optional authenticated encryption. See [protocol limits](SYNC_PROTOCOL.md) |

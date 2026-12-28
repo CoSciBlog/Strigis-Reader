@@ -10,7 +10,15 @@ An authenticated DAV login can initialize a separate synchronization account. Th
 
 [Desktop](../screenshots/cloud-desktop.png) · [Phone](../screenshots/cloud-phone.png) · Synthetic connections
 
-## Verification
+## Creating a destination
+
+Use **New folder** when selecting a sync path or creating a backup on an authenticated Nextcloud or HTTPS WebDAV connection. **Create folder** writes one child to the server and opens it. **Use selection** accepts a sync path in the form. Canceling the selection leaves the remote folder in place. Restore and library browsing have no folder creation command.
+
+The app validates one name and the 512-byte DAV destination path limit. A saved connection includes its configured base path. The server must grant write access. A duplicate, a missing parent or a server refusal leaves the form available for correction. Direct OneDrive, Dropbox and Google Drive library grants remain read-only.
+
+For this addition, 103 native tests, 67 frontend unit tests and 20 targeted desktop and phone browser tests passed. The local HTTPS fixture covered Nextcloud and WebDAV paths, duplicate names, denied writes and missing parents. Browser tests used simulated native requests. A live cloud account and a physical Android device were not tested.
+
+## Original verification
 
 - Formatting, Biome, Vue type checking, the frontend production build and 30 Vitest tests passed.
 - All 106 Edge cases passed at desktop and phone widths, using synthetic data and mocked native requests. Tests include failed authentication, provider switching, FTP consent, renaming, confirmed removal, use in new and existing libraries and explicit sync setup.

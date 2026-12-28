@@ -12,11 +12,31 @@ test("opt in, inspect a conflict, choose a resolution and forget the binding", a
       __TAURI_INTERNALS__: {
         async invoke(
           cmd: string,
-          { request: r }: { request: { op: string; choice: string; config: Profile } },
+          {
+            request: r,
+          }: {
+            request: {
+              op: string;
+              choice: string;
+              config: Profile;
+              name: string;
+              target: { id?: string; path: string; provider?: string };
+            };
+          },
         ) {
           if (cmd === "library") return r.op === "browseNetwork" ? { folders: ["Sync"] } : [];
           if (cmd !== "cloud") return null;
           if (r.op === "list") return current ? [current] : [];
+          if (r.op === "browse") return { folders: [] };
+          if (r.op === "createFolder") {
+            if (r.target.id && Object.keys(r.target).length !== 2) throw "networkConfig";
+            document.body.dataset.created = [
+              r.target.id ?? r.target.provider,
+              r.target.path,
+              r.name,
+            ].join("/");
+            return;
+          }
           if (r.op === "save") {
             if (r.config.library !== "*" || r.config.directory !== "Sync") throw "config";
             current = {
@@ -98,6 +118,15 @@ test("opt in, inspect a conflict, choose a resolution and forget the binding", a
   await expect(page.getByRole("spinbutton")).toHaveCount(0);
   await expect(page.getByRole("combobox", { name: "Library" })).toHaveCount(0);
   await button("Browse folders").click();
+  await button("New folder").click();
+  await page.getByLabel("Folder name").fill(".App");
+  await button("Create folder").click();
+  await expect(page.locator("body")).toHaveAttribute("data-created", "nextcloud//.App");
+  const picker = page.getByRole("dialog", { name: "Sync path" });
+  await expect(picker).toContainText("/.App");
+  await picker.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByRole("textbox", { name: "Sync path" })).toHaveValue("");
+  await button("Browse folders").click();
   await button("Sync").click();
   await button("Use selection").click();
   await expect(page.getByRole("textbox", { name: "Sync path" })).toHaveValue("Sync");
@@ -109,6 +138,15 @@ test("opt in, inspect a conflict, choose a resolution and forget the binding", a
     });
   await button("Save account").click();
   await expect(page.getByText(/Nextcloud · \/Sync/)).toBeVisible();
+  await button("Edit account").click();
+  await button("Browse folders").click();
+  await button("New folder").click();
+  await page.getByLabel("Folder name").fill("Books");
+  await button("Create folder").click();
+  await expect(page.locator("body")).toHaveAttribute("data-created", "abc/Sync/Books");
+  await button("Use selection").click();
+  await expect(page.getByRole("textbox", { name: "Sync path" })).toHaveValue("Sync/Books");
+  await button("Cancel").last().click();
   await button("Test connection").click();
   await expect(page.getByRole("alert")).toHaveCount(0);
   const panel = await openInbox(page);

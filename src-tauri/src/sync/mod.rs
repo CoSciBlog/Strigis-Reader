@@ -147,6 +147,13 @@ impl Profile {
 }
 
 #[derive(Deserialize)]
+#[serde(untagged, deny_unknown_fields)]
+pub enum FolderTarget {
+    Account { id: String, path: String },
+    Network(crate::network::connections::Input),
+}
+
+#[derive(Deserialize)]
 #[serde(tag = "op", rename_all = "camelCase")]
 pub enum Request {
     List {
@@ -155,6 +162,10 @@ pub enum Request {
     Browse {
         id: String,
         path: String,
+    },
+    CreateFolder {
+        target: FolderTarget,
+        name: String,
     },
     Save {
         config: Box<Profile>,
@@ -578,6 +589,30 @@ fn list(db: &mut Connection, portable: &Value) -> Result<Value> {
     }
     Ok(json!(items))
 }
+fn account_folder(
+    db: &Connection,
+    app: &tauri::AppHandle,
+    id: &str,
+    path: String,
+) -> Result<crate::network::Config> {
+    let (p, _, sealed) = load(db, id)?;
+    let secret: Secret = parse(&platform::vault(app, false, &sealed)?)?;
+    require(secret.binding == p.binding()?, "vault")?;
+    let provider = match p.provider.as_str() {
+        "nextcloud" => crate::network::Kind::Nextcloud,
+        "webdav" => crate::network::Kind::Webdav,
+        _ => return Err("config"),
+    };
+    Ok(crate::network::Config {
+        provider,
+        server: p.server,
+        path,
+        user: secret.user,
+        password: secret.password,
+        allow_plain_ftp: false,
+    })
+}
+
 #[tauri::command]
 pub async fn cloud(app: tauri::AppHandle, request: Request) -> Result<Value> {
     if matches!(request, Request::Cancel) {
@@ -612,27 +647,22 @@ pub async fn cloud(app: tauri::AppHandle, request: Request) -> Result<Value> {
                 Ok(accounts)
             }
             Request::Browse { id, path } => {
-                let (p, _, sealed) = load(&db, &id)?;
-                let secret: Secret = parse(&vault(false, &sealed)?)?;
-                require(secret.binding == p.binding()?, "vault")?;
                 let storage = app.state::<crate::storage::Native>();
-                let provider = if p.provider == "nextcloud" {
-                    crate::network::Kind::Nextcloud
-                } else {
-                    crate::network::Kind::Webdav
+                let config = account_folder(&db, &app, &id, path)?;
+                crate::network::browse(&*storage, &config).map_err(|e| e.0)
+            }
+            Request::CreateFolder { target, name } => {
+                use crate::network::connections::{self, Input};
+                let config = match target {
+                    FolderTarget::Account { id, path } => account_folder(&db, &app, &id, path)?,
+                    FolderTarget::Network(Input::Direct(config)) => config,
+                    FolderTarget::Network(Input::Saved(link)) => {
+                        let storage = app.state::<crate::storage::Native>();
+                        connections::resolve(&db, &*storage, &link).map_err(|e| e.0)?
+                    }
                 };
-                crate::network::browse(
-                    &*storage,
-                    &crate::network::Config {
-                        provider,
-                        server: p.server,
-                        path,
-                        user: secret.user,
-                        password: secret.password,
-                        allow_plain_ftp: false,
-                    },
-                )
-                .map_err(|e| e.0)
+                crate::network::create_dav_folder(&config, &name).map_err(|e| e.0)?;
+                Ok(Value::Null)
             }
             Request::Save {
                 mut config,

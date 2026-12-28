@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Create a folder on Nextcloud or HTTPS WebDAV while choosing a sync path or a network backup destination.
 - Start the app in fullscreen on this device. Choose whether books follow that setting or open with fullscreen on or off. Android hides the system status and navigation bars and lets you reveal them temporarily with an edge swipe.
 
 ## 0.1.0-beta.40 (private prerelease)

@@ -15,8 +15,17 @@ test.beforeEach(async ({ page }) => {
             const submission = r as unknown as {
               op: string;
               connection?: string;
+              target: { connection: string; path: string };
+              name: string;
               secret: { password: string };
             };
+            if (submission.op === "createFolder") {
+              const { target, name } = submission;
+              document.body.dataset.created = JSON.stringify({ target, name });
+              if (name === "Existing") throw "folderExists";
+              if (name === "Denied") throw "folderDenied";
+              return;
+            }
             if (submission.op === "save" && !submission.secret.password)
               document.body.dataset.sync = submission.connection;
             return;
@@ -100,6 +109,55 @@ async function nextcloud(page: Page) {
   await dialog.getByRole("button", { name: "Check and save" }).click();
   await expect(dialog).toBeHidden();
 }
+test("create a child in a saved cloud connection and explicitly accept its sync path", async ({
+  page,
+}) => {
+  await page.goto("/#connections");
+  await nextcloud(page);
+  await page.goto("/#sync");
+  await page.getByRole("button", { name: "Add account" }).click();
+  await page.getByLabel("Cloud connection").selectOption("nextcloud");
+  const browse = page.getByRole("button", { name: "Browse folders" });
+  const picker = page.getByRole("dialog", { name: "Sync path" });
+  const modal = page.getByRole("dialog", { name: "New folder" });
+  const start = picker.getByRole("button", { name: "New folder" });
+  const input = modal.getByLabel("Folder name");
+  const submit = modal.getByRole("button", { name: "Create folder" });
+  await browse.click();
+  await picker.getByRole("button", { name: "Fiction" }).click();
+  await start.click();
+  await expect(input).toBeFocused();
+  for (const invalid of ["  ", ".", "..", "a/b", "a\\b", "x?", "x#", "ä".repeat(256)]) {
+    await input.fill(invalid);
+    await expect(submit).toBeDisabled();
+  }
+  await modal.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.locator("body")).not.toHaveAttribute("data-created");
+  await expect(picker).toContainText("/Fiction");
+  await start.click();
+  await input.fill("Existing");
+  await submit.click();
+  await expect(modal.getByRole("alert")).toContainText("taken");
+  await input.fill("Denied");
+  await submit.click();
+  await expect(modal.getByRole("alert")).toContainText("write permission");
+  await input.fill("  .Bücher + 50%  ");
+  await input.press("Enter");
+  await expect(modal).toBeHidden();
+  await expect(page.locator("body")).toHaveAttribute(
+    "data-created",
+    JSON.stringify({
+      target: { connection: "nextcloud", path: "Fiction" },
+      name: ".Bücher + 50%",
+    }),
+  );
+  await expect(picker).toContainText("/Fiction/.Bücher + 50%");
+  const path = page.locator(".sync-path > label input");
+  await expect(path).toHaveValue("");
+  await picker.getByRole("button", { name: "Use selection" }).click();
+  await expect(path).toHaveValue("Fiction/.Bücher + 50%");
+});
+
 test("a saved connection can be selected in new and existing libraries and in sync", async ({
   page,
 }) => {

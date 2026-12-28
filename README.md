@@ -166,7 +166,9 @@ For a short hint, hold a supported button, icon or settings label for about half
 
 ## Synchronize selected data
 
-To sync, add the same books on both devices. In **Settings → Synchronization → Add account**, select a saved cloud login or enter your credentials. Browse to the same existing HTTPS folder and use the same encryption mode and passphrase. Test the connection, choose categories, enable sync and save. This applies to every library. Original files and covers stay local.
+To sync, add the same books on both devices. In **Settings → Synchronization → Add account**, select a saved cloud login or enter your credentials. Browse to the same HTTPS folder and use the same encryption mode and passphrase. Test the connection, choose categories, enable sync and save. This applies to every library. Original files and covers stay local.
+
+To create a destination on Nextcloud or WebDAV, select **Browse folders → New folder** in the parent folder. Enter one name and select **Create folder**. Strigis opens the new folder. Select **Use selection** to change the sync path. Creating a folder writes to the server immediately, even if you later cancel the selection. The same action is available when choosing a network backup destination.
 
 If upgrading from beta.12 or earlier, edit and enable one account to approve the wider scope. Sync runs on startup, resume, book open and close, changes to bookmarks and highlights, and every minute of visible reading. Windows attempts a final transfer at exit. Android attempts it when the app is backgrounded. A forced stop can interrupt transfers. Check **Sync now** before switching devices if necessary.
 
@@ -180,7 +182,7 @@ Open a catalog above the library's book list to browse online. Downloads go dire
 
 You can also use **OPDS catalogs → Add catalog** with a direct HTTPS feed address. Choose a book, format and destination library, then select **Download book**. Feed navigation, pagination, search and cover previews depend on the catalog. Only supported direct acquisitions on the same origin are offered. Books remain available locally when you disconnect. To search a catalog without a connection, expand **Offline search** and select **Update search index** while online. Repeat this step to refresh the snapshot. It stores metadata only.
 
-Open **Settings → Backup and restore** to keep a copy on this device, save a file, use an enabled WebDAV account or select **Network folder**. For a network folder, pick an authenticated Nextcloud or HTTPS WebDAV connection saved under **Settings → Cloud** and browse to an existing folder. Synchronization can stay off. Select that folder again to restore. Each folder holds one plain and one encrypted backup. Enter the passphrase to select the encrypted copy. Choose categories and use encryption for sensitive data. Protect your passphrase separately. Keep your original books too. Backups exclude them. Preview a backup and match libraries before applying changes. See [restore instructions](docs/BACKUP_FORMAT.md).
+Open **Settings → Backup and restore** to keep a copy on this device, save a file, use an enabled WebDAV account or select **Network folder**. For a network folder, pick an authenticated Nextcloud or HTTPS WebDAV connection saved under **Settings → Cloud** and browse to a folder or create one. Synchronization can stay off. Select that folder again to restore. Each folder holds one plain and one encrypted backup. Enter the passphrase to select the encrypted copy. Choose categories and use encryption for sensitive data. Protect your passphrase separately. Keep your original books too. Backups exclude them. Preview a backup and match libraries before applying changes. See [restore instructions](docs/BACKUP_FORMAT.md).
 
 Use **Settings → Storage and cache** to review usage, trim generated covers, remove interrupted downloads or clear the sync log. Cache clearing preserves downloads, originals and custom covers.
 

@@ -247,6 +247,17 @@ impl Config {
     }
 }
 
+pub(crate) fn create_dav_folder(config: &Config, name: &str) -> Result<()> {
+    if config.user.is_empty() || config.password.is_empty() {
+        return Err(AUTH);
+    }
+    let path = config.path.trim_matches('/');
+    if path.contains(['?', '#']) || path.len() + usize::from(!path.is_empty()) + name.len() > 512 {
+        return Err(Failure("folderName"));
+    }
+    dav::Dav::new(config)?.create_folder(name)
+}
+
 pub fn browse(storage: &dyn Storage, config: &Config) -> Result<Value> {
     #[cfg(target_os = "android")]
     if config.provider == Kind::Smb {

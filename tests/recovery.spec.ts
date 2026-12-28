@@ -28,6 +28,8 @@ async function setup(page: Page) {
               source?: string;
               destination?: string;
               folder?: { connection: string; path: string };
+              target?: { connection: string; path: string };
+              name?: string;
               config?: { path: string };
               token: string;
               categories: string[];
@@ -54,6 +56,12 @@ async function setup(page: Page) {
           if (cmd === "library" && r?.op === "browseNetwork")
             return { folders: r.config?.path ? [] : ["Copies"] };
           if (cmd === "library") return [{ id: "lib", name: "Oak shelf" }];
+          if (cmd === "cloud" && r?.op === "createFolder") {
+            document.body.dataset.created = [r.target?.connection, r.target?.path, r.name].join(
+              "/",
+            );
+            return;
+          }
           if (cmd === "cloud") return [];
           if (!r) return;
           if (cmd === "opds") {
@@ -173,10 +181,16 @@ test("browse a saved network folder for backup and restore without sync", async 
     await expect(form.locator(".path")).toContainText("/Copies");
   }
   await selectFolder();
+  await form.getByRole("button", { name: "New folder" }).click();
+  await page.getByLabel("Folder name").fill("December");
+  await page.getByRole("button", { name: "Create folder" }).click();
+  await expect(page.locator("body")).toHaveAttribute("data-created", "dav/Copies/December");
+  await expect(form.locator(".path")).toContainText("/Copies/December");
   await form.getByRole("button", { name: "Create backup", exact: true }).click();
-  await expect(page.locator("body")).toHaveAttribute("data-folder", "create/Copies");
+  await expect(page.locator("body")).toHaveAttribute("data-folder", "create/Copies/December");
   await page.locator(".tabs").getByText("Restore", { exact: true }).click();
   await selectFolder();
+  await expect(form.getByRole("button", { name: "New folder" })).toHaveCount(0);
   await form.getByRole("button", { name: "Verify and preview" }).click();
   await expect(page.locator("body")).toHaveAttribute("data-folder", "inspect/Copies");
   await expect(page.getByText("Verified backup")).toBeVisible();

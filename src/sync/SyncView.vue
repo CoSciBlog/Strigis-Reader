@@ -12,7 +12,7 @@ import {
 import { isTauri } from "@tauri-apps/api/core";
 import { computed, nextTick, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { type CloudConnection, catalog, listConnections } from "../catalog";
+import { type CloudConnection, catalog, listConnections, type NetworkInput } from "../catalog";
 import { davAddress } from "../davAddress";
 import { type Account, bridge, categories, newProfile, type Profile, useCloud } from "./cloud";
 import SyncFolder from "./SyncFolder.vue";
@@ -64,24 +64,27 @@ const canBrowse = computed(
     (!!config.value?.id && !needsLogin.value) ||
     !!(config.value?.server && secret.value.user && secret.value.password),
 );
-function browse(path: string) {
-  completeServer();
+function folderTarget(path: string): NetworkInput | { id: string; path: string } {
   const p = config.value;
   if (!p) throw Error("config");
-  if (p.id && !needsLogin.value) return bridge<{ folders: string[] }>("browse", { id: p.id, path });
-  return catalog<{ folders: string[] }>({
-    op: "browseNetwork",
-    config: connection.value
-      ? { connection: connection.value, path }
-      : {
-          provider: p.provider === "nextcloud" ? "nextcloud" : "webdav",
-          server: p.server,
-          user: secret.value.user,
-          password: secret.value.password,
-          path,
-          allowPlainFtp: false,
-        },
-  });
+  if (p.id && !needsLogin.value) return { id: p.id, path };
+  return connection.value
+    ? { connection: connection.value, path }
+    : {
+        provider: p.provider === "nextcloud" ? "nextcloud" : "webdav",
+        server: p.server,
+        user: secret.value.user,
+        password: secret.value.password,
+        path,
+        allowPlainFtp: false,
+      };
+}
+function browse(path: string) {
+  completeServer();
+  const config = folderTarget(path);
+  return "id" in config
+    ? bridge<{ folders: string[] }>("browse", config)
+    : catalog<{ folders: string[] }>({ op: "browseNetwork", config });
 }
 function edit(p?: Profile) {
   connection.value = "";
@@ -268,7 +271,12 @@ onMounted(async () => {
               ></label
             >
           </div>
-          <SyncFolder v-model="config.directory" :browse="browse" :disabled="busy || !canBrowse" />
+          <SyncFolder
+            v-model="config.directory"
+            :browse="browse"
+            :target="folderTarget"
+            :disabled="busy || !canBrowse"
+          />
           <p v-if="stored && stored.directory !== config.directory" role="status">
             {{ t("cloud.moved") }}
           </p>

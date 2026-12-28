@@ -2,8 +2,10 @@
 import { ArrowUp, Folder } from "@lucide/vue";
 import { onMounted, onUnmounted, ref } from "vue";
 import { type CloudConnection, catalog, listConnections } from "../catalog";
+import NewCloudFolder from "../sync/NewCloudFolder.vue";
 import { useLabels } from "./service";
 
+defineProps<{ creating: boolean }>();
 const selection = defineModel<{ connection: string; path: string }>();
 const { t, locale, failure } = useLabels();
 const accounts = ref<CloudConnection[]>([]);
@@ -64,7 +66,13 @@ async function browse(next: string) {
     <p v-if="error" role="alert" class="warning">{{ error }}</p>
     <template v-if="connection">
       <strong class="path">{{ t("net.path") }} · /{{ path }}</strong>
-      <div v-if="path || error" class="rowbar">
+      <div v-if="path || error || creating" class="rowbar">
+        <NewCloudFolder
+          v-if="creating"
+          :target="{ connection, path }"
+          :disabled="loading || !!error"
+          @created="browse"
+        />
         <button
           v-if="path"
           type="button"

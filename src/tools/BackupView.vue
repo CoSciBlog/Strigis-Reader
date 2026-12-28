@@ -266,7 +266,7 @@ onUnmounted(() => {
                 </option>
               </select></label
             >
-            <BackupFolder v-if="selectingFolder" v-model="folder" />
+            <BackupFolder v-if="selectingFolder" v-model="folder" :creating="creating" />
             <p v-else-if="destination.startsWith('dav:')">{{ t("recovery.dav") }}</p>
             <label class="check" v-if="creating" :data-tip="t('tips.encrypt')"
               ><input

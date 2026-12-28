@@ -2,9 +2,12 @@
 import { ArrowUp, Folder, FolderOpen } from "@lucide/vue";
 import { computed, nextTick, ref } from "vue";
 import { useI18n } from "vue-i18n";
+import type { NetworkInput } from "../catalog";
+import NewCloudFolder from "./NewCloudFolder.vue";
 
 const props = defineProps<{
   browse: (path: string) => Promise<{ folders: string[] }>;
+  target: (path: string) => NetworkInput | { id: string; path: string };
   disabled: boolean;
 }>();
 const path = defineModel<string>({ required: true });
@@ -64,15 +67,22 @@ function open() {
       <div class="picker">
         <h3>{{ t("cloud.directory") }}</h3>
         <strong dir="auto">/{{ current }}</strong>
-        <button
-          v-if="parts.length"
-          class="soft"
-          type="button"
-          :disabled="loading"
-          @click="inspect(parts.slice(0, -1).join('/'))"
-        >
-          <ArrowUp aria-hidden="true" />{{ t("net.up") }}
-        </button>
+        <div class="actions">
+          <button
+            v-if="parts.length"
+            class="soft"
+            type="button"
+            :disabled="loading"
+            @click="inspect(parts.slice(0, -1).join('/'))"
+          >
+            <ArrowUp aria-hidden="true" />{{ t("net.up") }}
+          </button>
+          <NewCloudFolder
+            :target="target(current)"
+            :disabled="disabled || loading || !!failure"
+            @created="inspect"
+          />
+        </div>
         <div ref="list" class="folders" tabindex="-1">
           <p v-if="loading" role="status">{{ t("net.loading") }}</p>
           <p v-else-if="failure" role="alert">{{ failure }}</p>
