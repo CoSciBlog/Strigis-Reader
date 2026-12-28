@@ -59,7 +59,7 @@ const taps = ["leftTap", "centerTap", "rightTap"] as const;
     </select></label
   >
   <template v-if="group === 'touch'">
-    <label class="adjust">
+    <label class="adjust" :data-tip="t('tips.hideBars')">
       {{ t("studio.hideBars") }}
       <input type="checkbox" v-model="prefs.data.controls.hideBars" aria-describedby="bars-hint">
     </label>
@@ -77,7 +77,7 @@ const taps = ["leftTap", "centerTap", "rightTap"] as const;
           : t(`act.${prefs.data.controls[k]}`)
       }}</span>
     </div>
-    <label
+    <label :data-tip="t('tips.edge')"
       >{{ t("studio.edge") }} · {{ prefs.data.controls.edge }}%<input
         type="range"
         v-model.number="prefs.data.controls.edge"
@@ -93,7 +93,7 @@ const taps = ["leftTap", "centerTap", "rightTap"] as const;
     >{{ t("studio.enable") }}<input type="checkbox" v-model="prefs.data.controls[group]"></label
   >
   <template v-if="group === 'volume'">
-    <label class="adjust">
+    <label class="adjust" :data-tip="t('tips.volume')">
       {{ t("studio.volumePreset") }}
       <select v-model="preset" :disabled="!prefs.data.controls.volume">
         <option v-if="preset === 'custom'" value="custom" disabled>

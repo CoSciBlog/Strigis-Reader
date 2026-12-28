@@ -12,6 +12,7 @@ export interface Library extends Named {
   bookCount?: number;
   copy: number;
   recursive: number;
+  folderView?: number;
   evictFinished?: number;
   refreshOnStart?: number;
   hasSources?: number;
@@ -208,6 +209,7 @@ export type Action =
       library: string;
       name: string;
       recursive: boolean;
+      folderView: boolean;
       copy: boolean;
       evictFinished: boolean;
       refreshOnStart: boolean;

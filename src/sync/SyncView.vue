@@ -311,7 +311,12 @@ onMounted(async () => {
           <h3><ShieldCheck />{{ t("cloud.share") }}</h3>
           <p>{{ t("cloud.privacy") }}</p>
           <div class="fields options">
-            <label v-for="k in categories" :key="k" class="check kind">
+            <label
+              v-for="k in categories"
+              :key="k"
+              class="check kind"
+              :data-tip="t(`cloud.categories.${k}.help`)"
+            >
               <input type="checkbox" :value="k" v-model="config.categories">
               {{ t(`cloud.categories.${k}.name`) }}
             </label>

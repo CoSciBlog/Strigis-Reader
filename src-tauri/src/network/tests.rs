@@ -561,7 +561,7 @@ fn smb_system_source_survives_refresh_failures_and_disconnect() {
     assert_eq!(refresh()["unchanged"], 1);
     assert_eq!(op(Request::List)[0]["bookCount"], 1);
 
-    // Creating another source must not take the scanner or reset its status.
+    // Editing the shelf and creating a source must leave the running scan intact.
     std::thread::scope(|scope| {
         storage.pause.store(true, Ordering::SeqCst);
         let worker = scope.spawn(refresh);
@@ -586,6 +586,25 @@ fn smb_system_source_survives_refresh_failures_and_disconnect() {
                 },
             },
         );
+        let edit = catalog.handle(
+            &storage,
+            Request::Configure {
+                library: library.clone(),
+                name: "Renamed".into(),
+                recursive: true,
+                copy: false,
+                evict_finished: false,
+                refresh_on_start: true,
+                folder_view: true,
+            },
+        );
+        let favorite = catalog.handle(
+            &storage,
+            Request::Favorite {
+                books: vec![book.clone()],
+                enabled: true,
+            },
+        );
         let status = op(Request::Status);
         let blocked = catalog.handle(
             &storage,
@@ -595,6 +614,13 @@ fn smb_system_source_survives_refresh_failures_and_disconnect() {
         );
         storage.listing.store(false, Ordering::SeqCst);
         assert_eq!(worker.join().unwrap()["unchanged"], 1);
+        edit.unwrap();
+        favorite.unwrap();
+        assert_eq!(op(Request::List)[0]["name"], "Renamed");
+        let rows = op(Request::Books {
+            library: library.clone(),
+        });
+        assert_eq!(rows["items"][0]["favorite"], 1);
         assert_eq!(browse.unwrap()["folders"], json!(["Gedichte"]));
         assert_eq!(status["busy"], true);
         assert!(matches!(blocked, Err(Failure("busy"))));
@@ -664,6 +690,7 @@ fn smb_system_source_survives_refresh_failures_and_disconnect() {
         copy: false,
         refresh_on_start: true,
         evict_finished: true,
+        folder_view: false,
     });
     assert_eq!(op(Request::List)[0]["evictFinished"], 1);
     policy::pin(&db, &source, "", true).unwrap();

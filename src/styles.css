@@ -20,6 +20,29 @@ body {
   overflow-wrap: anywhere;
   transition: background-color var(--duration);
 }
+:where([data-tip], button:not(.record), .destination, .bottom a, [data-widget]) {
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+#strigis-tooltip {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  z-index: 10000;
+  width: max-content;
+  max-width: min(32ch, 100vw - 20px);
+  padding: 0.55rem 0.8rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  color: var(--surface);
+  background: var(--ink);
+  font:
+    0.875rem / 1.4 system-ui,
+    sans-serif;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
 a,
 button,
 select,

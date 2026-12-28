@@ -35,6 +35,7 @@ import { useI18n } from "vue-i18n";
 import ActionMenu from "./ActionMenu.vue";
 import BookProgress from "./activity/BookProgress.vue";
 import { activity } from "./activity/data";
+import { useAndroidBack } from "./androidBack";
 import BookCover from "./BookCover.vue";
 import CollectionOverview from "./CollectionOverview.vue";
 import {
@@ -70,7 +71,12 @@ const ReaderView = lazyView(() => import("./reader/ReaderView.vue"));
 const props = defineProps<{ area: string }>();
 const emit = defineEmits<{ refreshRecent: [] }>();
 const sorts = ["title", "added", "author", "series"];
-const views = { grid: LayoutGrid, gallery: GalleryHorizontal, compact: List, detailed: Rows3 };
+const views = {
+  grid: { icon: LayoutGrid, next: "gallery" },
+  gallery: { icon: GalleryHorizontal, next: "compact" },
+  compact: { icon: List, next: "detailed" },
+  detailed: { icon: Rows3, next: "grid" },
+} as const;
 const native = isTauri();
 const cloud = useCloud();
 const { t, locale, te } = useI18n();
@@ -137,9 +143,19 @@ const filters = reactive({
   tag: "",
 });
 const view = ref<keyof typeof views>("grid");
+const viewLabel = computed(() =>
+  t("shelf.switchView", {
+    current: t(`shelf.views.${view.value}`),
+    next: t(`shelf.views.${views[view.value].next}`),
+  }),
+);
 const coverLayout = computed(() => view.value === "grid" || view.value === "gallery");
 const roots = shallowRef<FolderRoot[]>([]);
-const byFolder = ref(false);
+// A toolbar choice lasts for this visit, including scans and returns from the reader.
+const folderOverride = ref<boolean>();
+const byFolder = computed(
+  () => folderOverride.value ?? (props.area === "libraries" && current.value?.folderView === 1),
+);
 const singleRoot = computed(() =>
   byFolder.value && props.area === "libraries" && roots.value.length === 1
     ? roots.value[0]
@@ -153,10 +169,8 @@ const path = computed(() =>
 const summary = ref<HTMLElement>();
 const trail = ref<HTMLElement>();
 const more = ref(false);
-const working = ref(false);
-const busy = computed(
-  () => working.value || !!directory.updating || !!directory.activeScan || directory.waiting > 0,
-);
+// Only foreground edits own the shelf. The directory queues scans across views.
+const busy = ref(false);
 const problem = ref("");
 const progress = ref<Progress>();
 const page = ref(0);
@@ -280,6 +294,11 @@ async function openFolder(next: string[]) {
   target?.focus({ preventScroll: true });
   target?.scrollIntoView({ block: "nearest" });
 }
+const canGoUp = computed(() => byFolder.value && path.value.length > (singleRoot.value ? 1 : 0));
+function goUp() {
+  if (canGoUp.value) void openFolder(path.value.slice(0, -1));
+}
+useAndroidBack(() => canGoUp.value && !reading.value, goUp);
 const plans = computed(() => folderDownloads(books.value, path.value));
 const confirmDownload = ref<HTMLDialogElement>();
 const folderPlan = shallowRef<{ name: string; plan: FolderDownload }>();
@@ -340,7 +359,7 @@ function folderActions(dir?: FolderItem) {
   ];
 }
 function toggleFolders() {
-  byFolder.value = !byFolder.value;
+  folderOverride.value = !byFolder.value;
   filters.folder = "";
   navigate([]);
 }
@@ -421,17 +440,13 @@ async function load(id = library.value, reusePending = false): Promise<void> {
 }
 async function librarySaved(scanId?: string | string[]) {
   problem.value = "";
-  try {
-    await load().catch(error);
-    if (!scanId) return;
-    await directory.scan(
-      Array.isArray(scanId)
-        ? { op: "refreshLibraries", libraries: scanId }
-        : { op: "scan", library: scanId, mode: "refresh" },
-    );
-  } catch (e) {
-    error(e, false);
-  }
+  await load().catch(error);
+  if (!scanId) return;
+  await submitScan(
+    Array.isArray(scanId)
+      ? { op: "refreshLibraries", libraries: scanId }
+      : { op: "scan", library: scanId, mode: "refresh" },
+  );
 }
 watch(
   () => directory.activeScan,
@@ -447,20 +462,27 @@ watch(
   },
   { flush: "sync" },
 );
+async function submitScan(action: Parameters<typeof directory.scan>[0]) {
+  // Only an immediate connection attempt owns an open form. Background errors
+  // go to the inbox via directory.scan, never into a later unrelated dialog.
+  const inline = action.op === "connectNetwork" && !directory.scanPending;
+  const task = directory.scan(action).catch((reason) => {
+    if (inline) error(reason, false);
+  });
+  if (inline) await task;
+}
 async function run(action: Action) {
   if (busy.value) return;
-  working.value = true;
   problem.value = "";
-  const scanning =
+  if (
     action.op === "refreshLibraries" ||
     action.op === "scan" ||
     action.op === "relink" ||
-    action.op === "connectNetwork";
+    action.op === "connectNetwork"
+  )
+    return submitScan(action);
+  busy.value = true;
   try {
-    if (scanning) {
-      await directory.scan(action);
-      return;
-    }
     await catalog(action);
     if (action.op === "disconnectNetwork" || action.op === "remove") progress.value = undefined;
     await load();
@@ -487,9 +509,9 @@ async function run(action: Action) {
     }
     modal.value?.close();
   } catch (e) {
-    error(e, !scanning);
+    error(e);
   } finally {
-    working.value = false;
+    busy.value = false;
   }
 }
 function confirm() {
@@ -556,11 +578,11 @@ function editBook() {
 }
 function switchLibrary(event: Event) {
   problem.value = "";
-  working.value = true;
+  busy.value = true;
   load((event.target as HTMLSelectElement).value)
     .catch(error)
     .finally(() => {
-      working.value = false;
+      busy.value = false;
     });
 }
 async function refreshBook() {
@@ -574,7 +596,7 @@ async function refreshBook() {
 }
 async function markBook(item: Book, status: "finished" | "unread") {
   if (busy.value) return;
-  working.value = true;
+  busy.value = true;
   problem.value = "";
   marked.value = undefined;
   window.clearTimeout(markTimer);
@@ -592,7 +614,7 @@ async function markBook(item: Book, status: "finished" | "unread") {
   } finally {
     emit("refreshRecent");
     if (status === "finished" && current.value?.evictFinished) await load().catch(error);
-    working.value = false;
+    busy.value = false;
   }
 }
 function readingLabel(item: Book) {
@@ -752,7 +774,7 @@ onUnmounted(() => {
             class="library-name"
             :aria-label="t('library')"
             :value="library"
-            :disabled="working"
+            :disabled="busy"
             @change="switchLibrary"
           >
             <option v-for="lib in libraries" :key="lib.id" :value="lib.id">{{ lib.name }}</option>
@@ -786,6 +808,7 @@ onUnmounted(() => {
             type="button"
             class="chip"
             :aria-label="t('shelf.filters')"
+            :data-tip="t('tips.filters')"
             :aria-expanded="more"
             @click="more = !more"
           >
@@ -797,6 +820,7 @@ onUnmounted(() => {
             <select
               v-model="filters.sort"
               :aria-label="t('shelf.sort')"
+              :data-tip="t('tips.sort')"
               :title="t(`shelf.sorts.${filters.sort}`)"
             >
               <option v-for="id in sorts" :value="id" :key="id">
@@ -811,21 +835,20 @@ onUnmounted(() => {
               class="folder-toggle"
               :title="t('shelf.views.folder')"
               :aria-label="t('shelf.views.folder')"
+              :data-tip="t(byFolder ? 'tips.flat' : 'tips.folders')"
               :aria-pressed="byFolder"
               @click="toggleFolders"
             >
               <FolderTree aria-hidden="true" />
             </button>
             <button
-              v-for="(icon, id) in views"
-              :key="id"
               type="button"
-              :aria-label="t(`shelf.views.${id}`)"
-              :title="t(`shelf.views.${id}`)"
-              :aria-pressed="view === id"
-              @click="view = id"
+              class="cycle-view"
+              :aria-label="viewLabel"
+              :title="viewLabel"
+              @click="view = views[view].next"
             >
-              <component :is="icon" aria-hidden="true" />
+              <component :is="views[view].icon" aria-hidden="true" />
             </button>
           </fieldset>
         </div>
@@ -872,11 +895,12 @@ onUnmounted(() => {
           :aria-label="t('shelf.path')"
         >
           <button
-            v-if="path.length"
+            v-if="canGoUp"
             type="button"
             :aria-label="t('net.up')"
+            :data-tip="t('tips.parent')"
             :title="t('net.up')"
-            @click="openFolder(path.slice(0, -1))"
+            @click="goUp"
           >
             <ArrowUp aria-hidden="true" />
           </button>
@@ -884,6 +908,7 @@ onUnmounted(() => {
             v-if="singleRoot && path.length > 2"
             type="button"
             :aria-label="current.name"
+            :data-tip="t('tips.root')"
             :title="current.name"
             @click="openFolder([])"
           >
@@ -1122,7 +1147,7 @@ onUnmounted(() => {
                   {{ readingLabel(item) }}
                 </span>
               </button>
-              <label class="select-book">
+              <label class="select-book" :data-tip="t('tips.selectBook')">
                 <span class="sr-only">{{ t("shelf.select", { title: item.title }) }}</span>
                 <input
                   type="checkbox"
@@ -1293,7 +1318,7 @@ onUnmounted(() => {
                   type="button"
                   class="action"
                   v-if="preferred"
-                  :disabled="working || missing(preferred)"
+                  :disabled="busy || missing(preferred)"
                   @click="openBook(book, preferred.id, true)"
                 >
                   {{ t("read.open", { format: preferred.format }) }}
@@ -1366,7 +1391,7 @@ onUnmounted(() => {
                   type="button"
                   class="chip"
                   :aria-pressed="book.preferred === file.id"
-                  :disabled="working || missing(file)"
+                  :disabled="busy || missing(file)"
                   @click="run({ op: 'prefer', book: book.id, file: file.id })"
                 >
                   <Check v-if="book.preferred === file.id" />{{ file.format }}

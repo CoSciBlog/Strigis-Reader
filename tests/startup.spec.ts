@@ -28,6 +28,12 @@ test.beforeEach(async ({ page }) => {
           switch (r.op) {
             case "list":
               return structuredClone(libraries);
+            case "configure": {
+              const library = libraries.find((item) => item.id === r.library);
+              if (!library) throw Error("missing library");
+              library.name = r.name;
+              return;
+            }
             case "home":
               return { sessions: 0, opened: [], added: [], favorites: [] };
             case "status":
@@ -80,6 +86,39 @@ test.beforeEach(async ({ page }) => {
   await expect(panel.getByText("Checked 192")).toBeVisible();
   await closeInbox(page);
   await expect(page.locator("body")).toHaveAttribute("data-scans", "local/startup");
+});
+
+test("scan queues leave library menus, editing and navigation available", async ({ page }) => {
+  await page.evaluate(() => {
+    location.hash = "#libraries";
+  });
+  const menu = (name: string) =>
+    page.getByRole("button", { name: `Actions for ${name}`, exact: true });
+  const action = (name: string) => page.getByRole("menuitem", { name, exact: true });
+  await menu("Local").click();
+  await action("Rescan").click();
+  await menu("Cloud shelf").click();
+  await action("Edit library").click();
+  const editor = page.getByRole("dialog");
+  await editor.getByLabel("Name", { exact: true }).fill("Renamed");
+  await editor.getByRole("button", { name: "Save changes" }).click();
+  await menu("Renamed").click();
+  await action("Add folder").click();
+  const panel = await openInbox(page);
+  await expect(panel.getByText("2 libraries waiting to scan")).toBeVisible();
+  await closeInbox(page);
+  const body = page.locator("body");
+  await expect(body).toHaveAttribute("data-scans", "local/startup");
+  await menu("Manual").click();
+  await page.evaluate(() => window.dispatchEvent(new Event("finish-scan")));
+  await expect(body).toHaveAttribute(
+    "data-scans",
+    "local/startup,offline/startup,cloud/startup,local/rescan,cloud/folder",
+  );
+  await expect(action("Edit library")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.getByRole("link", { name: "Renamed", exact: true }).last().click();
+  await expect(page.getByRole("searchbox")).toBeVisible();
 });
 
 test("launch scans survive navigation, update the shelf and continue past offline sources", async ({

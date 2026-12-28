@@ -1,6 +1,81 @@
 import { expect, test } from "@playwright/test";
 import type { Action } from "../src/catalog";
 
+test("Android Back climbs visible folders before leaving the library", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "userAgent", { value: "Android" });
+    type Handler = { id: number; onmessage: (event: { canGoBack: boolean }) => void };
+    const listeners = new Map<number, Handler>();
+    let id = 0;
+    Object.assign(window, {
+      isTauri: true,
+      __TAURI_INTERNALS__: {
+        transformCallback: () => ++id,
+        async invoke(
+          command: string,
+          args: { request: Action; event: string; handler: Handler; channelId: number },
+        ) {
+          if (args?.event === "back-button") {
+            if (command === "plugin:app|register_listener")
+              listeners.set(args.handler.id, args.handler);
+            if (command === "plugin:app|remove_listener") listeners.delete(args.channelId);
+            return;
+          }
+          if (command !== "library") return null;
+          const { request } = args;
+          if (request.op === "list")
+            return [
+              { id: "a", name: "Novels", recursive: 1, copy: 0, folderView: 1 },
+              { id: "b", name: "Mixed", recursive: 1, copy: 0 },
+            ];
+          if (request.op === "status") return { busy: false };
+          if (request.op === "books") {
+            const roots = [{ id: "cloud", name: "Cloud", network: 1, paths: ["Series/Volume/"] }];
+            if (request.library === "b")
+              roots.push({ id: "disk", name: "Disk", network: 0, paths: ["Local/"] });
+            return { items: [], roots };
+          }
+          return null;
+        },
+      },
+    });
+    window.addEventListener("test-android-back", () => {
+      if (!listeners.size) history.back();
+      for (const listener of listeners.values()) listener.onmessage({ canGoBack: true });
+    });
+  });
+  const back = () => page.evaluate(() => window.dispatchEvent(new Event("test-android-back")));
+  await page.goto("/#libraries");
+  await page.getByRole("link", { name: "Novels", exact: true }).click();
+  await expect(page.locator(".folder-toggle")).toHaveAttribute("aria-pressed", "true");
+  await page.locator('.folder-open[title="Series"]').click();
+  await page.locator('.folder-open[title="Volume"]').click();
+  const path = page.locator(".folder-path");
+  await expect(path).toHaveText("SeriesVolume");
+  await back();
+  await expect(path).toHaveText("Series");
+  await page.getByRole("button", { name: "Actions for Volume" }).click();
+  await expect(page.getByRole("menu")).toBeVisible();
+  await back();
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  await expect(path).toHaveText("Series");
+  await back();
+  await expect(page.locator('.folder-open[title="Series"]')).toBeVisible();
+  await expect(path).toHaveCount(0);
+  await back();
+  await expect(page).toHaveURL(/#libraries$/);
+  await page.getByRole("link", { name: "Mixed", exact: true }).click();
+  await page.locator(".folder-toggle").click();
+  await page.locator('.folder-open[title="Disk"]').click();
+  await page.locator('.folder-open[title="Local"]').click();
+  await back();
+  await expect(path.locator("[aria-current=page]")).toHaveText("Disk");
+  await back();
+  await expect(page.locator(".folder-open")).toHaveCount(2);
+  await back();
+  await expect(page).toHaveURL(/#libraries$/);
+});
+
 test("use the catalog, switch files and edit metadata", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
@@ -238,22 +313,34 @@ test("use the catalog, switch files and edit metadata", async ({ page }) => {
   await dialog.getByRole("button", { name: "Close" }).click();
   await search.clear();
   const view = page.getByRole("group", { name: "View", exact: true });
-  const switchView = async (name: string) => {
-    const button = view.getByRole("button", { name, exact: true });
-    await button.click();
-    await expect(button).toHaveAttribute("aria-pressed", "true");
-  };
+  const cycle = view.locator(".cycle-view");
+  await expect(view.getByRole("button")).toHaveCount(2);
+  await expect(cycle).toHaveAccessibleName("Grid – switch to Cover gallery");
+  await cycle.hover();
+  await page.mouse.down();
+  await expect(page.getByRole("tooltip")).toHaveText("Grid – switch to Cover gallery");
+  await page.mouse.up();
+  await expect(page.locator(".results.grid")).toBeVisible();
   await expect(page.getByRole("combobox", { name: "View", exact: true })).toHaveCount(0);
-  for (const option of ["Compact list", "Cover gallery", "Detailed list", "Grid", "Folders"]) {
-    await switchView(option);
+  for (const [option, layout, next] of [
+    ["Cover gallery", "gallery", "Compact list"],
+    ["Compact list", "compact", "Detailed list"],
+    ["Detailed list", "detailed", "Grid"],
+    ["Grid", "grid", "Cover gallery"],
+  ] as const) {
+    await cycle.click();
+    await expect(cycle).toHaveAccessibleName(`${option} – switch to ${next}`);
+    await expect(page.locator(`.results.${layout}`)).toBeVisible();
     await capture(option.replaceAll(" ", "-"));
-    if (option !== "Folders") {
-      const trigger = page.getByRole("button", { name: "Actions for Polar Light" });
-      await trigger.click();
-      await expect(page.getByRole("menuitem", { name: "Mark as read" })).toBeInViewport();
-      await page.keyboard.press("Escape");
-    }
+    const trigger = page.getByRole("button", { name: "Actions for Polar Light" });
+    await trigger.click();
+    await expect(page.getByRole("menuitem", { name: "Mark as read" })).toBeInViewport();
+    await page.keyboard.press("Escape");
   }
+  const folders = view.getByRole("button", { name: "Folders" });
+  await folders.click();
+  await expect(folders).toHaveAttribute("aria-pressed", "true");
+  await capture("Folders");
   const path = page.getByRole("navigation", { name: "Folder path" });
   const openFolder = (name: string) =>
     page
@@ -272,7 +359,11 @@ test("use the catalog, switch files and edit metadata", async ({ page }) => {
   await expect(page.locator("article")).toHaveCount(6);
   await expect(records.first()).toHaveAccessibleName("A Night in June");
   await expect(page.getByRole("button", { name: "Polar Light", exact: true })).toBeVisible();
-  await switchView("Compact list");
+  await cycle.press("Enter");
+  await cycle.press("Space");
+  await expect(cycle).toBeFocused();
+  await expect(page.locator(".results.compact")).toBeVisible();
+  await expect(folders).toHaveAttribute("aria-pressed", "true");
   await expect(path).toContainText("Sea");
   await path.getByRole("button", { name: "Bookshelf" }).click();
   await openFolder("Poetry");
@@ -446,9 +537,10 @@ test("German folder navigation wraps long labels, paginates and resets on librar
     folders.evaluateAll(
       ([a, b]) => a?.getBoundingClientRect().top === b?.getBoundingClientRect().top,
     );
+  const cycle = page.locator(".cycle-view");
   const layout = async (label: string) => {
-    await button(label).click();
-    await expect(button(label)).toHaveAttribute("aria-pressed", "true");
+    await cycle.click();
+    await expect(cycle).toHaveAccessibleName(new RegExp(`^${label} – zu`));
     await expect(path.locator("[aria-current=page]")).toHaveText("Bücher");
     await expect(first).toHaveAccessibleName("Abenteuer 2 Bücher");
     await expect(first.locator("img")).toHaveJSProperty("naturalWidth", 120);
@@ -464,9 +556,6 @@ test("German folder navigation wraps long labels, paginates and resets on librar
         fullPage: true,
       });
   };
-  await layout("Kompakte Liste");
-  expect(await sameRow()).toBe(false);
-  const compact = await height();
   await layout("Covergalerie");
   expect(await sameRow()).toBe(true);
   const gallery = await height();
@@ -474,6 +563,9 @@ test("German folder navigation wraps long labels, paginates and resets on librar
   const menu = await page.locator(".folder-list.gallery .action-menu button").first().boundingBox();
   if (!cover || !menu) throw Error("Missing folder cover or menu");
   expect(menu.y).toBeGreaterThanOrEqual(cover.y + cover.height);
+  await layout("Kompakte Liste");
+  expect(await sameRow()).toBe(false);
+  const compact = await height();
   await layout("Detaillierte Liste");
   expect(await sameRow()).toBe(false);
   expect(await height()).toBeGreaterThan(compact);
@@ -521,14 +613,16 @@ test("German folder navigation wraps long labels, paginates and resets on librar
   await expect(second).toHaveAccessibleName(/^Band 2\b/);
   await button("Nächste Seite").click();
   await expect(page.locator(".folder-list .folder-open")).toHaveCount(2);
-  await button("Covergalerie").click();
+  await cycle.click();
+  await expect(cycle).toHaveAttribute("title", "Covergalerie – zu „Kompakte Liste“ wechseln");
   await expect(folders).toHaveCount(2);
   await expect(first.locator(".folder-art > svg")).toBeVisible();
   await expect(first.locator(".jacket")).toHaveCount(0);
   await go("Band 26");
   for (const label of ["Covergalerie", "Kompakte Liste", "Detaillierte Liste"]) {
-    await button(label).click();
+    await expect(cycle).toHaveAccessibleName(new RegExp(`^${label} – zu`));
     expect(await first.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await cycle.click();
   }
   await go("Überlieferungen".repeat(6));
   await expect(path).toContainText("Überlieferungen");
@@ -610,6 +704,10 @@ test("page controls navigate a mixed shelf, retain selection and resize around t
   await expect(books).toHaveCount(18);
   const check = page.getByRole("checkbox", { name: "Select Book 001" });
   await check.check();
+  await page.locator(".cycle-view").click();
+  await expect(page.locator(".folder-list.gallery, .results.gallery")).toHaveCount(2);
+  await expect(input).toHaveValue("2");
+  await expect(check).toBeChecked();
   await button("Last page").click();
   await expect(button("Next page")).toBeDisabled();
   await expect(button("Last page")).toBeDisabled();

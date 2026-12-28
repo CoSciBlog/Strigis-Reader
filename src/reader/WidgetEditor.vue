@@ -74,7 +74,7 @@ function resetStyle() {
           <option value="chapter">{{ t("widget.local") }}</option>
         </select>
       </label>
-      <label v-if="bar.scope === 'book'" class="adjust">
+      <label v-if="bar.scope === 'book'" class="adjust" :data-tip="t('tips.markers')">
         {{ t("studio.chapterMarkers") }}
         <input type="checkbox" v-model="bar.markers">
       </label>

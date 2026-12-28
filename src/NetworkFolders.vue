@@ -235,14 +235,19 @@ async function connect() {
     dialog.value?.close();
     return;
   }
-  await props.submit({
-    op: "connectNetwork",
-    library: props.library.id,
-    name: displayName,
-    config: input(),
-  });
-  await nextTick();
-  if (!props.problem) dialog.value?.close();
+  saving.value = true;
+  try {
+    await props.submit({
+      op: "connectNetwork",
+      library: props.library.id,
+      name: displayName,
+      config: input(),
+    });
+    await nextTick();
+    if (!props.problem) dialog.value?.close();
+  } finally {
+    saving.value = false;
+  }
 }
 async function remove(source: string) {
   if (!props.library || !props.submit) return;
@@ -468,12 +473,12 @@ async function remove(source: string) {
         </fieldset>
         <div v-if="busy || saving" class="tools" role="status">
           {{
-            progress?.busy
+            saving && progress?.busy
               ? t("shelf.stats.visited", { n: progress.visited.toLocaleString(locale) })
               : t("net.loading")
           }}
           <button
-            v-if="progress?.busy"
+            v-if="saving && progress?.busy"
             type="button"
             class="chip"
             @click="catalog({ op: 'cancel' }).catch(failure)"

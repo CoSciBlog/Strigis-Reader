@@ -79,6 +79,7 @@ export const useDirectory = defineStore("directory", () => {
   const waiting = shallowRef(0);
 
   const activeScan = shallowRef<{ library: string; download?: string }>();
+  const scanPending = computed(() => !!(updating.value || activeScan.value || waiting.value));
   const downloadName = shallowRef<string>();
   const lastReport = shallowRef<Progress>();
   type ScanAction = Extract<
@@ -86,12 +87,16 @@ export const useDirectory = defineStore("directory", () => {
     { op: "scan" | "refreshLibraries" | "connectNetwork" | "relink" | "cacheFiles" }
   >;
   // A webview reload can leave a manual native job without its original promise.
-  let recovering = false;
+  let finishRecovery: (() => void) | undefined;
   async function recover() {
-    if (activeScan.value || updating.value) return;
+    if (scanPending.value) return;
     const status = await catalog<Progress>({ op: "status" });
-    if (!status?.busy || status.startup || activeScan.value || updating.value) return;
-    recovering = true;
+    if (!status?.busy || status.startup || scanPending.value) return;
+    // Reserve the shared scanner until polling observes the native job finish.
+    const recovered = new Promise<void>((resolve) => {
+      finishRecovery = resolve;
+    });
+    void serialize(() => recovered);
     activeScan.value = { library: "" };
     liveScan.value = status;
   }
@@ -115,8 +120,9 @@ export const useDirectory = defineStore("directory", () => {
           const status = await catalog<Progress>({ op: "status" });
           if (scanTarget.value !== target || !status) return;
           if (status.busy) liveScan.value = status;
-          else if (recovering) {
-            recovering = false;
+          else if (finishRecovery) {
+            finishRecovery();
+            finishRecovery = undefined;
             lastReport.value = status;
             notices.result(status);
             activeScan.value = undefined;
@@ -126,8 +132,9 @@ export const useDirectory = defineStore("directory", () => {
           if (scanTarget.value === target && !warned) {
             notices.post({ key: "shelf.errors.io", error: true });
             warned = true;
-            if (recovering) {
-              recovering = false;
+            if (finishRecovery) {
+              finishRecovery();
+              finishRecovery = undefined;
               activeScan.value = undefined;
             }
           }
@@ -190,7 +197,7 @@ export const useDirectory = defineStore("directory", () => {
       });
     },
     active: () => activeScan.value?.download !== undefined,
-    idle: () => !activeScan.value && !updating.value && !waiting.value,
+    idle: () => !scanPending.value,
     async refreshAll() {
       const ids = libraries.value.filter((l) => l.hasSources).map((l) => l.id);
       if (ids.length) await scan({ op: "refreshLibraries", libraries: ids });
@@ -244,6 +251,7 @@ export const useDirectory = defineStore("directory", () => {
     scan,
     recover,
     activeScan,
+    scanPending,
     ...transfers,
     downloadName,
     lastReport,

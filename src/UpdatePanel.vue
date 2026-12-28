@@ -109,7 +109,14 @@ function releases(event: MouseEvent) {
   <section class="updates" aria-labelledby="updates-title">
     <div class="update-row">
       <h2 id="updates-title">{{ t("updates.title") }}</h2>
-      <button v-if="native" type="button" class="action" :disabled="!!busy" @click="check">
+      <button
+        v-if="native"
+        type="button"
+        class="action"
+        :data-tip="t('updates.privacy')"
+        :disabled="!!busy"
+        @click="check"
+      >
         <RefreshCw aria-hidden="true" />{{
           t(busy === "check" ? "updates.checking" : "updates.check")
         }}

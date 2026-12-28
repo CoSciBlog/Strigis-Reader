@@ -14,7 +14,13 @@ const label = computed(() =>
 );
 </script>
 <template>
-  <button type="button" class="resume-fab" :title="label" :aria-label="label">
+  <button
+    type="button"
+    class="resume-fab"
+    :title="label"
+    :aria-label="label"
+    :data-tip="t('tips.resume')"
+  >
     <svg
       aria-hidden="true"
       class="progress-ring"

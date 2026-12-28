@@ -4,7 +4,7 @@ import { choices, type Field, type Patch, type Profile, ranges } from "./profile
 
 const props = defineProps<{ value: Profile; fields: Field[] }>();
 const emit = defineEmits<{ change: [patch: Patch] }>();
-const { t, locale } = useI18n();
+const { t, te, locale } = useI18n();
 function edit(key: Field, event: Event) {
   const el = event.target as HTMLInputElement;
   const v = props.value[key];
@@ -29,7 +29,12 @@ function unit(key: Field) {
 }
 </script>
 <template>
-  <label v-for="k in fields" :key="k" class="adjust">
+  <label
+    v-for="k in fields"
+    :key="k"
+    class="adjust"
+    :data-tip="te(`tips.fields.${k}`) ? t(`tips.fields.${k}`) : undefined"
+  >
     <span>{{ t(`studio.${k}`) }}</span>
     <select v-if="options(k)" :value="value[k]" @change="edit(k, $event)">
       <option v-for="v in options(k)" :value="v" :key="v">{{ t(`studio.${v}`) }}</option>

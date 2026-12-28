@@ -6,6 +6,14 @@ Cloud and Synchronization now live in Settings. OPDS stays in navigation. Settin
 
 Schema 14 increases the generated cover limit to 2,048 MiB and the reader cache to 24 sections. The migration copies existing cover and section values, download location and backup count. New profiles still start with 32 MiB and three sections. Larger values consume more storage or memory. Section changes apply on the next book open. The per-file download limit is unchanged. Back up the entire closed profile before upgrading. An older binary cannot open schema 14.
 
+## Control hints
+
+Hold a supported control for 550 ms or pause on it after Tab or Shift+Tab. A press that shows a hint consumes the resulting click. The hint disappears 2.8 seconds after release, on scrolling, on the next press or with Escape. Moving more than 10 CSS pixels before the delay cancels the hint.
+
+Use a localized `data-tip` for explanations. Icon buttons can reuse their existing translated description, title or accessible name. For sliders and native pickers, hold the label so the control remains available for dragging or selection. Book tiles and reading surfaces keep their existing gestures.
+
+`tests/tooltips.spec.ts` covers touch, mouse, keyboard dismissal, translation and preservation of accessible descriptions. The library and reader suites check the layout switch and reader geometry. Phone tests use browser emulation. Physical Android and screen reader checks remain open.
+
 ## Backup and restore
 
 Choose **Network folder** on either tab. The picker sends a saved connection ID and a relative folder. Native code resolves credentials and uses the same DAV path construction as network libraries. The [backup format](../BACKUP_FORMAT.md) and selective preview remain unchanged. A manual operation uses the selected connection independently of enabled sync accounts. Check network costs and use encryption when appropriate. Each folder has separate objects for plain and encrypted copies. Existing copies must verify before replacement.

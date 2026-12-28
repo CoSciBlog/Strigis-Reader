@@ -47,7 +47,13 @@ const entries = computed(() =>
       t(libraries ? "shelf.librariesCount" : "shelf.collectionsCount", items.length)
     }}</strong>
     <div v-if="!needsLibrary" class="tools">
-      <button type="button" class="action" :disabled="!libraries && busy" @click="$emit('create')">
+      <button
+        type="button"
+        class="action"
+        :disabled="!libraries && busy"
+        :data-tip="t(libraries ? 'tips.library' : 'tips.collection')"
+        @click="$emit('create')"
+      >
         <Plus aria-hidden="true" />{{ t(libraries ? "shelf.create" : "shelf.collection") }}
       </button>
       <slot name="actions" />

@@ -104,7 +104,7 @@ watch(
       <Controls v-if="tab === 'controls'" />
       <WidgetEditor v-else-if="tab === 'widgets'" />
       <template v-else>
-        <label v-if="!section"
+        <label v-if="!section" :data-tip="t('tips.scope')"
           >{{ t("studio.scope")
           }}<select v-model="scope">
             <option v-for="v in scopes" :value="v" :key="v">

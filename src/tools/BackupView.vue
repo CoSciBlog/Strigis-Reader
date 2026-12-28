@@ -208,10 +208,22 @@ onUnmounted(() => {
     <p v-if="!native" class="panel">{{ t("tools.native") }}</p>
     <template v-else>
       <div class="tabs">
-        <button type="button" :disabled="busy" :aria-pressed="creating" @click="change('create')">
+        <button
+          type="button"
+          :data-tip="t('tips.createBackup')"
+          :disabled="busy"
+          :aria-pressed="creating"
+          @click="change('create')"
+        >
           {{ t("recovery.create") }}
         </button>
-        <button type="button" :disabled="busy" :aria-pressed="!creating" @click="change('restore')">
+        <button
+          type="button"
+          :data-tip="t('tips.restoreBackup')"
+          :disabled="busy"
+          :aria-pressed="!creating"
+          @click="change('restore')"
+        >
           {{ t("recovery.restore") }}
         </button>
       </div>
@@ -256,7 +268,7 @@ onUnmounted(() => {
             >
             <BackupFolder v-if="selectingFolder" v-model="folder" />
             <p v-else-if="destination.startsWith('dav:')">{{ t("recovery.dav") }}</p>
-            <label class="check" v-if="creating"
+            <label class="check" v-if="creating" :data-tip="t('tips.encrypt')"
               ><input
                 type="checkbox"
                 v-model="encrypt"

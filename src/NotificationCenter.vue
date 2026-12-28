@@ -117,6 +117,7 @@ function timestamp(time: number) {
     type="button"
     ref="trigger"
     class="inbox-trigger"
+    :data-tip="t('tips.inbox')"
     :title="label"
     :aria-label="t('inbox.title')"
     aria-describedby="inbox-count"

@@ -19,6 +19,7 @@ import { resolveLanguage, usePreferences } from "./preferences";
 import ResumeButton from "./ResumeButton.vue";
 import { useCloud } from "./sync/cloud";
 import { useTheme } from "./theme";
+import { useTooltips } from "./tooltips";
 
 const About = lazyView(() => import("./AboutView.vue"));
 const CatalogView = lazyView(() => import("./tools/CatalogView.vue"));
@@ -27,6 +28,7 @@ const LibraryView = lazyView(() => import("./LibraryView.vue"));
 const Settings = lazyView(() => import("./SettingsView.vue"));
 
 const { t, locale } = useI18n();
+useTooltips();
 const prefs = usePreferences();
 const route = useRoute();
 const linkedCatalog = computed(() => {

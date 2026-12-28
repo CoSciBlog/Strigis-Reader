@@ -10,7 +10,19 @@ Open the three-dot menu beside a library to edit its name and settings, refresh 
 
 [Desktop menu](../screenshots/library-menu-desktop.png) · [New library](../screenshots/library-create-phone.png) · [Edit library](../screenshots/library-edit-phone.png)
 
+## Default folder view
+
+In builds after beta.39, enable **Open in folder view by default** in **Edit library** and save. Each visit opens at the top of the [folder hierarchy](library-folders.md). The **Folders** button temporarily switches views, including across shelf refreshes. Clear the checkbox to restore the flat default. The scan depth, book layout, favorites and collections remain independent.
+
+Schema 17 stores the flag in `libraries.folder_view` and defaults to zero for both new and existing libraries. No rescan is needed. Before upgrading, back up the entire closed profile. Beta.39 and earlier cannot open schema 17.
+
+Native tests cover migration from schema 16, failed saves, persistence and isolation between libraries. Browser tests cover cancellation, enabling and clearing the default, temporary overrides, reopening and Android Back in the simulated phone layout.
+
+On 2026-12-28, the web build, type check, formatting, lint, Clippy, 98 native tests, 68 frontend and scheduler tests and 72 targeted desktop and phone browser tests passed. Three opt-in native tests were skipped. Physical Android testing remains open.
+
 ## Verification
+
+The following results refer to the original schema 10 editor.
 
 Formatting, lint, type checking, Clippy, documentation links and the frontend production build passed. All 30 Vitest tests, 102 Edge cases and 66 Rust tests (including opt-in tests) passed. `pnpm windows` produced a local Windows x64 test executable. The build retained the existing Vite chunk size and stream compatibility warnings.
 

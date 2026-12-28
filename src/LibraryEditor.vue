@@ -27,6 +27,7 @@ const name = ref(props.library?.name ?? "");
 const options = ref({
   refreshOnStart: props.library?.refreshOnStart !== 0,
   recursive: !!props.library?.recursive,
+  folderView: !!props.library?.folderView,
   copy: !!props.library?.copy,
   evictFinished: !!props.library?.evictFinished,
 });
@@ -146,7 +147,7 @@ onUnmounted(clearSource);
       <section v-if="library" class="library-options stack">
         <h3><Settings2 aria-hidden="true" />{{ t("shelf.config") }}</h3>
         <div v-for="(_, key) in options" :key="key">
-          <label
+          <label :data-tip="t(`tips.libraryOptions.${key}`)"
             ><input type="checkbox" v-model="options[key]" :disabled="busy">
             {{ t(`shelf.${key}`) }}
           </label>

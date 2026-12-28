@@ -47,7 +47,7 @@ const percentage = computed(() =>
       <a class="back" href="#settings"><ArrowLeft aria-hidden="true" />{{ t("back") }}</a>
       <h2>{{ t(selected) }}</h2>
       <div class="panel options" v-if="selected === 'general'">
-        <label class="row">
+        <label class="row" :data-tip="t('tips.language')">
           <strong>{{ t("language") }}</strong>
           <select v-model="prefs.settings.language">
             <option value="auto">{{ t("auto") }}</option>
@@ -56,13 +56,13 @@ const percentage = computed(() =>
             </option>
           </select>
         </label>
-        <label class="row">
+        <label class="row" :data-tip="t('tips.start')">
           <strong>{{ t("start") }}</strong>
           <select v-model="prefs.settings.start">
             <option v-for="id in startPages" :key="id" :value="id">{{ t(id) }}</option>
           </select>
         </label>
-        <label class="row">
+        <label class="row" :data-tip="t('tips.resolution')">
           <strong>{{ t("card.resolution") }}</strong>
           <select v-model.number="prefs.cardWidth">
             <option v-for="width in cardWidths" :key="width" :value="width">
@@ -77,7 +77,7 @@ const percentage = computed(() =>
         <AccentPicker />
         <Choice label="density" :choices="densities" v-model="prefs.settings.density" />
         <h3>{{ t("accessibility") }}</h3>
-        <label class="row">
+        <label class="row" :data-tip="t('tips.fontSize')">
           <strong>{{ t("fontSize") }}</strong>
           <span class="scale"
             ><input
@@ -90,13 +90,13 @@ const percentage = computed(() =>
             >{{ percentage }}</span
           >
         </label>
-        <label class="row"
+        <label class="row" :data-tip="t('tips.contrast')"
           ><strong>{{ t("highContrast") }}</strong><input
             type="checkbox"
             v-model="prefs.settings.highContrast"
           ></label
         >
-        <label class="row"
+        <label class="row" :data-tip="t('tips.motion')"
           ><strong>{{ t("reducedMotion") }}</strong><input
             type="checkbox"
             v-model="prefs.settings.reducedMotion"
@@ -112,7 +112,12 @@ const percentage = computed(() =>
         </div>
         <Diagnostics />
         <div class="row">
-          <button type="button" class="action" @click="confirm?.showModal()">
+          <button
+            type="button"
+            class="action"
+            :data-tip="t('resetQuestion')"
+            @click="confirm?.showModal()"
+          >
             {{ t("reset") }}
           </button>
         </div>

@@ -262,7 +262,7 @@
 .catalog .view-switch {
   margin: 0;
   display: flex;
-  flex-wrap: wrap;
+  flex: none;
   align-items: center;
   border-radius: var(--radius);
   padding: 0;
@@ -502,14 +502,8 @@
   height: 1rem;
   padding: 0.12rem;
 }
-@container content (width < 34rem) {
-  .catalog .view-switch {
-    flex: 1;
-    min-width: 0;
-  }
-  .view-switch button {
-    flex: 1;
-  }
+.view-switch .cycle-view {
+  color: var(--primary);
 }
 .view-switch [aria-pressed="true"] svg {
   stroke-width: 2.4;
@@ -553,7 +547,7 @@
   width: fit-content;
 }
 .catalog .search {
-  flex: 1 1 17rem;
+  flex: 1 1 10rem;
   flex-wrap: nowrap;
   border-radius: var(--radius);
   color: var(--secondary);
@@ -1111,21 +1105,20 @@
   }
 }
 @container content (width < 34rem) {
-  .catalog .browsing .search {
-    flex: 1 1 calc(100% - var(--tap) - 2.5rem);
-  }
   .catalog .browsing .chip {
     flex-wrap: nowrap;
   }
   .catalog .browsing .sort-control {
-    flex: 1;
+    flex: 0 0 7.5rem;
     min-width: 0;
   }
-  .catalog .browsing .view-switch {
-    flex: 0 1 auto;
+  .catalog .browsing .search {
+    flex-basis: 8rem;
+    padding-inline: 0.45rem;
+    gap: 0.35rem;
   }
 }
-@container content (width < 28rem) {
+@container content (21rem <= width < 28rem) {
   .catalog .browsing .sort-control {
     flex: 0 0 var(--tap);
     display: grid;
@@ -1147,17 +1140,13 @@
     color: var(--ink);
     background: var(--surface);
   }
-  .catalog .browsing .view-switch {
-    flex: 1;
-  }
-  .view-switch button {
-    min-width: 40px;
-    padding: 0;
-  }
 }
-@container content (width < 17rem) {
-  .catalog .browsing .view-switch {
-    flex-basis: 100%;
+@container content (width < 21rem) {
+  .catalog .browsing .search {
+    flex-basis: calc(100% - var(--tap) - 2.5rem);
+  }
+  .catalog .browsing .sort-control {
+    flex: 1 1 6rem;
   }
 }
 

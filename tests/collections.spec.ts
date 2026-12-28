@@ -414,8 +414,9 @@ test("folder menu adds a complete subtree once to a flat collection in all layou
   await expect(action).toBeDisabled();
   await page.keyboard.press("Escape");
   const trigger = button("Aktionen für Reihe");
-  for (const view of ["Raster", "Kompakte Liste", "Detaillierte Liste", "Covergalerie"]) {
-    await button(view).click();
+  for (const view of ["gallery", "compact", "detailed", "grid"]) {
+    await main.locator(".cycle-view").click();
+    await expect(main.locator(`.folder-list.${view}`)).toBeVisible();
     await trigger.click();
     await expect(page.getByRole("menuitem", { name: "Ordner öffnen" })).toBeFocused();
     await expect(action).toBeInViewport({ ratio: 1 });
@@ -444,6 +445,10 @@ test("folder menu adds a complete subtree once to a flat collection in all layou
   await page.keyboard.press("Escape");
   await page.goto("/?existing#collections/old");
   await expect(main.locator("article")).toHaveCount(3);
+  const views = main.getByRole("group", { name: "Ansicht", exact: true });
+  await expect(views.getByRole("button")).toHaveCount(1);
+  await views.getByRole("button").click();
+  await expect(main.locator(".results.gallery")).toBeVisible();
   await expect(main.locator(".folder-list")).toHaveCount(0);
   await expect(button("Eiszeit")).toHaveCount(0);
 });

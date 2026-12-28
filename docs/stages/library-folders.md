@@ -4,7 +4,7 @@
 
 ## Using the feature
 
-Use **Libraries → Folders** beside the sort selector. Select a local directory or a connected network source. Open its subfolders, go up one level with the arrow or jump to an ancestor in the path. Switch book layouts in place with the grid, gallery and two list icons. The active buttons have a visible outline, localized names, tooltips and pressed states. Turn off **Folders** to return to the flat results.
+Use **Libraries → Folders** beside the sort selector. Select a local directory or a connected network source. Open its subfolders, go up one level with the arrow or jump to an ancestor in the path. The layout button cycles through grid, cover gallery, compact list and detailed list. Its icon shows the active layout. Its localized tooltip and accessible name identify the current and next layouts. Turn off **Folders** to return to the flat results.
 
 Each level shows its immediate folders and direct books. The book count includes matching descendants. A book with references in several folders can appear in each of them. A cached copy and its original contribute only once per folder. Files added individually appear at the library root. Active filters and search hide branches with no matches. Switching libraries resets the path and selection.
 
@@ -48,3 +48,7 @@ A small folder or cloud symbol distinguishes the thumbnail from a book. Selectin
 [Desktop grid](../screenshots/folder-covers-grid.png) · [Compact phone list](../screenshots/folder-covers-compact.png)
 
 Biome, type checking, 40 unit tests, 152 browser scenarios and the frontend and Windows x64 test builds passed. The four library scenarios passed again with the thumbnail click check. The desktop and phone layouts used synthetic books and a simulated native bridge. Live server access and a physical Android device were not tested.
+
+## Layout button verification · 2026-12-28
+
+The web build, type check, Biome checks, five scheduler tests, 63 frontend unit tests and 56 Edge scenarios for libraries, collections and network sources passed. Tests covered cycling back to grid, keyboard activation, focus, selection, pagination, folder paths and localized labels. Reviewed screenshots at 360 and 1024 CSS pixels. Phone coverage used a browser viewport with synthetic data.

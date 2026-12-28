@@ -61,8 +61,7 @@ impl Catalog {
             preview: Mutex::default(),
         }
     }
-    // New libraries have independent IDs. Only maintenance and changes to
-    // existing libraries need to exclude both creation and active scans.
+    // Maintenance and source removal must exclude both edits and active scans.
     pub fn exclusive(&self) -> Result<(MutexGuard<'_, ()>, ScanGuard<'_>)> {
         Ok((self.creation_guard()?, self.scan_guard()?))
     }
@@ -181,6 +180,8 @@ pub enum Request {
         evict_finished: bool,
         #[serde(rename = "refreshOnStart")]
         refresh_on_start: bool,
+        #[serde(rename = "folderView", default)]
+        folder_view: bool,
     },
     Scan {
         library: String,
@@ -588,7 +589,7 @@ impl Catalog {
                 return rows(
                     &db,
                     "SELECT json_object('id',id,'name',name,'recursive',recursive,'copy',copy,'evictFinished',evict_finished,
-                    'refreshOnStart',refresh_on_start,
+                    'refreshOnStart',refresh_on_start,'folderView',folder_view,
                     'hasSources',EXISTS(SELECT 1 FROM sources s WHERE s.library=l.id
                       AND s.locator NOT LIKE 'archive:%' AND s.locator NOT LIKE 'download:%' AND s.locator NOT LIKE 'local-download:%'),
                     'bookCount',(SELECT count(*) FROM books b WHERE b.library=l.id),
@@ -716,7 +717,19 @@ impl Catalog {
             _ => {}
         }
         let _guards = match &req {
-            Create { .. }
+            // These edits leave scan targets intact. SQLite serializes the short
+            // writes with index batches. A running scan keeps its source options.
+            Configure { .. }
+            | Collection { .. }
+            | RenameCollection { .. }
+            | DeleteCollection { .. }
+            | Assign { .. }
+            | Favorite { .. }
+            | Save { .. }
+            | Reset { .. }
+            | Prefer { .. }
+            | Cover { .. }
+            | Create { .. }
             | PreviewLibraries { .. }
             | CreateLibraries { .. }
             | SetCatalogs { .. }
@@ -801,10 +814,11 @@ impl Catalog {
                 copy,
                 evict_finished,
                 refresh_on_start,
+                folder_view,
             } => {
                 if db.execute(
-                    "UPDATE OR IGNORE libraries SET name=?,recursive=?,copy=?,evict_finished=?,refresh_on_start=? WHERE id=?",
-                    params![valid_name(&name)?, recursive, copy, evict_finished, refresh_on_start, library],
+                    "UPDATE OR IGNORE libraries SET name=?,recursive=?,copy=?,evict_finished=?,refresh_on_start=?,folder_view=? WHERE id=?",
+                    params![valid_name(&name)?, recursive, copy, evict_finished, refresh_on_start, folder_view, library],
                 )? == 0 {
                     return Err(Failure("name"));
                 }
@@ -902,7 +916,7 @@ impl Catalog {
                 collection,
                 enabled,
             } => {
-                let tx = db.transaction()?;
+                let tx = db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
                 let mut valid = tx.prepare(
                     "SELECT EXISTS(SELECT 1 FROM collections c JOIN books b ON b.library=c.library
                      WHERE c.id=? AND b.id=?)",

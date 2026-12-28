@@ -312,6 +312,7 @@ fn managed_files_and_independent_libraries() {
                 recursive: false,
                 refresh_on_start: true,
                 evict_finished: false,
+                folder_view: false,
                 copy: true,
             },
         )
@@ -851,6 +852,7 @@ fn overview_renames_in_place_and_removes_only_the_selected_library() {
             copy: true,
             refresh_on_start: true,
             evict_finished: true,
+            folder_view: true,
             library: env.lib.clone(),
             name: name.into(),
         })
@@ -868,8 +870,17 @@ fn overview_renames_in_place_and_removes_only_the_selected_library() {
     assert_eq!(row["recursive"], 1);
     assert_eq!(row["copy"], 0);
     assert_eq!(row["evictFinished"], 0);
+    assert_eq!(row["folderView"], 0);
     rename("  Bücherregal  ").unwrap();
-    let list = action(List).unwrap();
+    let list = Catalog::new(env.state.path.clone())
+        .handle(&Native, List)
+        .unwrap();
+    assert!(
+        list.as_array()
+            .unwrap()
+            .iter()
+            .any(|r| r["id"] == other && r["folderView"] == 0)
+    );
     let shelf = list
         .as_array()
         .unwrap()
@@ -881,6 +892,7 @@ fn overview_renames_in_place_and_removes_only_the_selected_library() {
     assert_eq!(shelf["recursive"], 0);
     assert_eq!(shelf["copy"], 1);
     assert_eq!(shelf["evictFinished"], 1);
+    assert_eq!(shelf["folderView"], 1);
     assert_eq!(before, env.books());
     action(Remove {
         library: env.lib.clone(),
@@ -959,6 +971,7 @@ fn startup_refresh_respects_preferences_and_manual_override() {
                 recursive: true,
                 refresh_on_start: false,
                 evict_finished: false,
+                folder_view: false,
             },
         )
         .unwrap();

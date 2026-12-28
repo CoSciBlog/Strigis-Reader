@@ -1042,6 +1042,7 @@ onUnmounted(() => {
             type="button"
             v-for="id in topActions"
             :key="id"
+            :data-tip="t(`tips.reader.${id}`)"
             :title="t(menuItems[id].label)"
             :aria-label="t(menuItems[id].label)"
             :aria-pressed="id === 'full' ? full : panel === id"
@@ -1057,6 +1058,7 @@ onUnmounted(() => {
             type="button"
             :title="t('read.tools')"
             :aria-label="t('read.tools')"
+            :data-tip="t('tips.tools')"
             :aria-pressed="panel === 'tools'"
             @pointerdown="capture"
             @keydown.enter="capture"
@@ -1206,6 +1208,7 @@ onUnmounted(() => {
             <button
               v-for="id in sideActions"
               :key="id"
+              :data-tip="t(`tips.reader.${id}`)"
               class="reader-tool"
               type="button"
               :disabled="unavailable(id)"

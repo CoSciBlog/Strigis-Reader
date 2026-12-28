@@ -17,6 +17,7 @@ pub const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/014_cache_limits.sql"),
     include_str!("../migrations/015_library_catalogs.sql"),
     include_str!("../migrations/016_offline.sql"),
+    include_str!("../migrations/017_folder_view.sql"),
 ];
 
 pub fn open(path: &std::path::Path) -> rusqlite::Result<Connection> {
@@ -130,9 +131,31 @@ mod tests {
         migrate(&mut db)?;
         migrate(&mut db)?;
         let version: u32 = db.pragma_query_value(None, "user_version", |row| row.get(0))?;
-        assert_eq!(version, 16);
+        assert_eq!(version, 17);
         let value: String = db.query_row("SELECT value FROM settings", [], |row| row.get(0))?;
         assert_eq!(value, "de");
+        Ok(())
+    }
+
+    #[test]
+    fn folder_view_upgrade_preserves_flat_shelves_and_scan_options() -> rusqlite::Result<()> {
+        let mut db = Connection::open_in_memory()?;
+        apply(&mut db, &MIGRATIONS[..16])?;
+        db.execute(
+            "INSERT INTO libraries(id,name,recursive,refresh_on_start) VALUES('a','Shelf',1,0)",
+            [],
+        )?;
+        migrate(&mut db)?;
+        assert!(db.query_row(
+            "SELECT folder_view=0 AND recursive=1 AND refresh_on_start=0 FROM libraries WHERE id='a'",
+            [],
+            |r| r.get::<_, bool>(0),
+        )?);
+        db.execute("UPDATE libraries SET folder_view=1", [])?;
+        migrate(&mut db)?;
+        assert!(db.query_row("SELECT folder_view FROM libraries", [], |r| {
+            r.get::<_, bool>(0)
+        })?);
         Ok(())
     }
 

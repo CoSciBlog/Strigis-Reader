@@ -1,5 +1,33 @@
 # Development log
 
+## 2026-12-28 · EPUB icons and illustrations
+
+The reader used to reserve an illustration slot for every raster, including symbols in headings. The [reflow layout](stages/reader-images.md#epub-image-sizing) now groups related text and images while keeping individual offsets for search and highlights. A bounded archive header read supplies dimensions before pagination. A single local raster inside an SVG cover wrapper can now be read without loading publisher markup. Checked all 186 sections of four local EPUBs and measured representative pages at desktop and phone sizes. Only synthetic examples are included in the repository.
+
+## 2026-12-28 · Default library folder view
+
+Added [a per-library folder view preference](stages/library-editor.md#default-folder-view) to the English and German edit dialog. Schema 17 adds a checked flag to each library. The toolbar can override it until the library is reopened. Existing libraries open flat and keep their scan options.
+
+## 2026-12-28 · Library menus during scans
+
+Reproduced disabled overview and library menus during startup and manual scans. Separated foreground form submission from the [scan queue](stages/large-scans.md#using-the-shelf-during-a-scan). Short database edits can run between index batches. A recovered native scan now keeps its place in the queue until polling reports completion. Source removal and maintenance retain their exclusive access checks.
+
+## 2026-12-28 · Control hints
+
+Added [English and German tooltips](stages/settings-and-logs.md#control-hints) for long presses and keyboard focus. A single handler covers controls inside dialogs as well as the main UI. The shelf layout switch uses its current and next views as the hint. The reader keeps its page geometry. Existing book context actions and text selection keep their gestures.
+
+## 2026-12-28 · Shelf layout button
+
+Replaced four layout buttons with a single cycling control in libraries, favorites and collections. The [folder control](stages/library-folders.md) stays independent. The button keeps keyboard focus and the shelf retains the folder, page and book selection. Updated the English and German labels and adjusted the narrow toolbar.
+
+## 2026-12-28 · Android Back in library folders
+
+Reproduced an unexpected return to the library overview in the phone browser fixture. Connected Android Back to [one-level folder navigation](stages/single-folder-root.md#android-system-back). Verified the navigation sequence on the API 36 x86_64 emulator and in both browser layouts. No catalog migration or rescan is needed.
+
+## 2026-12-28 · GitHub release attachments
+
+Separated the [five GitHub attachments](RELEASING.md#github-attachments) from the eight verified local files. Tested staging with the existing signed beta.39 build. The upload checksum list covers the four downloads. Release tests cover unexpected files, changed downloads, incorrect checksums and unsigned staging. No release was uploaded or edited.
+
 ## 2026-12-24 · Beta.39 verification
 
 Verified the Windows packages and signed Android APK for build 47. The [release report](stages/beta-39.md) records the settings regression tests, package hashes and device testing limits.
