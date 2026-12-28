@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-28 · Beta.44 release packages
+
+Built [0.1.0-beta.44, build 52](stages/beta-44.md) locally from `91ebd0264c35`. Verified the portable Windows profile upgrade and the Android certificate against beta.43. The release notes explain how to update all clients before sharing the new file index.
+
 ## 2026-12-28 · Reading data for online books
 
 Added [file name hints and listing-only matches](stages/online-reading-data.md) to app-wide sync. Book information reads marks from the local database. Sync can preview unassigned records before a library is indexed. The extended snapshot requires updated clients on all devices.
