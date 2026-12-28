@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-beta.44 (private prerelease)
 
 - Sync reading data with indexed network books before downloading them. Book information shows saved bookmarks, highlights and notes. Unmatched books show their file name and a reading data preview in Sync.
 - Update all devices before syncing. The optional file index includes file names, sizes and folder hashes. Versions through beta.43 reject snapshots containing the index.
