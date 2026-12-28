@@ -1,5 +1,6 @@
 import type { Engine } from "./engine";
-import { type Anchor, check, imageLimits, type Settings } from "./types";
+import { appendBlocks, flowBlocks } from "./flowLayout";
+import { type Anchor, check, imageLimits, paintImage, type Settings } from "./types";
 
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 function locate(text: Node, offset: number) {
@@ -62,20 +63,9 @@ export class Viewport {
       sheet.append(canvas);
     } else {
       const data = await this.engine.blocks(index, signal);
-      let offset = 0;
-      for (const block of data) {
-        const el = document.createElement(block.heading ? "h2" : "p");
-        el.dataset.start = String(offset);
-        offset += block.text.length + 1;
-        if (block.image !== undefined) {
-          el.className = "illustration";
-          const canvas = document.createElement("canvas");
-          canvas.dataset.image = String(block.image);
-          canvas.setAttribute("aria-label", block.text);
-          el.append(canvas);
-        } else el.textContent = block.text;
-        sheet.append(el);
-      }
+      const sizes = await this.engine.source.imageSizes(data, signal);
+      check(signal);
+      appendBlocks(sheet, data, sizes);
       if (!sheet.childElementCount) throw Error("invalid");
     }
     sheet.dataset.index = String(index);
@@ -88,6 +78,7 @@ export class Viewport {
   private observeImages(signal: AbortSignal) {
     let pending = Promise.resolve();
     const visible = new Set<HTMLCanvasElement>();
+    const icons = new Map<number, HTMLCanvasElement>();
     this.observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
@@ -103,17 +94,27 @@ export class Viewport {
           pending = pending
             .then(async () => {
               if (!canvas.isConnected || signal.aborted || !visible.has(canvas)) return;
-              await this.engine.source.drawImage(
-                canvas,
-                Number(canvas.dataset.image),
-                signal,
-                this.settings.fitImages ? imageLimits.fitted : imageLimits.inline,
-              );
+              const image = Number(canvas.dataset.image);
+              const icon = canvas.parentElement?.classList.contains("inline-icon");
+              const cached = icon && icons.get(image);
+              if (cached && cached !== canvas && cached.width) {
+                paintImage(canvas, cached, imageLimits.icon);
+              } else {
+                const limit = this.settings.fitImages ? imageLimits.fitted : imageLimits.inline;
+                await this.engine.source.drawImage(
+                  canvas,
+                  image,
+                  signal,
+                  icon ? imageLimits.icon : limit,
+                );
+                if (icon) icons.set(image, canvas);
+              }
               if (!visible.has(canvas)) {
                 canvas.width = canvas.height = 0;
                 return;
               }
-              canvas.style.setProperty("--aspect", String(canvas.width / canvas.height));
+              if (!canvas.style.getPropertyValue("--aspect") && canvas.closest(".illustration"))
+                canvas.style.setProperty("--aspect", String(canvas.width / canvas.height));
               this.enableViewer(canvas);
             })
             .catch(() => {
@@ -210,14 +211,15 @@ export class Viewport {
   }
   private restore(sheet: HTMLElement, offset: number, following = false) {
     // Locate the active block without scanning the chapter on every RSVP tick.
+    const blocks = flowBlocks(sheet);
     let lo = 0,
-      hi = sheet.childElementCount;
+      hi = blocks.length;
     while (lo < hi) {
       const mid = (lo + hi) >> 1;
-      if (Number(sheet.children[mid]?.getAttribute("data-start")) <= offset) lo = mid + 1;
+      if (Number(blocks[mid]?.dataset.start) <= offset) lo = mid + 1;
       else hi = mid;
     }
-    const target = sheet.children[Math.max(0, lo - 1)] as HTMLElement | undefined;
+    const target = blocks[Math.max(0, lo - 1)];
     if (!target) return;
     const rect =
       target.firstChild?.nodeType === Node.TEXT_NODE
@@ -268,7 +270,7 @@ export class Viewport {
         : this.column / Math.max(1, this.columns - 1);
     let offset = 0;
     if (!this.engine.active.page) {
-      for (const el of sheet.querySelectorAll<HTMLElement>("[data-start]")) {
+      for (const el of flowBlocks(sheet)) {
         const rect = el.getBoundingClientRect();
         if (rect.bottom <= bounds.top || rect.right <= bounds.left || rect.left >= bounds.right)
           continue;

@@ -1,3 +1,4 @@
+import { flowBlocks } from "../reader/flowLayout";
 import type { Anchor, Section } from "../reader/types";
 import { colors, type Mark } from "./data";
 
@@ -12,18 +13,18 @@ function edge(node: Node, offset: number) {
     node.firstChild?.nodeType === Node.TEXT_NODE
   ) {
     return {
-      sheet: node.parentElement,
+      sheet: node.closest<HTMLElement>(".leaf"),
       at: Number(node.dataset.start) + (offset ? node.textContent.length : 0),
     };
   }
   const block = node.parentElement;
   if (node.nodeType !== Node.TEXT_NODE || !block?.hasAttribute("data-start")) return;
-  return { sheet: block.parentElement, at: Number(block.dataset.start) + offset };
+  return { sheet: block.closest<HTMLElement>(".leaf"), at: Number(block.dataset.start) + offset };
 }
 function contents(sheet: Element, start: number, end: number) {
   const range = new Range();
   let first = false;
-  for (const block of sheet.children) {
+  for (const block of flowBlocks(sheet)) {
     const from = Number(block.getAttribute("data-start"));
     if (from > end) break;
     const node = block.firstChild;
@@ -46,11 +47,12 @@ function quoteOf(range: Range) {
   if (!first || !last) return "";
   if (first === last) return range.toString();
   const parts = [first.textContent?.slice(range.startOffset)];
-  for (
-    let block = first.nextElementSibling;
-    block && block !== last;
-    block = block.nextElementSibling
-  ) {
+  const sheet = first.closest(".leaf");
+  if (!sheet) return "";
+  const blocks = flowBlocks(sheet);
+  for (let i = blocks.indexOf(first) + 1; i < blocks.length; i++) {
+    const block = blocks[i];
+    if (!block || block === last) break;
     if (block.querySelector("canvas")) return "";
     parts.push(block.textContent ?? "");
   }

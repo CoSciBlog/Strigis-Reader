@@ -6,7 +6,6 @@ const skip = new Set([
   "script",
   "noscript",
   "style",
-  "svg",
   "math",
   "link",
   "iframe",
@@ -54,11 +53,36 @@ export function blocks(html: string, base: string, images: string[]) {
   let caption = false;
   let buffer = "",
     heading = false,
-    assets = 0;
+    line = 0,
+    occurrences = 0;
+  const assets = new Set<number>();
   function flush() {
     const text = buffer.replace(/\s+/gu, " ").trim();
     if (text) list.push({ text, heading });
     buffer = "";
+  }
+  function finishLine() {
+    flush();
+    if (!visual && list.length > line + 1) {
+      const parts = list.slice(line);
+      if (parts.some((b) => b.image !== undefined) && parts.some((b) => b.image === undefined)) {
+        for (const part of parts) {
+          part.inlineGroup = line;
+          if (heading) part.heading = true;
+        }
+      }
+    }
+    line = list.length;
+  }
+  function addImage(src: string, alt: string) {
+    flush();
+    if (cell) cell.text += ` ${alt} `;
+    const image = localAsset(base, src, images);
+    // Repeated glyphs in a chapter can reference the same tiny bitmap hundreds of times.
+    if (image >= 0 && occurrences++ < 512 && (assets.size < 24 || assets.has(image))) {
+      assets.add(image);
+      list.push({ text: alt, image });
+    } else if (alt) list.push({ text: alt });
   }
   function visit(n: Tree.Node, depth: number) {
     if (depth > 100 || list.length > 12000) throw Error("limit");
@@ -69,11 +93,24 @@ export function blocks(html: string, base: string, images: string[]) {
       else if (visual?.kind === "table" && caption) visual.caption += n.value;
       return;
     }
+    if (n.nodeName === "svg" && "childNodes" in n) {
+      // Some EPUB covers wrap one local raster in SVG. Extract only its archive
+      // index, never render the SVG or follow links in nested or active content.
+      const elements = n.childNodes.filter((child) => "tagName" in child);
+      const child = elements[0];
+      if (elements.length === 1 && child?.nodeName === "image" && "attrs" in child) {
+        const href = child.attrs.find(
+          (a) => a.name === "href" && (!a.prefix || a.prefix === "xlink"),
+        );
+        if (href) addImage(href.value, "");
+      }
+      return;
+    }
     if (skip.has(n.nodeName)) return;
     const title = /^h[1-6]$/.test(n.nodeName);
     const begin = !visual && (n.nodeName === "table" || n.nodeName === "pre");
     const separate = begin || title || breaks.has(n.nodeName);
-    if (separate) flush();
+    if (separate) finishLine();
     const start = list.length;
     if (begin)
       visual =
@@ -100,15 +137,9 @@ export function blocks(html: string, base: string, images: string[]) {
       if (cell && separate) cell.text += " ";
     } else if (visual && n.nodeName === "br") visual.text += "\n";
     if (title) heading = true;
-    if (n.nodeName === "img" && "attrs" in n) {
-      flush();
-      if (cell) cell.text += ` ${attr("alt")} `;
-      const image = localAsset(base, attr("src"), images);
-      if (image >= 0 && assets++ < 24) list.push({ text: attr("alt"), image });
-      else if (attr("alt")) list.push({ text: attr("alt") });
-    }
+    if (n.nodeName === "img" && "attrs" in n) addImage(attr("src"), attr("alt"));
     if ("childNodes" in n) for (const child of n.childNodes) visit(child, depth + 1);
-    if (separate) flush();
+    if (separate) finishLine();
     if (beginCell && cell) {
       cell.text = cell.text.replace(/\s+/gu, " ").trim();
       cell = undefined;
@@ -128,6 +159,6 @@ export function blocks(html: string, base: string, images: string[]) {
     if (title) heading = false;
   }
   visit(doc, 0);
-  flush();
+  finishLine();
   return list;
 }

@@ -44,6 +44,8 @@ export interface Block {
   text: string;
   heading?: boolean;
   image?: number;
+  /** Logical blocks sharing a line of prose or a heading with an image. */
+  inlineGroup?: number;
   presentation?: { visual: Visual; blocks: number };
 }
 export interface Adapter {
@@ -64,7 +66,8 @@ export interface Result {
 export function check(signal: AbortSignal) {
   if (signal.aborted) throw new DOMException("", "AbortError");
 }
-export const imageLimits = { inline: 1100, fitted: 2200, viewer: 3072 };
+export const imageLimits = { icon: 256, inline: 1100, fitted: 2200, viewer: 3072 };
+type ImageSize = [number, number] | null;
 export function paintImage(
   canvas: HTMLCanvasElement,
   image: ImageBitmap | HTMLCanvasElement,
@@ -79,6 +82,22 @@ export function paintImage(
 }
 export class Source {
   constructor(readonly info: Publication) {}
+  private sizes = new Map<number, ImageSize>();
+  async imageSizes(blocks: Block[], signal: AbortSignal) {
+    const missing = new Set<number>();
+    for (const { image } of blocks)
+      if (image !== undefined && !this.sizes.has(image)) missing.add(image);
+    if (missing.size) {
+      const indices = [...missing];
+      const sizes = await invoke<ImageSize[]>("reader_image_sizes", {
+        token: this.info.token,
+        indices,
+      });
+      check(signal);
+      for (const [i, index] of indices.entries()) this.sizes.set(index, sizes[i] ?? null);
+    }
+    return this.sizes;
+  }
   async part(index: number, signal: AbortSignal, asset = false) {
     check(signal);
     const data = await invoke<ArrayBuffer>("reader_part", { token: this.info.token, index, asset });

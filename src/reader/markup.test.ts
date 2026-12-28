@@ -14,6 +14,46 @@ test("limit nested or excessive markup", () => {
   expect(() => blocks("<div>".repeat(180), "", [])).toThrow("limit");
   expect(() => blocks("<p>".repeat(30001), "", [])).toThrow("limit");
 });
+test("chapter ornaments and text glyphs keep logical offsets and paragraph boundaries", () => {
+  const parsed = blocks(
+    '<h1><span><img src="a.png" alt="2"></span>Title</h1>' +
+      '<p>Left <em><img src="a.png"></em> Right</p><p><img src="a.png"></p>' +
+      '<div>Caption<br><img src="a.png"></div>',
+    "book.xhtml",
+    ["a.png"],
+  );
+  expect(parsed.map((b) => b.inlineGroup)).toEqual([
+    0,
+    0,
+    2,
+    2,
+    2,
+    undefined,
+    undefined,
+    undefined,
+  ]);
+  expect(parsed.map((b) => b.text).join("\n")).toBe("2\nTitle\nLeft\n\nRight\n\nCaption\n");
+  expect(parsed[0]).toMatchObject({ heading: true, image: 0 });
+});
+test("repeated symbols share the chapter asset budget", () => {
+  const parsed = blocks('<p>Word<img src="x.jpg" alt="dot"></p>'.repeat(170), "book.xhtml", [
+    "x.jpg",
+  ]);
+  expect(parsed.filter((b) => b.image === 0)).toHaveLength(170);
+  expect(blocks('<img src="x.jpg">'.repeat(520), "book.xhtml", ["x.jpg"])).toHaveLength(512);
+  const files = Array.from({ length: 26 }, (_, i) => `${i}.png`);
+  expect(
+    blocks(files.map((file) => `<img src="${file}">`).join(""), "book.xhtml", files),
+  ).toHaveLength(24);
+});
+test("simple SVG cover wrappers resolve only a direct local raster", () => {
+  const parse = (content: string) => blocks(`<svg>${content}</svg>`, "OPS/ch.xhtml", ["cover.jpg"]);
+  for (const attr of ["xlink:href", "href"])
+    expect(parse(`<image ${attr}="../cover.jpg"/>`)).toEqual([{ image: 0, text: "" }]);
+  expect(parse('<image href="https://invalid.test/cover.jpg"/>')).toEqual([]);
+  expect(parse('<g><image href="../cover.jpg"/></g>')).toEqual([]);
+  expect(parse('<script>bad()</script><image href="../cover.jpg"/>')).toEqual([]);
+});
 test("word display keeps image and table stops in reading order without shifting text offsets", () => {
   const parsed = blocks(
     '<p>Start</p><img src="pic.png"><table><caption>Tides</caption>' +

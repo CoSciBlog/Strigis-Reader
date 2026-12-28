@@ -546,6 +546,30 @@ pub async fn open_reader(app: tauri::AppHandle, book: String, file: String) -> R
     .map_err(|_| "invalid")?
 }
 #[tauri::command]
+pub async fn reader_image_sizes(
+    app: tauri::AppHandle,
+    token: String,
+    indices: Vec<usize>,
+) -> Result<Vec<Option<(u32, u32)>>> {
+    if indices.len() > 24 {
+        return Err("limit");
+    }
+    tauri::async_runtime::spawn_blocking(move || {
+        let reader = app.state::<Reader>();
+        let mut active = reader.session.lock().map_err(|_| "cancelled")?;
+        let session = active
+            .as_mut()
+            .filter(|s| s.token == token)
+            .ok_or("cancelled")?;
+        let Source::Archive(archive) = &mut session.source else {
+            return Err("invalid");
+        };
+        Ok(indices.into_iter().map(|i| archive.image_size(i)).collect())
+    })
+    .await
+    .map_err(|_| "invalid")?
+}
+#[tauri::command]
 pub async fn reader_part(
     app: tauri::AppHandle,
     token: String,
@@ -646,6 +670,24 @@ mod tests {
         assert!(Archive::open(zip.finish().unwrap()).is_err());
         assert!(xml(b"<!DOCTYPE x [<!ENTITY x 'test'>]><x/>").is_err());
     }
+    #[test]
+    fn image_layout_reads_local_dimensions_without_requiring_valid_headers() {
+        let mut zip = zip::ZipWriter::new(tempfile::tempfile().unwrap());
+        zip.start_file("icon.jpg", zip::write::SimpleFileOptions::default())
+            .unwrap();
+        image::codecs::jpeg::JpegEncoder::new(&mut zip)
+            .encode_image(&image::RgbImage::new(8, 19))
+            .unwrap();
+        zip.start_file("broken.png", zip::write::SimpleFileOptions::default())
+            .unwrap();
+        zip.write_all(b"broken").unwrap();
+        let mut book = Archive::open(zip.finish().unwrap()).unwrap();
+        assert_eq!(book.image_size(0), Some((8, 19)));
+        assert_eq!(book.image_size(1), None);
+        assert_eq!(book.image_size(2), None);
+        assert!(!book.read("icon.jpg", true).unwrap().is_empty());
+    }
+
     #[test]
     fn epub2_and_3_follow_the_spine_and_read_navigation() {
         for nav in [true, false] {

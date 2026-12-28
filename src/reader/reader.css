@@ -156,6 +156,28 @@ dialog.reader {
   max-height: 100%;
   object-fit: contain;
 }
+.flow .inline-icon canvas {
+  vertical-align: middle;
+  width: min(3em, 1em * var(--aspect, 1));
+  height: 1em;
+  margin-inline: 0.1em;
+  object-fit: contain;
+}
+.flow :where(h2) .inline-icon canvas {
+  margin-inline: 0 0.25em;
+}
+.reader .flow .leaf .ornament {
+  text-indent: 0;
+  break-inside: avoid;
+}
+.flow .ornament canvas {
+  display: block;
+  margin-inline: auto;
+  width: min(100%, var(--natural-width), min(7em, 25cqh) * var(--aspect));
+  height: auto;
+  aspect-ratio: var(--aspect);
+  object-fit: contain;
+}
 .reader-stage canvas[aria-haspopup] {
   cursor: zoom-in;
 }

@@ -103,6 +103,20 @@ impl Archive {
         }
         Ok(Self { zip, images })
     }
+    // Read only a bounded header for layout. Pixel decoding stays lazy and
+    // uses the normal reader limits, including when a header is incomplete.
+    pub fn image_size(&mut self, index: usize) -> Option<(u32, u32)> {
+        let entry = self.zip.by_name(self.images.get(index)?).ok()?;
+        let mut header = Vec::new();
+        entry.take(64 * 1024).read_to_end(&mut header).ok()?;
+        image::ImageReader::new(std::io::Cursor::new(header))
+            .with_guessed_format()
+            .ok()?
+            .into_dimensions()
+            .ok()
+            .filter(|&(w, h)| (1..=8192).contains(&w) && (1..=8192).contains(&h))
+    }
+
     pub fn read(&mut self, path: &str, image: bool) -> Result<Vec<u8>> {
         let file = self.zip.by_name(path).map_err(|_| "invalid")?;
         let limit = if image { 16 * MIB } else { 3 * MIB };

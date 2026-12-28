@@ -34,7 +34,8 @@ onMounted(async () => {
   try {
     // Keep an independent copy when a resize replaces the underlying reader page.
     paintImage(target, original, imageLimits.viewer);
-    if (!original.dataset.page && Math.max(original.width, original.height) >= imageLimits.inline)
+    const limit = original.closest(".inline-icon") ? imageLimits.icon : imageLimits.inline;
+    if (!original.dataset.page && Math.max(original.width, original.height) >= limit)
       await props.source.drawImage(
         target,
         Number(original.dataset.image),
