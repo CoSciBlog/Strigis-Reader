@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-29 · Beta.46 release packages
+
+Built [0.1.0-beta.46, build 54](stages/beta-46.md) locally from `b7cba74f43d5`. Verified page timing on desktop and phone, German settings after reload, the Windows portable profile upgrade and the Android certificate against beta.45.
+
 ## 2026-12-29 · Speed reading after page turns
 
 Added [Pause after page turns](stages/in-text-reading.md#pause-after-page-turns) to paged In text playback. The player uses the column change reported by the reader and the existing playback timer. Older profiles retain their timing.
