@@ -22,6 +22,43 @@ import java.util.concurrent.Executors
 class StoragePlugin(private val activity: Activity) : Plugin(activity) {
     private val worker = Executors.newSingleThreadExecutor()
     private val resolver get() = activity.contentResolver
+    private val installer = UpdateInstaller(activity)
+
+    @Command
+    fun installUpdate(invoke: Invoke) = startUpdate(invoke, true)
+
+    @ActivityCallback
+    fun installAccess(invoke: Invoke, @Suppress("UNUSED_PARAMETER") result: ActivityResult) {
+        // Settings does not reliably return RESULT_OK. Inspect the grant itself.
+        startUpdate(invoke, false)
+    }
+
+    private fun startUpdate(invoke: Invoke, requestAccess: Boolean) {
+        worker.execute {
+            try {
+                if (!installer.compatible(invoke.getArgs().getString("version"))) {
+                    invoke.resolveObject("incompatible")
+                    return@execute
+                }
+                activity.runOnUiThread {
+                    try {
+                        when {
+                            installer.allowed() -> {
+                                installer.open()
+                                invoke.resolveObject("opened")
+                            }
+                            requestAccess -> startActivityForResult(invoke, installer.permissionIntent(), "installAccess")
+                            else -> invoke.resolveObject("denied")
+                        }
+                    } catch (_: Exception) {
+                        invoke.reject("installer")
+                    }
+                }
+            } catch (_: Exception) {
+                invoke.reject("installer")
+            }
+        }
+    }
 
     @Command
     fun localAccess(invoke: Invoke) {

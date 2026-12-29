@@ -4,6 +4,7 @@ Use this checklist on each intended target. Empty boxes are pending human valida
 
 ## Common workflow
 
+- [ ] With two signed ARM64 test builds, check for updates, download and deny the installation source permission. Retry without another download, grant access and return. Cancel the Android installer, reopen it and confirm the update. Check that the version increased, the profile survived and no storage permission was requested. Revoke the source permission after testing.
 - [ ] Start offline on a clean profile. Check basic diagnostics. Developer mode starts off. Enable it from Advanced, restart and verify the startup timing. Verify versions against the artifact. Missing values must be clearly identified.
 - [ ] Upgrade a separate populated schema 6 fixture. Compare counts, progress, covers, custom art and sync settings. Check schema 7, integrity and foreign keys. Cancel optimization once, then confirm. Results should remain consistent.
 - [ ] Import a folder, a duplicate and an invalid file. Confirm scan duration, cancel and retry. Open EPUB, TXT, PDF and CBZ. Switch chapters, zoom where available, change size, rebuild and reload. Confirm the saved passage and annotation survive. Check the last reader summary after closing.

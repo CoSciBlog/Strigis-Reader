@@ -16,11 +16,13 @@ const native = isTauri();
 const previews = ref(version.includes("-"));
 const token = ref("");
 const offer = ref<Offer | null>();
-const busy = ref<"check" | "download" | "cancel" | null>(null);
+const busy = ref<"check" | "download" | "cancel" | "install" | null>(null);
 const error = ref("");
-const result = ref<"saved" | "cancelled" | "">("");
+const result = ref<"saved" | "cancelled" | "ready" | "opened" | "">("");
+const preparing = ref(false);
 const bytes = ref(0);
 const file = computed(() => offer.value?.package);
+const installable = computed(() => file.value?.name.endsWith("-android-arm64-signed.apk"));
 const percent = computed(() =>
   Math.min(bytes.value / (file.value?.size || 1), 1).toLocaleString(locale.value, {
     style: "percent",
@@ -51,8 +53,9 @@ async function check() {
     busy.value = null;
   }
 }
-async function download() {
+async function download(prepare: boolean) {
   if (busy.value || !offer.value?.package) return;
+  preparing.value = prepare;
   busy.value = "download";
   error.value = result.value = "";
   bytes.value = 0;
@@ -68,18 +71,36 @@ async function download() {
     const saved = await invoke<boolean>("updates", {
       request: {
         op: "download",
+        prepare,
         token: token.value.trim(),
         previews: previews.value,
         version: offer.value.version,
         digest: offer.value.package.digest,
       },
     });
-    result.value = saved ? "saved" : "cancelled";
+    result.value = saved ? (prepare ? "ready" : "saved") : "cancelled";
   } catch (reason) {
     if (reason === "cancelled") result.value = "cancelled";
     else fail(reason);
   } finally {
     clearInterval(timer);
+    busy.value = null;
+  }
+}
+async function install() {
+  if (busy.value || !file.value) return;
+  busy.value = "install";
+  error.value = "";
+  result.value = "ready";
+  try {
+    await invoke("updates", { request: { op: "install", digest: file.value.digest } });
+    result.value = "opened";
+  } catch (reason) {
+    if (reason === "expired" || reason === "integrity" || reason === "incompatible") {
+      result.value = "";
+    }
+    fail(reason);
+  } finally {
     busy.value = null;
   }
 }
@@ -161,6 +182,12 @@ function releases(event: MouseEvent) {
               })
             }}</small>
             <p v-if="result === 'saved'">{{ t("updates.saved") }}</p>
+            <template v-else-if="result === 'ready' || result === 'opened'">
+              <p>{{ t(result === "opened" ? "updates.opened" : "updates.ready") }}</p>
+              <button type="button" class="action" :disabled="!!busy" @click="install">
+                {{ t(busy === "install" ? "updates.installing" : "updates.install") }}
+              </button>
+            </template>
             <template v-else-if="busy">
               <progress
                 :value="bytes"
@@ -173,7 +200,9 @@ function releases(event: MouseEvent) {
                     busy === "cancel"
                       ? "updates.cancelling"
                       : bytes >= file.size
-                        ? "updates.saving"
+                        ? preparing
+                          ? "updates.verifying"
+                          : "updates.saving"
                         : "updates.fetching",
                     { percent },
                   )
@@ -188,9 +217,14 @@ function releases(event: MouseEvent) {
                 </button>
               </div>
             </template>
-            <button type="button" v-else class="action" @click="download">
-              <Download aria-hidden="true" />{{ t("updates.download") }}
-            </button>
+            <div v-else class="update-row">
+              <button type="button" class="action" @click="download(!!installable)">
+                <Download aria-hidden="true" />{{ t("updates.download") }}
+              </button>
+              <button v-if="installable" type="button" class="action" @click="download(false)">
+                {{ t("updates.saveApk") }}
+              </button>
+            </div>
             <small v-if="file.name.endsWith('-debug.apk')">{{ t("updates.debug") }}</small>
             <p v-if="result === 'cancelled'">{{ t("updates.cancelled") }}</p>
           </div>

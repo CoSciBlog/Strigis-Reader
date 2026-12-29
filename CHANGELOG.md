@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Install verified Android ARM64 updates from the app. Android asks for permission to install from Strigis Reader when needed and confirms the update. Saving the APK separately remains available.
+
 ## 0.1.0-beta.47 (prerelease)
 
 - Tap the checkbox itself or drag a slider by its thumb in app and reading settings. Tapping the label or track leaves the value unchanged.

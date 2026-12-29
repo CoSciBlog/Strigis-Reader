@@ -1,4 +1,4 @@
-//! Manual, download-only updates. No URLs, commands or save paths from the WebView.
+//! User-initiated updates. No URLs, commands or save paths from the WebView.
 use semver::Version;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -22,7 +22,7 @@ const MAX_INDEX: u64 = 4 * 1024 * 1024;
 
 #[derive(Default)]
 pub struct Transfer {
-    lock: Mutex<()>,
+    lock: Mutex<Option<(String, Asset)>>,
     cancelled: AtomicBool,
     bytes: AtomicU64,
 }
@@ -38,6 +38,11 @@ pub enum Request {
         token: String,
         previews: bool,
         version: String,
+        digest: String,
+        #[serde(default)]
+        prepare: bool,
+    },
+    Install {
         digest: String,
     },
     Progress,
@@ -335,9 +340,45 @@ fn save(app: &tauri::AppHandle, asset: &Asset, source: &mut File) -> Result<bool
     Ok(true)
 }
 
+const APK: &str = "strigis-update.apk";
+
+fn checked_update<'a>(
+    pending: &'a Option<(String, Asset)>,
+    digest: &str,
+    cache: &std::path::Path,
+    state: &Transfer,
+) -> Result<&'a str> {
+    let (version, asset) = pending.as_ref().ok_or("expired")?;
+    if asset.sha() != Some(digest) {
+        return Err("expired");
+    }
+    let source = File::open(cache.join(APK)).map_err(|_| "expired")?;
+    verify(source, asset, state, std::io::sink())?;
+    Ok(version)
+}
+
+#[cfg(target_os = "android")]
+fn install(app: &tauri::AppHandle, version: &str) -> Result<Value> {
+    let result: String = app
+        .state::<crate::storage::Native>()
+        .invoke("installUpdate", json!({"version":version}))
+        .map_err(|_| "installer")?;
+    match result.as_str() {
+        "opened" => Ok(Value::Null),
+        "denied" => Err("denied"),
+        "incompatible" => Err("incompatible"),
+        _ => Err("installer"),
+    }
+}
+
+#[cfg(not(target_os = "android"))]
+fn install(_: &tauri::AppHandle, _: &str) -> Result<Value> {
+    Err("invalid")
+}
+
 fn run(app: tauri::AppHandle, request: Request) -> Result<Value> {
     let state = app.state::<Transfer>();
-    let _guard = state.lock.try_lock().map_err(|_| "busy")?;
+    let mut pending = state.lock.try_lock().map_err(|_| "busy")?;
     state.bytes.store(0, Ordering::Relaxed);
     state.cancelled.store(false, Ordering::Relaxed);
     let (token, previews, expected) = match request {
@@ -347,7 +388,13 @@ fn run(app: tauri::AppHandle, request: Request) -> Result<Value> {
             previews,
             version,
             digest,
-        } => (token, previews, Some((version, digest))),
+            prepare,
+        } => (token, previews, Some((version, digest, prepare))),
+        Request::Install { digest } => {
+            let cache = app.path().app_cache_dir().map_err(|_| "expired")?;
+            let version = checked_update(&pending, &digest, &cache, &state)?;
+            return install(&app, version);
+        }
         _ => return Err("invalid"),
     };
     let repo: Value =
@@ -357,31 +404,39 @@ fn run(app: tauri::AppHandle, request: Request) -> Result<Value> {
     }
     let suffix = package_suffix(&app);
     let offer = check(&crate::sync::dav::agent(20), BASE, &token, previews, suffix)?;
-    if let Some((version, digest)) = expected {
+    if let Some((version, digest, prepare)) = expected {
         let offer = offer.ok_or("changed")?;
         let asset = offer.package.ok_or("changed")?;
         if offer.version.to_string() != version || asset.sha() != Some(digest.as_str()) {
             return Err("changed");
+        }
+        if prepare && suffix != Some("android-arm64-signed.apk") {
+            return Err("invalid");
         }
         if state.cancelled.load(Ordering::Relaxed) {
             return Err("cancelled");
         }
         let cache = app.path().app_cache_dir().map_err(|_| "save")?;
         std::fs::create_dir_all(&cache).map_err(|_| "save")?;
-        let mut file = tempfile::tempfile_in(cache).map_err(|_| "save")?;
+        let mut file = tempfile::NamedTempFile::new_in(&cache).map_err(|_| "save")?;
         download(
             &crate::sync::dav::agent(600),
             BASE,
             &token,
             &asset,
             &state,
-            &mut file,
+            file.as_file_mut(),
         )?;
         if state.cancelled.load(Ordering::Relaxed) {
             return Err("cancelled");
         }
+        if prepare {
+            file.persist(cache.join(APK)).map_err(|_| "save")?;
+            *pending = Some((version, asset));
+            return Ok(Value::Bool(true));
+        }
         file.rewind().map_err(|_| "save")?;
-        return save(&app, &asset, &mut file).map(Value::Bool);
+        return save(&app, &asset, file.as_file_mut()).map(Value::Bool);
     }
     Ok(match offer {
         None => Value::Null,
@@ -402,13 +457,15 @@ pub async fn updates(app: tauri::AppHandle, request: Request) -> Result<Value> {
         }
         _ => {
             let downloading = matches!(request, Request::Download { .. });
+            let installing = matches!(request, Request::Install { .. });
             let result = tauri::async_runtime::spawn_blocking(move || run(app, request))
                 .await
                 .map_err(|_| "network")?;
             let event = match result.as_ref().err().copied() {
-                None | Some("cancelled" | "busy") => return result,
+                None | Some("cancelled" | "busy" | "denied") => return result,
                 Some("access") => "update.access_denied",
                 Some("integrity") => "update.integrity_failed",
+                _ if installing => "update.install_failed",
                 _ if downloading => "update.download_failed",
                 _ => "update.check_failed",
             };

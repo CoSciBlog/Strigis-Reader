@@ -246,6 +246,8 @@ def verify_mobile(path, record, revision, signed=False):
     allowed = {"android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE",
                APP_ID + ".DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"}
     allowed.add("android.permission.ACCESS_LOCAL_NETWORK")
+    allowed.add("android.permission.REQUEST_INSTALL_PACKAGES")
+    require("android.permission.REQUEST_INSTALL_PACKAGES" in permissions, "Missing update permission")
     require(permissions <= allowed, f"Review unexpected permissions {permissions - allowed}")
     print(path.name, "verified", sorted(permissions))
 

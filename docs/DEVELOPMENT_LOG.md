@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-29 · Android update installation
+
+Added [user-initiated Android installation](stages/android-updates.md) after the verified GitHub download. The installer checks package identity, version and signing certificates. The source permission is requested only after the user selects Install update. Windows and manual APK exports retain the save dialog.
+
 ## 2026-12-29 · Beta.47 release packages
 
 Built [0.1.0-beta.47, build 55](stages/beta-47.md) locally from `bcc04ef80ecb`. Verified settings on desktop and emulated touch screens, tested progress and menu visibility, checked the Windows portable profile upgrade and matched the Android certificate to beta.46.

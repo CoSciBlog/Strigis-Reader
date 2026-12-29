@@ -62,7 +62,11 @@ Open **Settings → General** or **Settings → About and licenses** and select 
 
 If GitHub requires access to this project, expand **Access private releases**. Use a fine-grained GitHub token restricted to CoSciBlog/Strigis-Reader with read-only Contents access for [listing releases](https://docs.github.com/en/rest/releases/releases#list-releases) and [downloading assets](https://docs.github.com/en/rest/releases/assets#get-a-release-asset). The app keeps the token in memory for this view. Alternatively, open [Releases on GitHub](https://github.com/CoSciBlog/Strigis-Reader/releases) in a signed-in browser.
 
-Choose **Download update** and keep the view open. The app checks the size and SHA-256 before asking where to save the package. Choose a new file name on Windows. The checksum checks transfer integrity and cannot establish publisher identity. Back up your profile, close Strigis and follow the installation instructions above. Installation is manual. For portable upgrades keep your existing Data folder.
+Back up your profile first. Choose **Download update** and keep the view open. Strigis checks the size and SHA-256. A checksum verifies transfer integrity only.
+
+On Android, builds with the [in-app installer](docs/stages/android-updates.md) show **Install update** after verifying a signed ARM64 release. If prompted, allow installs from Strigis Reader, return to the app and confirm the update in Android. You can revoke this permission afterwards. **Save APK separately** still opens the document picker. Older builds through beta.47 require one manual upgrade to get this feature.
+
+On Windows, choose a new file name, close Strigis and install the downloaded package manually. For portable upgrades keep your existing Data folder.
 
 ## Create a library
 

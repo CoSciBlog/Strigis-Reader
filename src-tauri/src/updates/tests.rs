@@ -123,6 +123,44 @@ fn exact_asset_name_digest_state_and_platform_required() {
 }
 
 #[test]
+fn install_requires_the_verified_download_and_unchanged_cache() {
+    let dir = tempfile::tempdir().unwrap();
+    let cache = dir.path();
+    let state = Transfer::default();
+    let asset = asset("Strigis-Reader-1.1.0-android-arm64-signed.apk");
+    let digest = asset.sha().unwrap().to_owned();
+    let pending = Some(("1.1.0".to_owned(), asset));
+    assert_eq!(
+        checked_update(&pending, &digest, cache, &state),
+        Err("expired")
+    );
+    std::fs::write(cache.join(APK), b"abc").unwrap();
+    assert_eq!(
+        checked_update(&None, &digest, cache, &state),
+        Err("expired")
+    );
+    assert_eq!(
+        checked_update(&pending, "other", cache, &state),
+        Err("expired")
+    );
+    assert_eq!(
+        checked_update(&pending, &digest, cache, &state),
+        Ok("1.1.0")
+    );
+    std::fs::write(cache.join(APK), b"bad").unwrap();
+    assert_eq!(
+        checked_update(&pending, &digest, cache, &state),
+        Err("integrity")
+    );
+    assert!(
+        serde_json::from_value::<Request>(
+            json!({"op":"install","digest":digest,"path":"other.apk"})
+        )
+        .is_err()
+    );
+}
+
+#[test]
 fn validates_downloads_and_limits_redirects() {
     let file = asset("file");
     let state = Transfer::default();

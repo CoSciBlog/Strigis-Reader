@@ -112,9 +112,11 @@ fn subsystem(event: &str) -> Option<&'static str> {
         "backup.operation_failed" | "backup.started" | "backup.created" | "backup.restored" => {
             "backup"
         }
-        "storage.failed" | "storage.ready" | "permission.missing" | "storage.maintenance" => {
-            "storage"
-        }
+        "storage.failed"
+        | "storage.ready"
+        | "permission.missing"
+        | "storage.maintenance"
+        | "update.install_failed" => "storage",
         "android.ready" | "android.job_failed" | "android.job_finished" => "android",
         "windows.ready" => "windows",
         _ => return None,
