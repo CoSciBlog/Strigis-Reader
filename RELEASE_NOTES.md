@@ -1,14 +1,14 @@
-# Strigis Reader 0.1.0-beta.46 · build 54
+# Strigis Reader 0.1.0-beta.47 · build 55
 
-**Private testing prerelease. Close the app and back up your entire profile before upgrading.** Build 54 keeps the schema 17 database introduced in beta.40. Beta.39 and earlier cannot open a migrated profile. Keep the original backup if you need to roll back. The selective backup format remains v1.
+**Private testing prerelease. Close the app and back up your entire profile before upgrading.** Build 55 keeps the schema 17 database introduced in beta.40. Beta.39 and earlier cannot open a migrated profile. Keep the original backup if you need to roll back. The selective backup format remains v1.
 
-**Update all devices before syncing.** Pause automatic sync on all devices before upgrading. Versions through beta.43 cannot read a snapshot once it contains the new file index. Beta.46 can read older snapshots. After upgrading, sync the device with existing reading data first.
+**Update all devices before syncing.** Pause automatic sync on all devices before upgrading. Versions through beta.43 cannot read a snapshot once it contains the new file index. Beta.47 can read older snapshots. After upgrading, sync the device with existing reading data first.
 
-## What's new since beta.45
+## What's new since beta.46
 
-- In a paged book, open **Reading settings → Speed reading**, select **In text** and enable **Pause after page turns**. You can also change it in playback settings.
-- When the page turns automatically, the first word stays highlighted for two extra word intervals. At 300 words per minute that adds 400 ms. Playback then continues automatically.
-- The option is off by default. Continuous scrolling, Word display and speech keep their usual timing.
+- In app and reading settings, tap checkboxes directly and drag sliders by the thumb. Tapping the label or the slider track leaves values unchanged. Keyboard controls and long-press help remain available.
+- The footer progress bar and optional chapter markers stay at the bottom of the page when you hide the menus.
+- On Android, open **Reading settings → Screen** to show the status and navigation bars with the menus in fullscreen. This option is off by default. The page stays in place when the menus appear.
 
 ## What you can try
 
