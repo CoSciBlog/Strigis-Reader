@@ -59,7 +59,10 @@ class ReadingPlugin(activity: Activity) : Plugin(activity) {
                     else window.clearFlags(keep)
                     host.readerKeysEnabled = options.getBoolean("volume")
                 }
-                host.applyFullscreen(options.getBoolean("full"))
+                host.applyFullscreen(
+                    options.getBoolean("full"),
+                    args.getBoolean("active") && options.optBoolean("menuInsets")
+                )
                 val level = host.getSystemService(BatteryManager::class.java)
                     .getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
                 val state = mutableMapOf<String, Any>("touchExploration" to host.touchExploration)

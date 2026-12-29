@@ -50,12 +50,23 @@ const markers = computed(
   height: 0.18rem;
 }
 .quiet .reading-progress[data-position="footer"] {
+  align-self: end;
+}
+.playing .reading-progress[data-position="footer"] {
   display: none;
 }
 .reading-progress:not([data-position="footer"]) {
   position: absolute;
   inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
     env(safe-area-inset-left);
+}
+.system-menus:not(.quiet) .reading-progress {
+  margin-left: var(--android-left, 0px);
+  margin-right: var(--android-right, 0px);
+}
+.system-menus:not(.quiet) .reading-progress:not([data-position="footer"]) {
+  margin-top: var(--android-top, 0px);
+  margin-bottom: var(--android-bottom, 0px);
 }
 .reading-progress[data-position="bottom"] {
   top: auto;

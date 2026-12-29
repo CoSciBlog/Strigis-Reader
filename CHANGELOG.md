@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- On Android, optionally show the status and navigation bars with the reader menus in fullscreen. Enable this in Reading settings → Screen.
+- Keep the footer progress bar and optional chapter markers at the bottom of the page while the reading menus are hidden.
+
 ## 0.1.0-beta.46 (private prerelease)
 
 - Enable **Pause after page turns** in paged **In text** speed reading to keep the first word on each new page highlighted for two extra word intervals.

@@ -30,6 +30,19 @@ test("fullscreen follows the app unless a validated reading preference overrides
   expect(resolveProfile(doc, "EPUB", "book-b").screenMode).toBe("windowed");
 });
 
+test("system bar visibility follows validated display overrides", () => {
+  const doc = documentV1({
+    layers: {
+      global: { systemBarsWithMenus: "true" },
+      EPUB: { systemBarsWithMenus: true },
+      "book-a": { systemBarsWithMenus: false },
+    },
+  });
+  expect(resolveProfile(doc).systemBarsWithMenus).toBe(false);
+  expect(resolveProfile(doc, "EPUB").systemBarsWithMenus).toBe(true);
+  expect(resolveProfile(doc, "EPUB", "book-a").systemBarsWithMenus).toBe(false);
+});
+
 test("reader menu restores custom order and keeps every command reachable exactly once", () => {
   const defaults = documentV1({}).menu;
   expect(defaults.top).toContain("rapid");

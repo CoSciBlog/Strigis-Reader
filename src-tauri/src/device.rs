@@ -226,6 +226,8 @@ pub async fn reader_silence(app: tauri::AppHandle) -> Result<()> {
 #[serde(deny_unknown_fields)]
 pub struct Screen {
     full: bool,
+    #[serde(default, rename = "menuInsets")]
+    menu_insets: bool,
     awake: bool,
     orientation: String,
     volume: bool,

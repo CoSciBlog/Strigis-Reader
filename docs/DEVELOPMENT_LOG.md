@@ -1,5 +1,13 @@
 # Development log
 
+## 2026-12-29 · Android system bars with reader menus
+
+Added an [Android display preference](stages/05-reading-profiles.md#android-system-bars-with-reader-menus) to show the status and navigation bars when reader menus appear in fullscreen. The reader reserves system insets in the controls, keeping the underlying page size stable. The option defaults to off.
+
+## 2026-12-29 · Footer progress with hidden menus
+
+The [footer progress bar](stages/widget-zones.md#footer-progress) now stays at the bottom of the reading area when the menus disappear. The same bar returns to the top of the footer when controls reappear. The existing position and marker preferences still apply.
+
 ## 2026-12-29 · Beta.46 release packages
 
 Built [0.1.0-beta.46, build 54](stages/beta-46.md) locally from `b7cba74f43d5`. Verified page timing on desktop and phone, German settings after reload, the Windows portable profile upgrade and the Android certificate against beta.45.

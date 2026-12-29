@@ -4,6 +4,7 @@ import { usePreferences } from "./preferences";
 
 interface ScreenOptions {
   full: boolean;
+  menuInsets?: boolean;
   volume: boolean;
   awake: boolean;
   orientation: string;

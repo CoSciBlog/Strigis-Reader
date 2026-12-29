@@ -1,5 +1,13 @@
 # Reader widget zones
 
+## Footer progress
+
+With **Reading settings → Widgets → Progress bar → Bar position** set to the footer, hiding the controls keeps progress and any chapter markers at the bottom of the reader, inside the system insets. This works independently of the optional widget overlay. Showing the controls moves the bar back to the top of the footer. The text keeps the same space during the switch.
+
+The [other positions](beta-36.md) and Off retain their behavior. Reading settings and menu customization still hide the bar. Speech and speed reading keep their existing playback layout.
+
+The regression reproduced on desktop and phone before the fix. After the change, 119 Edge reader tests passed with one desktop-only test skipped in the phone profile. The checks cover progress updates, marker visibility, reopening a book, toggling menus without moving the text and focus mode. The production web build, type check, lint, formatting and 71 frontend unit tests passed. Physical Android insets remain unverified.
+
 ## Independent overlay layout
 
 In Reading settings → Widgets, choose Menu bars or Overlay. Each has its own six zones. Turn on “Show overlay when menus are hidden” and enable “Hide header and footer when reading” in Controls. Tapping the center then swaps the menu bars and overlay without moving the page. Focus mode and playback hide the overlay.

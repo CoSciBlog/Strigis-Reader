@@ -786,6 +786,8 @@ test("hide both reader bars on open and toggle them from the center zone", async
   await launch(page, "EPUB");
   const header = page.locator(".reader-shell > .reader-bar");
   const footer = page.locator(".reader-footer");
+  const bar = page.getByRole("progressbar", { name: "Book progress" });
+  const stage = page.locator(".reader-stage");
   const setting = page.getByLabel("Hide header and footer when reading");
   const center = page.getByRole("combobox", { name: "Tap center" });
   await expect(header).toBeVisible();
@@ -799,17 +801,35 @@ test("hide both reader bars on open and toggle them from the center zone", async
   await expect(header).toBeHidden();
   await expect(footer).toBeHidden();
   await expect(button(page, "Show controls")).toBeHidden();
+  await expect(bar).toHaveAttribute("data-position", "footer");
+  await expect(bar.locator(".chapter-markers")).toBeVisible();
+  const hiddenBounds = await stage.boundingBox();
+  const bottom = await bar.evaluate((el) => el.getBoundingClientRect().bottom);
+  expect(bottom).toBeCloseTo(page.viewportSize()?.height ?? 0, 0);
+  const initial = Number(await bar.getAttribute("aria-valuenow"));
   await tapReadingArea(page, 0.95);
   await expect(page.locator("[data-widget=page]")).toHaveText("Page 2");
+  await expect
+    .poll(async () => Number(await bar.getAttribute("aria-valuenow")))
+    .toBeGreaterThan(initial);
+  const progress = await bar.getAttribute("aria-valuenow");
   await expect(header).toBeHidden();
+  await capture(page, "progress-hidden-menus");
   const leaf = page.locator(".reader-stage .leaf").first();
   const bounds = await leaf.boundingBox();
   await tapReadingArea(page);
   await expect(header).toBeVisible();
   expect(await leaf.boundingBox()).toEqual(bounds);
   await expect(footer).toBeVisible();
+  expect(await stage.boundingBox()).toEqual(hiddenBounds);
+  expect(await bar.evaluate((el) => el.getBoundingClientRect().top)).toBeCloseTo(
+    await footer.evaluate((el) => el.getBoundingClientRect().top),
+    0,
+  );
   await tapReadingArea(page);
   await expect(footer).toBeHidden();
+  await expect(bar).toHaveAttribute("aria-valuenow", progress ?? "");
+  expect(await stage.boundingBox()).toEqual(hiddenBounds);
   expect(await leaf.boundingBox()).toEqual(bounds);
   await expect(page.locator("[data-widget=page]")).toHaveText("Page 2");
   await page.keyboard.press("Escape");
@@ -819,6 +839,7 @@ test("hide both reader bars on open and toggle them from the center zone", async
   await expect(page.locator(".reader-stage .leaf").first()).toBeVisible();
   await expect(header).toBeHidden();
   await expect(footer).toBeHidden();
+  await expect(bar).toBeVisible();
   await tapReadingArea(page);
   await button(page, "Reading settings").click();
   await readingTab(page, "Controls").click();
@@ -998,6 +1019,7 @@ test("the title uses free space and the optional overlay stays compact without m
   const overlay = page.locator(".widget-row.overlay [data-zone=topRight]");
   await expect(overlay.locator("span")).toHaveText(["99%", /\d+:\d+/, "1 / 2"]);
   await expect(overlay).toHaveCSS("pointer-events", "none");
+  await expect(page.locator('.reading-progress[data-position="footer"]')).toBeVisible();
   const box = await overlay.boundingBox();
   if (!box) throw Error("Missing overlay");
   expect(box.width).toBeLessThan(220);
@@ -1119,6 +1141,9 @@ test("app fullscreen persists and reader overrides restore the shell on exit", a
   await button(page, "Reading settings").click();
   await readingTab(page, "Screen").click();
   const setting = page.getByLabel("Fullscreen while reading");
+  await expect(
+    page.getByLabel("Show status and navigation bars with menus in fullscreen"),
+  ).toHaveCount(0);
   await expect(setting).toHaveValue("appScreen");
   await setting.selectOption("windowed");
   await expect(screen).toHaveAttribute("data-screen", /"full":false/);
@@ -1140,6 +1165,81 @@ test("app fullscreen persists and reader overrides restore the shell on exit", a
   await page.keyboard.press("Escape");
   await expect(shell).not.toBeChecked();
   await expect(screen).toHaveAttribute("data-screen", /"full":false/);
+});
+
+test("Android fullscreen can show system bars with menus without repaginating", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "userAgent", { value: "Android" });
+    if (!localStorage.getItem("strigis.reading.v1"))
+      localStorage.setItem("strigis.reading.v1", JSON.stringify({ controls: { hideBars: true } }));
+  });
+  await launch(page, "EPUB");
+  const screen = page.locator("body");
+  const stage = page.locator(".reader-stage");
+  const option = page.getByLabel("Show status and navigation bars with menus in fullscreen");
+  const settings = async () => {
+    await button(page, "Reading settings").click();
+    await readingTab(page, "Screen").click();
+  };
+  await tapReadingArea(page);
+  await settings();
+  await expect(option).not.toBeChecked();
+  await page.getByLabel("Fullscreen while reading").selectOption("fullscreen");
+  await expect(screen).toHaveAttribute("data-screen", /"full":true.*"menuInsets":false/);
+  await page.evaluate(() => {
+    const style = document.documentElement.style;
+    style.setProperty("--android-top", "28px");
+    style.setProperty("--android-bottom", "48px");
+    style.setProperty("--android-right", "16px");
+  });
+  await option.check();
+  await expect(screen).toHaveAttribute("data-screen", /"full":false.*"menuInsets":true/);
+  await capture(page, "system-bars-settings");
+  await button(page, "Close").click();
+  const header = page.locator(".reader-shell > .reader-bar");
+  const footer = page.locator(".reader-footer .reader-bar");
+  const viewport = page.viewportSize();
+  if (!viewport) throw Error("Missing viewport");
+  const back = await button(page, "Back to book details").boundingBox();
+  const navigation = await footer.boundingBox();
+  if (!back || !navigation) throw Error("Missing controls");
+  expect(back.y).toBeGreaterThanOrEqual(28);
+  expect(navigation.y + navigation.height).toBeLessThanOrEqual(viewport.height - 48);
+  expect(navigation.x + navigation.width).toBeLessThanOrEqual(viewport.width - 16);
+  await button(page, "Next page").click();
+  await expect(page.locator("[data-widget=page]")).toHaveText("Page 2");
+  const before = await stage.boundingBox();
+  const sheet = await stage.locator(".leaf").first().elementHandle();
+  await tapReadingArea(page);
+  await expect(header).toBeHidden();
+  await expect(screen).toHaveAttribute("data-screen", /"full":true.*"menuInsets":true/);
+  expect(await stage.boundingBox()).toEqual(before);
+  await tapReadingArea(page);
+  await expect(screen).toHaveAttribute("data-screen", /"full":false.*"menuInsets":true/);
+  await expect(page.locator("[data-widget=page]")).toHaveText("Page 2");
+  expect(await stage.boundingBox()).toEqual(before);
+  expect(await sheet?.evaluate((el) => el.isConnected)).toBe(true);
+  await page.evaluate(() => {
+    delete document.body.dataset.screen;
+    window.dispatchEvent(new Event("readerResume"));
+  });
+  await expect(screen).toHaveAttribute("data-screen", /"full":false.*"menuInsets":true/);
+  await button(page, "Back to book details").click();
+  await expect(screen).toHaveAttribute("data-screen", /"token":null.*"full":false/);
+  await page.reload();
+  await button(page, "Read EPUB").click();
+  await expect(screen).toHaveAttribute("data-screen", /"full":true.*"menuInsets":true/);
+  await tapReadingArea(page);
+  await settings();
+  await expect(option).toBeChecked();
+  await page.getByLabel("Fullscreen while reading").selectOption("windowed");
+  await expect(screen).toHaveAttribute("data-screen", /"full":false.*"menuInsets":false/);
+  await button(page, "Close").click();
+  await tapReadingArea(page);
+  await expect(header).toBeHidden();
+  await expect(screen).toHaveAttribute("data-screen", /"full":false.*"menuInsets":false/);
 });
 
 test("reader-only fullscreen survives reopening without hiding the app bars", async ({ page }) => {
@@ -1186,6 +1286,7 @@ test("custom profile, widget placement, focus mode and native fullscreen lifecyc
   await expect(page.locator("[data-widget=battery]")).toHaveCount(0);
   await page.keyboard.press("f");
   await expect(button(page, "Reading settings")).toBeHidden();
+  await expect(page.locator('.reading-progress[data-position="footer"]')).toBeVisible();
   await button(page, "Show controls").click();
   await button(page, "Reading tools").click();
   await button(page, "Fullscreen").click();
@@ -1202,6 +1303,7 @@ test("RSVP retains the exact word across close and reopen", async ({ page }) => 
   await launch(page, "EPUB");
   await page.keyboard.press("r");
   await expect(page.locator(".flash")).toHaveText("Departure");
+  await expect(page.locator('.reading-progress[data-position="footer"]')).toBeHidden();
   await button(page, "Next passage").click();
   await button(page, "Next passage").click();
   await expect(page.locator(".flash")).toHaveText("0.");

@@ -235,9 +235,16 @@ watch(
           <Fields :value="profile" :fields="['paper', 'ink', 'mark']" @change="edit" />
         </template>
         <template v-if="tab === 'display'">
+          <Fields :value="profile" :fields="['screenMode']" @change="edit" />
+          <Fields
+            v-if="android"
+            :value="profile"
+            :fields="['systemBarsWithMenus']"
+            @change="edit"
+          />
           <Fields
             :value="profile"
-            :fields="['screenMode', 'brightness', 'dim', 'warmth', 'awake']"
+            :fields="['brightness', 'dim', 'warmth', 'awake']"
             @change="edit"
           />
           <Fields v-if="android" :value="profile" :fields="['orientation']" @change="edit" />

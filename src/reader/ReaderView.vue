@@ -397,6 +397,12 @@ watch(
 );
 const full = ref(false);
 const mode = ref("");
+const menuInsets = computed(() => android && full.value && profile.value.systemBarsWithMenus);
+const hideSystemBars = computed(
+  () =>
+    full.value &&
+    (!menuInsets.value || bars.value !== "visible" || !!mode.value || !!preview.value),
+);
 // The toolbar and Escape override the default for this session only.
 watch(
   [() => profile.value.screenMode, () => appPrefs.fullscreen],
@@ -465,7 +471,12 @@ const volumeActive = computed(
 );
 function deviceUpdate() {
   if (!device || closing) return;
-  void device.apply(profile.value, full.value, volumeActive.value, !document.hidden).then(() => {
+  const screen = {
+    full: hideSystemBars.value,
+    volume: volumeActive.value,
+    menuInsets: menuInsets.value && !document.hidden,
+  };
+  void device.apply(profile.value, screen, !document.hidden).then(() => {
     battery.value = device?.battery.value;
   });
 }
@@ -484,7 +495,7 @@ async function shutdown() {
   document.removeEventListener("visibilitychange", visibility);
   viewport?.clearGuide();
   mode.value = "";
-  return device?.apply(profile.value, appPrefs.fullscreen, false, false);
+  return device?.apply(profile.value, { full: appPrefs.fullscreen, volume: false }, false);
 }
 watch(
   () => [
@@ -492,6 +503,8 @@ watch(
     profile.value.awake,
     controls.value.volume,
     full.value,
+    menuInsets.value,
+    hideSystemBars.value,
     panel.value,
     mode.value,
     preview.value,
@@ -1043,6 +1056,7 @@ onUnmounted(() => {
       :class="{
         quiet: !!mode || (bars !== 'visible' && !!adapter),
         'overlay-bars': controls.hideBars && !mode,
+        'system-menus': menuInsets && !mode && !preview,
         playing: !!mode,
       }"
       :style="typography(profile)"

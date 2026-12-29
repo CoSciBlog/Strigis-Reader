@@ -349,6 +349,19 @@ dialog.reader {
 .reader-shell > .reader-footer {
   grid-row: 3;
 }
+/* The system bars cover the WebView in linked fullscreen. Keep the extra
+   space in the menu rows so the overlaid reading surface never reflows. */
+.system-menus > .reader-bar,
+.system-menus > .reader-footer {
+  border-left: var(--android-left, 0px) solid var(--surface);
+  border-right: var(--android-right, 0px) solid var(--surface);
+}
+.system-menus > .reader-bar {
+  border-top: var(--android-top, 0px) solid var(--surface);
+}
+.system-menus > .reader-footer {
+  border-bottom: var(--android-bottom, 0px) solid var(--surface);
+}
 .reading-progress[data-position="footer"] + .reader-footer {
   padding-top: 0.18rem;
 }
@@ -364,4 +377,8 @@ dialog.reader {
 .overlay-bars .reader-panel,
 .overlay-bars .reader-message {
   grid-row: 2;
+}
+.system-menus:not(.quiet) .reader-panel {
+  right: var(--android-right, 0px);
+  max-width: calc(100% - var(--android-left, 0px) - var(--android-right, 0px));
 }

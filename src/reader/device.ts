@@ -83,8 +83,12 @@ export class Device {
     private token: string,
     private failure: () => void,
   ) {}
-  apply(p: Profile, full: boolean, volume: boolean, active = true) {
-    const options = { full, volume, awake: p.awake, orientation: p.orientation };
+  apply(
+    p: Profile,
+    screen: { full: boolean; volume: boolean; menuInsets?: boolean },
+    active = true,
+  ) {
+    const options = { ...screen, awake: p.awake, orientation: p.orientation };
     return applyScreen(active ? this.token : null, options)
       .then((data) => {
         this.battery.value = data.battery;

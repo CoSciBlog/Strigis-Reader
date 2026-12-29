@@ -78,3 +78,13 @@ The app setting is off by default. **Settings → Appearance and accessibility �
 On Android the activity hides status and navigation bars and allows transient edge swipes. It reapplies the request when the window regains focus. System dialogs, keyboards and device policy can temporarily affect the bars. Window cutout padding and in-app navigation remain available. On Windows, Escape exits fullscreen outside dialogs.
 
 An API 36 x86_64 emulator with three-button navigation reproduced a bottom tab overlap in normal mode. The activity now reserves the visible system and cutout insets and forwards the remaining insets to the WebView. With the corrected debug APK, both bars stayed hidden across app restart and resume. A reader-only setting hid them on opening and reopening a synthetic EPUB and restored them on close. A bottom swipe temporarily exposed both bars. The reading area gained 132 physical pixels in height on this emulator. Physical Android and native Windows fullscreen interaction remain untested for this change.
+
+### Android system bars with reader menus
+
+In **Reading settings → Screen**, turn on **Show status and navigation bars with menus in fullscreen**. With **Hide header and footer when reading** enabled under Controls, tap the center of the page to show or hide both sets of controls. This preference defaults to off and supports global, format and book overrides. It takes effect only in fullscreen. Focus mode, speech and speed reading keep the system bars hidden. Closing the book restores the app setting.
+
+Android handles display cutouts in the activity. In linked fullscreen the WebView keeps its size while the controls use the remaining status and navigation insets. The footer progress bar follows the reader controls and stays above the navigation buttons when visible. System gestures and Android policy can temporarily override visibility.
+
+Verification used a debug APK on an API 36 x86_64 emulator with three-button navigation. Both bars followed center taps, including after reopening the synthetic EPUB and returning from Home. The top controls cleared the 136-pixel status area and the bottom controls cleared the 132-pixel navigation area. Screenshot comparisons across repeated toggles found identical pixels in the unobscured text area. Physical devices, gesture navigation and vendor-specific insets remain unverified.
+
+The web build, type check, formatting, lint and Clippy passed. All 72 frontend unit tests, five scheduler tests and 121 Edge reader tests passed. The phone profile skipped one desktop-only test. Browser coverage includes simulated side navigation, the disabled default, windowed mode, profile inheritance, resume and unchanged page geometry.

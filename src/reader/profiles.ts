@@ -74,6 +74,7 @@ export const base = {
   zoom: 1,
   orientation: "auto",
   screenMode: "appScreen",
+  systemBarsWithMenus: false,
   transition: "instant",
   brightness: 100,
   dim: 0,
