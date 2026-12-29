@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-beta.46 (private prerelease)
 
 - Enable **Pause after page turns** in paged **In text** speed reading to keep the first word on each new page highlighted for two extra word intervals.
 

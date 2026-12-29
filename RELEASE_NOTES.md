@@ -1,14 +1,14 @@
-# Strigis Reader 0.1.0-beta.45 · build 53
+# Strigis Reader 0.1.0-beta.46 · build 54
 
-**Private testing prerelease. Close the app and back up your entire profile before upgrading.** Build 53 keeps the schema 17 database introduced in beta.40. Beta.39 and earlier cannot open a migrated profile. Keep the original backup if you need to roll back. The selective backup format remains v1.
+**Private testing prerelease. Close the app and back up your entire profile before upgrading.** Build 54 keeps the schema 17 database introduced in beta.40. Beta.39 and earlier cannot open a migrated profile. Keep the original backup if you need to roll back. The selective backup format remains v1.
 
-**Update all devices before syncing.** Pause automatic sync on all devices before upgrading. Versions through beta.43 cannot read a snapshot once it contains the new file index. Beta.45 can read older snapshots. After upgrading, sync the device with existing reading data first.
+**Update all devices before syncing.** Pause automatic sync on all devices before upgrading. Versions through beta.43 cannot read a snapshot once it contains the new file index. Beta.46 can read older snapshots. After upgrading, sync the device with existing reading data first.
 
-## What's new since beta.44
+## What's new since beta.45
 
-- Reflowable EPUBs now use the book's text alignment, indentation, spacing and emphasis by default. Local stylesheets, embedded styles and inline formatting are supported.
-- To use your own settings for a book, open **Reading settings → Layout** and enable **Ignore book CSS**. Bookmarks and highlights keep their text positions even when page breaks change.
-- Support is limited to text formatting. The reader keeps control of themes, fonts and illustration sizes. External resources and scripts remain disabled.
+- In a paged book, open **Reading settings → Speed reading**, select **In text** and enable **Pause after page turns**. You can also change it in playback settings.
+- When the page turns automatically, the first word stays highlighted for two extra word intervals. At 300 words per minute that adds 400 ms. Playback then continues automatically.
+- The option is off by default. Continuous scrolling, Word display and speech keep their usual timing.
 
 ## What you can try
 
