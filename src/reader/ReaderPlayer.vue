@@ -27,8 +27,9 @@ const props = defineProps<{
   section: number;
   profile: Profile;
   turn: (n: number) => Promise<boolean>;
+  guide: (item: Cue) => boolean;
 }>();
-const emit = defineEmits<{ position: [item: Cue]; quit: []; change: [patch: Patch] }>();
+const emit = defineEmits<{ quit: []; change: [patch: Patch] }>();
 const { t, locale } = useI18n();
 const presentation = computed(() => (props.rapid ? props.profile.rapidMode : "speech"));
 const inText = computed(() => presentation.value === "inText");
@@ -77,7 +78,7 @@ function select(index: number) {
     visualKey.value++;
     if (playing.value && !visualSeconds[props.profile.visualTiming]) pause();
   }
-  if (item) emit("position", item);
+  return item ? props.guide(item) : false;
 }
 function visualReady() {
   // Start the full viewing interval only after the bitmap has been decoded.
@@ -108,7 +109,8 @@ async function load(offset: number) {
 }
 async function step(by: number, id: number) {
   const next = i.value + by;
-  if (next >= 0 && next < items.value.length) select(next);
+  let pageTurn = false;
+  if (next >= 0 && next < items.value.length) pageTurn = select(next);
   else if (
     (!playing.value || props.profile.advance) &&
     props.section + by >= 0 &&
@@ -119,17 +121,19 @@ async function step(by: number, id: number) {
       return;
     }
     await load(by > 0 ? 0 : Infinity);
+    // A new section replaces the sheet, even when both words are in column zero.
+    pageTurn = true;
   } else {
     if (by > 0) ended.value = true;
     pause();
   }
-  if (playing.value && id === job) void playOne(id);
+  if (playing.value && id === job) void playOne(id, pageTurn);
 }
-async function playOne(id: number) {
+async function playOne(id: number, pageTurn = false) {
   const item = current.value;
   if (!item || item.visual || !playing.value || job !== id) return;
   if (props.rapid) {
-    timer = window.setTimeout(() => void step(1, id), delay(item, props.profile));
+    timer = window.setTimeout(() => void step(1, id), delay(item, props.profile, pageTurn));
     return;
   }
   const voice = localVoice(props.profile.voice, locale.value);
@@ -261,7 +265,7 @@ onUnmounted(() => {
       <Fields
         v-else
         :value="profile"
-        :fields="rapidFields(profile.rapidMode)"
+        :fields="rapidFields(profile)"
         @change="emit('change', $event)"
       />
     </div>

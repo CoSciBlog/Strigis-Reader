@@ -250,7 +250,7 @@ watch(
         <Fields
           v-if="tab === 'rapid'"
           :value="profile"
-          :fields="['rapidMode', ...rapidFields(profile.rapidMode)]"
+          :fields="['rapidMode', ...rapidFields(profile)]"
           @change="edit"
         />
         <template v-if="tab === 'saved'">

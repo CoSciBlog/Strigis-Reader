@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Enable **Pause after page turns** in paged **In text** speed reading to keep the first word on each new page highlighted for two extra word intervals.
+
 ## 0.1.0-beta.45 (private prerelease)
 
 - Read EPUBs with the book's text alignment, indentation, spacing and emphasis. Turn on **Ignore book CSS** in Reading settings → Layout to use your own style for a book. Semantic emphasis and text positions are preserved.

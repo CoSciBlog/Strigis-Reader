@@ -10,6 +10,14 @@ Regression checks in `src/reader/profiles.test.ts` and `tests/reader.spec.ts` co
 
 Local verification passed for lint, type checking, the frontend build, 37 unit tests, 56 Edge reader tests and German desktop and phone previews with synthetic text. The Windows portable preview was built and its archive checked separately from the published beta. No Android device test or publication was performed.
 
+## Pause after page turns
+
+In a paged book, select **Reading settings → Speed reading → In text** and enable **Pause after page turns**. The same checkbox appears in playback settings. It defaults to off and follows the global, format and book preferences.
+
+Automatic playback keeps the first highlighted word on each new page visible for two extra word intervals, including when continuing into a new section. At 300 words per minute this adds 400 ms. Sentence and paragraph timing still apply. Starting, resuming, stepping manually and resizing do not introduce a pause. Continuous scrolling, Word display and speech use their existing timing.
+
+The profile tests cover timing and inheritance. The browser test advances a controlled clock across a rendered page boundary and checks the highlighted word before and after the delay.
+
 ## Illustrated word display
 
 In Word display, **Images and tables** defaults to Pause. Play proceeds to the next item. Timed playback holds the current item for 10, 20 or 30 seconds independently of word speed. Previous and Next step through these items individually. An unreadable image pauses playback for review.

@@ -96,11 +96,13 @@ export function cueIndex(items: Cue[], offset: number) {
   const i = items.findIndex((v) => v.offset > offset);
   return i < 0 ? Math.max(0, items.length - 1) : Math.max(0, i - 1);
 }
-export function delay(item: Cue, p: Profile) {
+export function delay(item: Cue, p: Profile, pageTurn = false) {
   const unit = 60000 / p.wpm;
+  const pagePause = pageTurn && p.pagePause && p.rapidMode === "inText" && p.flow === "paged";
   return (
     unit *
     (item.count +
+      (pagePause ? 2 : 0) +
       (item.end && p.paragraphPause
         ? 2
         : p.sentence && (item.sentenceEnd || /[.!?…]["”’)]?$/u.test(item.text))

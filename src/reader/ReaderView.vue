@@ -538,12 +538,14 @@ function guide(item: Cue) {
   interact();
   cue = item;
   pinned = item.offset;
+  const previousColumn = viewport?.column;
   viewport?.follow(item.offset, item.text.length);
   record();
   if (mode.value === "rapid" && performance.now() - lastSave > 3000) {
     lastSave = performance.now();
     flush();
   }
+  return viewport?.column !== previousColumn;
 }
 let lastSave = 0;
 async function turn(n: number) {
@@ -1146,7 +1148,7 @@ onUnmounted(() => {
           :start="start"
           :turn="turn"
           :profile="profile"
-          @position="guide"
+          :guide="guide"
           @quit="quit"
           @change="prefs.change(bookScope, $event)"
         />

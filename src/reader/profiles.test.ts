@@ -8,6 +8,7 @@ import {
   defaultControls,
   documentV1,
   keyboard,
+  rapidFields,
   resolveProfile,
   themes,
   volumePreset,
@@ -240,6 +241,31 @@ test("in-text pacing follows word boundaries, offsets and pauses independently o
   });
   expect(resolveProfile(doc).rapidMode).toBe("flash");
   expect(resolveProfile(doc, "TXT", "book-one").rapidMode).toBe("inText");
+});
+test("page pauses add two beats only on automatic paged in-text turns", () => {
+  const doc = documentV1({
+    layers: {
+      global: { rapidMode: "inText", pagePause: "invalid" },
+      TXT: { pagePause: true },
+      "book-one": { pagePause: false },
+    },
+  });
+  const profile = resolveProfile(doc, "TXT");
+  const word = { text: "Dunes", offset: 0, end: false, count: 1 };
+  expect(resolveProfile(doc).pagePause).toBe(false);
+  expect(delay(word, resolveProfile(doc, "TXT", "book-one"), true)).toBe(200);
+  expect(rapidFields(profile)).toContain("pagePause");
+  expect(delay(word, profile)).toBe(200);
+  expect(delay(word, profile, true)).toBe(600);
+  expect(delay(word, { ...profile, wpm: 600 }, true)).toBe(300);
+  expect(delay({ ...word, end: true }, profile, true)).toBe(1000);
+  for (const other of [
+    { ...profile, flow: "scroll" },
+    { ...profile, rapidMode: "flash" },
+  ] as const) {
+    expect(rapidFields(other)).not.toContain("pagePause");
+    expect(delay(word, other, true)).toBe(200);
+  }
 });
 test("meter waits for observed forward progress before estimating speed", () => {
   const m = new Meter();

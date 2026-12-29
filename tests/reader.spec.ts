@@ -1539,6 +1539,47 @@ test("in-text speed reading follows a single word, pauses and restores the book 
   await button(page, "Word display").click();
   await expect(page.locator(".flash")).toContainText(word ?? "");
 });
+test("in-text page pause holds the first highlighted word after a turn", async ({ page }) => {
+  const time = new Date("2026-01-01T12:00:00Z");
+  await page.clock.install({ time });
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      "strigis.reading.v1",
+      JSON.stringify({
+        layers: { global: { size: 180, sentence: false, paragraphPause: false } },
+      }),
+    ),
+  );
+  await page.setViewportSize({ width: 360, height: 580 });
+  await launch(page, "TXT");
+  await button(page, "Reading settings").click();
+  await readingTab(page, "Speed reading").click();
+  const option = page.getByRole("checkbox", { name: "Pause after page turns" });
+  await expect(option).toHaveCount(0);
+  await page.getByRole("combobox", { name: "Speed reading mode" }).selectOption("inText");
+  await expect(option).not.toBeChecked();
+  await option.check();
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("r");
+  await button(page, "Playback settings").click();
+  await expect(option).toBeChecked();
+  await button(page, "Playback settings").click();
+  await expect.poll(() => guidedWord(page)).toBe("Dunes");
+  await page.clock.pauseAt(new Date(time.getTime() + 60000));
+  await button(page, "Play").click();
+  const sheet = page.locator(".leaf").first();
+  const columnMoved = () => sheet.evaluate((el) => el.scrollLeft !== 0);
+  await page.clock.runFor(200);
+  expect(await guidedWord(page)).toBe("The");
+  for (let i = 0; i < 40 && !(await columnMoved()); i++) await page.clock.runFor(200);
+  expect(await columnMoved()).toBe(true);
+  const first = await guidedWord(page);
+  expect(first).toBeTruthy();
+  await page.clock.runFor(599);
+  expect(await guidedWord(page)).toBe(first);
+  await page.clock.runFor(1);
+  expect(await guidedWord(page)).not.toBe(first);
+});
 for (const flow of ["paged", "scroll"]) {
   test(`in-text guide stays visible across ${flow} boundaries and resize`, async ({ page }) => {
     await page.addInitScript(

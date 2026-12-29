@@ -94,14 +94,17 @@ export const base = {
   pivot: "#ffbf72",
   sentence: true,
   paragraphPause: true,
+  pagePause: false,
   pace: 220,
 };
 export type Profile = typeof base;
 export type Field = keyof Profile;
 export type Patch = Partial<Profile>;
-export function rapidFields(mode: Profile["rapidMode"]): Field[] {
-  const fields: Field[] = ["wpm", "sentence", "paragraphPause", "advance"];
-  if (mode === "inText") fields.push("mark");
+export function rapidFields({ rapidMode, flow }: Profile): Field[] {
+  const fields: Field[] = ["wpm", "sentence", "paragraphPause"];
+  if (rapidMode === "inText" && flow === "paged") fields.push("pagePause");
+  fields.push("advance");
+  if (rapidMode === "inText") fields.push("mark");
   else fields.push("group", "visualTiming", "rapidSize", "rapidPaper", "rapidInk", "pivot");
   return fields;
 }

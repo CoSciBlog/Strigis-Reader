@@ -1107,6 +1107,7 @@
     "pivot": "Recognition point",
     "sentence": "Pause after sentences",
     "paragraphPause": "Pause after paragraphs",
+    "pagePause": "Pause after page turns",
     "all": "All languages",
     "voice": "Offline voice",
     "unavailable": "No offline voice available. Install a system voice to read aloud.",

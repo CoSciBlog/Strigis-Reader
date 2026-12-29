@@ -1288,6 +1288,7 @@
     "pivot": "Erkennungspunkt",
     "sentence": "Pause nach Sätzen",
     "paragraphPause": "Pause nach Absätzen",
+    "pagePause": "Pause nach Seitenwechsel",
     "all": "Alle Sprachen",
     "voice": "Offline-Stimme",
     "unavailable": "Keine Offline-Stimme verfügbar. Zum Vorlesen eine Systemstimme installieren.",

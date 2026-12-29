@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-29 · Speed reading after page turns
+
+Added [Pause after page turns](stages/in-text-reading.md#pause-after-page-turns) to paged In text playback. The player uses the column change reported by the reader and the existing playback timer. Older profiles retain their timing.
+
 ## 2026-12-28 · Beta.45 release packages
 
 Built [0.1.0-beta.45, build 53](stages/beta-45.md) locally from `ebe6f732b510`. Verified the portable Windows profile upgrade and the Android certificate against beta.44. Desktop and phone tests confirmed that a highlight spanning text styles survives the switch to reader formatting.
