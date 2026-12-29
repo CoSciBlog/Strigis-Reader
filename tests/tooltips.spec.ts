@@ -44,6 +44,9 @@ test("holding a button or label shows help without activating it", async ({ page
   await expect(contrast).toHaveAccessibleDescription(/stand out/);
   if (touch) await label.tap();
   else await label.click();
+  await expect(contrast).not.toBeChecked();
+  if (touch) await contrast.tap();
+  else await contrast.click();
   await expect(contrast).toBeChecked();
   await expect(tip).toHaveCount(0);
   await contrast.focus();

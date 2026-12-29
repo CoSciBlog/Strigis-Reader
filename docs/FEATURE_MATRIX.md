@@ -17,6 +17,7 @@
 | Phones, tablets and foldables | Responsive layout | Portrait and landscape browser tests, physical hinge and device testing pending |
 | Internationalization | Implemented | Automatic, German and English, fallback, localized dates, numbers and duration plurals |
 | [Appearance](stages/compact-interface.md) | Implemented | System, light, dark, accent palette, custom hex color and two densities. Compact pointer controls, touch targets and a phone sheet for reading settings |
+| [Settings input](stages/reading-tabs.md#scrolling-through-settings) | App and reader | Tap the box or drag the slider thumb. Labels and tracks leave values unchanged. Keyboard controls remain available |
 | Accessibility | Partial | 85–150% text, motion reduction, high contrast, keyboard, focus, accessible names and [long-press and keyboard hints](stages/settings-and-logs.md#control-hints). Full assistive technology review pending |
 | General and advanced | Implemented | Start page, language, confirmed reset and device-local developer switch (off by default) |
 | Storage and privacy | Implemented | Database, thumbnails, text, temporary downloads, completed downloads, sync logs and backups. Clear generated covers, temporary downloads or logs separately. Download location choice when roots differ |

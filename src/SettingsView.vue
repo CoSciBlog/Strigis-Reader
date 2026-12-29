@@ -12,6 +12,7 @@ import { languageNames } from "./messages";
 import { type Category, categories } from "./navigation";
 import Planned from "./PlannedFeature.vue";
 import { cardWidths, densities, startPages, themes, usePreferences } from "./preferences";
+import { vSettingControls } from "./settingControls";
 import UpdatePanel from "./UpdatePanel.vue";
 
 const Diagnostics = lazyView(() => import("./DiagnosticsView.vue"));
@@ -31,7 +32,7 @@ const percentage = computed(() =>
 );
 </script>
 <template>
-  <div class="settings" :class="{ drilled: category }">
+  <div class="settings" :class="{ drilled: category }" v-setting-controls>
     <nav class="categories panel" :aria-label="t('settings')">
       <a
         v-for="(icon, id) in categories"

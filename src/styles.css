@@ -66,6 +66,22 @@ summary,
 label:has(input) {
   cursor: pointer;
 }
+:is(.settings, .reader) label:has(input:is([type="checkbox"], [type="range"])) {
+  cursor: default;
+}
+/* Leave the track available for scrolling. Only the native thumb starts a drag. */
+:is(.settings, .reader) input[type="range"] {
+  pointer-events: none;
+  touch-action: pan-y;
+}
+:is(.settings, .reader) input[type="range"]::-webkit-slider-thumb {
+  pointer-events: auto;
+  cursor: grab;
+}
+:is(.settings, .reader) input[type="range"]::-moz-range-thumb {
+  pointer-events: auto;
+  cursor: grab;
+}
 a,
 button {
   transition:

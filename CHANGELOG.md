@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Tap the checkbox itself or drag a slider by its thumb in app and reading settings. Tapping the label or track leaves the value unchanged.
 - On Android, optionally show the status and navigation bars with the reader menus in fullscreen. Enable this in Reading settings → Screen.
 - Keep the footer progress bar and optional chapter markers at the bottom of the page while the reading menus are hidden.
 

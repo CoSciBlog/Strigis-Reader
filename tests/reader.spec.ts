@@ -557,6 +557,67 @@ for (const [format, expected, legacy] of [
   });
 }
 
+test("settings only change from the checkbox or slider thumb", async ({ page }, info) => {
+  const phone = info.project.name === "phone";
+  if (phone) await page.setViewportSize({ width: 360, height: 580 });
+  await launch(page, "EPUB");
+  await button(page, "Reading settings").click();
+  const css = page.getByRole("checkbox", { name: "Ignore book CSS" });
+  const label = page.getByText("Ignore book CSS", { exact: true });
+  if (phone) await label.tap();
+  else await label.click();
+  await expect(css).not.toBeChecked();
+  if (phone) await css.tap();
+  else await css.click();
+  await expect(css).toBeChecked();
+  await css.press("Space");
+  await expect(css).not.toBeChecked();
+  await readingTab(page, "Screen").click();
+  const slider = page.getByRole("slider", { name: "Page brightness" });
+  await expect(slider).toHaveValue("100");
+  await slider.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  const box = await slider.boundingBox();
+  if (!box) throw Error("Missing brightness control");
+  const y = box.y + box.height / 2;
+  const track = box.x + box.width / 4;
+  const thumb = box.x + 8 + (box.width - 16) * 0.75;
+  if (phone) await page.touchscreen.tap(track, y);
+  else await page.mouse.click(track, y);
+  await expect(slider).toHaveValue("100");
+  if (phone) {
+    const client = await page.context().newCDPSession(page);
+    async function swipe(dx: number, dy: number) {
+      await client.send("Input.dispatchTouchEvent", {
+        type: "touchStart",
+        touchPoints: [{ x: thumb, y }],
+      });
+      for (let i = 1; i <= 8; i++) {
+        await client.send("Input.dispatchTouchEvent", {
+          type: "touchMove",
+          touchPoints: [{ x: thumb + (dx * i) / 8, y: y + (dy * i) / 8 }],
+        });
+      }
+      await client.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    }
+    await swipe(track - thumb, 0);
+    await expect(slider).toHaveValue("60");
+    await slider.press("End");
+    for (let i = 0; i < 4; i++) await slider.press("ArrowLeft");
+    const panel = page.getByRole("tabpanel", { name: "Screen" });
+    const scroll = () => panel.evaluate((el) => el.scrollTop);
+    const before = await scroll();
+    await swipe(3, -75);
+    await expect.poll(scroll).toBeGreaterThan(before);
+    await expect(slider).toHaveValue("100");
+  } else {
+    await page.mouse.move(thumb, y);
+    await page.mouse.down();
+    await page.mouse.move(track, y, { steps: 8 });
+    await page.mouse.up();
+    await expect(slider).toHaveValue("60");
+  }
+});
+
 test("reading tabs follow focus, keep the current scope and stay above long settings", async ({
   page,
 }) => {

@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-29 · Scrolling through settings
+
+App and [reading settings](stages/reading-tabs.md#scrolling-through-settings) now require a direct tap on a checkbox or a drag starting on the slider thumb. Native controls retain their accessible names and keyboard behavior. Long presses on supported labels still show help.
+
 ## 2026-12-29 · Android system bars with reader menus
 
 Added an [Android display preference](stages/05-reading-profiles.md#android-system-bars-with-reader-menus) to show the status and navigation bars when reader menus appear in fullscreen. The reader reserves system insets in the controls, keeping the underlying page size stable. The option defaults to off.

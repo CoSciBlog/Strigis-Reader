@@ -13,6 +13,7 @@ import {
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, shallowRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { usePreferences } from "../preferences";
+import { vSettingControls } from "../settingControls";
 import { useCloud } from "../sync/cloud";
 import { Engine } from "./engine";
 import ImageViewer from "./ImageViewer.vue";
@@ -1045,6 +1046,7 @@ onUnmounted(() => {
     class="reader"
     ref="dialog"
     :aria-label="title"
+    v-setting-controls
     @cancel.prevent="cancel"
     @keydown="key"
     @keydown.capture="activityInput"

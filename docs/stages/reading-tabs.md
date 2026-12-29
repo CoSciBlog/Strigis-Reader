@@ -2,6 +2,10 @@
 
 The book reader and general reading settings use a shared tab list. Reflowable books expose Layout, Typography, Colors, Screen, Widgets, Controls, Voice, Speed reading and My profiles. Fixed pages expose Layout, Screen, Widgets, Controls and My profiles. The separate controls and speech preference pages remain direct destinations.
 
+## Scrolling through settings
+
+In app settings and the reader, tap a checkbox directly to toggle it. Drag the thumb horizontally to adjust a slider. The track is available for vertical scrolling. Labels keep their accessible names and help text. Keyboard users can focus a control with Tab and use Space on a checkbox or the arrow keys on a slider.
+
 ## Desktop sidebar
 
 The in-book reading settings use a wider right sidebar. At a 16 px base font size it grows from 512 to 736 px on desktop. The reflowable text column shifts into the left margin where space permits, keeping its width and page breaks. Narrow windows and fixed pages may still be partially covered until the panel closes. Search and contents retain their compact panels.
