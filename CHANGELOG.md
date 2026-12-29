@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0-beta.47 (private prerelease)
+## 0.1.0-beta.47 (prerelease)
 
 - Tap the checkbox itself or drag a slider by its thumb in app and reading settings. Tapping the label or track leaves the value unchanged.
 - On Android, optionally show the status and navigation bars with the reader menus in fullscreen. Enable this in Reading settings → Screen.

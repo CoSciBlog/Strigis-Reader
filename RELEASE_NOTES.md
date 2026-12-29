@@ -1,6 +1,6 @@
 # Strigis Reader 0.1.0-beta.47 · build 55
 
-**Private testing prerelease. Close the app and back up your entire profile before upgrading.** Build 55 keeps the schema 17 database introduced in beta.40. Beta.39 and earlier cannot open a migrated profile. Keep the original backup if you need to roll back. The selective backup format remains v1.
+**Prerelease for testing only. Close the app and back up your entire profile before upgrading.** Build 55 keeps the schema 17 database introduced in beta.40. Beta.39 and earlier cannot open a migrated profile. Keep the original backup if you need to roll back. The selective backup format remains v1.
 
 **Update all devices before syncing.** Pause automatic sync on all devices before upgrading. Versions through beta.43 cannot read a snapshot once it contains the new file index. Beta.47 can read older snapshots. After upgrading, sync the device with existing reading data first.
 
