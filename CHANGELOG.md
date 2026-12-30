@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-beta.48 (prerelease)
 
 - Adjust **Image size in chapter headings** from 50% to 200% in **Reading settings → Layout**. The default is 100%. The slider also works when book CSS is ignored.
 - Show EPUB chapter ornaments at the percentage width specified by the book, within the reading area's limits. Small symbols in the body text keep their usual size.
