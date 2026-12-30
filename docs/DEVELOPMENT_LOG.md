@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-30 · Chapter image size control
+
+Added [Image size in chapter headings](stages/reader-images.md#epub-image-sizing) to the EPUB layout controls. The profile stores a percentage from 50 to 200. Adjusting it updates the page layout for both publisher-sized and fallback icons without changing the body text or its inline symbols.
+
 ## 2026-12-30 · EPUB heading ornaments
 
 The reader now uses [bounded percentage widths](stages/reader-images.md#epub-image-sizing) for images next to chapter titles. Previously they were always one em tall, which made numbers and lettering inside the graphics hard to see. The change preserves text offsets and respects **Ignore book CSS**.

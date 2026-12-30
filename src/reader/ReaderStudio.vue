@@ -172,7 +172,7 @@ watch(
           <Fields
             v-if="(props.format ?? current) === 'EPUB' || both"
             :value="profile"
-            :fields="['ignoreBookCss', 'fitImages']"
+            :fields="['ignoreBookCss', 'headingImageSize', 'fitImages']"
             @change="edit"
           />
           <Fields

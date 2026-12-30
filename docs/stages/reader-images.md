@@ -1,7 +1,8 @@
 # Reader image options
 
-In **Reading settings → Layout**, choose the scope for changes. Both options default to off. They use the existing global, format and book layers and saved profiles.
+In **Reading settings → Layout**, choose the scope for changes. Image settings use the existing global, format and book layers and saved profiles. Both switches default to off.
 
+- **Image size in chapter headings** scales EPUB chapter graphics from 50% to 200% in steps of ten percentage points. At 100% the usual book or fallback size applies. The setting leaves body text, inline symbols, covers and illustrations unchanged.
 - **Fit images to the reading area** scales EPUB covers and illustrations within the available width and height, respecting margins and aspect ratio. Each fitted illustration reserves a full reading area even before decoding. In paginated mode a fitted illustration between paragraphs gets its own page. Text retains its normal width limit.
 - **Enlarge images on click or tap** opens a modal viewer for EPUB illustrations and CBZ pages. Enter and Space also open a focused image. Zoom from 100% to 400% in steps of 50 percentage points. Select the percentage to fit again. Close with Escape, the close button or a click in the empty margin. When reader bars are hidden, the eye button returns to the book with both bars visible.
 
@@ -9,7 +10,7 @@ In **Reading settings → Layout**, choose the scope for changes. Both options d
 
 The normal paginated and scrolling views apply these rules automatically, including when fitting is enabled.
 
-- For an image sharing a heading with text, a positive CSS percentage width uses the heading's content width. The reader preserves the aspect ratio and limits the image to 30% of the line, four em in height and a quarter of the reading area's height. Missing dimensions, unsupported widths and **Ignore book CSS** fall back to the one-em icon.
+- For an image sharing a heading with text, a positive CSS percentage width uses the heading's content width. The default size preserves the aspect ratio and is limited to 30% of the line, four em in height and a quarter of the reading area's height. Missing dimensions, unsupported widths and **Ignore book CSS** fall back to a one-em icon. The slider scales either size up to half the line width and 40% of the reading area's height.
 - In prose, an image on the same line of markup as text follows the font size if its longest edge is at most 384 pixels or its dimensions are unknown. These symbols occupy one em in height and up to three em in width.
 - A standalone image up to 256 pixels on its longest edge stays centered, within its natural width and a height limit of seven em or a quarter of the reading area, whichever is smaller.
 - Other images use the illustration layout. These thresholds are heuristics. High-resolution logos may still appear as illustrations and low-resolution illustrations may appear as ornaments.

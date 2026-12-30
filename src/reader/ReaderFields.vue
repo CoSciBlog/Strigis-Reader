@@ -20,7 +20,19 @@ function options(key: Field) {
   return choices[key as keyof typeof choices];
 }
 function unit(key: Field) {
-  if (["top", "bottom", "left", "right", "dim", "brightness", "warmth", "size"].includes(key))
+  if (
+    [
+      "top",
+      "bottom",
+      "left",
+      "right",
+      "dim",
+      "brightness",
+      "warmth",
+      "size",
+      "headingImageSize",
+    ].includes(key)
+  )
     return "%";
   if (["letter", "word", "paragraph", "indent"].includes(key)) return " em";
   if (key === "zoom" || key === "rate" || key === "pitch") return "×";

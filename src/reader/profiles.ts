@@ -7,6 +7,7 @@ import type { Fit, Layout } from "./types";
 export const formats = ["EPUB", "PDF", "CBZ", "FB2", "TXT", "MOBI", "AZW3"];
 export const ranges = {
   size: [80, 200, 5],
+  headingImageSize: [50, 200, 10],
   weight: [300, 900, 100],
   line: [1, 2.5, 0.05],
   letter: [-0.03, 0.2, 0.01],
@@ -69,6 +70,7 @@ export const base = {
   fixed: "single" as Layout,
   fit: "screen" as Fit,
   fitImages: false,
+  headingImageSize: 100,
   ignoreBookCss: false,
   enlargeImages: false,
   zoom: 1,
@@ -425,5 +427,6 @@ export function typography(p: Profile) {
     "--top": `${p.top}cqh`,
     "--bottom": `${p.bottom}cqh`,
     "--reading-size": `${p.size}%`,
+    "--heading-image-scale": p.headingImageSize / 100,
   };
 }

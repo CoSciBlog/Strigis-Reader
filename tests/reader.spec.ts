@@ -1487,6 +1487,48 @@ test("EPUB heading ornaments use bounded book widths and respect the CSS switch"
   await button(page, "Close").click();
   await verify();
 });
+test("EPUB chapter image size scales only heading images and survives reopening", async ({
+  page,
+}) => {
+  await prepareReader(page, "EPUB");
+  await page.goto("/?illustrated&ornaments#libraries/lib/id");
+  await button(page, "Read EPUB").click();
+  const leaf = page.locator(".reader-stage .leaf").first();
+  const square = leaf.locator("h2 canvas").first();
+  const wide = leaf.locator("h2 canvas").last();
+  const glyph = leaf.locator("p canvas");
+  const slider = page.getByRole("slider", { name: "Image size in chapter headings" });
+  const width = (image: typeof square) => image.evaluate((c) => c.getBoundingClientRect().width);
+  const original = [await width(square), await width(wide), await width(glyph)] as const;
+  const verify = async (scale: number) => {
+    await expect.poll(() => width(square)).toBeCloseTo(original[0] * scale, 1);
+    expect(await width(wide)).toBeCloseTo(original[1] * scale, 1);
+    expect(await width(glyph)).toBe(original[2]);
+    await expect(leaf.getByText("New day")).toHaveAttribute("data-start", "2");
+  };
+  await button(page, "Reading settings").click();
+  await expect(slider).toHaveValue("100");
+  await slider.press("End");
+  await button(page, "Close").click();
+  await verify(2);
+  await page.reload();
+  await button(page, "Read EPUB").click();
+  await verify(2);
+  await button(page, "Reading settings").click();
+  await expect(slider).toHaveValue("200");
+  await slider.press("Home");
+  await button(page, "Close").click();
+  await verify(0.5);
+  await button(page, "Reading settings").click();
+  await page.getByLabel("Ignore book CSS").check();
+  await button(page, "Close").click();
+  await expect(leaf.locator(".heading-ornament")).toHaveCount(0);
+  const headingSize = await leaf
+    .locator("h2")
+    .first()
+    .evaluate((h) => parseFloat(getComputedStyle(h).fontSize));
+  expect(await width(square)).toBeCloseTo(headingSize / 2, 1);
+});
 test("EPUB heading icons, glyphs and logos stay small even with image fitting", async ({
   page,
 }) => {

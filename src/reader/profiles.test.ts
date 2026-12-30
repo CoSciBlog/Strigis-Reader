@@ -107,6 +107,23 @@ test("book and format settings inherit live global values independently", () => 
   expect(resolveProfile(doc, "EPUB", "book-one")).toMatchObject({ weight: 700, size: 130 });
   expect(() => documentV1({ version: 2 })).toThrow();
 });
+test("chapter image size defaults to 100% and respects validated reading scopes", () => {
+  expect(resolveProfile(documentV1()).headingImageSize).toBe(100);
+  const doc = documentV1({
+    layers: {
+      global: { headingImageSize: 120 },
+      EPUB: { headingImageSize: 50 },
+      "book-one": { headingImageSize: 200 },
+      "book-two": { headingImageSize: 201 },
+      "book-three": { headingImageSize: 49 },
+    },
+  });
+  expect(resolveProfile(doc).headingImageSize).toBe(120);
+  expect(resolveProfile(doc, "EPUB", "book-one").headingImageSize).toBe(200);
+  expect(resolveProfile(doc, "EPUB", "book-two").headingImageSize).toBe(50);
+  expect(resolveProfile(doc, "EPUB", "book-three").headingImageSize).toBe(50);
+});
+
 test("book CSS defaults on and can be ignored per book", () => {
   const doc = documentV1({
     layers: { global: { ignoreBookCss: "true" }, "book-one": { ignoreBookCss: true } },

@@ -164,10 +164,19 @@ dialog.reader {
   object-fit: contain;
 }
 .flow :where(h2) .inline-icon canvas {
+  font-size: calc(1em * var(--heading-image-scale, 1));
+  max-width: 50%;
+  max-height: 40cqh;
   margin-inline: 0 0.25em;
 }
 .flow .inline-icon canvas.heading-ornament {
-  width: min(var(--heading-width), min(4em, 25cqh) * var(--aspect));
+  /* The em cap already follows the scaled font size of the canvas. */
+  width: min(
+    var(--heading-width) *
+    var(--heading-image-scale, 1),
+    min(4em, 25cqh * var(--heading-image-scale, 1), 40cqh) *
+    var(--aspect)
+  );
   height: auto;
   aspect-ratio: var(--aspect);
 }
