@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-30 · Beta.48 release packages
+
+Built [0.1.0-beta.48, build 56](stages/beta-48.md) from `29a044e371ef`. Verified the chapter image slider on desktop and phone layouts, the portable Windows profile upgrade and the Android certificate against beta.46. Android users must install this version manually once to use the in-app installer for subsequent updates.
+
 ## 2026-12-30 · Chapter image size control
 
 Added [Image size in chapter headings](stages/reader-images.md#epub-image-sizing) to the EPUB layout controls. The profile stores a percentage from 50 to 200. Adjusting it updates the page layout for both publisher-sized and fallback icons without changing the body text or its inline symbols.
