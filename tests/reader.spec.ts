@@ -485,7 +485,7 @@ test("reflow, stable reopening, keyboard, search and rotation", async ({ page })
   await expect(page.locator(".leaf p").filter({ hasText: "Marker 140" })).toBeInViewport();
   await button(page, "Reading settings").click();
   await page.getByRole("combobox", { name: "Layout", exact: true }).selectOption("scroll");
-  await page.getByRole("slider").press("ArrowRight");
+  await page.getByRole("slider", { name: "Text size", exact: true }).press("ArrowRight");
   await page.setViewportSize({ width: 840, height: 410 });
   await button(page, "Close").click();
   await expect(page.locator(".reader-stage.scroll .leaf[data-current] h2")).toHaveText("Landfall");
