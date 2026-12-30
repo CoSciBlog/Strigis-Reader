@@ -54,7 +54,7 @@
 | PDF | Fixed pages | PDF.js, outline labels and searchable text where available. No selection, XFA, annotations or OCR |
 | CBZ | Fixed pages | Natural sorting, JPEG, PNG, GIF and WebP decoded to static pages. No text search or selection |
 | Reader controls | Implemented | Text selection, pagination and font size for reflow. Single, spread, fit, zoom, pan and manga for fixed pages. Both support continuous scroll, direction, contents and jumps |
-| [Reader images](stages/reader-images.md) | Automatic inline icons, optional screen fitting and zoomable viewer | EPUB icons scale with text, small standalone images stay compact and large illustrations support fitting. CBZ pages use existing fit controls and support the viewer. PDF pages keep their existing controls |
+| [Reader images](stages/reader-images.md) | Automatic inline icons, optional screen fitting and zoomable viewer | EPUB heading ornaments support bounded percentage widths. Prose icons scale with text, small standalone images stay compact and large illustrations support fitting. CBZ pages use existing fit controls and support the viewer. PDF pages keep their existing controls |
 | Progress and diagnostics | Implemented | Book details show the latest saved position as a bar and percentage, plus the furthest position if higher. Five statuses, manual completion, confirmed reset and reader metrics. Host process only, separate WebView processes excluded |
 | Metadata and artwork | Implemented with limits | Local overrides, offline extraction, bounded thumbnails. See [format limits](stages/03-libraries.md) |
 | Bookmarks and notes | Implemented | All readable formats. Titles, editable text, search, type filters, jumps and confirmed deletion |

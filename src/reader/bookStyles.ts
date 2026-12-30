@@ -4,7 +4,8 @@ import type { BookStyle } from "./types";
 // Only typed declarations cross the worker boundary. Never install a book's
 // stylesheet, selectors, URLs, custom properties or generated content in the app.
 type StyleKey = keyof BookStyle;
-type Declarations = { normal: BookStyle; important: BookStyle };
+type Properties = BookStyle & { width?: number | null };
+type Declarations = { normal: Properties; important: Properties };
 const allowed = new Map<StyleKey, string[]>([
   ["textAlign", ["left", "right", "center", "justify", "start", "end"]],
   ["fontStyle", ["normal", "italic", "oblique"]],
@@ -60,14 +61,22 @@ function declarations(source: string) {
       .slice(0, at)
       .trim()
       .toLowerCase()
-      .replace(/-([a-z])/g, (_, s: string) => s.toUpperCase()) as StyleKey | "margin" | "padding";
+      .replace(/-([a-z])/g, (_, s: string) => s.toUpperCase()) as
+      | keyof Properties
+      | "margin"
+      | "padding";
     const value = pair
       .slice(at + 1)
       .trim()
       .toLowerCase();
     const raw = value.replace(/\s*!\s*important$/, "");
     const out = raw === value ? result.normal : result.important;
-    if (key === "margin" || key === "padding") {
+    if (key === "width") {
+      // Only a percentage hint for heading images, never a text layout property.
+      if (raw === "auto") out.width = null;
+      else if (/^\d{1,5}(?:\.\d{1,5})?%$/.test(raw))
+        out.width = Math.min(30, Number.parseFloat(raw)) || null;
+    } else if (key === "margin" || key === "padding") {
       const [top, right = top, bottom = top, left = right] = raw.split(/\s+/);
       if (top && right && bottom && left) {
         assign(out, (key + "Top") as StyleKey, top);
@@ -258,13 +267,14 @@ export function chapterStyles(doc: Tree.Document, base: string, files: Map<strin
       }
       active.sort((a, b) => a.priority - b.priority);
       const basic = semantic.get(el.tagName);
-      const style: BookStyle = { ...basic };
+      const resolved: Properties = { ...basic };
       const inline = declarations(attr(el, "style"));
       for (const group of ["normal", "important"] as const) {
-        for (const rule of active) Object.assign(style, rule.values[group]);
-        Object.assign(style, inline[group]);
+        for (const rule of active) Object.assign(resolved, rule.values[group]);
+        Object.assign(resolved, inline[group]);
       }
-      return { style, basic };
+      const { width, ...style } = resolved;
+      return { style, basic, width };
     },
   };
 }

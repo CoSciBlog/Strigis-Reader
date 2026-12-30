@@ -77,14 +77,16 @@ export function blocks(html: string, base: string, images: string[], files?: Map
     }
     line = list.length;
   }
-  function addImage(src: string, alt: string) {
+  function addImage(src: string, alt: string, width?: number | null) {
     flush();
     if (cell) cell.text += ` ${alt} `;
     const image = images.indexOf(archivePath(base, src) ?? "");
     // Repeated glyphs in a chapter can reference the same tiny bitmap hundreds of times.
     if (image >= 0 && occurrences++ < 512 && (assets.size < 24 || assets.has(image))) {
       assets.add(image);
-      list.push({ text: alt, image });
+      const block: Block = { text: alt, image };
+      if (heading && width) block.headingWidth = width;
+      list.push(block);
     } else if (alt) list.push({ text: alt });
   }
   function visit(n: Tree.Node, depth: number) {
@@ -167,7 +169,7 @@ export function blocks(html: string, base: string, images: string[], files?: Map
       if (cell && separate) cell.text += " ";
     } else if (visual && n.nodeName === "br") visual.text += "\n";
     if (title) heading = true;
-    if (n.nodeName === "img" && "attrs" in n) addImage(attr("src"), attr("alt"));
+    if (n.nodeName === "img" && "attrs" in n) addImage(attr("src"), attr("alt"), styled?.width);
     if ("childNodes" in n) for (const child of n.childNodes) visit(child, depth + 1);
     if (separate) finishLine();
     if (beginCell && cell) {

@@ -61,6 +61,10 @@ export function appendBlocks(
       if (size) {
         canvas.style.setProperty("--aspect", String(size[0] / size[1]));
         canvas.style.setProperty("--natural-width", `${size[0]}px`);
+        if (line && block.headingWidth && !ignoreBookCss) {
+          canvas.className = "heading-ornament";
+          canvas.style.setProperty("--heading-width", `${block.headingWidth}%`);
+        }
       }
       el.append(canvas);
     }

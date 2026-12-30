@@ -87,6 +87,13 @@ async function prepareReader(
             '<p>Start <img src="dot.jpg"> middle <img src="dot.jpg"> end</p>' +
             '<div><img src="logo.jpg" alt="Publisher"></div><p>Following text</p>',
         );
+      if (location.search.includes("ornaments"))
+        content[0] = new TextEncoder().encode(
+          "<style>h1 {font-size:1.75em} .square {width:15%} .wide {width:24%}</style>" +
+            '<h1><img class="square" alt="1" src="chapter.jpg">New day</h1>' +
+            '<h1><img class="wide" alt="2" src="wide.jpg">Low tide</h1>' +
+            '<p>Text <img class="square" src="dot.jpg"> continues</p>',
+        );
       if (location.search.includes("bookCss"))
         content[0] = new TextEncoder().encode(
           '<head><link rel="stylesheet" href="book.css"><style>p .run {font-style:italic}</style></head>' +
@@ -280,7 +287,7 @@ async function prepareReader(
                       ]
                     : [],
                   images: illustrated
-                    ? ["coast.png", "chapter.jpg", "dot.jpg", "logo.jpg"]
+                    ? ["coast.png", "chapter.jpg", "dot.jpg", "logo.jpg", "wide.jpg"]
                     : format === "CBZ"
                       ? ["1.png", "10.png", "2.png"]
                       : [],
@@ -295,6 +302,7 @@ async function prepareReader(
                       [191, 191],
                       [8, 19],
                       [150, 150],
+                      [314, 191],
                     ][i],
                 );
               case "reader_part":
@@ -1429,6 +1437,53 @@ test("EPUB book CSS can be ignored and restored without changing text anchors", 
   await button(page, "Reading settings").click();
   await expect(toggle).toBeChecked();
   await toggle.uncheck();
+  await button(page, "Close").click();
+  await verify();
+});
+test("EPUB heading ornaments use bounded book widths and respect the CSS switch", async ({
+  page,
+}) => {
+  await prepareReader(page, "EPUB");
+  await page.goto("/?illustrated&ornaments#libraries/lib/id");
+  await button(page, "Read EPUB").click();
+  const leaf = page.locator(".reader-stage .leaf").first();
+  const icons = leaf.locator("h2 canvas");
+  const verify = async () => {
+    await expect(leaf.locator(".heading-ornament")).toHaveCount(2);
+    await expect(leaf.getByText("New day")).toHaveAttribute("data-start", "2");
+    const sizes = await icons.evaluateAll((images) =>
+      images.map((image) => {
+        const box = image.getBoundingClientRect();
+        const heading = image.closest("h2");
+        return {
+          width: box.width,
+          height: box.height,
+          line: heading?.getBoundingClientRect().width || 0,
+          em: Number.parseFloat(getComputedStyle(image).fontSize),
+        };
+      }),
+    );
+    for (const [i, percent, aspect] of [
+      [0, 0.15, 1],
+      [1, 0.24, 314 / 191],
+    ] as const) {
+      const size = sizes[i];
+      if (!size) throw Error("Missing ornament");
+      expect(size.width).toBeCloseTo(Math.min(size.line * percent, 4 * size.em * aspect), 1);
+      expect(size.width / size.height).toBeCloseTo(aspect, 2);
+      expect(size.height).toBeGreaterThan(size.em);
+    }
+    await expect(leaf.locator("p canvas")).not.toHaveClass(/heading-ornament/);
+  };
+  await verify();
+  await button(page, "Reading settings").click();
+  await page.getByLabel("Ignore book CSS").check();
+  await button(page, "Close").click();
+  await expect(leaf.locator(".heading-ornament")).toHaveCount(0);
+  await expect(leaf.getByText("New day")).toHaveAttribute("data-start", "2");
+  await button(page, "Reading settings").click();
+  await page.getByLabel("Ignore book CSS").uncheck();
+  await page.getByLabel("Fit images to the reading area").check();
   await button(page, "Close").click();
   await verify();
 });

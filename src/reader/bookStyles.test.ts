@@ -35,6 +35,40 @@ test("local imports, grouped selectors, specificity and inline emphasis keep log
   );
 });
 
+test("percentage widths are bounded and apply only to images in headings", () => {
+  const parsed = blocks(
+    '<link rel="stylesheet" href="book.css"><h1 style="width:60%">' +
+      '<span><img class="mark" src="a.jpg" style="width:12%"></span>Title</h1>' +
+      '<p><img class="mark" src="a.jpg">Text</p>' +
+      '<h2><img src="a.jpg" style="width:999%">Wide</h2>' +
+      '<h3><img src="a.jpg" style="width:var(--bad)">Unsafe</h3>' +
+      '<h4><img src="a.jpg" style="width:24%; width:auto">Reset</h4>',
+    "ch.xhtml",
+    ["a.jpg"],
+    new Map([["book.css", ".mark {width:15% !important}"]]),
+  );
+  expect(parsed.filter((b) => b.image === 0).map((b) => b.headingWidth)).toEqual([
+    15,
+    undefined,
+    30,
+    undefined,
+    undefined,
+  ]);
+  expect(parsed[1]?.style).toBeUndefined();
+  expect(parsed.map((b) => b.text)).toEqual([
+    "",
+    "Title",
+    "",
+    "Text",
+    "",
+    "Wide",
+    "",
+    "Unsafe",
+    "",
+    "Reset",
+  ]);
+});
+
 test("only bounded, inert text formatting survives unsupported or remote CSS", () => {
   const html =
     '<link rel="stylesheet" href="https://example.org/a.css"><style>@import "../bad.css"; @media print {p{font-weight:bold}} p{background:url(x);position:fixed; display:none; color:transparent; font-size:900em; padding: 999px; line-height:0} </style>' +

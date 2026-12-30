@@ -166,6 +166,11 @@ dialog.reader {
 .flow :where(h2) .inline-icon canvas {
   margin-inline: 0 0.25em;
 }
+.flow .inline-icon canvas.heading-ornament {
+  width: min(var(--heading-width), min(4em, 25cqh) * var(--aspect));
+  height: auto;
+  aspect-ratio: var(--aspect);
+}
 .reader .flow .leaf .ornament {
   text-indent: 0;
   break-inside: avoid;

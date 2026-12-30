@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-30 · EPUB heading ornaments
+
+The reader now uses [bounded percentage widths](stages/reader-images.md#epub-image-sizing) for images next to chapter titles. Previously they were always one em tall, which made numbers and lettering inside the graphics hard to see. The change preserves text offsets and respects **Ignore book CSS**.
+
 ## 2026-12-29 · Android update installation
 
 Added [user-initiated Android installation](stages/android-updates.md) after the verified GitHub download. The installer checks package identity, version and signing certificates. The source permission is requested only after the user selects Install update. Windows and manual APK exports retain the save dialog.

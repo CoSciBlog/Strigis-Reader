@@ -6,7 +6,7 @@ The reader extracts a subset of text formatting from local linked stylesheets, l
 
 ## Limits
 
-The worker returns typed style properties and text offsets. Book HTML and stylesheets are never installed in the application document. External resources, font faces, colors, generated content, complex selectors, fixed positioning and image dimensions are excluded. The reader retains control of themes, fonts and illustration sizes. Units and inheritance are approximate. Spacing and sizes are bounded. Page breaks may change.
+The worker returns typed style properties and text offsets. Book HTML and stylesheets are never installed in the application document. External resources, font faces, colors, generated content, complex selectors and fixed positioning are excluded. Image sizing accepts only [bounded percentage widths for heading ornaments](reader-images.md#epub-image-sizing). The reader retains control of themes, fonts and illustration sizes. Units and inheritance are approximate. Spacing and sizes are bounded. Page breaks may change.
 
 The archive reader accepts up to 64 declared UTF-8 stylesheets of at most 512 KiB each and 1 MiB in total. The worker limits import depth, rule count and matching cost. Missing or unsupported styles fall back to the reader defaults.
 

@@ -48,6 +48,8 @@ export interface Block {
   runs?: { start: number; style: BookStyle; semantic: BookStyle }[];
   heading?: boolean;
   image?: number;
+  /** Percentage of the heading's content width, independent of text styles. */
+  headingWidth?: number;
   /** Logical blocks sharing a line of prose or a heading with an image. */
   inlineGroup?: number;
   presentation?: { visual: Visual; blocks: number };
