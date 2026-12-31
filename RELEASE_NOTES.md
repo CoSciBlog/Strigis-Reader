@@ -1,16 +1,15 @@
-# Strigis Reader 0.1.0-beta.48 · build 56
+# Strigis Reader 0.1.0-beta.49 · build 57
 
-**Prerelease for testing only. Close the app and back up your entire profile before upgrading.** Build 56 keeps the schema 17 database introduced in beta.40. Beta.39 and earlier cannot open a migrated profile. Keep the original backup if you need to roll back. The selective backup format remains v1.
+**Prerelease for testing only. Close the app and back up your entire profile before upgrading.** Build 57 keeps the schema 17 database introduced in beta.40. Beta.39 and earlier cannot open a migrated profile. Keep the original backup if you need to roll back. The selective backup format remains v1.
 
-**Update all devices before syncing.** Pause automatic sync on all devices before upgrading. Versions through beta.43 cannot read a snapshot once it contains the new file index. Beta.48 can read older snapshots. After upgrading, sync the device with existing reading data first.
+**Update all devices before syncing.** Pause automatic sync on all devices before upgrading. Versions through beta.43 cannot read a snapshot once it contains the new file index. Beta.49 can read older snapshots. After upgrading, sync the device with existing reading data first.
 
-## What's new since beta.46
+## What's new since beta.48
 
-- Adjust **Image size in chapter headings** under **Reading settings → Layout** for a book, for EPUBs or for all formats. Choose 50% to 200% in steps of ten percentage points. At 100%, chapter images follow the book's percentage widths within the layout limits. The slider also scales fallback icons when book CSS is ignored. Images within body text keep their usual size.
-- **Install this Android update manually once.** For later updates, choose **Download update** and then **Install update** in the app. If prompted, allow installs from Strigis Reader, return and confirm the update in Android. The app checks the download, version, package ID and signing certificates. You can also save the APK separately. Windows updates remain manual.
-- In app and reading settings, tap checkboxes directly and drag sliders by the thumb. Tapping the label or the slider track leaves values unchanged. Keyboard controls and long-press help remain available.
-- The footer progress bar and optional chapter markers stay at the bottom of the page when you hide the menus.
-- On Android, open **Reading settings → Screen** to show the status and navigation bars with the menus in fullscreen. This option is off by default. The page stays in place when the menus appear.
+- **Tap the top-right corner of the page** to bookmark your current position. This works with the menus hidden and on fixed pages such as PDF and CBZ. A red ribbon indicates a saved position. Tap it to open **Bookmarks and notes**.
+- **Select text** by holding a word on touchscreens or double-clicking or dragging with a mouse. Extend the selection to cover a passage, then choose gold, mint, sky blue or rose. Select the same text again to change the color. Use the bookmark icon in the palette to save the start of the selection without highlighting it.
+- Revisit, edit or remove entries in **Reading tools → Bookmarks and notes**. Text selections work in reflowable books within a single section, up to 4,096 UTF-16 units. Inline highlights require a WebView with CSS Custom Highlight support.
+- Android users on beta.48 can use the in-app installer. If upgrading from an earlier release, install the signed APK manually. Windows updates remain manual.
 
 ## What you can try
 

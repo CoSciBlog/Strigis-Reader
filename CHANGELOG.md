@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-beta.49 (prerelease)
+
+- Tap the top-right corner of a book to save your position, including when menus are hidden. Tap the filled bookmark to open the notebook.
+- Select a word or passage to highlight it in one of four colors or bookmark the start of the selection. Select the same passage again to change its highlight color.
+- Exclude surrounding whitespace from selected text while retaining paragraph breaks and character offsets.
+
 ## 0.1.0-beta.48 (prerelease)
 
 - Adjust **Image size in chapter headings** from 50% to 200% in **Reading settings → Layout**. The default is 100%. The slider also works when book CSS is ignored.
