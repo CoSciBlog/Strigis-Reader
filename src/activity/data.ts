@@ -20,6 +20,20 @@ export interface Mark {
   updated?: number;
   device?: string;
 }
+export function newMark(book: string, file: string, kind: Kind, anchor: Anchor, quote = ""): Mark {
+  return {
+    book,
+    file,
+    kind,
+    anchor: { ...anchor },
+    quote,
+    title: "",
+    body: "",
+    color: "gold",
+    id: "",
+    revision: 0,
+  };
+}
 export type MarkPreview = Pick<Mark, "id" | "kind" | "title" | "body" | "quote">;
 export interface Progress {
   status: Status;

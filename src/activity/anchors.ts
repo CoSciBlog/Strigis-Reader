@@ -85,9 +85,13 @@ export function selection(root: HTMLElement, sections: Section[]): Passage | und
   const section = sections[Number(a.sheet.dataset.index)];
   const normalized = contents(a.sheet, a.at, b.at);
   if (!normalized) return;
-  const quote = quoteOf(normalized);
-  if (section && quote.trim() && quote.length === b.at - a.at)
-    return { quote, anchor: { key: section.key, offset: a.at, ratio: 0 } };
+  // Double-click selection can include the space after a word, even in a different run.
+  const raw = quoteOf(normalized);
+  const quote = raw.trim();
+  if (section && quote && raw.length === b.at - a.at) {
+    const offset = a.at + raw.length - raw.trimStart().length;
+    return { quote, anchor: { key: section.key, offset, ratio: 0 } };
+  }
 }
 export function clearPaint() {
   for (const color of colors) CSS.highlights?.delete(color);

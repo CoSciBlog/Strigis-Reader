@@ -396,3 +396,36 @@ dialog.reader {
   right: var(--android-right, 0px);
   max-width: calc(100% - var(--android-left, 0px) - var(--android-right, 0px));
 }
+
+.overlay-bars .bookmark-corner,
+.overlay-bars .selection-tools,
+.overlay-bars .mark-toast {
+  grid-row: 2;
+}
+.system-menus:not(.quiet) .bookmark-corner {
+  right: var(--android-right, 0px);
+}
+.reader-stage ::highlight(gold),
+.notebook .gold,
+.selection-tools .gold {
+  background: #ffdf8a;
+  color: #392809;
+}
+.reader-stage ::highlight(mint),
+.notebook .mint,
+.selection-tools .mint {
+  background: #98e6c6;
+  color: #0b3829;
+}
+.reader-stage ::highlight(sky),
+.notebook .sky,
+.selection-tools .sky {
+  background: #b4d9ff;
+  color: #102747;
+}
+.reader-stage ::highlight(rose),
+.notebook .rose,
+.selection-tools .rose {
+  background: #ffbacc;
+  color: #411127;
+}

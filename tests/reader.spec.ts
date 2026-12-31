@@ -224,6 +224,7 @@ async function prepareReader(
                   return structuredClone(marks);
                 }
                 if (r?.op === "put" && r.mark) {
+                  if (document.body.dataset.failMark) throw Error("Write failed");
                   const id = r.mark.id || crypto.randomUUID();
                   marks = [
                     { ...JSON.parse(JSON.stringify(r.mark)), id, revision: 1 },
@@ -1092,7 +1093,14 @@ test("the title uses free space and the optional overlay stays compact without m
   const box = await overlay.boundingBox();
   if (!box) throw Error("Missing overlay");
   expect(box.width).toBeLessThan(220);
-  expect(box.x + box.width).toBeCloseTo((page.viewportSize()?.width ?? 0) - 10, -1);
+  const corner = button(page, "Add bookmark");
+  await expect(corner).toBeInViewport({ ratio: 1 });
+  const cornerBox = await corner.boundingBox();
+  if (!cornerBox) throw Error("Missing bookmark corner");
+  expect(cornerBox.y).toBe(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(cornerBox.x);
+  await corner.click();
+  await expect(button(page, "Show saved bookmark")).toBeVisible();
   await capture(page, "overlay");
   const stage = page.locator(".reader-stage");
   // Widgets can appear before the EPUB renderer applies the text column width.
@@ -2018,6 +2026,124 @@ test("font import checks file bytes and optionally restores a private local font
   await expect(button(page, "Remove imported font")).toHaveCount(0);
 });
 
+test("the bookmark corner saves a position once and restores it without moving the page", async ({
+  page,
+}) => {
+  await launch(page, "CBZ");
+  const stage = page.locator(".reader-stage");
+  const before = await stage.boundingBox();
+  const add = button(page, "Add bookmark");
+  const saved = button(page, "Show saved bookmark");
+  const area = await page.locator(".reading-area").boundingBox();
+  if (!area) throw Error("Missing reading area");
+  const x = area.x + area.width - 4;
+  const y = area.y + 4;
+  if (test.info().project.use.hasTouch) await page.touchscreen.tap(x, y);
+  else await page.mouse.click(x, y);
+  await expect(saved).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText("Bookmark saved")).toBeVisible();
+  expect(await stage.boundingBox()).toEqual(before);
+  await saved.click();
+  await expect(page.locator(".notebook article")).toHaveCount(1);
+  await button(page, "Close").click();
+  await page.keyboard.press("ArrowRight");
+  await expect(add).toBeVisible();
+  await button(page, "Reading tools").click();
+  await button(page, "Bookmarks and notes").click();
+  await button(page, "Go to position").click();
+  await expect(saved).toBeVisible();
+  await expect(page.locator("canvas[data-page]")).toHaveAttribute("data-page", "1");
+  await saved.click();
+  await button(page, "Delete").click();
+  await button(page, "Delete permanently").click();
+  await button(page, "Close").click();
+  await expect(add).toBeVisible();
+});
+test("quick highlights save words and paragraphs across EPUB styles and survive reopening", async ({
+  page,
+}) => {
+  await prepareReader(page, "EPUB");
+  await page.goto("/?bookCss#libraries/lib/id");
+  await button(page, "Read EPUB").click();
+  const word = page.locator(".leaf").getByText("wind", { exact: true });
+  const tools = page.locator(".selection-tools");
+  const painted = (color: string) =>
+    page.evaluate((name) => Array.from(CSS.highlights.get(name) ?? [])[0]?.toString(), color);
+  await expect(word).toBeVisible();
+  const before = await word.boundingBox();
+  await word.dblclick();
+  await expect(tools).toBeInViewport({ ratio: 1 });
+  await capture(page, "quick-selection");
+  const gold = button(page, "Highlight in Gold");
+  if (test.info().project.use.hasTouch) await gold.tap();
+  else await gold.click();
+  await expect.poll(() => painted("gold")).toBe("wind");
+  expect(await word.boundingBox()).toEqual(before);
+  await word.dblclick();
+  await button(page, "Highlight in Rose").click();
+  await expect.poll(() => painted("rose")).toBe("wind");
+  expect(await painted("gold")).toBeUndefined();
+  await page
+    .locator(".leaf")
+    .first()
+    .evaluate((el) => {
+      const nodes = el.querySelectorAll("[data-start]");
+      const a = nodes[0]?.firstChild,
+        b = nodes[3]?.firstChild;
+      if (!a || !b) throw Error("Missing runs");
+      window.getSelection()?.setBaseAndExtent(b, 3, a, 0);
+    });
+  await button(page, "Highlight in Mint").click();
+  await expect(tools).toHaveCount(0);
+  await button(page, "Back to book details").click();
+  await button(page, "Read EPUB").click();
+  await expect.poll(() => painted("mint")).toBe("Sea wind today.End");
+  await expect.poll(() => painted("rose")).toBe("wind");
+  await button(page, "Reading tools").click();
+  await button(page, "Bookmarks and notes").click();
+  await expect(page.locator(".notebook article")).toHaveCount(2);
+  await expect(page.locator(".notebook .mint")).toHaveText("Sea wind today.\nEnd");
+});
+test("a selection can bookmark its first word, retry a failed write and dismiss with Escape", async ({
+  page,
+}) => {
+  await launch(page, "TXT");
+  const text = page.locator(".leaf p").filter({ hasText: "shining" }).first();
+  const select = () =>
+    text.evaluate((el) => {
+      const first = el.firstChild;
+      if (!first) throw Error("Missing text");
+      window.getSelection()?.setBaseAndExtent(first, 4, first, 16);
+      return Number(el.getAttribute("data-start")) + 4;
+    });
+  const offset = await select();
+  const action = button(page, "Bookmark start of selection");
+  await expect(action).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(action).toBeHidden();
+  await select();
+  await page.evaluate(() => {
+    document.body.dataset.failMark = "yes";
+  });
+  await action.click();
+  await expect(page.locator(".mark-toast[role=alert]")).toBeVisible();
+  await page.evaluate(() => {
+    delete document.body.dataset.failMark;
+  });
+  await action.click();
+  await expect(page.getByText("Bookmark saved")).toBeVisible();
+  await page.keyboard.press("ArrowRight");
+  await button(page, "Reading tools").click();
+  await button(page, "Bookmarks and notes").click();
+  await expect(page.locator(".notebook article")).toHaveCount(1);
+  await button(page, "Go to position").click();
+  await expect(button(page, "Show saved bookmark")).toBeVisible();
+  await expect
+    .poll(() =>
+      page.evaluate(() => JSON.parse(document.body.dataset.checkpoint ?? "{}").anchor?.offset),
+    )
+    .toBe(offset);
+});
 test("select a real passage, annotate it, change layout and revisit the saved offset", async ({
   page,
 }) => {

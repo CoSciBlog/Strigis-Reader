@@ -235,7 +235,7 @@
 .restore-ui {
   position: absolute;
   top: 0.5rem;
-  right: 0.5rem;
+  left: 0.5rem;
   opacity: 0.65;
   z-index: 1;
 }
@@ -430,6 +430,7 @@
   opacity: 0.8;
 }
 .widget-row.overlay[data-widget-row="top"] {
+  right: 44px;
   top: 0.65rem;
 }
 .widget-row.overlay[data-widget-row="bottom"] {

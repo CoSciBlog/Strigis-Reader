@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-31 · Bookmarks and highlighting while reading
+
+Added the [bookmark corner and selection palette](stages/beta-49.md) to the reading surface. The actions share the notebook’s mark model, storage, paint layers and optional sync triggers. Desktop and phone checks caught trailing whitespace in double-click selections across styled EPUB runs. The saved range now excludes outer whitespace and preserves internal paragraph boundaries.
+
 ## 2026-12-30 · Beta.48 release packages
 
 Built [0.1.0-beta.48, build 56](stages/beta-48.md) from `29a044e371ef`. Verified the chapter image slider on desktop and phone layouts, the portable Windows profile upgrade and the Android certificate against beta.46. Android users must install this version manually once to use the in-app installer for subsequent updates.

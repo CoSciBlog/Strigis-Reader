@@ -24,6 +24,7 @@ import { clearPaint, type Passage, paint, selection } from "../activity/anchors"
 import { ReadingClock } from "../activity/clock";
 import { activity, diagnostic, type Mark } from "../activity/data";
 import Notebook from "../activity/ReaderNotebook.vue";
+import ReaderQuickMarks from "../activity/ReaderQuickMarks.vue";
 import type { Cue } from "./cues";
 import { android, Device, voiceState, warn } from "./device";
 import { fontReady, localFont } from "./font";
@@ -131,13 +132,21 @@ function redraw() {
     markError.value = t("journal.lost");
   }
 }
+const refreshingMarks = ref(false);
+let markRequest = 0;
 async function loadMarks() {
+  const request = ++markRequest;
+  refreshingMarks.value = true;
   try {
-    marks.value = await activity("marks", { book: props.book });
+    const saved = await activity("marks", { book: props.book });
+    if (request !== markRequest || closing) return;
+    marks.value = saved;
     markError.value = "";
     redraw();
   } catch {
-    markError.value = t("journal.error");
+    if (request === markRequest) markError.value = t("journal.error");
+  } finally {
+    if (request === markRequest) refreshingMarks.value = false;
   }
 }
 watch(
@@ -279,6 +288,9 @@ function jump(n: number, offset = 0) {
   root.value?.focus({ preventScroll: true });
 }
 function step(by: number, fraction = 0.9) {
+  const selected = window.getSelection();
+  if (selected && !selected.isCollapsed && root.value?.contains(selected.anchorNode))
+    selected.removeAllRanges();
   if (!viewport || !root.value || closing) return;
   if (loading.value) {
     pendingTurns.push({ by, fraction });
@@ -748,6 +760,17 @@ function mouse(e: MouseEvent) {
   if ((e.button === 1 && act("middle")) || (e.button === 2 && act("secondary"))) e.preventDefault();
 }
 function cancel() {
+  const selected = window.getSelection();
+  if (
+    !panel.value &&
+    selected &&
+    !selected.isCollapsed &&
+    root.value?.contains(selected.anchorNode)
+  ) {
+    selected.removeAllRanges();
+    root.value.focus({ preventScroll: true });
+    return;
+  }
   if (mode.value) quit();
   else if (panel.value) toggle(panel.value);
   else if (bars.value !== "visible") bars.value = "visible";
@@ -759,6 +782,11 @@ let pointer:
   | undefined;
 function down(event: PointerEvent) {
   if (!root.value || !event.isPrimary || event.button !== 0) return;
+  if (!window.getSelection()?.isCollapsed && !panel.value) {
+    cancelTap();
+    pointer = undefined;
+    return;
+  }
   pointer = {
     id: event.pointerId,
     target: event.target,
@@ -1155,6 +1183,24 @@ onUnmounted(() => {
           <Widgets row="top" overlay :values="values" />
           <Widgets row="bottom" overlay :values="values" />
         </template>
+        <ReaderQuickMarks
+          v-if="current && adapter && root && !mode && !panel && !loading && !issue && !preview"
+          :root="root"
+          :sections="adapter.sections"
+          :selectable="adapter.selection"
+          :position="current"
+          :progress="percent(fraction)"
+          :refreshing="refreshingMarks"
+          :book="book"
+          :file="file"
+          :marks="marks"
+          @interaction="cancelTap"
+          @refresh="marksChanged"
+          @notebook="
+            passage = undefined;
+            toggle('marks');
+          "
+        />
         <Player
           v-if="mode"
           :key="mode"

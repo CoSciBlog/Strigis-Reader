@@ -4,7 +4,7 @@ import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import type { Anchor } from "../reader/types";
 import type { Passage } from "./anchors";
-import { activity, colors, type Kind, kinds, type Mark } from "./data";
+import { activity, colors, type Kind, kinds, type Mark, newMark } from "./data";
 
 const props = defineProps<{
   book: string;
@@ -37,18 +37,13 @@ const visible = computed(() =>
 );
 function add(kind: Kind) {
   const passage = kind === "highlight" || kind === "annotation" ? props.passage : undefined;
-  draft.value = {
-    book: props.book,
-    file: props.file,
-    anchor: passage?.anchor ?? props.position,
-    quote: passage?.quote ?? "",
-    title: "",
-    body: "",
-    color: "gold",
+  draft.value = newMark(
+    props.book,
+    props.file,
     kind,
-    id: "",
-    revision: 0,
-  };
+    passage?.anchor ?? props.position,
+    passage?.quote,
+  );
 }
 async function commit(mark: Mark, remove = false) {
   failed.value = false;
@@ -189,25 +184,5 @@ async function commit(mark: Mark, remove = false) {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-}
-:global(.reader-stage ::highlight(gold)),
-.notebook .gold {
-  background: #ffdf8a;
-  color: #392809;
-}
-:global(.reader-stage ::highlight(mint)),
-.notebook .mint {
-  background: #98e6c6;
-  color: #0b3829;
-}
-:global(.reader-stage ::highlight(sky)),
-.notebook .sky {
-  background: #b4d9ff;
-  color: #102747;
-}
-:global(.reader-stage ::highlight(rose)),
-.notebook .rose {
-  background: #ffbacc;
-  color: #411127;
 }
 </style>
