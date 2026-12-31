@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-31 · Beta.49 release packages
+
+Built [0.1.0-beta.49, build 57](stages/beta-49.md) from `48608efafa9c`. Verified native long-press selection and cross-paragraph highlighting in Android WebView with synthetic data, an isolated Windows portable profile upgrade, both Windows revisions and Android signing continuity with beta.48.
+
 ## 2026-12-31 · Bookmarks and highlighting while reading
 
 Added the [bookmark corner and selection palette](stages/beta-49.md) to the reading surface. The actions share the notebook’s mark model, storage, paint layers and optional sync triggers. Desktop and phone checks caught trailing whitespace in double-click selections across styled EPUB runs. The saved range now excludes outer whitespace and preserves internal paragraph boundaries.
