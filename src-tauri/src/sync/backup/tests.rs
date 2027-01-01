@@ -39,6 +39,11 @@ fn no_secrets(_: bool, _: &str) -> Result<String> {
 fn round_trip_merge_replace_and_selective_restore() -> Result<()> {
     let mut a = Device::new("PRIVATE-PATH", b"PRIVATE-BOOK");
     a.mark("bookmark");
+    a.db.execute(
+        "UPDATE annotations SET quote='saved passage',color='rose' WHERE kind='bookmark'",
+        [],
+    )
+    .db()?;
     a.mark("note");
     a.position(0.7);
     a.db.execute_batch("INSERT INTO favorites SELECT id FROM books;INSERT INTO metadata SELECT id,'{\"title\":\"New\"}' FROM books;").db()?;
@@ -71,6 +76,13 @@ fn round_trip_merge_replace_and_selective_restore() -> Result<()> {
     opts.categories = BTreeSet::from(["bookmarks".into()]);
     restore(&mut b.db, &a, opts, &portable(), &no_secrets)?;
     assert_eq!(b.count("annotations"), 1);
+    assert_eq!(
+        b.db.query_row("SELECT quote,color FROM annotations", [], |row| {
+            Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+        })
+        .db()?,
+        ("saved passage".into(), "rose".into())
+    );
     restore(&mut b.db, &a, options(false), &portable(), &no_secrets)?;
     assert_eq!(b.count("annotations"), 2);
     assert_eq!(b.count("reading_sessions"), 2);

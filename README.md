@@ -154,7 +154,7 @@ For reflowable text choose **Text-to-speech** to use an installed offline voice 
 
 ## Keep track of reading
 
-Open **Reading tools → Bookmarks and notes** to save a point. Select a passage in reflowable text first to highlight or annotate it. Book details show the latest and furthest positions. Choose **Finished** there when you finish a book. Resetting progress requires confirmation.
+Tap the top-right corner to bookmark a position. Select text first to keep the bookmarked passage highlighted, or tap a color to highlight it separately. Open **Reading tools → Bookmarks and notes** to revisit, recolor or remove saved passages. Selection bookmarks include the quote in optional bookmark sync and backups. Book details show the latest and furthest positions. Choose **Finished** there when you finish a book. Resetting progress requires confirmation.
 
 Swipe the **Reading statistics** row on Home to compare shelf size, completed books, active time and pace. Open **Statistics** for daily goals, a calendar and book or library filters. In **Year in review**, choose a year and select a month to narrow the figures and the list of books ranked by time. Select **Full year** to return. Open a title and expand **Book statistics** for its lifetime and yearly figures. The calendar follows the chosen month. Exports cover all dates for the selected book or library.
 

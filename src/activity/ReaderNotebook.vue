@@ -36,7 +36,7 @@ const visible = computed(() =>
   ),
 );
 function add(kind: Kind) {
-  const passage = kind === "highlight" || kind === "annotation" ? props.passage : undefined;
+  const passage = kind === "note" ? undefined : props.passage;
   draft.value = newMark(
     props.book,
     props.file,
@@ -68,7 +68,7 @@ async function commit(mark: Mark, remove = false) {
     <p role="alert" v-if="failed || failure">{{ failed ? t("journal.error") : failure }}</p>
     <form v-if="draft" @submit.prevent="commit(draft)">
       <h3>{{ t(`journal.${draft.kind}`) }}</h3>
-      <blockquote v-if="draft.quote">{{ draft.quote }}</blockquote>
+      <blockquote v-if="draft.quote" :class="draft.color">{{ draft.quote }}</blockquote>
       <label>{{ t("journal.title") }}<input v-model.trim="draft.title" maxlength="180"></label>
       <label
         >{{ t("journal.body")

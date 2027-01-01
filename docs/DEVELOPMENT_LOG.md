@@ -1,5 +1,9 @@
 # Development log
 
+## 2027-01-02 · Persistent passage bookmarks
+
+[Beta.50](stages/beta-50.md) retains the selected text and its color when saving a reading position. The reader validates the quote before painting it and showing the ribbon. A rectangle fallback supports older WebViews. Point bookmarks retain their original meaning. The existing bookmark sync and backup category now carries the user's selected text.
+
 ## 2026-12-31 · Beta.49 release packages
 
 Built [0.1.0-beta.49, build 57](stages/beta-49.md) from `48608efafa9c`. Verified native long-press selection and cross-paragraph highlighting in Android WebView with synthetic data, an isolated Windows portable profile upgrade, both Windows revisions and Android signing continuity with beta.48.

@@ -13,12 +13,13 @@ const props = defineProps<{
   position: Anchor;
   progress: string;
   refreshing: boolean;
+  hasPassageBookmark: boolean;
   book: string;
   file: string;
   marks: Mark[];
 }>();
 const emit = defineEmits<{ refresh: []; notebook: []; interaction: [] }>();
-const { t, locale } = useI18n();
+const { t } = useI18n();
 const passage = shallowRef<Passage>();
 const above = ref(false);
 const invalid = ref(false);
@@ -28,18 +29,22 @@ const failed = ref(false);
 let timer: number | undefined;
 let frame: number | undefined;
 
-function bookmarkAt(anchor: Anchor) {
+function bookmarkAt(anchor: Anchor, quote = "") {
   return props.marks.find(
     (m) =>
       m.kind === "bookmark" &&
       m.file === props.file &&
       m.anchor.key === anchor.key &&
       m.anchor.offset === anchor.offset &&
+      m.quote === quote &&
       (props.selectable || m.anchor.ratio === anchor.ratio),
   );
 }
-const bookmarked = computed(() => !!bookmarkAt(props.position));
-const label = computed(() => t(bookmarked.value ? "journal.openBookmark" : "journal.addBookmark"));
+const bookmarked = computed(() => props.hasPassageBookmark || !!bookmarkAt(props.position));
+const label = computed(() => {
+  if (passage.value) return t("journal.addBookmark");
+  return t(bookmarked.value ? "journal.openBookmark" : "journal.addBookmark");
+});
 function changed() {
   if (frame !== undefined) cancelAnimationFrame(frame);
   const sel = window.getSelection();
@@ -82,13 +87,7 @@ async function save(mark: Mark) {
     await activity("put", { mark });
     emit("refresh");
     clear();
-    notify(
-      mark.kind === "bookmark"
-        ? "journal.bookmarked"
-        : CSS.highlights
-          ? "journal.highlighted"
-          : "journal.noPaint",
-    );
+    notify(mark.kind === "bookmark" ? "journal.bookmarked" : "journal.highlighted");
   } catch {
     notify("journal.error", true);
   } finally {
@@ -97,15 +96,13 @@ async function save(mark: Mark) {
 }
 function bookmark(selected?: Passage) {
   const anchor = selected?.anchor ?? props.position;
-  if (bookmarkAt(anchor)) {
+  if (selected ? bookmarkAt(anchor, selected.quote) : bookmarked.value) {
     clear();
     emit("notebook");
     return;
   }
-  const mark = newMark(props.book, props.file, "bookmark", anchor);
-  mark.title = selected
-    ? t("journal.character", { n: (anchor.offset + 1).toLocaleString(locale.value) })
-    : props.progress;
+  const mark = newMark(props.book, props.file, "bookmark", anchor, selected?.quote);
+  if (!selected) mark.title = props.progress;
   void save(mark);
 }
 function highlight(color: Mark["color"]) {
@@ -143,8 +140,8 @@ onUnmounted(() => {
     :title="label"
     :aria-pressed="bookmarked"
     :disabled="saving || refreshing"
-    @pointerdown="emit('interaction')"
-    @click="bookmark()"
+    @pointerdown.prevent="emit('interaction')"
+    @click="bookmark(passage)"
   >
     <Bookmark aria-hidden="true" :fill="bookmarked ? 'currentColor' : 'var(--paper)'" />
   </button>

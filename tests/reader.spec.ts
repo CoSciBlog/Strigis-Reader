@@ -2104,7 +2104,7 @@ test("quick highlights save words and paragraphs across EPUB styles and survive 
   await expect(page.locator(".notebook article")).toHaveCount(2);
   await expect(page.locator(".notebook .mint")).toHaveText("Sea wind today.\nEnd");
 });
-test("a selection can bookmark its first word, retry a failed write and dismiss with Escape", async ({
+test("a selection bookmark retains the full passage, supports retry and restores its position", async ({
   page,
 }) => {
   await launch(page, "TXT");
@@ -2117,7 +2117,7 @@ test("a selection can bookmark its first word, retry a failed write and dismiss 
       return Number(el.getAttribute("data-start")) + 4;
     });
   const offset = await select();
-  const action = button(page, "Bookmark start of selection");
+  const action = button(page, "Bookmark selected text");
   await expect(action).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(action).toBeHidden();
@@ -2132,17 +2132,121 @@ test("a selection can bookmark its first word, retry a failed write and dismiss 
   });
   await action.click();
   await expect(page.getByText("Bookmark saved")).toBeVisible();
+  const saved = button(page, "Show saved bookmark");
+  const quote = () =>
+    page.evaluate(() => Array.from(CSS.highlights.get("bookmark-gold") ?? [])[0]?.toString());
+  await expect(saved).toBeVisible();
+  await expect.poll(quote).toBe("shining tide");
+  await capture(page, "saved-passage");
   await page.keyboard.press("ArrowRight");
+  await expect(button(page, "Add bookmark")).toBeVisible();
+  await button(page, "Back to book details").click();
+  await button(page, "Read TXT").click();
   await button(page, "Reading tools").click();
   await button(page, "Bookmarks and notes").click();
   await expect(page.locator(".notebook article")).toHaveCount(1);
+  await expect(page.locator(".notebook article .gold")).toHaveText("shining tide");
   await button(page, "Go to position").click();
-  await expect(button(page, "Show saved bookmark")).toBeVisible();
+  await expect(saved).toBeVisible();
+  await expect.poll(quote).toBe("shining tide");
   await expect
     .poll(() =>
       page.evaluate(() => JSON.parse(document.body.dataset.checkpoint ?? "{}").anchor?.offset),
     )
     .toBe(offset);
+  await saved.click();
+  await button(page, "Edit").click();
+  await page.getByLabel("Highlight color").selectOption("rose");
+  await button(page, "Save").click();
+  await expect(page.locator(".notebook article .rose")).toHaveText("shining tide");
+  await button(page, "Close").click();
+  await expect.poll(quote).toBeUndefined();
+  await expect.poll(() => page.evaluate(() => CSS.highlights.get("bookmark-rose")?.size)).toBe(1);
+  await saved.click();
+  await button(page, "Delete").click();
+  await button(page, "Delete permanently").click();
+  await expect(page.locator(".notebook article")).toHaveCount(0);
+  await button(page, "Close").click();
+  await expect(button(page, "Add bookmark")).toBeVisible();
+  expect(await page.evaluate(() => CSS.highlights.has("bookmark-rose"))).toBe(false);
+});
+test("a corner bookmark keeps the selected word through EPUB reflow without replacing its highlight", async ({
+  page,
+}) => {
+  await prepareReader(page, "EPUB");
+  await page.goto("/?bookCss#libraries/lib/id");
+  await button(page, "Read EPUB").click();
+  const word = page.locator(".leaf").getByText("wind", { exact: true });
+  await word.dblclick();
+  await button(page, "Highlight in Mint").click();
+  await expect(page.locator(".selection-tools")).toHaveCount(0);
+  await word.dblclick();
+  await expect(button(page, "Bookmark selected text")).toBeVisible();
+  await button(page, "Add bookmark").click();
+  await expect(button(page, "Show saved bookmark")).toBeVisible();
+  await button(page, "Reading settings").click();
+  await page.getByLabel("Ignore book CSS").check();
+  await button(page, "Close").click();
+  await expect(word).toHaveCount(0);
+  const layers = () =>
+    page.evaluate(() =>
+      ["bookmark-gold", "mint"].map((name) =>
+        Array.from(CSS.highlights.get(name) ?? [])[0]?.toString(),
+      ),
+    );
+  await expect.poll(layers).toEqual(["wind", "wind"]);
+  await capture(page, "saved-overlap");
+  await button(page, "Show saved bookmark").click();
+  const entry = page.locator(".notebook article").filter({ hasText: "Bookmark" });
+  await expect(entry.locator("blockquote")).toHaveText("wind");
+  await entry.getByRole("button", { name: "Delete", exact: true }).click();
+  await button(page, "Delete permanently").click();
+  await expect.poll(layers).toEqual([undefined, "wind"]);
+});
+test("older WebViews keep colored passages aligned after a page turn and reopen", async ({
+  page,
+}) => {
+  await page.addInitScript(() => Object.defineProperty(CSS, "highlights", { value: undefined }));
+  await launch(page, "TXT");
+  const line = page.locator(".leaf p").filter({ hasText: "shining" }).first();
+  const wordBounds = () =>
+    line.evaluate((el) => {
+      const node = el.firstChild;
+      if (!node) throw Error("Missing text");
+      const range = new Range();
+      range.setStart(node, 4);
+      range.setEnd(node, 11);
+      return range.getBoundingClientRect().x;
+    });
+  const before = await line.boundingBox();
+  await line.evaluate((el) => {
+    if (!el.firstChild || !el.nextElementSibling?.firstChild) throw Error("Missing paragraphs");
+    window.getSelection()?.setBaseAndExtent(el.firstChild, 4, el.nextElementSibling.firstChild, 16);
+  });
+  await button(page, "Reading tools").click();
+  await button(page, "Bookmarks and notes").click();
+  await button(page, "Bookmark").click();
+  await page.getByLabel("Highlight color").selectOption("mint");
+  await button(page, "Save").click();
+  await expect(page.locator(".notebook article blockquote")).toContainText(
+    "wall.\nThe shining tide",
+  );
+  await button(page, "Close").click();
+  const marker = page.locator(".leaf .mark-overlay.mint").first();
+  await expect(marker).toBeInViewport();
+  await expect(marker).toHaveCSS("background-color", "rgb(152, 230, 198)");
+  expect(await line.boundingBox()).toEqual(before);
+  await page.keyboard.press("ArrowRight");
+  await expect(marker).not.toBeInViewport();
+  await page.keyboard.press("ArrowLeft");
+  await expect(marker).toBeInViewport();
+  await button(page, "Back to book details").click();
+  await button(page, "Read TXT").click();
+  await expect(marker).toBeInViewport();
+  await expect
+    .poll(async () => Math.abs(((await marker.boundingBox())?.x ?? -1000) - (await wordBounds())))
+    .toBeLessThan(1);
+  await capture(page, "saved-fallback");
 });
 test("select a real passage, annotate it, change layout and revisit the saved offset", async ({
   page,

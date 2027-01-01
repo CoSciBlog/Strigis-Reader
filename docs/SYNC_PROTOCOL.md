@@ -50,7 +50,7 @@ For unmatched entries, the local profile stores a read-only preview of enabled p
 | Category | ID and payload |
 | --- | --- |
 | progress | File fingerprint. Latest anchor, section, adapter, fraction, dates, status and furthest anchor with its file fingerprint |
-| bookmarks | Mark UUID. Bookmark anchor, title, body, quote and color |
+| bookmarks | Mark UUID. Bookmark anchor, title, body, color and any selected text, even when highlights are disabled |
 | highlights | Mark UUID. Highlight anchor, selected quotation, color and associated fields |
 | notes | Mark UUID. Standalone notes and passage annotations with anchor, title, body, quote and color |
 | sessions | Session UUID. Finalized intervals including origin, mode, state, anchors, active duration, words and pages |

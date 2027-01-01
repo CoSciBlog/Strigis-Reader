@@ -20,7 +20,7 @@ import ImageViewer from "./ImageViewer.vue";
 import type { Adapter, Anchor, Result, Settings } from "./types";
 import { Viewport } from "./viewport";
 import "./reader.css";
-import { clearPaint, type Passage, paint, selection } from "../activity/anchors";
+import { clearPaint, type Passage, paint, selection, startsInView } from "../activity/anchors";
 import { ReadingClock } from "../activity/clock";
 import { activity, diagnostic, type Mark } from "../activity/data";
 import Notebook from "../activity/ReaderNotebook.vue";
@@ -120,14 +120,23 @@ const marks = ref<Mark[]>([]);
 const passage = ref<Passage>();
 const markError = ref("");
 const current = ref<Anchor>();
+let bookmarkRanges: Range[] = [];
+const hasPassageBookmark = ref(false);
+function updateRibbon() {
+  const stage = root.value;
+  hasPassageBookmark.value =
+    !!stage && !mode.value && bookmarkRanges.some((range) => startsInView(stage, range));
+}
 function capture() {
   if (!panel.value && root.value && adapter.value?.selection)
     passage.value = selection(root.value, adapter.value.sections);
 }
 function redraw() {
   if (!root.value || !adapter.value || closing) return;
-  const missing = paint(root.value, adapter.value.sections, marks.value, props.file);
-  if (missing.size) {
+  const { failed, bookmarks } = paint(root.value, adapter.value.sections, marks.value, props.file);
+  bookmarkRanges = bookmarks;
+  updateRibbon();
+  if (failed.size) {
     diagnostic("anchor");
     markError.value = t("journal.lost");
   }
@@ -156,6 +165,7 @@ watch(
   },
 );
 function marksChanged() {
+  passage.value = undefined;
   void loadMarks();
   void cloud.trigger("mark");
 }
@@ -217,6 +227,7 @@ function record() {
   page.value = viewport.column + 1;
   pages.value = viewport.columns;
   current.value = position;
+  updateRibbon();
   tracker.move({
     anchor: position,
     fraction: fraction.value,
@@ -1191,6 +1202,7 @@ onUnmounted(() => {
           :position="current"
           :progress="percent(fraction)"
           :refreshing="refreshingMarks"
+          :has-passage-bookmark="hasPassageBookmark"
           :book="book"
           :file="file"
           :marks="marks"

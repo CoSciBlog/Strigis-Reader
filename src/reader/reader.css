@@ -107,6 +107,8 @@ dialog.reader {
   overflow: hidden;
 }
 .flow .leaf {
+  position: relative;
+  isolation: isolate;
   padding: 1.5rem clamp(1.25rem, 5vw, 4rem);
   min-height: 100%;
 }
@@ -405,27 +407,64 @@ dialog.reader {
 .system-menus:not(.quiet) .bookmark-corner {
   right: var(--android-right, 0px);
 }
+.mark-overlay {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  user-select: none;
+  opacity: 0.38;
+}
+.reader-shell {
+  --gold-fill: #ffdf8a;
+  --gold-ink: #392809;
+  --mint-fill: #98e6c6;
+  --mint-ink: #0b3829;
+  --sky-fill: #b4d9ff;
+  --sky-ink: #102747;
+  --rose-fill: #ffbacc;
+  --rose-ink: #411127;
+}
 .reader-stage ::highlight(gold),
+.reader-stage ::highlight(bookmark-gold) {
+  background-color: var(--gold-fill);
+  color: var(--gold-ink);
+}
+.mark-overlay.gold,
 .notebook .gold,
 .selection-tools .gold {
-  background: #ffdf8a;
-  color: #392809;
+  background-color: var(--gold-fill);
+  color: var(--gold-ink);
 }
 .reader-stage ::highlight(mint),
+.reader-stage ::highlight(bookmark-mint) {
+  background-color: var(--mint-fill);
+  color: var(--mint-ink);
+}
+.mark-overlay.mint,
 .notebook .mint,
 .selection-tools .mint {
-  background: #98e6c6;
-  color: #0b3829;
+  background-color: var(--mint-fill);
+  color: var(--mint-ink);
 }
 .reader-stage ::highlight(sky),
+.reader-stage ::highlight(bookmark-sky) {
+  background-color: var(--sky-fill);
+  color: var(--sky-ink);
+}
+.mark-overlay.sky,
 .notebook .sky,
 .selection-tools .sky {
-  background: #b4d9ff;
-  color: #102747;
+  background-color: var(--sky-fill);
+  color: var(--sky-ink);
 }
 .reader-stage ::highlight(rose),
+.reader-stage ::highlight(bookmark-rose) {
+  background-color: var(--rose-fill);
+  color: var(--rose-ink);
+}
+.mark-overlay.rose,
 .notebook .rose,
 .selection-tools .rose {
-  background: #ffbacc;
-  color: #411127;
+  background-color: var(--rose-fill);
+  color: var(--rose-ink);
 }

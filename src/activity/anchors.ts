@@ -94,14 +94,63 @@ export function selection(root: HTMLElement, sections: Section[]): Passage | und
   }
 }
 export function clearPaint() {
-  for (const color of colors) CSS.highlights?.delete(color);
+  for (const color of colors) {
+    CSS.highlights?.delete(color);
+    CSS.highlights?.delete(`bookmark-${color}`);
+  }
 }
+
+export function startsInView(root: HTMLElement, range: Range) {
+  const first = range.getClientRects()[0];
+  if (!first) return false;
+  const bounds = root.getBoundingClientRect();
+  return (
+    first.right > bounds.left &&
+    first.left < bounds.right &&
+    first.bottom > bounds.top &&
+    first.top < bounds.bottom
+  );
+}
+
+// Keep text nodes intact for selection, narration and reflow on older WebViews.
+// Measuring each text run avoids rectangles covering entire interposed paragraphs.
+function fallbackRects(sheet: HTMLElement, range: Range, mark: Mark, output: DocumentFragment) {
+  const bounds = sheet.getBoundingClientRect();
+  const blocks = flowBlocks(sheet);
+  const first = range.startContainer.parentElement;
+  if (!first) return;
+  for (let i = blocks.indexOf(first); i < blocks.length; i++) {
+    const node = blocks[i]?.firstChild;
+    if (!node || node.nodeType !== Node.TEXT_NODE) break;
+    const slice = new Range();
+    slice.selectNodeContents(node);
+    if (node === range.startContainer) slice.setStart(node, range.startOffset);
+    if (node === range.endContainer) slice.setEnd(node, range.endOffset);
+    for (const rect of slice.getClientRects()) {
+      if (!rect.width || !rect.height) continue;
+      const box = document.createElement("span");
+      box.className = `mark-overlay ${mark.color}`;
+      box.setAttribute("aria-hidden", "true");
+      box.style.left = `${rect.left - bounds.left + sheet.scrollLeft}px`;
+      box.style.top = `${rect.top - bounds.top + sheet.scrollTop}px`;
+      box.style.width = `${rect.width}px`;
+      box.style.height = `${rect.height}px`;
+      output.append(box);
+    }
+    if (node === range.endContainer) break;
+  }
+}
+
 export function paint(root: HTMLElement, sections: Section[], marks: Mark[], file: string) {
   clearPaint();
+  for (const box of root.querySelectorAll(".mark-overlay")) box.remove();
   const failed = new Set<string>();
+  const bookmarks: Range[] = [];
   const layers = new Map<string, Highlight>();
   for (const sheet of root.querySelectorAll<HTMLElement>(".leaf")) {
     const section = sections[Number(sheet.dataset.index)];
+    const overlays = document.createDocumentFragment();
+    const fallback = new Map<string, { range: Range; mark: Mark }>();
     for (const mark of marks) {
       if (!mark.quote || mark.file !== file || mark.anchor.key !== section?.key) continue;
       const start = mark.anchor.offset;
@@ -110,12 +159,23 @@ export function paint(root: HTMLElement, sections: Section[], marks: Mark[], fil
         failed.add(mark.id);
         continue;
       }
-      if (!CSS.highlights) continue;
-      const layer = layers.get(mark.color) ?? new Highlight();
+      const bookmark = mark.kind === "bookmark";
+      if (bookmark) bookmarks.push(r);
+      if (!CSS.highlights || typeof Highlight === "undefined") {
+        const key = `${start}:${mark.quote.length}`;
+        if (!bookmark || !fallback.has(key)) fallback.set(key, { range: r, mark });
+        continue;
+      }
+      const name = bookmark ? `bookmark-${mark.color}` : mark.color;
+      const layer = layers.get(name) ?? new Highlight();
+      // An explicit highlight keeps its chosen color over a saved reading position.
+      if (bookmark) layer.priority = -1;
       layer.add(r);
-      layers.set(mark.color, layer);
+      layers.set(name, layer);
     }
+    for (const { range, mark } of fallback.values()) fallbackRects(sheet, range, mark, overlays);
+    if (overlays.childElementCount) sheet.append(overlays);
   }
   for (const [color, layer] of layers) CSS.highlights.set(color, layer);
-  return failed;
+  return { failed, bookmarks };
 }

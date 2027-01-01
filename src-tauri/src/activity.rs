@@ -256,9 +256,13 @@ fn handle(db: &mut Connection, request: Request) -> Result<Value> {
         Put{mark:m}=>{
             valid(m.title.chars().count()<=180 && m.body.chars().count()<=12000 && m.quote.chars().count()<=4096 &&
                 m.anchor.key.len()<=2048 && (0.0..=1.0).contains(&m.anchor.ratio) &&
-                matches!(m.kind.as_str(),"bookmark"|"note"|"highlight"|"annotation") &&
                 matches!(m.color.as_str(),"gold"|"mint"|"sky"|"rose") &&
-                (matches!(m.kind.as_str(),"highlight"|"annotation")==!m.quote.is_empty()) &&
+                match m.kind.as_str() {
+                    "bookmark" => m.quote.is_empty() || !m.quote.trim().is_empty(),
+                    "note" => m.quote.is_empty(),
+                    "highlight" | "annotation" => !m.quote.trim().is_empty(),
+                    _ => false,
+                } &&
                 (!matches!(m.kind.as_str(),"note"|"annotation") || !m.body.trim().is_empty()))?;
             if m.id.is_empty() && m.revision==0 {
                 valid(tx.execute("INSERT INTO annotations (id,book,file,kind,locator,title,body,quote,color,updated,device)
@@ -537,6 +541,55 @@ mod tests {
         );
         Ok(())
     }
+    #[test]
+    fn selection_bookmark_retains_text_and_color_until_removed() -> Result<()> {
+        let mut db = setup()?;
+        let mark = json!({"id":"","book":"b","file":"f","kind":"bookmark","title":"","body":"",
+            "quote":"two words\nnext paragraph","color":"gold","revision":0,"anchor":sample().initial});
+        let put = |db: &mut Connection, value| {
+            handle(
+                db,
+                Put {
+                    mark: serde_json::from_value(value).unwrap(),
+                },
+            )
+        };
+        let read = |db: &mut Connection| {
+            handle(
+                db,
+                Marks {
+                    book: Some("b".into()),
+                },
+            )
+        };
+        put(&mut db, mark.clone())?;
+        let mut saved = read(&mut db)?[0].clone();
+        assert_eq!(saved["kind"], "bookmark");
+        assert_eq!(saved["anchor"], mark["anchor"]);
+        saved["color"] = json!("mint");
+        put(&mut db, saved.clone())?;
+        let entries = read(&mut db)?;
+        assert_eq!(entries[0]["quote"], mark["quote"]);
+        assert_eq!(entries[0]["color"], "mint");
+        let id = saved["id"].as_str().unwrap().to_string();
+        handle(&mut db, Remove { id, revision: 2 })?;
+        for (kind, quote) in [
+            ("bookmark", " ".into()),
+            ("bookmark", "a".repeat(4097)),
+            ("note", "text".into()),
+            ("highlight", String::new()),
+            ("annotation", String::new()),
+        ] {
+            let mut invalid = mark.clone();
+            invalid["kind"] = json!(kind);
+            invalid["body"] = json!("memo");
+            invalid["quote"] = json!(quote);
+            assert!(put(&mut db, invalid).is_err());
+        }
+        assert_eq!(read(&mut db)?, json!([]));
+        Ok(())
+    }
+
     #[test]
     fn marks_revision_conflict_tombstone_and_atomic_failure() -> Result<()> {
         let mut db = setup()?;

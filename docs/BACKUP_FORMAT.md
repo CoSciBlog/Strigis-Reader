@@ -29,7 +29,7 @@ An unencrypted backup is readable by anyone with access. Even without book files
 | metadata | User metadata overrides. Rescan files for embedded metadata and art |
 | favorites | Favorite records, collection names and membership |
 | progress | Latest and furthest positions, status and reading anchors |
-| bookmarks | Bookmarks with their titles and notes |
+| bookmarks | Bookmarks with titles, notes, colors and any selected text |
 | annotations | Highlights and notes, including selected passages |
 | sessions | Completed sessions and history samples |
 | statistics | Timing and movement samples and the daily goal. Aggregates are recalculated |

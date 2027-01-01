@@ -22,7 +22,7 @@ Words count small positive movement within one text section. Fixed pages count a
 
 ## Marks and privacy
 
-Bookmarks and standalone notes keep a point. Highlights and text annotations add a quote of up to 4,096 UTF-16 code units within one section. Block boundaries use one newline. Compare the quote at the offset before jumping or painting. A mismatch retains the record and reports the unavailable passage. Reader-created ranges use the CSS Custom Highlight API where present. The DOM never mounts saved HTML. Body and title limits are 12,000 and 180 characters. The database compares revisions for edits and deletes.
+Page bookmarks and standalone notes keep a point. Selection bookmarks, highlights and text annotations add a quote of up to 4,096 UTF-16 code units within one section. Block boundaries use one newline. Compare the quote at the offset before jumping or painting. A mismatch retains the record and reports the unavailable passage. Reader-created ranges use the CSS Custom Highlight API where present. Older engines use non-interactive rectangles behind the original text. A separate highlight takes precedence over a bookmark on the same range. The DOM never mounts saved HTML. Body and title limits are 12,000 and 180 characters. The database compares revisions for edits and deletes.
 
 Removal creates a marker with entity type, ID, incremented revision, device and time, including on library cascades. Resetting progress allows a new row at a revision above the marker. History deletion removes session payloads and dates used by statistics. It keeps book positions, status, marks and the goal. SQLite deletion is logical. No secure erasure of disk pages, backups or user-created exports is promised.
 
