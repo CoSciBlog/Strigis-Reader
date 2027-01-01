@@ -1,15 +1,16 @@
-# Strigis Reader 0.1.0-beta.49 · build 57
+# Strigis Reader 0.1.0-beta.50 · build 58
 
-**Prerelease for testing only. Close the app and back up your entire profile before upgrading.** Build 57 keeps the schema 17 database introduced in beta.40. Beta.39 and earlier cannot open a migrated profile. Keep the original backup if you need to roll back. The selective backup format remains v1.
+**Prerelease for testing only. Close the app and back up your entire profile before upgrading.** Build 58 keeps the schema 17 database introduced in beta.40. Beta.39 and earlier cannot open a migrated profile. Keep the original backup if you need to roll back. The selective backup format remains v1.
 
-**Update all devices before syncing.** Pause automatic sync on all devices before upgrading. Versions through beta.43 cannot read a snapshot once it contains the new file index. Beta.49 can read older snapshots. After upgrading, sync the device with existing reading data first.
+**Update all devices before syncing.** Pause automatic sync on all devices before upgrading. Versions through beta.43 cannot read a snapshot once it contains the new file index. Beta.50 can read older snapshots. After upgrading, sync the device with existing reading data first.
 
-## What's new since beta.48
+## What's new since beta.49
 
-- **Tap the top-right corner of the page** to bookmark your current position. This works with the menus hidden and on fixed pages such as PDF and CBZ. A red ribbon indicates a saved position. Tap it to open **Bookmarks and notes**.
-- **Select text** by holding a word on touchscreens or double-clicking or dragging with a mouse. Extend the selection to cover a passage, then choose gold, mint, sky blue or rose. Select the same text again to change the color. Use the bookmark icon in the palette to save the start of the selection without highlighting it.
-- Revisit, edit or remove entries in **Reading tools → Bookmarks and notes**. Text selections work in reflowable books within a single section, up to 4,096 UTF-16 units. Inline highlights require a WebView with CSS Custom Highlight support.
-- Android users on beta.48 can use the in-app installer. If upgrading from an earlier release, install the signed APK manually. Windows updates remain manual.
+- **Select a word or passage**, then tap the bookmark in the palette or the top-right corner. The selected text stays gold after you turn the page, change the layout or reopen the book. Tap the red ribbon to revisit, recolor or remove the entry in **Bookmarks and notes**.
+- **Choose a color** to highlight text directly. A separate bookmark on the same text preserves your highlight color. Older WebViews can now display saved passages even without CSS Custom Highlights.
+- Without a selection the corner still saves just a position. Earlier position-only bookmarks remain usable. Select the text again to add a visible highlight. Text selections require reflowable text in one section and are limited to 4,096 UTF-16 units.
+- **Privacy**. The bookmarks category in optional sync and backups includes the text you select for a bookmark. Review your category settings before syncing.
+- Android users on beta.48 or later can use the in-app installer with prereleases enabled. Windows updates remain manual.
 
 ## What you can try
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-beta.50 (prerelease)
+
+- Keep bookmarked words and passages highlighted in the book and notebook across page turns, layout changes and reopening. Change the bookmark color in the notebook.
+- Keep position-only bookmarks and separate highlights independent. Show saved passages on older WebViews without the CSS Custom Highlight API.
+
 ## 0.1.0-beta.49 (prerelease)
 
 - Tap the top-right corner of a book to save your position, including when menus are hidden. Tap the filled bookmark to open the notebook.
