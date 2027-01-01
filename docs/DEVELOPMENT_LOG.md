@@ -1,5 +1,9 @@
 # Development log
 
+## 2027-01-02 · Beta.50 release packages
+
+Built [0.1.0-beta.50, build 58](stages/beta-50.md) from `4494a42c6db2`. Verified visible passage colors after a cold restart in an Android WebView test host, a Windows portable profile upgrade, both Windows revisions and Android signing continuity with beta.49.
+
 ## 2027-01-02 · Persistent passage bookmarks
 
 [Beta.50](stages/beta-50.md) retains the selected text and its color when saving a reading position. The reader validates the quote before painting it and showing the ribbon. A rectangle fallback supports older WebViews. Point bookmarks retain their original meaning. The existing bookmark sync and backup category now carries the user's selected text.
